@@ -1,0 +1,5 @@
+fn bad() -> view [u64] {
+    let xs: [u64; 2] = [1, 2]
+    xs[0..1]
+}
+pub fn main() -> u8 { bad()[0].to_u8() }

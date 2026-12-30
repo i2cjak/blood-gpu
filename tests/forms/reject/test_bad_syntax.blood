@@ -1,0 +1,6 @@
+// CATEGORY: test_body
+test "bad syntax in test body" {
+    let =
+}
+
+pub fn main() -> u8 { 0 }

@@ -1,0 +1,5 @@
+enum Color { Red, Blue }
+pub fn main() -> u8 {
+    let c = Color.Green
+    if c is .Red { 1 } else { 2 }
+}

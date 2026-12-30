@@ -1,0 +1,32 @@
+// GPU runtime ABI probe. Run with env -i X=7 ./program Q "".
+// Applications cannot declare private runtime intrinsics on the reference compiler.
+priv fn get(slot: u8) -> u64 = @intrinsic("rt_state_get");
+priv fn put(slot: u8, v: u64) = @intrinsic("rt_state_set");
+priv fn word(p: u64, off: u64) -> u64 = @intrinsic("rt_load_u64");
+priv fn octet(p: u64, off: u64) -> u8 = @intrinsic("rt_load_u8");
+pub fn main() -> u8 {
+    let argc = get(9)
+    let argv = get(10)
+    let envp = get(16)
+    assert(argc == 3 && argv != 0 && envp != 0)
+    assert(envp == argv + 8 * (argc + 1))
+    assert(word(argv, 0) != 0 && word(argv, 24) == 0)
+    assert(octet(word(argv, 8), 0) == 81 && octet(word(argv, 8), 1) == 0)
+    assert(octet(word(argv, 16), 0) == 0)
+    let x = word(envp, 0)
+    assert(x != 0 && word(envp, 8) == 0)
+    assert(octet(x, 0) == 88 && octet(x, 1) == 61 && octet(x, 2) == 55 && octet(x, 3) == 0)
+    put(9, 0)
+    put(10, 0)
+    put(16, 0)
+    assert(get(9) == 0 && get(10) == 0 && get(16) == 0)
+    put(9, 1)
+    put(10, argv + 16)
+    put(16, argv + 8)
+    assert(get(9) == 1 && octet(word(get(10), 0), 0) == 0 && octet(word(get(16), 0), 0) == 81)
+    put(9, argc)
+    put(10, argv)
+    put(16, envp)
+    assert(get(9) == argc && get(10) == argv && get(16) == envp)
+    42
+}

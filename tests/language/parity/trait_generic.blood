@@ -1,0 +1,5 @@
+trait AddOne { fn add_one(x: Self) -> u64 }
+@derive(Copy) struct Boxed { v: u64 }
+impl AddOne for Boxed { fn add_one(x: Boxed) -> u64 { x.v + 1 } }
+fn run<T: AddOne>(x: T) -> u64 { x.add_one() }
+pub fn main() -> u8 { run(Boxed { v: 9 }).to_u8() }

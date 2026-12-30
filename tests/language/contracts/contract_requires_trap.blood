@@ -1,0 +1,3 @@
+fn dyn_zero(flag: bool) -> u64 { if flag { 0 } else { 1 } }
+fn pos(n: u64) -> u64 requires n > 0 { n }
+pub fn main() -> u8 { pos(dyn_zero(true)).to_u8() }

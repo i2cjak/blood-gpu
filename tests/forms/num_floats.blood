@@ -1,0 +1,11 @@
+// CATEGORY: numerics
+pub fn main() -> u8 {
+    let x: f32 = 1.5
+    let y: f32 = 2.5
+    let a: f64 = 10.25
+    let b: f64 = -3.25
+    let s32: f32 = (x + y) * 2.0
+    let s64: f64 = (a + b) * 3.0
+    let ok: bool = s32 == 8.0 && s64 == 21.0
+    if ok { 29 } else { 1 }
+}

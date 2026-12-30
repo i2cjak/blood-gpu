@@ -1,0 +1,7 @@
+// ENTRY: app.main
+namespace app
+enum Tree<T> { Leaf { value: T }, Nothing }
+pub fn main() -> u8 {
+ let t = app.Tree<u8>.Leaf { value: 3u64 }
+ match t { .Leaf { value: v } => 1, .Nothing => 2 }
+}

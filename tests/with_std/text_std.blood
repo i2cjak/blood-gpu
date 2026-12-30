@@ -1,0 +1,28 @@
+fn main() -> u8 {
+    // Real std.text methods: push, push_byte, push_u64, push_bool, str[a..b] UTF-8 slicing
+    let s: str = "";
+    s.push("val=");
+    s.push_u64(12345u64);
+    s.push_byte(32u8);
+    s.push_bool(true);
+    s.push_byte(47u8);
+    s.push_bool(false);
+    if s != "val=12345 true/false" { return 1u8; }
+
+    // Loop push (verifies region release does not reclaim pushed string)
+    let digits: str = "";
+    for i in 0u64..5u64 {
+        digits.push_byte((48u64 + i).to_u8());
+    }
+    if digits != "01234" { return 2u8; }
+
+    // UTF-8 str slicing
+    let u: str = "a\u{e9}b\u{20ac}c";
+    if u[0u64..1u64] != "a" { return 3u8; }
+    if u[1u64..3u64].len() != 2u64 || u[1u64..3u64].byte(0u64) != 0xc3u8 { return 4u8; }
+    if u[3u64..4u64] != "b" { return 5u8; }
+    if u[4u64..7u64].len() != 3u64 || u[4u64..7u64].byte(0u64) != 0xe2u8 { return 6u8; }
+    if u[7u64..] != "c" { return 7u8; }
+
+    42u8
+}

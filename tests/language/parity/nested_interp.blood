@@ -1,0 +1,5 @@
+pub fn main() -> u8 {
+    let x: u64 = 42
+    let s = "outer ${"inner ${x}"}"
+    s.len().to_u8()
+}

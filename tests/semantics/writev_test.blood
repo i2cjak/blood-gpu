@@ -1,0 +1,59 @@
+// GPU-only Linux SYS_writev test (NOT a differential oracle test):
+// Reference compiler `.local/blood 0.0.26` (--dev and --release) currently rejects
+// user calls to `extern service` ops taking `[[u8]]` (including `std.os.Libc.writev`)
+// with `[access] unsupported borrowed_view: a borrowed view cannot be kept here`,
+// and no function in `ref/blood/std/` calls `std.os.Libc.writev`.
+// Verified end-to-end on Linux x86-64 against real SYS_pipe/SYS_writev/SYS_read/SYS_close.
+
+struct Errno { code: i32 }
+@repr(C) struct PipeFds { r: i32, w: i32 }
+
+extern service TestLibc {
+    fn pipe(mut fds: PipeFds) -> i32 fails { Errno } = "pipe";
+    fn writev(fd: i32, iov: [[u8]]) -> i64 fails { Errno } = "writev";
+    fn read(fd: i32, mut buf: [u8]) -> i64 fails { Errno } = "read";
+    fn close(fd: i32) -> i32 fails { Errno } = "close";
+}
+
+fn scatter(fd: i32, a: [u8], mid: [u8], b: [u8]) -> i64 needs { TestLibc } {
+    try { TestLibc.writev(fd, [a, mid, b])? } catch { e => -(e.code.to_i64()) }
+}
+
+fn scatter0(fd: i32, a: [u8]) -> i64 needs { TestLibc } {
+    try { TestLibc.writev(fd, [a][0..0])? } catch { e => -(e.code.to_i64()) }
+}
+
+fn run_writev() -> u8 needs { TestLibc } {
+    let fds = PipeFds { r: -1i32, w: -1i32 };
+    let prc: i32 = try { TestLibc.pipe(mut fds)? } catch { _ => { return 1u8; } };
+    if prc != 0i32 { return 2u8; }
+
+    // 1. Multi-segment scatter-gather including an empty middle segment
+    let a: [u8; 6] = [104u8, 101u8, 108u8, 108u8, 111u8, 32u8]; // "hello "
+    let b: [u8; 5] = [119u8, 111u8, 114u8, 108u8, 100u8];       // "world"
+    let wrote: i64 = scatter(fds.w, a[..], a[0..0], b[..]);
+    if wrote != 11i64 { return 3u8; }
+
+    // 2. Zero-segment writev -> 0 bytes
+    let wrote0: i64 = scatter0(fds.w, a[..]);
+    if wrote0 != 0i64 { return 5u8; }
+
+    // Read back 11 bytes from pipe read end
+    let buf: [u8; 16] = [0u8; 16];
+    let nread: i64 = try { TestLibc.read(fds.r, mut buf[0..16])? } catch { _ => { return 8u8; } };
+    if nread != 11i64 { return 9u8; }
+    if buf[0] != 104u8 || buf[5] != 32u8 || buf[6] != 119u8 || buf[10] != 100u8 { return 10u8; }
+
+    let _: i32 = try { TestLibc.close(fds.r)? } catch { _ => 0i32 };
+    let _: i32 = try { TestLibc.close(fds.w)? } catch { _ => 0i32 };
+
+    // 3. Bad fd (-1) must fail with Errno (EBADF = 9 -> -9)
+    let bad_rc: i64 = scatter(-1i32, a[..], a[0..0], b[..]);
+    if bad_rc != -9i64 { return 11u8; }
+
+    42u8
+}
+
+fn main() -> u8 {
+    provide { TestLibc } { run_writev() }
+}

@@ -1,0 +1,20 @@
+namespace tier2_defer
+
+struct Boom {}
+
+fn run_case(should_fail: bool) needs { std.sys.Stdio } fails { Boom, std.sys.IoError } {
+    defer std.sys.Stdio.write_out("1")?
+    defer std.sys.Stdio.write_out("2")?
+    errdefer {
+        let _ = try { std.sys.Stdio.write_out("E")? } catch { std.sys.IoError { .. } => () }
+    }
+    if should_fail { fail Boom {} }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    try { run_case(false)? } catch { Boom {} => (), _ => ? }
+    std.sys.Stdio.write_out("|")?
+    try { run_case(true)? } catch { Boom {} => (), _ => ? }
+    std.sys.Stdio.write_out("\n")?
+    0
+}

@@ -1,0 +1,23 @@
+struct Pair { a: u8, b: u8 }
+enum Item { Empty, One(u8), Two(Pair), Many(u8, u8) }
+fn score(v: Item) -> u8 {
+    match v {
+        .Empty => 0,
+        .One(x) => x,
+        .Two(p) => p.a + p.b,
+        .Many(a, b) => a + b,
+    }
+}
+fn sum(items: [Item]) -> u8 {
+    let total: u8 = 0
+    for i in 0..items.len {
+        if items[i] is .Empty { continue }
+        total += score(items[i])
+    }
+    total
+}
+pub fn main() -> u8 {
+    let pairs: [Pair; 2] = [Pair { a: 99, b: 9 }, Pair { a: 5, b: 4 }]
+    let items: [Item; 4] = [.Empty, .One(7), Item.Two(pairs[1]), Item.Many(20, 6)]
+    sum(items[..])
+}

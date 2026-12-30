@@ -1,0 +1,22 @@
+// Signed/unsigned arithmetic edge cases, short-circuit guards, and nested expressions.
+
+fn safe_div(a: i64, b: i64) -> i64 {
+    if b != 0 && (a / b) < 0 { a / b } else if b != 0 { a % b } else { -99 }
+}
+
+fn nested_expr(a: i64, b: i64, c: i64, d: i64) -> i64 {
+    let x = ((a - b) * (c + d)) / (if d != 0 { d } else { 1 })
+    let y = -(-x) + (a % 7) - (b % 5)
+    y
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let d1 = safe_div(-17, 5)
+    let d2 = safe_div(17, 5)
+    let d3 = safe_div(42, 0)
+    let n = nested_expr(-12, 7, 19, -3)
+    let big: u64 = 1000000000000
+    let big2 = big / 1000000
+    std.sys.Stdio.write_out("d1=$d1 d2=$d2 d3=$d3 n=$n big2=$big2\n")?
+    ((d2 + 100 + n) % 251).to_u8()
+}

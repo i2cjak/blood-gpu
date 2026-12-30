@@ -1,0 +1,14 @@
+fn mix(a: i32, b: u16) -> i64 { a.to_i64() * 3 - b.to_i64() }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+  let a: u16 = 65535
+  let b: i32 = -5
+  let e = -128i8
+  let h: u64 = 0xff_ff
+  let x: u32 = 1 << 31
+  let y = a & 0x0f | 3
+  let c: f64 = 1.5
+  let d: f32 = 0.1f32
+  std.sys.Stdio.write_out("$a $b $e $h $x $y ${b >> 1} ${~a} ${b.to_u64()} ${mix(b, a)}\n")?
+  std.sys.Stdio.write_out("${(c * 3.0).to_i32()} ${(d * 100.0).to_u64()} ${c < 2.0} ${(0.1f64 + 0.2 == 0.3)} ${1e22f64 == 10000000000000000000000.0} ${true}\n")?
+  0
+}

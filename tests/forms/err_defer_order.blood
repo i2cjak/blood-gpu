@@ -1,0 +1,19 @@
+// CATEGORY: errors
+@derive(Copy)
+struct Boom {}
+
+fn bump(mut acc: u64, delta: u64) { acc += delta }
+
+fn run_defer(fail_it: bool, mut acc: u64) -> u64 fails { Boom } {
+    defer bump(mut acc, 10)
+    errdefer bump(mut acc, 100)
+    if fail_it { fail Boom {} }
+    acc + 1
+}
+
+pub fn main() -> u8 {
+    let x: u64 = 0
+    let a: u64 = try { run_defer(false, mut x)? } catch { Boom {} => 0 }
+    let b: u64 = try { run_defer(true, mut x)? } catch { Boom {} => 5 }
+    (a + b + x).to_u8()
+}

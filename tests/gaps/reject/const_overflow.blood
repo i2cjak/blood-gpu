@@ -1,0 +1,3 @@
+// GAP: Blood evaluates a used const while compiling; here it traps when read
+const A: u8 = 250 + 10
+pub fn main() -> u8 { A }

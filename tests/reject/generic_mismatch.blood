@@ -1,0 +1,2 @@
+fn pick<T>(move a: T, move b: T) -> T { if true { a } else { b } }
+pub fn main() -> u8 { pick(1u8, true) }

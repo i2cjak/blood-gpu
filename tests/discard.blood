@@ -1,0 +1,27 @@
+// A value nobody uses may have any type, also when the branches differ.
+enum E { A, B(u64) }
+fn f(n: u64) -> u64 { n + 1 }
+fn s() -> str { "x" }
+fn o(n: u64) -> Option<u64> { .Some(n) }
+fn bump(mut t: u64, by: u64) -> u64 { t = t + by
+  t }
+fn t(n: u64) -> u64 { let sum = 0u64
+  if n == 3 { bump(mut sum, 1) } else { s() }
+  if n == 3 { bump(mut sum, 1) } else { () }
+  if n == 3 { bump(mut sum, 1) }
+  match E.B(n) { .A => s(), .B(x) => bump(mut sum, x) }
+  for i in 0..n { if i == 1 { bump(mut sum, 10) } else { s() } }
+  for i in 0..n { if i == 1 { bump(mut sum, 10) } }
+  for i in 0..n { match E.B(i) { .A => (), .B(x) => bump(mut sum, x) } }
+  for i in 0..n { { bump(mut sum, i) } }
+  for i in 0..n { o(i) }
+  for i in 0..n { "a" }
+  for i in 0..n { i + 1 }
+  for i in 0..n { i }
+  for i in 0..n { if i == 2 { break } else { f(i) } }
+  for x in [n, 2] { bump(mut sum, x) }
+  for x in [n, 2] { if x == 2 { bump(mut sum, 1) } else { "s" } }
+  let k = 0u64
+  while k < 4 { bump(mut k, 1) }
+  sum + k }
+pub fn main() -> u8 { t(3).to_u8() }

@@ -1,0 +1,65 @@
+// Algorithms stress test: primes, binary search, modular exponentiation, Collatz, and recursion.
+
+fn is_prime(n: u64) -> bool {
+    if n < 2 { return false }
+    let d: u64 = 2
+    while d * d <= n {
+        if n % d == 0 { return false }
+        d += 1
+    }
+    true
+}
+
+fn count_primes(limit: u64) -> u64 {
+    let c: u64 = 0
+    for n in 2..limit {
+        if is_prime(n) { c += 1 }
+    }
+    c
+}
+
+fn mod_pow(base: u64, exp: u64, modulus: u64) -> u64 {
+    let res: u64 = 1
+    let b = base % modulus
+    let e = exp
+    while e > 0 {
+        if e % 2 == 1 {
+            res = (res * b) % modulus
+        }
+        b = (b * b) % modulus
+        e = e / 2
+    }
+    res
+}
+
+fn binary_search(xs: [u64], target: u64) -> u64 {
+    let lo: u64 = 0
+    let hi: u64 = xs.len
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2
+        let v = xs[mid]
+        if v == target { return mid }
+        if v < target { lo = mid + 1 } else { hi = mid }
+    }
+    999
+}
+
+fn collatz_steps(n: u64) -> u64 {
+    let x = n
+    let steps: u64 = 0
+    while x > 1 {
+        if x % 2 == 0 { x = x / 2 } else { x = 3 * x + 1 }
+        steps += 1
+    }
+    steps
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let p = count_primes(100)
+    let mp = mod_pow(7, 13, 1000)
+    let sorted: [u64; 8] = [3, 8, 15, 23, 42, 56, 77, 99]
+    let idx = binary_search(sorted, 42)
+    let col = collatz_steps(27)
+    std.sys.Stdio.write_out("primes=$p modpow=$mp idx=$idx collatz=$col\n")?
+    ((p + mp + col) % 251).to_u8()
+}

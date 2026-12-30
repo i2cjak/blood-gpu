@@ -1,0 +1,6 @@
+struct Box { v: u64, name: str }
+fn eat(move b: Box) -> u64 { b.v }
+pub fn main() -> u8 { let a = Box { v: 3, name: "a" }
+ let r: u64 = for x in 0..4 { if x == 7 { eat(move a)
+ break 2 } } else { a.v }
+ r.to_u8() }

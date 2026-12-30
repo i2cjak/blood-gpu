@@ -1,0 +1,7 @@
+// CATEGORY: closures
+// Oracle emits: [check] unsupported closure: ...
+pub fn main() -> u8 {
+    let k: u64 = 5
+    let f: fn(u64) -> u64 = { x => x + k }
+    f(1).to_u8()
+}

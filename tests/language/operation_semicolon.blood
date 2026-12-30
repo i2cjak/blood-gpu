@@ -1,0 +1,5 @@
+trait T { fn a(x: u64) -> u64; }
+service S { fn a() -> u64; fn b() -> u64 { S.a() + 1 } fn c() -> u64
+  fn d() -> u64 }
+layer L: S { fn a() -> u64 { 1 } fn c() -> u64 { 9 } fn d() -> u64 { 30 } }
+pub fn main() -> u8 { provide { L } { (S.a() + S.b() + S.c() + S.d()).to_u8() } }

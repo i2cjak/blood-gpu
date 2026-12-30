@@ -1,0 +1,20 @@
+// CATEGORY: contracts
+const BASE: u64 = 10
+const STEP: u64 = 7
+
+fn classify(x: u64) -> u64 {
+    match x {
+        BASE => 100
+        STEP => 50
+        _ => x
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let acc = 0
+    acc += classify(BASE)
+    acc += classify(STEP)
+    acc += classify(3u64)
+    std.sys.Stdio.write_out("base=$BASE step=$STEP acc=$acc\n")?
+    (acc % 251).to_u8()
+}

@@ -1,0 +1,4 @@
+@overflow(wrap)
+fn least(a: i64, b: i64) -> i64 { a / b }
+
+pub fn main() -> u8 { least(-9223372036854775807 - 1, -1).to_u8() }

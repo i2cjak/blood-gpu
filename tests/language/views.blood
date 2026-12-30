@@ -1,0 +1,13 @@
+fn sum(xs: [u64]) -> u64 { let n = 0u64
+ for x in xs { n += x }
+ n + xs.len }
+fn first<T>(xs: [T], move d: T) -> u64 { xs.len }
+fn tail(xs: [u64]) -> [u64] { xs[1..] }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+  let a = [1u64, 2, 3, 4, 5]
+  let n = sum(a) + sum(a[1..3]) * 100 + sum(tail(a[2..])) * 10000
+  let k = first([1u8, 2], 3u8)
+  let v = a[1..4]
+  std.sys.Stdio.write_out("$n $k ${v[0]} ${v[..2].len} ${a.len}\n")?
+  v[3].to_u8()
+}

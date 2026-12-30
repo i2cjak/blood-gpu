@@ -1,0 +1,46 @@
+// Finite state machine with structs & enums: balanced delimiter depth & mismatch detector.
+
+enum State {
+    Ok,
+    Underflow,
+}
+
+struct ScanResult {
+    state: State,
+    max_depth: u64,
+    final_depth: u64,
+}
+
+fn scan_parens(bytes: [u8]) -> ScanResult {
+    let depth: u64 = 0
+    let best: u64 = 0
+    let st = State.Ok
+    for i in 0..bytes.len {
+        let c = bytes[i]
+        if c == 40 {
+            depth += 1
+            if depth > best { best = depth }
+        } else if c == 41 {
+            if depth == 0 {
+                return ScanResult { state: State.Underflow, max_depth: best, final_depth: 0 }
+            }
+            depth -= 1
+        }
+    }
+    ScanResult { state: st, max_depth: best, final_depth: depth }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    // "((()())())"
+    let good: [u8; 10] = [40, 40, 40, 41, 40, 41, 41, 40, 41, 41]
+    // "())("
+    let bad: [u8; 4] = [40, 41, 41, 40]
+    let r1 = scan_parens(good)
+    let r2 = scan_parens(bad)
+    let ok1: u64 = if r1.state is .Ok { 1 } else { 0 }
+    let ok2: u64 = if r2.state is .Underflow { 1 } else { 0 }
+    let m1 = r1.max_depth
+    let f1 = r1.final_depth
+    std.sys.Stdio.write_out("ok1=$ok1 max1=$m1 fin1=$f1 ok2=$ok2\n")?
+    (ok1 * 10 + m1 * 5 + ok2).to_u8()
+}

@@ -1,0 +1,2 @@
+const K = 4u64
+pub fn main() -> u8 { K.to_u8() }

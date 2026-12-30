@@ -1,0 +1,11 @@
+// CATEGORY: patterns
+// EXPECT_CODE: invalid_pattern_guard
+pub fn main() -> u8 {
+    let x: u64 = 1
+    let o: Option<u64> = .Some(2)
+    let r: u64 = match o {
+        .Some(v) if { x = 5; v > 0 } => v
+        _ => 0
+    }
+    (r + x).to_u8()
+}

@@ -1,0 +1,5 @@
+// CATEGORY: modules
+namespace secret
+@derive(Copy)
+pub struct Vault { priv code: u64 }
+pub fn Vault.make() -> Vault { Vault { code: 7 } }

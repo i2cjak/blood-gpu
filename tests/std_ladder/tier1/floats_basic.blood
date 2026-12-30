@@ -1,0 +1,12 @@
+namespace tier1_floats
+
+pub fn main() -> u8 {
+    let x: f64 = 7.5
+    let y: f64 = 2.0
+    let z: f64 = (x % y) + (-x / y) + 5.25
+    let a: f32 = 1.5
+    let b: f32 = 2.5
+    let ok1 = z == 3.0
+    let ok2 = (a + b) == 4.0f32 && (b - a) == 1.0f32 && (a * b) == 3.75f32
+    if ok1 && ok2 { 42 } else { 1 }
+}

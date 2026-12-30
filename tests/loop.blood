@@ -1,0 +1,11 @@
+fn gcd(a: u64, b: u64) -> u64 {
+    let x = a
+    let y = b
+    while y != 0 {
+        let rem = x % y
+        x = y
+        y = rem
+    }
+    x
+}
+pub fn main() -> u8 { gcd(84, 30).to_u8() }

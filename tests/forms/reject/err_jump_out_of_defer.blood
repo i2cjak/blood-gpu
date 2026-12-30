@@ -1,0 +1,6 @@
+// CATEGORY: errors
+// EXPECT_CODE: jump_out_of_defer
+pub fn main() -> u8 {
+    defer { return 1 }
+    0
+}

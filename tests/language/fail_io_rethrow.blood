@@ -1,0 +1,15 @@
+struct Bad { at: u64 }
+fn run(n: u64) -> u64 needs { std.sys.Fs } fails { Bad, std.sys.IoError } {
+    if n == 0 { fail Bad { at: 7 } }
+    std.sys.write_text("/no/such/x", "a")?
+    3
+}
+fn outer(n: u64) -> u64 needs { std.sys.Fs } fails { std.sys.IoError } {
+    try { run(n)? } catch { Bad { at } => at, _ => ? }
+}
+pub fn main() -> u8 needs { std.sys.Fs } {
+    let a = outer(0) ?? 1
+    let b = outer(1) ?? 2
+    let c = try { outer(1)? } catch { std.sys.IoError { kind: .NotFound, .. } => 30, std.sys.IoError { .. } => 40 }
+    (a + b + c).to_u8()
+}

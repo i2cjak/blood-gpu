@@ -1,0 +1,10 @@
+type Percent = u64 where self <= 100
+@derive(Copy) struct Gauge { p: Percent }
+fn Gauge.read(g: Gauge) -> Percent { g.p }
+fn id<T>(move x: T) -> T { x }
+pub fn main() -> u8 {
+    let g = Gauge { p: Percent(25) }
+    let p: Percent = id(move g.read())
+    let v: u64 = p
+    v.to_u8()
+}

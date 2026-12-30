@@ -1,0 +1,7 @@
+struct Box1 { v: u64 }
+struct Wrap { b: Box1 }
+pub fn main() -> u8 {
+    let b = Box1 { v: 4 }
+    let w = Wrap { b: b }
+    (w.b.v + b.v).to_u8()
+}

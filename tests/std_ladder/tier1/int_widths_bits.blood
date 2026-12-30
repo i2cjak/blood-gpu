@@ -1,0 +1,17 @@
+namespace tier1_ints
+
+pub fn main() -> u8 {
+    let a: u16 = 300
+    let b: u32 = 70000
+    let c: i8 = -12
+    let d: i16 = -300
+    let e: i32 = -70000
+    let shl = 1u64 << 5
+    let shr = -8i64 >> 1
+    let mask = (0x5au64 & 0x3cu64) | (0x01u64 ^ 0x03u64)
+    let neg_bits = (~0i64) + 2
+    let total = a.to_u64() + b.to_u64() + (c + 20).to_u64()
+        + (d + 400).to_u64() + (e + 80000).to_u64()
+        + shl + (shr + 10).to_u64() + mask + neg_bits.to_u64()
+    (total % 251).to_u8()
+}

@@ -1,0 +1,10 @@
+fn f(n: u64) -> u64 fails { std.sys.IoError, std.Malformed } {
+    if n == 0 { fail std.Malformed { at: 5 } }
+    if n == 1 { fail std.sys.IoError { kind: std.sys.IoKind.Exists, path: "abc" } }
+    n
+}
+pub fn main() -> u8 {
+    let a = try { f(0)? } catch { std.Malformed { at } => at, std.sys.IoError { .. } => 99 }
+    let b = try { f(1)? } catch { std.Malformed { .. } => 98, std.sys.IoError { path, .. } => path.len }
+    (a * 10 + b + (f(4) ?? 0)).to_u8()
+}

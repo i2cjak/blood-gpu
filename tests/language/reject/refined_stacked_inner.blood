@@ -1,0 +1,4 @@
+type Percent = u64 where self <= 100
+type High = Percent where self >= 50
+pub fn main() -> u8 { let h: High = 120
+ h.to_u8() }

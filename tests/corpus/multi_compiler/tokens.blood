@@ -1,0 +1,15 @@
+// Multi-file mini-compiler slice: token classifier module.
+
+enum TokKind {
+    Ident,
+    Number,
+    Op,
+    Other,
+}
+
+fn classify_byte(b: u8) -> TokKind {
+    if (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95 { return TokKind.Ident }
+    if b >= 48 && b <= 57 { return TokKind.Number }
+    if b == 43 || b == 45 || b == 42 || b == 47 { return TokKind.Op }
+    TokKind.Other
+}

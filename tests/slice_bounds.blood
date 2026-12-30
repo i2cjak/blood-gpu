@@ -1,0 +1,5 @@
+fn select(xs: [u64], n: u64) -> u64 { xs[n..1].len }
+pub fn main() -> u8 {
+    let a: [u64; 3] = [1, 2, 3]
+    select(a, 2).to_u8()
+}

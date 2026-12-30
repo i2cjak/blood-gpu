@@ -1,0 +1,9 @@
+// { "( comments must not affect nesting
+fn send(s: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(s)?
+}
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let v: i64 = -256
+    send("unicode π // {} [] \"quoted\" $$ $v\n")?
+    send("answer = ${(84u64 / 2)}\n")?
+}

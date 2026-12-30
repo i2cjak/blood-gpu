@@ -1,0 +1,5 @@
+// A return ends with its line, so this returns () from a u8 function.
+pub fn main() -> u8 {
+    return
+    3
+}

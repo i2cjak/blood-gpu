@@ -1,0 +1,12 @@
+type Percent = u64 where self <= 100
+type Half = Percent where self <= 50
+type Tenth = Half where self <= 10
+fn wide(p: Percent) -> u64 { p + 1 }
+fn mid(p: Half) -> u64 { p + 2 }
+pub fn main() -> u8 {
+    let t: Tenth = 9
+    let h: Half = t
+    let p: Percent = t
+    let n: u64 = h
+    (wide(t) + mid(t) + wide(h) + p + n + Half(30)).to_u8()
+}

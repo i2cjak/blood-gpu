@@ -1,0 +1,3 @@
+fn pick(n: u64) -> u64 { for x in 0..9 { if x * x > n { break x } } else { 0 } }
+pub fn main() -> u8 { let r = pick(3)
+ r.to_u8() }

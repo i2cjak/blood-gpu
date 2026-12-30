@@ -1,0 +1,5 @@
+service A { fn get() -> u64
+    fn put(x: u64) -> u64 }
+layer L(n: u64): A { fn get() -> u64 { n }
+    fn put(x: u64) -> u64 { x } }
+pub fn main() -> u8 { provide { L } { A.get().to_u8() } }

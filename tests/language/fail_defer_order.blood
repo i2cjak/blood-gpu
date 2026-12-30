@@ -1,0 +1,27 @@
+struct Oops { n: u64 }
+fn say(s: str) needs { std.sys.Stdio } { try { std.sys.Stdio.write_out("$s\n")? } catch { _ => () } }
+fn step(n: u64) -> u64 needs { std.sys.Stdio } fails { Oops } {
+    defer say("one")
+    errdefer say("err")
+    if n == 1 { fail Oops { n: n } }
+    for i in 0..4 {
+        defer say("loop $i")
+        if i == 1 { continue }
+        if i == n { return 40 }
+        if i == 3 { break }
+        { defer say("inner")
+          say("body $i") }
+    }
+    defer { say("two")
+        say("three") }
+    if n == 9 { fail Oops { n: 9 } }
+    say("end")
+    n
+}
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    for n in 0..11 {
+        let r = try { step(n)? } catch { Oops { n } => 100 + n }
+        say("$n -> $r")
+    }
+    0
+}

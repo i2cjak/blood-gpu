@@ -1,0 +1,9 @@
+// CATEGORY: contracts
+// EXPECT_CODE: unsupported_type
+type Percent = u64 where self <= 100
+type HalfPct = Percent where self <= 50
+
+pub fn main() -> u8 {
+    let o = HalfPct.check(20u64)
+    match o { .Some(v) => v.to_u8(), .None => 0 }
+}

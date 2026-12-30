@@ -1,0 +1,4 @@
+// CATEGORY: modules
+pub fn main() -> u8 {
+    alpha.secret().to_u8()
+}

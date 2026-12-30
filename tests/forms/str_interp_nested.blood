@@ -1,0 +1,12 @@
+// CATEGORY: strings
+fn tag(s: str) -> str { "[$s]" }
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let x: u64 = 7
+    let y: u64 = 5
+    let a: str = "x=$x sum=${x + y}\n"
+    let b: str = "nested=${tag("ok $x")}\n"
+    std.sys.Stdio.write_out(a)?
+    std.sys.Stdio.write_out(b)?
+    0
+}

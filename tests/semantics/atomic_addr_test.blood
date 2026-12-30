@@ -1,0 +1,116 @@
+// Standalone test for exact @intrinsic("atomic_addr"):
+// - Atomic<u64/u32/u8/i32/bool>
+// - Fixed array [u64; 4] bidirectional raw-address read/write
+// - Flat all-8B-scalar struct bidirectional raw-address read/write
+// - Single-field narrow struct (u32) raw-address atomic access
+// - Region-release survival after taking atomic_addr in a helper + allocating loop
+struct Atomic<T> { cell: T }
+struct FlatBuf { a: u64, b: u64, c: i64, d: u64 }
+struct BlockTokenOut { page_id: u64, slot: u64, gen: u64 }
+struct Cell32 { v: u32 }
+
+fn atomic_addr_atom<T>(a: Atomic<T>) -> u64 = @intrinsic("atomic_addr");
+fn atomic_addr_arr(a: [u64; 4]) -> u64 = @intrinsic("atomic_addr");
+fn atomic_addr_flat(b: FlatBuf) -> u64 = @intrinsic("atomic_addr");
+fn block_token_out_addr(o: BlockTokenOut) -> u64 = @intrinsic("atomic_addr");
+fn atomic_addr_c32(c: Cell32) -> u64 = @intrinsic("atomic_addr");
+
+fn atomic_load<T>(a: Atomic<T>, order: u8) -> T = @intrinsic("atomic_load");
+fn atomic_store<T>(a: Atomic<T>, val: T, order: u8) = @intrinsic("atomic_store");
+fn atomic_load_at<T>(addr: u64, order: u8) -> T = @intrinsic("atomic_load_at");
+fn atomic_store_at<T>(addr: u64, val: T, order: u8) = @intrinsic("atomic_store_at");
+fn atomic_fetch_add_at<T>(addr: u64, val: T, order: u8) -> T = @intrinsic("atomic_fetch_add_at");
+fn rt_load_u64(base: u64, off: u64) -> u64 = @intrinsic("rt_load_u64");
+fn rt_store_u64(base: u64, off: u64, val: u64) = @intrinsic("rt_store_u64");
+
+fn make_pinned_flat() -> u64 {
+    let b = FlatBuf { a: 111u64, b: 222u64, c: -333i64, d: 444u64 };
+    atomic_addr_flat(b)
+}
+
+fn churn_heap() -> u64 {
+    let sum = 0u64;
+    for i in 0u64..1000u64 {
+        let tmp = FlatBuf { a: i, b: i + 1u64, c: 0i64, d: i + 2u64 };
+        sum = sum + tmp.a;
+    }
+    sum
+}
+
+pub fn main() -> u8 {
+    // 1. Atomic<u64>, Atomic<u32>, Atomic<u8>, Atomic<bool>
+    let a64 = Atomic<u64> { cell: 10u64 };
+    let p64 = atomic_addr_atom<u64>(a64);
+    atomic_store_at<u64>(p64, 100u64, 0u8);
+    if atomic_load<u64>(a64, 0u8) != 100u64 { return 1 }
+    let prev = atomic_fetch_add_at<u64>(p64, 23u64, 0u8);
+    if prev != 100u64 { return 2 }
+    if atomic_load<u64>(a64, 0u8) != 123u64 { return 3 }
+
+    let a8 = Atomic<u8> { cell: 7u8 };
+    let p8 = atomic_addr_atom<u8>(a8);
+    atomic_store<u8>(a8, 250u8, 0u8);
+    if atomic_load_at<u8>(p8, 0u8) != 250u8 { return 4 }
+    atomic_store_at<u8>(p8, 99u8, 0u8);
+    if atomic_load<u8>(a8, 0u8) != 99u8 { return 5 }
+
+    let ab = Atomic<bool> { cell: false };
+    let pb = atomic_addr_atom<bool>(ab);
+    atomic_store_at<bool>(pb, true, 0u8);
+    if !atomic_load<bool>(ab, 0u8) { return 6 }
+
+    // 2. [u64; 4] bidirectional raw-address store/load
+    let arr: [u64; 4] = [10u64, 20u64, 30u64, 40u64];
+    let pa = atomic_addr_arr(arr);
+    if rt_load_u64(pa, 0u64) != 10u64 { return 7 }
+    if rt_load_u64(pa, 24u64) != 40u64 { return 8 }
+    rt_store_u64(pa, 8u64, 777u64);
+    rt_store_u64(pa, 16u64, 888u64);
+    if arr[1] != 777u64 { return 9 }
+    if arr[2] != 888u64 { return 10 }
+    arr[0] = 555u64;
+    arr[3] = 999u64;
+    if rt_load_u64(pa, 0u64) != 555u64 { return 11 }
+    if rt_load_u64(pa, 24u64) != 999u64 { return 12 }
+
+    // 3. Flat all-8B-scalar struct bidirectional raw-address store/load
+    let fb = FlatBuf { a: 1u64, b: 2u64, c: -3i64, d: 4u64 };
+    let pf = atomic_addr_flat(fb);
+    if rt_load_u64(pf, 0u64) != 1u64 { return 13 }
+    if rt_load_u64(pf, 24u64) != 4u64 { return 14 }
+    rt_store_u64(pf, 0u64, 1001u64);
+    rt_store_u64(pf, 8u64, 2002u64);
+    if fb.a != 1001u64 { return 15 }
+    if fb.b != 2002u64 { return 16 }
+    fb.d = 4004u64;
+    if rt_load_u64(pf, 24u64) != 4004u64 { return 17 }
+
+    // 4. Single-field narrow struct (u32)
+    let c32 = Cell32 { v: 11u32 };
+    let pc = atomic_addr_c32(c32);
+    atomic_store_at<u32>(pc, 0x12345678u32, 0u8);
+    if c32.v != 0x12345678u32 { return 18 }
+
+    // 5. Region-release survival across helper return + allocating loop
+    let pinned = make_pinned_flat();
+    let churn = churn_heap();
+    if churn == 0u64 { return 19 }
+    if rt_load_u64(pinned, 0u64) != 111u64 { return 20 }
+    if rt_load_u64(pinned, 8u64) != 222u64 { return 21 }
+    if rt_load_u64(pinned, 24u64) != 444u64 { return 22 }
+    rt_store_u64(pinned, 8u64, 987654321u64);
+    if rt_load_u64(pinned, 8u64) != 987654321u64 { return 23 }
+
+    // 6. BlockTokenOut pattern (rt/sync.blood:10123-10124)
+    let tok = BlockTokenOut { page_id: 0u64, slot: 0u64, gen: 0u64 };
+    let pt = block_token_out_addr(tok);
+    rt_store_u64(pt, 0u64, 17u64);
+    rt_store_u64(pt, 8u64, 29u64);
+    rt_store_u64(pt, 16u64, 43u64);
+    if rt_load_u64(pt, 0u64) != 17u64 { return 24 }
+    if rt_load_u64(pt, 8u64) != 29u64 { return 25 }
+    if rt_load_u64(pt, 16u64) != 43u64 { return 26 }
+    if tok.page_id != 17u64 || tok.slot != 29u64 || tok.gen != 43u64 { return 27 }
+
+    42
+}

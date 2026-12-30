@@ -1,0 +1,61 @@
+struct Point { x: u64, y: u64 }
+
+fn dup<T: Clone>(x: T) -> T { x.clone() }
+
+fn dup_copy<T: Copy>(x: T) -> T { x.clone() }
+
+fn copy_to_clone<T: Copy>(x: T) -> T { dup(x) }
+
+fn twice<T: Clone>(x: T) -> (T, T) { (dup(x), dup(x)) }
+
+fn fill_arr<T: Clone>(mut xs: [T; 2], v: T) {
+    for i in 0u64..2u64 {
+        xs[i] = v.clone();
+    }
+}
+
+fn main() -> u8 {
+    // 1. Scalar & str
+    if dup(10u64) != 10u64 { return 1u8; }
+    if dup("hello") != "hello" { return 2u8; }
+
+    // 2. Struct deep clone: mutating clone must NOT mutate original
+    let p = Point { x: 3u64, y: 4u64 };
+    let q = dup(p);
+    q.x = 99u64;
+    if p.x != 3u64 || q.x != 99u64 || q.y != 4u64 { return 3u8; }
+
+    // 3. Array deep clone: mutating clone must NOT mutate original
+    let a: [u64; 3] = [1u64, 2u64, 3u64];
+    let b = dup(a);
+    b[1u64] = 88u64;
+    if a[1u64] != 2u64 || b[1u64] != 88u64 { return 4u8; }
+
+    // 4. Tuple & Option
+    let pair = (7u64, Point { x: 11u64, y: 12u64 });
+    let pair2 = dup(pair);
+    pair2.1.x = 55u64;
+    if pair.1.x != 11u64 || pair2.1.x != 55u64 { return 5u8; }
+
+    let opt: Option<Point> = .Some(Point { x: 5u64, y: 6u64 });
+    let opt2 = dup(opt);
+    let ok_opt: bool = match opt2 { .Some(pt) => pt.x == 5u64 && pt.y == 6u64, .None => false };
+    if !ok_opt { return 6u8; }
+
+    // 5. Copy -> Clone (both direct .clone() and forwarding to T: Clone)
+    if dup_copy(77u64) != 77u64 { return 7u8; }
+    if copy_to_clone(88u64) != 88u64 { return 8u8; }
+
+    // 6. Nested generic forwarding
+    let tw = twice(Point { x: 2u64, y: 9u64 });
+    tw.0.x = 100u64;
+    if tw.1.x != 2u64 || tw.0.x != 100u64 { return 9u8; }
+
+    // 7. Generic array fill in a loop (checks independent clones per iteration!)
+    let pts: [Point; 2] = [Point { x: 0u64, y: 0u64 }, Point { x: 0u64, y: 0u64 }];
+    fill_arr(mut pts, Point { x: 13u64, y: 14u64 });
+    pts[0u64].x = 200u64;
+    if pts[0u64].x != 200u64 || pts[1u64].x != 13u64 || pts[1u64].y != 14u64 { return 10u8; }
+
+    42u8
+}

@@ -1,0 +1,6 @@
+fn w(mut b: [u8]) { b[0] = 1 }
+pub fn main() -> u8 {
+    let s: str = "AB"
+    w(mut s)
+    1
+}

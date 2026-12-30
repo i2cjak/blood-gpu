@@ -1,0 +1,12 @@
+service A { fn get() -> u64 }
+service C { fn get() -> u64 }
+layer A1: A { fn get() -> u64 { 3 } }
+layer C1: C { fn get() -> u64 { 9 } }
+layer Both = { A1, C1 }
+fn go() -> u64 needs { A, C } { A.get() * C.get() }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let a = provide { Both } { go() }
+    let b = provide { A = A1, C1 } { go() }
+    std.sys.Stdio.write_out("$a $b\n")?
+    0
+}

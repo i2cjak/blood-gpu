@@ -1,0 +1,6 @@
+struct Box { v: u64, name: str }
+fn eat(move b: Box) -> u64 { b.v }
+fn mk() -> [Box] { [Box { v: 1, name: "p" }, Box { v: 5, name: "q" }] }
+pub fn main() -> u8 { let xs = [Box { v: 1, name: "p" }, Box { v: 5, name: "q" }]
+ let r: Box = for x in xs { if x.v == 5 { break x } } else { Box { v: 9, name: "z" } }
+ r.v.to_u8() }

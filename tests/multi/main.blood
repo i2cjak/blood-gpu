@@ -1,0 +1,6 @@
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let n: u64 = 10
+    let value = fib(n)
+    std.sys.Stdio.write_out("fib($n) = $value\n")?
+    value.to_u8()
+}

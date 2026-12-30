@@ -1,0 +1,27 @@
+@derive(Copy)
+pub struct Errno { code: i32 }
+shareable extern service C {
+  fn write(fd: i32, buf: [u8]) -> i64 fails { Errno } = "write";
+  fn read(fd: i32, mut buf: [u8]) -> i64 fails { Errno } = "read";
+  fn open(path: str, flags: i32, ...mode: u32) -> i32 fails { Errno } = "open";
+  fn close(fd: i32) -> i32 = "close";
+  fn getpid() -> i32 = "getpid";
+  fn raw(nr: i64, ...a: i64) -> i64 = "syscall";
+  fn unlink(path: str) -> i32 fails { Errno } = "unlink"
+}
+fn put(path: str, b: [u8]) -> i64 needs { C } fails { Errno } {
+  let fd: i32 = C.open(path, 577, 420)?
+  let n: i64 = C.write(fd, b)?
+  C.close(fd)
+  n
+}
+pub fn main() -> u8 {
+  provide { C } {
+    let b: [u8; 5] = [104, 105, 33, 200, 10]
+    let n: i64 = put("/tmp/../proc/self/fd/1", b) ?? 0
+    let e: i32 = match try C.open("/nope/x", 0, 0) { .Ok(_) => 0, .Err(e) => e.code }
+    let w: i32 = C.close(77)
+    let same: bool = C.raw(39, 0) == C.getpid().to_i64()
+    let ok: bool = n == 5 && e == 2 && w == -1 && same
+    if ok { 42 } else { (e + 100).to_u8() }
+  } }

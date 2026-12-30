@@ -1,0 +1,3 @@
+// GAP: Blood allows @intrinsic only in its own library; blood-gpu accepts it anywhere
+fn size<T>() -> u64 = @intrinsic("size_of")
+pub fn main() -> u8 { size<u64>().to_u8() }

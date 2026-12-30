@@ -1,0 +1,203 @@
+#pragma once
+// Failures. An error travels as one word: a record [declaration of its type, value, type name],
+// made only when something fails. A fallible call returns it in rdx, zero on success.
+//
+// Every deferred action is emitted once, as a subroutine on the function's own frame, and is
+// registered as a hidden local of the scope that holds it. Leaving scopes means calling the
+// registered actions from the innermost outwards, so an exit costs one operation per action.
+enum {Deferred=-4,        // Local.name. ty=first operation of the action, ref=the flags below
+ OnError=1,MayFail=2};    // an errdefer. An action whose own error is in the local before it
+static_assert(Deferred>=-Before);
+// Where an error goes inside the current function: to a catch clause, or out of an action.
+struct Handler{int exits,base,live,error,row;Handler*outer;};
+D bool Lower::listed(int row,int ty){
+ for(;row;row=types.b(row))if(types.a(row)==ty)return true;
+ return false;}
+// Checks that the enclosing try, closure or function can receive this error type.
+D void Lower::admit(int ty,int x){
+ if(handler){if(ty==RowE)fail(9,x);if(!listed(handler->row,ty))handler->row=types.make(Cons,ty,handler->row);}
+ else if(thunk&&thunk->inferErrors){
+ if(!listed(thunk->errors,ty))thunk->errors=types.make(Cons,ty,thunk->errors);}
+ else if(!listed(thunk?thunk->errors:self->fails,ty))fail(9,x);}
+// Runs the actions registered above scope depth floor. The value being returned, if any, stays
+// on the operand stack. On the normal path a failing action turns the exit into a failure.
+D __noinline__ void Lower::unwind(int floor,bool error){
+ int top=live;
+ for(int j=top-1;j>=floor&&!r->error;j--){
+ int id=scope[j];Local v=h->locals[id];
+ if(v.name!=Deferred||(v.ref&OnError&&!error))continue;
+ emit(CallLocal,v.ty);
+ if(error||!(v.ref&MayFail))continue;
+ emit(Load,id-1);int fine=emit(Zero);
+ live=j;raise(id-1);live=top;
+ patch(fine);}}
+// Leaves with the error in local err. The code after this is unreachable.
+D __noinline__ void Lower::raise(int err){
+ unwind(handler?handler->live:thunk?thunk->base:0,true);
+ if(handler){
+ for(int n=handler->base;n<pending;n++)emit(Drop);
+ emit(Load,err);emit(Store,handler->error);handler->exits=emit(Jump,handler->exits);return;}
+ emit(Load,err);
+ if(!thunk&&self-d==r->entry){emit(Field,2);emit(Uncaught);}
+ else leave(true);}
+// Returns the value on the operand stack from the function or closure.
+D void Lower::finish(){
+ if(acting){fail(3,self->name);return;} // an action cannot return from its function
+ unwind(thunk?thunk->base:0,false);leave();}
+D __noinline__ int Lower::defer(Node v){
+ int slot=bind(-1,U64),skip=emit(Jump),code=h->no,top=pending;
+ Handler here{-1,0,live,slot,0,handler};LoopScope*outer=loop;bool nested=acting;
+ emit(Push);emit(Store,slot);
+ handler=&here;loop=nullptr;acting=true;pending=0;
+ lower(v.a);emit(Drop);
+ patchChain(here.exits);emit(RetLocal);patch(skip);
+ handler=here.outer;loop=outer;acting=nested;pending=top;
+ if(here.row&&v.b)fail(9,v.pos); // an errdefer cannot fail
+ // The failure leaves later, from wherever this scope ends.
+ for(int q=here.row;q;q=types.b(q))admit(types.a(q),v.pos);
+ int id=bind(Deferred,code,(v.b?OnError:0)|(here.row?MayFail:0));h->locals[id].weight=Pinned;
+ emit(Push);return Unit;}
+// Lowers an operand of ?, ??, try or catch. errors is its row when it is a fallible call,
+// whose error is then in local err. Otherwise the operand is an ordinary value.
+D __noinline__ int Lower::attempt(int j,int want,int own,int&errors,int&err){
+ bool direct=node(j).op==Call||node(j).op==CallOf;
+ accept=direct;expected=want;raised=0;owning=own;
+ int ty=lower(j,0);
+ errors=direct?raised:0;raised=0;accept=false;err=-1;
+ if(errors){err=bind(-1,U64);emit(Store,err);}
+ return ty;}
+// Turns the error of a fallible call into a failure here. The value stays on success.
+D void Lower::forward(int errors,int err,int x){
+ for(int q=errors;q;q=types.b(q))admit(types.a(q),x);
+ emit(Load,err);int fine=emit(Zero);raise(err);patch(fine);}
+D __noinline__ int Lower::propagate(Node v,int want,int own){
+ if(!v.a){ // `_ => ?` passes the caught error on
+ if(caught<0){fail(3,v.pos);return Bottom;}
+ for(int q=caughtRow;q;q=types.b(q))admit(types.a(q),v.pos);
+ raise(caught);return Bottom;}
+ int errors,err,ty=attempt(v.a,want,own,errors,err),x=v.pos;
+ if(errors){forward(errors,err,x);return ty;}
+ int kind=types.kind(ty),ret=thunk?thunk->ret:self->ret;
+ if(kind!=OptionOf&&kind!=ResultOf){fail(9,x);return Bottom;}
+ int id=bind(-1,ty);emit(Store,id);pending--;
+ emit(Load,id);emit(Field,0);
+ if(kind==OptionOf){
+ int none=emit(Zero);emit(Load,id);emit(Field,1);int end=emit(Jump);patch(none);
+ if(types.kind(ret)!=OptionOf)fail(9,x);
+ emit(Push);emit(Pack,1);pending++;finish();patch(end);return types.a(ty);}
+ int ok=emit(Zero);
+ if(types.kind(ret)==ResultOf&&!handler){
+ if(types.b(ret)!=types.b(ty))fail(4,x);
+ emit(Load,id);pending++;finish();}
+ else{emit(Load,id);emit(Field,1);wrap(types.b(ty),x);}
+ patch(ok);emit(Load,id);emit(Field,1);return types.a(ty);}
+// Pushes the full name of a type, as an uncaught error reports it.
+D __noinline__ void Lower::label(int decl){
+ auto first=[&](int q){while(k(q-1)=='.'&&k(q-2)=='a')q-=2;return q;};
+ auto text=[&](int q){int a=t[first(q)].pos;emit(Bytes,a,t[q].pos+t[q].len-a);};
+ int space=d[decl].where;
+ if(space){text(space);emit(Bytes,t[d[MalformedItem].name-1].pos,1);emit(Cat);} // the dot of std.Malformed
+ text(d[decl].name);if(space)emit(Cat);}
+// The type an error pattern names, or -1. `space.Name { .. }` parses as a variant.
+D __noinline__ int Lower::named(int j){
+ Node&q=node(j);bool variant=q.op==PatVariant&&!record(q);
+ if(q.op!=PatStruct&&q.op!=PatVariant||variant&&q.b<0)return -1;
+ int last=variant?q.b:q.pos,x=last;while(k(x-1)=='.'&&k(x-2)=='a')x-=2;
+ Path path;for(;x<last;x+=2)path.add(*this,x);
+ return path.find(*this,last);}
+// Raises the error value on the operand stack.
+D __noinline__ void Lower::wrap(int ty,int x){
+ int decl=nominal(ty),value=bind(-1,ty);emit(Store,value);
+ if(decl<0){fail(9,x);return;}
+ admit(ty,x);
+ emit(Push,0,decl);emit(Load,value);label(decl);emit(Pack,3);
+ int err=bind(-1,U64);emit(Store,err);raise(err);}
+D __noinline__ int Lower::failure(Node v){
+ int ty=0,base=pending;
+ if(node(v.a).op==Variant){
+ // `.Name` belongs to the only error type of the signature that has it.
+ for(int q=thunk?thunk->errors:self->fails;q;q=types.b(q)){
+ int decl=nominal(types.a(q));if(decl<0||d[decl].tag!=Enum)continue;
+ for(int j=0;j<d[decl].count;j++)if(same(d[decl].fields[j],node(v.a).pos)){if(ty)fail(4,v.pos);ty=types.a(q);}}
+ if(!ty){fail(9,v.pos);return Bottom;}}
+ ty=consume(v.a,ty,2);pending=base;
+ if(types.kind(ty)==Failing){ // a caught error of several types
+ int err=bind(-1,U64);emit(Store,err);
+ for(int q=types.b(ty);q;q=types.b(q))admit(types.a(q),v.pos);
+ raise(err);return Bottom;}
+ wrap(ty,v.pos);return Bottom;}
+D __noinline__ int Lower::fallback(Node v,int want,int own){
+ int errors,err,base=pending,ty=attempt(v.a,want,own,errors,err);
+ if(errors){
+ if(listed(errors,RowE))fail(9,v.pos);
+ emit(Load,err);int fine=emit(Zero);emit(Drop);pending=base;
+ owning=own;lower(v.b,ty);patch(fine);return ty;}
+ int kind=types.kind(ty);if(kind!=OptionOf&&kind!=ResultOf){fail(9,v.pos);return Bottom;}
+ int id=bind(-1,ty);emit(Store,id);pending=base;
+ emit(Load,id);emit(Field,0);int zero=emit(Zero),end;ty=types.a(ty);
+ // Some is variant 1, Ok is variant 0.
+ if(kind==ResultOf){owning=own;lower(v.b,ty);end=emit(Jump);patch(zero);emit(Load,id);emit(Field,1);}
+ else{emit(Load,id);emit(Field,1);end=emit(Jump);patch(zero);owning=own;lower(v.b,ty);}
+ patch(end);return ty;}
+D __noinline__ int Lower::attemptBlock(Node v,int want,int own){
+ int old=live,base=pending,x=v.pos,slot=bind(-1,U64),errors,err;
+ Handler here{-1,base,live,slot,0,handler};handler=&here;
+ int inner=v.c?want:types.kind(want)==ResultOf?types.a(want):0,ty;
+ if(node(v.a).op==Call||node(v.a).op==CallOf){
+ ty=attempt(v.a,inner,own,errors,err);
+ if(errors)forward(errors,err,x);}
+ else{owning=own;ty=lower(v.a,inner);}
+ handler=here.outer;live=old+1;
+ if(!v.c){
+ int value=bind(-1,U64);emit(Store,value);
+ emit(Push);emit(Load,value);emit(Pack,2);int end=emit(Jump);
+ if(!here.row||types.b(here.row)){fail(9,x);return Bottom;} // exactly one error type
+ patchChain(here.exits);emit(Push,0,1);emit(Load,slot);emit(Field,1);emit(Pack,2);patch(end);
+ live=old;return types.make(ResultOf,ty==Bottom&&inner?inner:ty,types.a(here.row));}
+ int end=emit(Jump,-1);patchChain(here.exits);pending=base;
+ ty=catches(v.b,slot,here.row,ty,want,own,end,x);
+ patchChain(end);live=old;return ty;}
+// The arms of a catch clause. Each error type counts as covered once a struct pattern or all
+// variants of an enum have matched it.
+D __noinline__ int Lower::catches(int arms,int slot,int row,int ty,int want,int own,int&end,int x){
+ int error[MaxFields],n=0;unsigned seen[MaxFields]={};
+ for(int q=row;q;q=types.b(q)){if(n==MaxFields){fail(8,x);return Bottom;}error[n++]=types.a(q);}
+ auto full=[&](int j){int decl=nominal(error[j]);return decl>=0&&d[decl].tag==Enum?(1u<<d[decl].count)-1:1u;};
+ auto left=[&]{int m=0;for(int j=0;j<n;j++)m+=seen[j]!=full(j);return m;};
+ int outerCaught=caught,outerRow=caughtRow,result=ty;
+ for(int arm=arms;arm&&!r->error;arm=node(arm).next){
+ Node a=node(arm);int miss=-1,names=live;bool many=node(a.b).op==PatOr;
+ if(!left()){fail(4,a.pos);break;}
+ int outer=reuse,first=live,matched=-1,passed=0; // passed: what `_ => ?` passes on
+ for(int p=many?node(a.b).a:a.b;p&&!r->error;p=many?node(p).next:0){
+ Node&q=node(p);bool last=!many||!q.next;int skip=-1,&out=last?miss:skip;
+ if(q.op==PatWild||q.op==PatBind){
+ int rest=0,only=-1,count=0;
+ for(int j=n-1;j>=0;j--)if(seen[j]!=full(j)){rest=types.make(Cons,error[j],rest);only=j;count++;}
+ passed=rest;
+ if(q.op==PatBind){
+ emit(Load,slot);
+ if(count==1)emit(Field,1);
+ q.b=name(q.pos,count==1?error[only]:types.make(Failing,Unit,rest));}
+ if(!a.c)for(int j=0;j<n;j++)seen[j]=full(j);
+ }else{
+ // The arm must name the error type. A bare or leading-dot variant is not enough.
+ int decl=named(p),at=-1;
+ for(int j=0;decl>=0&&j<n;j++)if(nominal(error[j])==decl)at=j;
+ if(at<0||seen[at]==full(at)){fail(4,q.pos);break;}
+ if(n>1){emit(Load,slot);emit(Field,0);emit(Push,0,nominal(error[at]));emit(Eq,U64);out=emit(Zero,out);}
+ int value=bind(-1,error[at]);emit(Load,slot);emit(Field,1);emit(Store,value);
+ pattern(p,value,error[at],out);
+ bool whole=!a.c;
+ for(int z=q.a;z;z=node(z).next){int sub=node(z).op==PatField?node(z).a:z;whole&=!sub||irrefutable(sub);}
+ if(whole)seen[at]|=d[decl].tag==Struct?1u:1u<<field(error[at],q.pos,Enum);}
+ if(!last){matched=emit(Jump,matched);patchChain(skip);if(reuse<0)reuse=first;}}
+ patchChain(matched);reuse=outer;
+ if(a.c){lower(a.c,Bool);pending--;miss=emit(Zero,miss);}
+ caught=slot;caughtRow=passed;owning=own;
+ int branch=lower(a.a,result==Bottom?want:result);pending--;
+ caught=outerCaught;caughtRow=outerRow;live=names;
+ if(result==Bottom)result=branch;
+ end=emit(Jump,end);patchChain(miss);}
+ if(left()&&!r->error)fail(9,x);
+ return result;}

@@ -1,0 +1,27 @@
+// Equality and order of a value nested deep.
+@derive(Eq, Ord) struct S0 { v: u64 }
+@derive(Eq, Ord) struct S1 { v: S0 }
+@derive(Eq, Ord) struct S2 { v: S1 }
+@derive(Eq, Ord) struct S3 { v: S2 }
+@derive(Eq, Ord) struct S4 { v: S3 }
+@derive(Eq, Ord) struct S5 { v: S4 }
+@derive(Eq, Ord) struct S6 { v: S5 }
+@derive(Eq, Ord) struct S7 { v: S6 }
+@derive(Eq, Ord) struct S8 { v: S7 }
+@derive(Eq, Ord) struct S9 { v: S8 }
+@derive(Eq, Ord) struct S10 { v: S9 }
+@derive(Eq, Ord) struct S11 { v: S10 }
+@derive(Eq, Ord) struct S12 { v: S11 }
+@derive(Eq, Ord) struct S13 { v: S12 }
+@derive(Eq, Ord) struct S14 { v: S13 }
+@derive(Eq, Ord) struct S15 { v: S14 }
+@derive(Eq, Ord) struct S16 { v: S15 }
+@derive(Eq, Ord) struct S17 { v: S16 }
+@derive(Eq, Ord) struct S18 { v: S17 }
+@derive(Eq, Ord) struct S19 { v: S18 }
+fn make(x: u64) -> S9 { S9 { v: S8 { v: S7 { v: S6 { v: S5 { v: S4 { v: S3 { v: S2 { v: S1 { v: S0 { v: x } } } } } } } } } } }
+fn full(x: u64) -> S19 { S19 { v: S18 { v: S17 { v: S16 { v: S15 { v: S14 { v: S13 { v: S12 { v: S11 { v: S10 { v: make(x) } } } } } } } } } } }
+pub fn main() -> u8 { let a = full(3)
+  let b = full(3)
+  let c = full(4)
+  if a == b && a != c && a < c && !(c < a) { 1 } else { 2 } }

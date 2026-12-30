@@ -1,0 +1,23 @@
+struct Key { value: u64 }
+impl Ord for Key {
+    fn cmp(a: Self, b: Self) -> Ordering {
+        if a.value < b.value { .Less } else if a.value > b.value { .Greater } else { .Equal }
+    }
+    fn unordered(v: Self) -> bool { v.value == 7 }
+}
+@derive(Ord) struct Reading { seq: u64, sample: f64 }
+fn bad<T: Ord>(x: T) -> bool { std.Ord.unordered(x) }
+fn greater<T: Ord>(a: T, b: T) -> bool { std.Ord.cmp(a, b) is .Greater }
+pub fn main() -> u8 {
+    let nan: f64 = 0.0 / 0.0
+    if !(bad(Key { value: 7 })) { return 13 }
+    if bad(Key { value: 9 }) { return 14 }
+    if bad(0u64) { return 15 }
+    if !(bad(nan)) { return 16 }
+    if bad(1.5f64) { return 17 }
+    if !(bad(Reading { seq: 0, sample: nan })) { return 18 }
+    if bad(Reading { seq: 0, sample: 1.0 }) { return 19 }
+    if !(greater(nan, 1.0)) { return 20 }
+    if greater(nan, nan) { return 21 }
+    42
+}

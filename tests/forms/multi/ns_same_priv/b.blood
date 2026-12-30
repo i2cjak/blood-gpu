@@ -1,0 +1,7 @@
+// CATEGORY: modules
+// ENTRY: shared.main
+namespace shared
+
+pub fn main() -> u8 {
+    helper(21).to_u8()
+}

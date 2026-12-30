@@ -1,0 +1,5 @@
+type A = B where self <= 100
+type B = A where self <= 50
+fn f(x: A) -> u64 { x + 1 }
+pub fn main() -> u8 { let a: A = 5
+ f(a).to_u8() }

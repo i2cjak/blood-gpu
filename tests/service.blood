@@ -1,0 +1,4 @@
+service Score { fn get(n: u8) -> u8; }
+layer Double: Score { fn get(n: u8) -> u8 { n * 2 } }
+fn compute(x: u8) -> u8 needs { Score } { Score.get(x) + 1 }
+pub fn main() -> u8 { provide { Double } { compute(20) } }

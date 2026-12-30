@@ -1,0 +1,25 @@
+// CATEGORY: contracts
+type Percent = u64 where self <= 100
+
+@derive(Copy)
+struct Pair<T> { val: T, pct: Percent }
+
+fn Pair.scaled(p: Pair<u64>, factor: u64) -> u64
+    requires factor > 0 && factor <= 10
+    ensures { r => r >= p.val }
+{
+    p.val * factor + p.pct
+}
+
+fn pick_first<T>(move a: T, move b: T, flag: bool, weight: Percent) -> T
+    requires weight <= 100
+{
+    if flag { a } else { b }
+}
+
+pub fn main() -> u8 {
+    let p = Pair<u64> { val: 5, pct: 20 }
+    let s = p.scaled(3)
+    let x: u64 = pick_first(move 7u64, move 9u64, true, 50)
+    (s + x).to_u8()
+}

@@ -1,0 +1,3 @@
+pub fn main() -> u8 { let i = 7
+ let a: u32 = i
+ i }

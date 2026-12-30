@@ -1,0 +1,14 @@
+// CATEGORY: errors
+@derive(Copy, Show)
+struct TooBig { n: u64 }
+
+fn checked(n: u64) -> u64 fails { TooBig } {
+    if n > 100 { fail TooBig { n } } else { n }
+}
+
+pub fn main() -> u8 {
+    let a: u64 = try { checked(150)? } catch { TooBig { n } => n - 100 }
+    let b: u64 = checked(200) ?? 12
+    let c: u64 = checked(7) ?? 0
+    (a + b + c).to_u8()
+}

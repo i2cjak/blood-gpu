@@ -1,0 +1,67 @@
+// Results that point at memory the call did not make, or made long before, must survive.
+struct Box { items: [u64; 4], tag: u64 }
+struct Pt { x: u64, y: u64 }
+enum Shape { Dot, Circle(u64), Rect(u64, u64) }
+@derive(Copy) enum Flag { On, Off }
+const TABLE: [u64; 4] = [11, 22, 33, 44]
+const POINT: Pt = Pt { x: 5, y: 6 }
+fn waste(n: u64) -> u64 { let a: [u64; 32] = [n; 32]
+  a[7] }
+fn lookup(i: u64) -> u64 { waste(i)
+  TABLE[i] }
+fn first(b: Box) -> [u64; 4] { waste(1)
+  [b.items[0], b.items[1], b.items[2], b.items[3]] }
+fn put(mut b: Box, n: u64) -> u64 { let fresh: [u64; 4] = [n, n + 1, n + 2, n + 3]
+  b.items = fresh
+  waste(n) }
+fn whole(mut p: Pt, n: u64) -> u64 { p = Pt { x: n, y: n * 2 }
+  waste(n) }
+fn grow(mut s: str, t: str) -> u64 { s = "$s$t"
+  waste(3) }
+fn each(n: u64, f: |u64| -> ()) -> u64 { for i in 0..n { f(i) }
+  waste(n) }
+fn name(n: u64) -> str { waste(n)
+  "n$n-${n * n}" }
+fn same(s: str) -> str { waste(1)
+  s.clone() }
+fn fixed() -> str { waste(1)
+  "constant" }
+fn shape(n: u64) -> Shape { waste(n)
+  if n == 0 { .Dot } else if n == 1 { .Circle(n + 40) } else { .Rect(n, n * n) } }
+fn area(s: Shape) -> u64 { match s { .Dot => 0, .Circle(r) => r, .Rect(a, b) => a * b } }
+fn half(n: u64) -> Option<u64> { waste(n)
+  if n % 2 == 0 { .Some(n / 2) } else { .None } }
+fn pair(n: u64) -> (u64, bool) { waste(n)
+  (n + 1, n > 3) }
+fn point() -> Pt { waste(2)
+  POINT }
+fn flag(n: u64) -> Flag { waste(n)
+  if n > 2 { .On } else { .Off } }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+  let b = Box { items: [1, 2, 3, 4], tag: 9 }
+  put(mut b, 70)
+  waste(5)
+  let c = first(b)
+  let p = Pt { x: 1, y: 2 }
+  whole(mut p, 30)
+  let s = "a"
+  for i in 0..5 { grow(mut s, "xy")
+ () }
+  let log: [str; 3] = ["", "", ""]
+  each(3, { i => log[i] = "i$i" })
+  waste(9)
+  let n1 = name(7)
+  let n2 = name(12)
+  let k = same(n1)
+  let q = point()
+  let sum = area(shape(0)) + area(shape(1)) + area(shape(6))
+  let h1 = half(20)
+  let h2 = half(21)
+  let (u, v) = pair(8)
+  waste(4)
+  std.sys.Stdio.write_out("${b.items[0]} ${b.items[3]} ${b.tag} ${c[1]} ${p.x} ${p.y} $s ${log[0]}${log[1]}${log[2]}\n")?
+  std.sys.Stdio.write_out("$n1 $n2 $k ${fixed()} ${q.x} ${q.y} $sum ${h1 ?? 1} ${h2 ?? 99} $u $v ${lookup(2)} ${lookup(3)} ${TABLE[1]}\n")?
+  let on = match flag(3) { .On => 1u64, .Off => 0 }
+  std.sys.Stdio.write_out("$on\n")?
+  0
+}

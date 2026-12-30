@@ -1,0 +1,17 @@
+// The caller and callee use the same type parameter slots. Both slots must
+// still be inferred from the nested Result, even with no result type hint.
+struct Oops { code: u8 }
+
+fn attempt(x: u8) -> u8 fails { Oops } {
+    if x == 0 { fail Oops { code: 1 } }
+    x
+}
+
+fn accepted<T, E>(r: Result<T, E>) -> bool { r is .Ok }
+fn forward<T, E>(r: Result<T, E>) -> bool { accepted(r) }
+
+pub fn main() -> u8 {
+    let ok = try attempt(7)
+    let err = try attempt(0)
+    if forward(ok) && !forward(err) { 42 } else { 1 }
+}

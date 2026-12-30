@@ -1,0 +1,9 @@
+// CATEGORY: numerics
+pub fn main() -> u8 {
+    let a: u8 = 'a'
+    let z: u8 = 'z'
+    let nl: u8 = '\n'
+    let tab: u8 = '\t'
+    let q: u8 = '\''
+    (z - a) + nl + tab + (q % 10)
+}

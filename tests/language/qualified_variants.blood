@@ -1,0 +1,11 @@
+enum Outcome<T, E> { Good { value: T }, Bad { error: E } }
+fn wrap<T>(move x: T) -> Outcome<(), Option<T>> {
+    Outcome<(), Option<T>>.Bad { error: Option<T>.Some(x) }
+}
+pub fn main() -> u8 {
+    let r = wrap<u8>(42)
+    match r {
+        .Good(_) => 1,
+        .Bad { error: e } => match e { .Some(n) => n, .None => 2 }
+    }
+}

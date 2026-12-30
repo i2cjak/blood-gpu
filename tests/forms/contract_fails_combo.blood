@@ -1,0 +1,19 @@
+// CATEGORY: contracts
+@derive(Copy)
+struct TooHigh { v: u64 }
+
+fn bounded_add(a: u64, b: u64) -> u64
+    fails { TooHigh }
+    requires a <= 100 && b <= 100
+    ensures { r => r >= a && r <= 120 }
+{
+    let s = a + b
+    if s > 120 { fail TooHigh { v: s } }
+    s
+}
+
+pub fn main() -> u8 {
+    let ok: u64 = try { bounded_add(40, 30)? } catch { TooHigh { .. } => 1 }
+    let err: u64 = try { bounded_add(80, 70)? } catch { TooHigh { v } => v - 100 }
+    (ok + err).to_u8()
+}

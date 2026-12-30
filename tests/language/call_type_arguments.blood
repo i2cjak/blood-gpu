@@ -1,0 +1,20 @@
+struct Box<T> { v: T }
+struct Num { n: u64 }
+fn Box.new<T>(move v: T) -> Box<T> { Box<T> { v: v } }
+fn Box.map<T, U>(b: Box<T>, f: fn(T) -> U) -> Box<U> { Box<U> { v: f(b.v) } }
+fn Box.none<T>(n: u64) -> Option<T> { .None }
+fn Num.add<T>(a: Num, x: T) -> u64 { a.n }
+fn Num.grow<T>(mut a: Num, x: T) { a.n += 1 }
+fn twice<A, B>(a: u64, b: A, c: B) -> u64 { a + a }
+pub fn main() -> u8 {
+ let b = Box.new<u64>(5)
+ let c = b.map<u64, u8>(|x: u64| x.to_u8())
+ let n: u8 = match Box.none<u8>(1) { .Some(x) => x, .None => 7 }
+ let m = Num { n: 4 }
+ m.grow<u8>(1)
+ let o = Option.Some<u8>(3)
+ let p: u8 = match o { .Some(x) => x, .None => 1 }
+ let less = m.n<6
+ let k = twice<bool, u8>(2, true, 1).to_u8()
+ c.v + n + m.add<bool>(true).to_u8() + p + k + if less { 100 } else { 0 }
+}

@@ -1,0 +1,37 @@
+// requires, ensures and refined types.
+const LIMIT: u64 = 100
+type Percent = u64 where self <= LIMIT
+type Name = str where self != ""
+struct S { a: u64, p: Percent }
+fn S.rest(s: S, from: u64) -> u64
+    requires from <= s.a && 1 <= s.a - from {
+  s.a - from
+}
+fn early(x: u64) -> u64 requires x > 0 ensures { r => r > x } {
+  if x == 1 { return 2 }
+  x * 9
+}
+fn bump(mut x: u64) requires x < 9 ensures { _ => x > 0 } { x += 1 }
+fn Percent.twice(p: Percent) -> u64 { p * 2 }
+fn half(p: Percent) -> u64 { p / 2 }
+fn hide(x: u64) -> u64 { x }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+  let k = 1u64
+  bump(mut k)
+  let s = S { a: 5, p: 9 }
+  let p: Percent = 60
+  let q = Percent(hide(7))
+  let n = Name("abc")
+  let some = Percent.check(hide(8))
+  let none = Percent.check(hide(800))
+  let x = match some { .Some(v) => v.twice(), .None => 1 }
+  let y = match none { .Some(v) => v.twice(), .None => 1 }
+  let sum = p + p
+  let w = hide(9)
+  let g = if w <= 100 { half(Percent(w)) } else { 0 }
+  let eq = p == 60
+  let len = n.len
+  let sp = s.p + 1
+  std.sys.Stdio.write_out("$k ${s.rest(2)} ${early(1)} ${early(3)} ${q.twice()} ${half(12)} $x $y $sum $g $eq $len $sp\n")?
+  q.to_u8()
+}

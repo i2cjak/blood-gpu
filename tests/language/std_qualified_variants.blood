@@ -1,0 +1,15 @@
+fn nested<T>(move x: T) -> std.Result<(), std.Option<T>> {
+    std.Result<(), std.Option<T>>.Err { error: std.Option<T>.Some { value: x } }
+}
+
+pub fn main() -> u8 {
+    let o = std.Option<u8>.Some { value: 7 }
+    let e = std.Result<u8, u64>.Err { error: 9 }
+    let a: u8 = match o { .Some(x) => x, .None => 0 }
+    let b: u64 = match e { .Ok(_) => 0, .Err(x) => x }
+    let c: u8 = match nested<u8>(26) {
+        .Ok(_) => 0,
+        .Err(v) => match v { .Some { value: n } => n, .None => 0 }
+    }
+    a + b.to_u8() + c
+}

@@ -1,0 +1,34 @@
+struct Key { value: u64 }
+impl Ord for Key {
+    fn cmp(a: Self, b: Self) -> Ordering {
+        if a.value < b.value { .Less } else if a.value > b.value { .Greater } else { .Equal }
+    }
+    fn unordered(v: Self) -> bool { v.value == 7 }
+}
+@derive(Ord) struct Reading { seq: u64, sample: f64 }
+
+fn mask<T: Ord>(a: T, b: T) -> u8 {
+    let n: u8 = 0
+    if a < b { n += 1 }
+    if a <= b { n += 2 }
+    if a > b { n += 4 }
+    if a >= b { n += 8 }
+    n
+}
+pub fn main() -> u8 {
+    let nan: f64 = 0.0 / 0.0
+    let nan32: f32 = 0.0 / 0.0
+    assert(mask(nan, 1.0) == 0)
+    assert(mask(1.0f64, nan) == 0)
+    assert(mask(nan, nan) == 0)
+    assert(mask(nan32, 1.0) == 0)
+    assert(mask(1.0f32, nan32) == 0)
+    assert(mask(0.0f64, -0.0) == 10)
+    assert(mask(3u64, 1) == 12)
+    assert(mask(1u64, 3) == 3)
+    assert(mask(Key { value: 7 }, Key { value: 9 }) == 0)
+    assert(mask(Key { value: 5 }, Key { value: 7 }) == 0)
+    assert(mask(Reading { seq: 0, sample: nan }, Reading { seq: 1, sample: 0.0 }) == 0)
+    assert(std.Ord.cmp(nan, 1.0) is .Greater)
+    42
+}

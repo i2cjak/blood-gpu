@@ -1,0 +1,6 @@
+fn choose<T>(b: bool, move x: T, move y: T) -> T { if b { x } else { y } }
+fn id<T>(move x: T) -> T { x }
+pub fn main() -> u8 {
+    let v = id<u64>(42)
+    choose(true, move v, 5).to_u8()
+}

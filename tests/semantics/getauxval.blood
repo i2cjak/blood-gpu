@@ -1,0 +1,18 @@
+// Linux x86-64. package.blood needs ffi: Ffi { symbols: ["getauxval"] }.
+extern service Auxiliary {
+    fn read(kind: u64) -> u64 = "getauxval";
+}
+pub fn main() -> u8 {
+    provide { Auxiliary } {
+        assert(Auxiliary.read(6) == 4096)
+        assert(Auxiliary.read(4) == 56)
+        assert(Auxiliary.read(15) != 0)
+        assert(Auxiliary.read(16) == 2)
+        assert(Auxiliary.read(23) == 0)
+        assert(Auxiliary.read(25) != 0)
+        assert(Auxiliary.read(31) != 0)
+        assert(Auxiliary.read(0) == 0)
+        assert(Auxiliary.read(4294967302) == 0)
+        42
+    }
+}

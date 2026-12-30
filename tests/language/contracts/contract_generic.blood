@@ -1,0 +1,5 @@
+fn pick<T>(x: T, n: u64) -> u64 requires n > 0 ensures { r => r >= n } {
+    let _ = x
+    n + 5
+}
+pub fn main() -> u8 { pick(true, 4).to_u8() }

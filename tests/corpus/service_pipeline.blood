@@ -1,0 +1,45 @@
+// Layered service & effect composition: nested provide blocks and indirect dispatch.
+
+service Transform {
+    fn apply(x: u64) -> u64;
+}
+
+layer Square: Transform {
+    fn apply(x: u64) -> u64 { x * x }
+}
+
+layer TriplePlusOne: Transform {
+    fn apply(x: u64) -> u64 { x * 3 + 1 }
+}
+
+layer Halve: Transform {
+    fn apply(x: u64) -> u64 { x / 2 }
+}
+
+fn step_once(v: u64) -> u64 needs { Transform } {
+    Transform.apply(v)
+}
+
+fn apply_twice(v: u64) -> u64 needs { Transform } {
+    step_once(step_once(v))
+}
+
+fn sum_transformed(xs: [u64]) -> u64 needs { Transform } {
+    let acc: u64 = 0
+    for i in 0..xs.len {
+        acc += step_once(xs[i])
+    }
+    acc
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let data: [u64; 4] = [2, 3, 4, 5]
+    let a = provide { Square } { sum_transformed(data) }
+    let b = provide { TriplePlusOne } { apply_twice(4) }
+    let c = provide { Halve } {
+        let inner = provide { Square } { step_once(6) }
+        step_once(inner)
+    }
+    std.sys.Stdio.write_out("a=$a b=$b c=$c\n")?
+    ((a + b + c) % 251).to_u8()
+}

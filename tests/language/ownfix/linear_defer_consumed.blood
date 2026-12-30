@@ -1,0 +1,7 @@
+linear struct Tok { id: u64 }
+fn drop_tok(move t: Tok) -> () { let Tok { id } = move t; let _ = id }
+pub fn main() -> u8 {
+    let t = Tok { id: 5 }
+    defer drop_tok(move t)
+    t.id.to_u8()
+}

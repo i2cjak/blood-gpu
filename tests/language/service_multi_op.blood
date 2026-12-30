@@ -1,0 +1,26 @@
+service Math {
+    fn add(a: u64, b: u64) -> u64
+    fn scale(a: u64) -> u64
+    fn flag() -> bool
+}
+layer Plain: Math {
+    fn add(a: u64, b: u64) -> u64 { a + b }
+    fn scale(a: u64) -> u64 { a * 2 }
+    fn flag() -> bool { false }
+}
+// Operations are matched by name, not by order.
+layer Odd: Math {
+    fn flag() -> bool { true }
+    fn scale(a: u64) -> u64 { a * 3 }
+    fn add(a: u64, b: u64) -> u64 { a + b + 1 }
+}
+fn run(x: u64) -> u64 needs { Math } {
+    let y = Math.scale(Math.add(x, 4))
+    if Math.flag() { y + 100 } else { y }
+}
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let a = provide { Plain } { run(3) }
+    let b = provide { Odd } { run(3) }
+    std.sys.Stdio.write_out("$a $b\n")?
+    0
+}

@@ -1,0 +1,2 @@
+fn broken(n: u64) -> u64 ensures { r => r > n } { n }
+pub fn main() -> u8 { broken(5).to_u8() }

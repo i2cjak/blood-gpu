@@ -1,0 +1,15 @@
+struct A { at: u64 }
+struct B { at: u64 }
+fn run(n: u64) -> u64 fails { A, B } {
+    if n == 0 { fail A { at: 7 } }
+    if n == 1 { fail B { at: 8 } }
+    n
+}
+fn only_a(n: u64) -> u64 fails { A } {
+    try { run(n)? } catch { A { .. } => ?, B { at } => at * 2 }
+}
+pub fn main() -> u8 {
+    let a = try { only_a(0)? } catch { A { at } => at }
+    let b = only_a(1) ?? 0
+    (a + b + (only_a(2) ?? 0)).to_u8()
+}

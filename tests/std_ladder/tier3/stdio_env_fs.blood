@@ -1,0 +1,7 @@
+namespace tier3_env_stdio
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let who = std.sys.Env.var("BLOOD_GPU_MISSING_ENV_VAR_XYZ") ?? "blood-gpu"
+    std.sys.Stdio.write_out("hi $who\n")?
+    0
+}

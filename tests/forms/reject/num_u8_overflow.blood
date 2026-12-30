@@ -1,0 +1,5 @@
+// CATEGORY: numerics
+pub fn main() -> u8 {
+    let x: u8 = 256
+    x
+}

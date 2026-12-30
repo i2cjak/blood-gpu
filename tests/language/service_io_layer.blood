@@ -1,0 +1,12 @@
+service Out { fn line(s: str) -> u64 fails { std.sys.IoError } }
+layer Console(prefix: str): Out needs { std.sys.Stdio } {
+    fn line(s: str) -> u64 fails { std.sys.IoError } {
+        std.sys.Stdio.write_out("$prefix: $s\n")?
+        7
+    }
+}
+fn hello(n: u64) -> u64 needs { Out } fails { std.sys.IoError } { Out.line("n is $n")? + n }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let r = provide { Console("app") } { hello(35)? }
+    r.to_u8()
+}

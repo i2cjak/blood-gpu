@@ -1,0 +1,7 @@
+struct Box1 { v: u64 }
+fn consume(move b: Box1) -> u64 { b.v }
+fn steal(mut b: Box1) -> u64 { consume(move b) }
+pub fn main() -> u8 {
+    let x = Box1 { v: 1 }
+    steal(mut x).to_u8()
+}

@@ -1,0 +1,18 @@
+fn sum(b: [u8]) -> u64 {
+    let n: u64 = 0
+    for x in b { n += x.to_u64() }
+    n
+}
+fn bytes(s: str) -> [u8] { s }
+pub fn main() -> u8 {
+    let s: str = "AB"
+    let b: [u8] = s
+    let e: [u8] = ""
+    let c: [u8] = if b.len > 1 { "\u{e9}" } else { s }
+    if sum(b) != 131 || b[1] != 66 || e.len != 0 || sum(e) != 0 { return 1 }
+    if sum("AB") != sum(bytes(s)) || c.len != 2 || c[0] != 195 { return 2 }
+    let total: u64 = 0
+    for i in 0..1000u64 { total += sum(s) + i - i }
+    if total != 131000 { return 3 }
+    42
+}

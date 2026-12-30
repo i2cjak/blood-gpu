@@ -1,0 +1,17 @@
+enum T { Pair { left: u64, right: u64 }, Pos(u64, u64), No }
+enum G<A> { Leaf { value: A }, No }
+struct S { p: u64, q: u64 }
+fn renamed(x: T) -> u64 { match x { .Pair { left: a, right: b } => a * 10 + b, .Pos(a, b) => a, .No => 1 } }
+fn short(x: T) -> u64 { match x { .Pair { right } => right, .Pos(a) => a, .No => 1 } }
+fn none(x: T) -> u64 { match x { .Pair { } => 3, .Pos => 2, .No => 1 } }
+fn tested(x: T) -> u64 { match x { .Pair { left: 2, right } => right, .Pair { left, right } => 9, .Pos(a, b) => b, .No => 1 } }
+fn generic(x: G<u64>) -> u64 { match x { .Leaf { value: v } => v, .No => 1 } }
+fn record(x: S) -> u64 { match x { S { q: 3 } => 1, S { p } => p } }
+fn bound(x: S) -> u64 { let S { q } = x
+ q }
+pub fn main() -> u8 {
+ let a = renamed(T.Pair { left: 2, right: 3 }) + short(T.Pair { left: 2, right: 3 }) + short(.Pos(4, 5)) + none(.Pos(4, 5)) + none(T.Pair { left: 2, right: 3 })
+ let b = tested(T.Pair { left: 2, right: 3 }) + tested(T.Pair { left: 1, right: 3 }) + generic(.Leaf { value: 4 })
+ let c = record(S { p: 2, q: 3 }) + record(S { p: 5, q: 4 }) + bound(S { p: 5, q: 4 })
+ (a + b + c).to_u8()
+}

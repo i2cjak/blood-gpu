@@ -1,0 +1,5 @@
+fn g(n: u8) -> u8 { n }
+fn f(n: u64) -> u64 { n }
+pub fn main() -> u8 { let i = 1
+  f(i)
+  g(i) }

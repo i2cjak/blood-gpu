@@ -1,0 +1,13 @@
+// CATEGORY: traits
+trait Score {
+    fn score(x: Self) -> u64
+}
+
+@derive(Copy)
+struct Plain { v: u64 }
+
+fn best<T: Score>(a: T) -> u64 { a.score() }
+
+pub fn main() -> u8 {
+    best(Plain { v: 1 }).to_u8()
+}

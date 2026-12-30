@@ -1,0 +1,8 @@
+// CATEGORY: strings
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let a: str = "line1\nline2\t\"q\"\\$$\n"
+    let raw: str = r#"raw\n"text"#
+    std.sys.Stdio.write_out(a)?
+    std.sys.Stdio.write_out(raw)?
+    0
+}

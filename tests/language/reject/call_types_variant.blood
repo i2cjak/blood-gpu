@@ -1,0 +1,11 @@
+struct Box<T> { v: T }
+struct Num { n: u64 }
+fn Box.new<T>(move v: T) -> Box<T> { Box<T> { v: v } }
+fn Box.map<T, U>(b: Box<T>, f: fn(T) -> U) -> Box<U> { Box<U> { v: f(b.v) } }
+fn Box.none<T>(n: u64) -> Option<T> { .None }
+fn Num.add<T>(a: Num, x: T) -> u64 { a.n }
+fn Num.grow<T>(mut a: Num, x: T) { a.n += 1 }
+pub fn main() -> u8 {
+ let o = Option.Some<u8>(3u64)
+ match o { .Some(x) => 1, .None => 2 }
+}

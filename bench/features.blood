@@ -1,0 +1,83 @@
+// One use of each construct. bench/gate.py adds each block alone to rich-1024 and
+// times it against the plain program, so one use cannot slow the whole compile.
+//# raw string
+fn feature() -> str { r"a\b" }
+//# hashed raw string
+fn feature() -> str { r#"a"b"# }
+//# byte string
+fn feature() -> u64 { let s = b"ab"; s.len }
+//# block string
+fn feature() -> str {
+    """
+    one
+    two
+    """
+}
+//# interpolation
+fn feature() -> str { let n: u64 = 4; "n=${n}" }
+//# doc comment
+/// Adds one.
+fn feature(x: u64) -> u64 { x + 1 }
+//# char
+fn feature() -> u64 { let n: u64 = 'x'; n }
+//# float
+fn feature(x: f64) -> f64 { x * 1.5 + 2.0 }
+//# const
+const LIMIT: u64 = 40
+fn feature() -> u64 { LIMIT }
+//# tuple
+fn feature() -> u64 { let t = (1u64, 2u64); t.0 }
+//# mutable borrow
+fn bump(mut x: u64) { x += 1 }
+fn feature() -> u64 { let n: u64 = 1; bump(mut n); n }
+//# defer
+fn feature() -> u64 { let n: u64 = 1
+    defer nothing()
+    n
+}
+fn nothing() { }
+//# closure
+fn feature() -> u64 { let f: fn(u64) -> u64 = |x: u64| x + 1; f(2) }
+//# option
+fn feature(x: Option<u64>) -> u64 { match x { .Some(v) => v, .None => 0 } }
+//# generic struct
+struct Pair<T> { a: T, b: T }
+fn feature() -> u64 { let p = Pair<u64> { a: 1, b: 2 }; p.a + p.b }
+//# method
+struct Point { x: u64 }
+fn Point.get(p: Point) -> u64 { p.x }
+fn feature() -> u64 { let p = Point { x: 3 }; p.get() }
+//# test item
+test "feature" { }
+//# test body
+test "feature" { let x: u64 = 1; assert x == 1 }
+//# computed const
+const WIDE: u64 = 40 * 25 + 7
+fn feature() -> u64 { WIDE }
+//# record const
+@derive(Copy)
+struct Edge { a: u64, b: u64 }
+const EDGE: Edge = Edge { a: 1, b: 2 }
+fn feature() -> u64 { EDGE.b }
+//# untyped literal
+fn feature(x: u32) -> u32 { let n = 5; n + x }
+//# string escapes
+fn feature() -> str { "a\t\x41\u{e9}\n" }
+//# requires
+fn feature(x: u64) -> u64 requires x > 3 { x }
+//# ensures
+fn feature(x: u64) -> u64 ensures { r => r >= 3 } { x + 3 }
+//# refined type
+type Percent = u64 where self <= 100
+fn feature(x: u64) -> u64 { let p = Percent(x); let q: Percent = 7; p + q }
+//# trait and impl
+trait Sized2 { fn size(x: Self) -> u64 }
+struct Tile { w: u64 }
+impl Sized2 for Tile { fn size(x: Tile) -> u64 { x.w } }
+fn feature() -> u64 { let t = Tile { w: 3 }; t.size() }
+//# bound
+fn most<T: Ord>(a: T, b: T) -> bool { a < b }
+fn feature() -> bool { most(1u64, 2u64) }
+//# namespace
+namespace feature.deep
+pub fn feature() -> u64 { 4 }

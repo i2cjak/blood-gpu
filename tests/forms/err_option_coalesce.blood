@@ -1,0 +1,15 @@
+// CATEGORY: errors
+fn half_even(n: u64) -> Option<u64> {
+    if n % 2 == 0 { .Some(n / 2) } else { .None }
+}
+
+fn quarter_even(n: u64) -> Option<u64> {
+    let h = half_even(n)?
+    half_even(h)
+}
+
+pub fn main() -> u8 {
+    let a: u64 = quarter_even(20) ?? 99
+    let b: u64 = quarter_even(10) ?? 40
+    (a + b).to_u8()
+}

@@ -1,0 +1,4 @@
+enum E { A(u64), B }
+fn f() -> u64 fails { E } { fail .A(3) }
+pub fn main() -> u8 { let x = f() catch { .A => 1, .B => 2 }
+    x.to_u8() }

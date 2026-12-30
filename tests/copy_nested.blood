@@ -1,0 +1,46 @@
+// A copy of a deeply nested value shares nothing writable with it.
+struct S0 { v: u64, w: (u64, [[u64; 2]; 2]) }
+struct S1 { v: S0 }
+struct S2 { v: S1 }
+struct S3 { v: S2 }
+struct S4 { v: S3 }
+struct S5 { v: S4 }
+struct S6 { v: S5 }
+struct S7 { v: S6 }
+struct S8 { v: S7 }
+struct S9 { v: S8 }
+struct S10 { v: S9 }
+struct S11 { v: S10 }
+struct S12 { v: S11 }
+struct S13 { v: S12 }
+struct S14 { v: S13 }
+struct S15 { v: S14 }
+struct S16 { v: S15 }
+struct S17 { v: S16 }
+struct S18 { v: S17 }
+struct S19 { v: S18 }
+struct S20 { v: S19 }
+struct S21 { v: S20 }
+struct S22 { v: S21 }
+struct S23 { v: S22 }
+fn make() -> S11 { let a = S11 { v: S10 { v: S9 { v: S8 { v: S7 { v: S6 { v: S5 { v: S4 { v: S3 { v: S2 { v: S1 { v: S0 { v: 1, w: (2, [[3, 4], [5, 6]]) } } } } } } } } } } } }
+  a }
+pub fn main() -> u8 {
+  let a = make()
+  let a12 = S12 { v: a }
+  let a13 = S13 { v: a12 }
+  let a14 = S14 { v: a13 }
+  let a15 = S15 { v: a14 }
+  let a16 = S16 { v: a15 }
+  let a17 = S17 { v: a16 }
+  let a18 = S18 { v: a17 }
+  let a19 = S19 { v: a18 }
+  let a20 = S20 { v: a19 }
+  let a21 = S21 { v: a20 }
+  let a22 = S22 { v: a21 }
+  let a23 = S23 { v: a22 }
+  let b = a23.clone()
+  b.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v = 7
+  b.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.w.1[1][0] = 9
+  let t = a23
+  if t.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v == 1 && t.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.w.1[1][0] == 5 && t.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.w.1[1][1] == 6 && b.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v == 7 && b.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.w.1[1][0] == 9 { 1 } else { 2 } }

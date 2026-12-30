@@ -1,0 +1,7 @@
+type NonZero = u64 where self > 0
+type SmallPos = NonZero where self <= 10
+fn dyn_val(flag: bool) -> u64 { if flag { 0 } else { 5 } }
+pub fn main() -> u8 {
+    let a: u64 = SmallPos(NonZero(dyn_val(true)))
+    a.to_u8()
+}

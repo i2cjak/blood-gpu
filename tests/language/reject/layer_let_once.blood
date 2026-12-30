@@ -1,0 +1,8 @@
+service P { fn p() -> u64 }
+service C { fn get() -> u64
+ fn add(n: u64) -> u64 }
+layer LP: P { fn p() -> u64 { 2 } }
+layer L: C needs { P } { let a: u64 = P.p()
+ fn get() -> u64 { a }
+ fn add(n: u64) -> u64 { a + n } }
+pub fn main() -> u8 { provide { LP, L } { (C.get() + C.add(1)).to_u8() } }

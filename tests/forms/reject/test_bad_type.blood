@@ -1,0 +1,7 @@
+// CATEGORY: test_body
+test "bad type in test body" {
+    let x: u64 = true
+    assert x == 1
+}
+
+pub fn main() -> u8 { 0 }

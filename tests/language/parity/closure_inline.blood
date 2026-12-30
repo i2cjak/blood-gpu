@@ -1,0 +1,2 @@
+fn apply(x: u64, f: u64 -> u64) -> u64 { f(x) }
+pub fn main() -> u8 { apply(4, { n => n + 3 }).to_u8() }

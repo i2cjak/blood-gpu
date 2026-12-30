@@ -1,0 +1,5 @@
+// CATEGORY: modules
+namespace shared
+@derive(Copy)
+pub struct Box2 { pub x: u64 }
+priv fn Box2.hidden(b: Box2) -> u64 { b.x }

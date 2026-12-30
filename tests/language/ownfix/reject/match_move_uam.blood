@@ -1,0 +1,9 @@
+struct Box1 { v: u64 }
+enum E { A(Box1), B }
+fn take(move b: Box1) -> u64 { b.v }
+pub fn main() -> u8 {
+    let e = E.A(Box1 { v: 3 })
+    let x = match move e { .A(b) => take(move b), .B => 0 }
+    let y = match e { .A(b) => b.v, .B => 0 }
+    (x + y).to_u8()
+}

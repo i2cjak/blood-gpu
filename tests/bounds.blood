@@ -1,0 +1,5 @@
+fn read(xs: [u8], i: u64) -> u8 { xs[i] }
+pub fn main() -> u8 {
+    let xs: [u8; 2] = [1, 2]
+    read(xs, 2)
+}

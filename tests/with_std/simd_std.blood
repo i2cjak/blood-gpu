@@ -1,0 +1,50 @@
+fn main() -> u8 {
+    // 1. u8x16 SwissTable-style probe + swizzle + select + sat_add + popcount
+    let ctrl: [u8; 16] = [
+        0x80u8, 0x05u8, 0xfeu8, 0x7fu8, 0x05u8, 0x80u8, 0x11u8, 0x05u8,
+        0x80u8, 0x22u8, 0xfeu8, 0x05u8, 0x80u8, 0x80u8, 0x33u8, 0x80u8
+    ];
+    let v = std.simd.u8x16.load(ctrl[0..16], 0u64);
+    let hits = (v == std.simd.u8x16.splat(0x05u8)).bitmask();
+    if hits != 0x0892u32 { return 1u8; }
+    let empty = (v == std.simd.u8x16.splat(0x80u8)).bitmask();
+    if empty != 0xb121u32 { return 2u8; }
+    let full = (v < std.simd.u8x16.splat(0x80u8)).bitmask();
+    if full != 0x4adau32 { return 3u8; }
+    let sw_idx = std.simd.u8x16.from_array([15u8, 1u8, 16u8, 255u8, 3u8, 0u8, 2u8, 6u8, 7u8, 8u8, 9u8, 10u8, 11u8, 12u8, 13u8, 14u8]);
+    let sw = std.simd.u8x16.swizzle(v, sw_idx);
+    if sw.lane(0u64) != 0x80u8 || sw.lane(1u64) != 0x05u8 || sw.lane(2u64) != 0u8 || sw.lane(3u64) != 0u8 { return 4u8; }
+    let sat = std.simd.u8x16.sat_add(v, std.simd.u8x16.splat(0x90u8));
+    if sat.lane(0u64) != 0xffu8 || sat.lane(1u64) != 0x95u8 { return 5u8; }
+    if std.simd.u8x16.popcount(v).lane(3u64) != 7u8 { return 6u8; }
+
+    // 2. u32x4 load from [u8] + rotate_left + arithmetic + reduce_add
+    let u32v = std.simd.u32x4.load(ctrl[0..16], 0u64);
+    if u32v.lane(0u64) != 0x7ffe0580u32 { return 7u8; }
+    let u32r = std.simd.u32x4.rotate_left(std.simd.u32x4.splat(0x80000001u32), 4u32);
+    if u32r.lane(0u64) != 0x00000018u32 { return 8u8; }
+    let u32m = (std.simd.u32x4.splat(10u32) - std.simd.u32x4.splat(3u32)) * std.simd.u32x4.splat(6u32);
+    if std.simd.u32x4.reduce_add(u32m) != 168u32 { return 9u8; }
+
+    // 3. f64x2 fma + div + reduce_add
+    let fa = std.simd.f64x2.from_array([10.0, 20.0]);
+    let fb = std.simd.f64x2.splat(2.0);
+    if std.simd.f64x2.reduce_add((fa + fb) / fb) != 17.0 { return 10u8; }
+    if std.simd.f64x2.reduce_add(std.simd.f64x2.fma(fa, fb, std.simd.f64x2.splat(1.0))) != 62.0 { return 11u8; }
+
+    // 4. i16x8.madd & i8x16.sdot
+    let mad = std.simd.i16x8.madd(
+        std.simd.i16x8.from_array([2i16, 3i16, -4i16, 5i16, 10i16, -2i16, 7i16, 1i16]),
+        std.simd.i16x8.from_array([4i16, 5i16, 6i16, 7i16, -3i16, 8i16, 9i16, 10i16])
+    );
+    if mad.lane(0u64) != 23i32 || mad.lane(1u64) != 11i32 || mad.lane(2u64) != -46i32 || mad.lane(3u64) != 73i32 { return 12u8; }
+
+    let sd = std.simd.i8x16.sdot(
+        std.simd.i32x4.splat(100i32),
+        std.simd.i8x16.from_array([1i8, -2i8, 3i8, -4i8, 10i8, 10i8, 10i8, 10i8, 0i8, 0i8, 0i8, 0i8, -128i8, -128i8, 0i8, 0i8]),
+        std.simd.i8x16.from_array([5i8, 6i8, 7i8, 8i8, 1i8, 2i8, 3i8, 4i8, 9i8, 9i8, 9i8, 9i8, -128i8, -128i8, 0i8, 0i8])
+    );
+    if sd.lane(0u64) != 82i32 || sd.lane(1u64) != 200i32 || sd.lane(2u64) != 100i32 || sd.lane(3u64) != 32868i32 { return 13u8; }
+
+    42u8
+}

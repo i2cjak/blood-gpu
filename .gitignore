@@ -1,0 +1,7 @@
+build/
+.local/
+.worktrees/
+ref/
+__pycache__/
+*.pyc
+docs/parity.json

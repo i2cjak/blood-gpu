@@ -1,0 +1,5 @@
+type P = u64 where self <= 100
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+ let p: P = 9
+ std.sys.Stdio.write_out("$p")?
+ 0 }

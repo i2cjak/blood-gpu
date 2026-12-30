@@ -1,0 +1,3 @@
+namespace foo
+pub struct S { x: u64 }
+priv fn S.get(s: S) -> u64 { s.x }

@@ -1,0 +1,2 @@
+namespace foo.bar
+pub fn helper() -> u64 { 7 }

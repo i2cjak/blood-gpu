@@ -1,0 +1,5 @@
+service T { fn t() -> u64 }
+service S { fn a() -> u64 { T.t() + 1 } }
+layer LT: T { fn t() -> u64 { 5 } }
+layer L: S { }
+pub fn main() -> u8 { provide { LT, L } { S.a().to_u8() } }

@@ -1,0 +1,5 @@
+fn hide(x: u64) -> u64 { x }
+pub fn main() -> u8 {
+ let f: fn(u64) -> u64 = |x: u64| -> u32 5
+ f(hide(2)).to_u8()
+}

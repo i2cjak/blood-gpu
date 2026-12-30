@@ -1,0 +1,14 @@
+service Counter { fn add(x: u64) -> u64
+    fn base() -> u64 }
+layer From(start: u64, step: u64): Counter {
+    fn add(x: u64) -> u64 { start + x * step }
+    fn base() -> u64 { start }
+}
+fn go(x: u64) -> u64 needs { Counter } { Counter.add(x) + Counter.base() }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let n: u64 = 4
+    let a = provide { From(10, n) } { go(5) }
+    let b = provide { From(n * 5, 1) } { go(5) }
+    std.sys.Stdio.write_out("$a $b\n")?
+    0
+}

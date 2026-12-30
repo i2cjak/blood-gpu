@@ -1,0 +1,17 @@
+fn show(k: std.sys.IoKind) -> str {
+    match k { .NotFound => "NotFound", .Denied => "Denied", .IsDir => "IsDir", .NotDir => "NotDir", .Other { code } => "Other", _ => "else" }
+}
+fn read(p: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } { std.sys.Fs.read_text(p)? }
+fn probe(p: str) -> str needs { std.sys.Fs } {
+    let r = try { read(p)? } catch { std.sys.IoError { path, kind } => { let k = show(kind)
+ "$k:$path" }
+ std.Malformed { at } => "bad$at" }
+    r
+}
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError } {
+    let a = probe("/no/such")
+    let b = probe("/etc")
+    let c = probe("/etc/passwd/x")
+    std.sys.Stdio.write_out("$a|$b|$c\n")?
+    0
+}

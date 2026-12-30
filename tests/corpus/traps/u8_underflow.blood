@@ -1,0 +1,2 @@
+fn dec(x: u8) -> u8 { x - 1 }
+pub fn main() -> u8 { dec(0) }

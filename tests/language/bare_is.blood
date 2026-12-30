@@ -1,0 +1,3 @@
+enum E { A(u64), B(u64), C }
+pub fn main() -> u8 { let e = E.A(4)
+    if e is .A | .B { 1 } else { 2 } }

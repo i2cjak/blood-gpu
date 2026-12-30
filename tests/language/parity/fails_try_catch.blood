@@ -1,0 +1,9 @@
+@derive(Copy, Show) struct Boom { code: u64 }
+fn risky(n: u64) -> u64 fails { Boom } {
+    if n == 0 { fail Boom { code: 7 } } else { n }
+}
+pub fn main() -> u8 {
+    let a = try { risky(0)? } catch { Boom { code } => code }
+    let b = risky(5) ?? 0
+    (a + b).to_u8()
+}

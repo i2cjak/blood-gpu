@@ -1,0 +1,12 @@
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let missing = std.sys.Env.var("BLOOD_GPU_NO_SUCH_VAR") ?? "none"
+    let arg_missing = std.sys.Env.arg(99) ?? "noarg"
+    let path = "sys_test.txt"
+    std.sys.write_text(path, "hello_fs")?
+    let ex = std.sys.Fs.exists(path)?
+    let content = std.sys.Fs.read_text(path)?
+    let bad = std.sys.Fs.read_text("definitely_missing_sys.txt") ?? "fallback"
+    let ex_s = if ex { "yes" } else { "no" }
+    std.sys.Stdio.write_out("$missing|$arg_missing|$ex_s|$content|$bad\n")?
+    0
+}

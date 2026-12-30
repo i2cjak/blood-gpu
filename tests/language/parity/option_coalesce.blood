@@ -1,0 +1,5 @@
+pub fn main() -> u8 {
+    let x: Option<u64> = .Some(7)
+    let y: Option<u64> = .None
+    ((x ?? 1) + (y ?? 2)).to_u8()
+}

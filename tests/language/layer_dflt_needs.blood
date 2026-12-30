@@ -1,0 +1,5 @@
+service T default LT { fn t() -> u64 }
+layer LT: T { fn t() -> u64 { 9 } }
+service S default L { fn a() -> u64 }
+layer L: S needs { T } { fn a() -> u64 { T.t() + 1 } }
+fn main() -> u8 needs { S } { S.a().to_u8() }

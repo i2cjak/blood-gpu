@@ -1,0 +1,2 @@
+fn f() -> u8 fails { std.sys.IoError } { 3 }
+pub fn main() -> u8 fails { std.sys.IoError } { f()?? }

@@ -1,0 +1,23 @@
+fn each(xs: [u64], f: u64 -> ()) { for x in xs { f(x) } }
+fn app(f: (u64, u64) -> u64, x: u64) -> u64 { let a = x + 1
+ let b = a + 1
+ let c = b + 1
+ let d = c + 1
+ f(a, 3) + f(b, 3) + a + b + c + d }
+fn add(a: u64, b: u64) -> u64 { a + b }
+fn make() -> fn(u64) -> u64 { { x => x + 1 } }
+fn walk(n: u64, f: u64 -> u64) -> u64 { if n == 0 { f(0) } else { walk(n - 1, { x => f(x + n) }) } }
+fn call<T, R>(x: T, f: T -> R) -> R { f(x) }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+  let sum = 0u64
+  each([1, 2, 3], { x => sum += x })
+  let r = app({ a, b => a * b + sum }, 7)
+  let q = app(add, 7)
+  let g = make()
+  let h = make()
+  let w = walk(4, { x => if x > 5 { return x * 2 }
+ x })
+  let z = call(5u64, { x => x > 3 })
+  std.sys.Stdio.write_out("$sum $r $q ${g(1) + h(5)} $w $z\n")?
+  0
+}

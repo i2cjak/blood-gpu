@@ -1,0 +1,33 @@
+namespace tier0
+
+struct Pair { a: u64, b: u64 }
+
+enum Op { Add { x: u64 }, Mul { x: u64 }, Zero }
+
+service Scale {
+    fn factor(x: u64) -> u64;
+}
+
+layer Double: Scale {
+    fn factor(x: u64) -> u64 { x * 2 }
+}
+
+fn eval(p: Pair, op: Op) -> u64 needs { Scale } {
+    let base = p.a + p.b
+    let v = match op {
+        Op.Add(x) => base + x,
+        Op.Mul(x) => base * x,
+        Op.Zero => 0,
+    }
+    Scale.factor(v)
+}
+
+pub fn main() -> u8 {
+    provide { Double } {
+        let xs = [10u64, 20, 30, 40]
+        let sub = xs[1..3]
+        let p = Pair { a: sub[0], b: sub[1] }
+        let r = eval(p, Op.Add(5)) + eval(p, Op.Zero)
+        (r % 251).to_u8()
+    }
+}

@@ -1,0 +1,16 @@
+service Left { fn get(x: u64) -> u64 }
+service Right { fn get(x: u64) -> u64
+    fn put(x: u64) -> u64 }
+layer L1: Left { fn get(x: u64) -> u64 { x + 1 } }
+layer L2: Left { fn get(x: u64) -> u64 { x + 2 } }
+layer R1: Right { fn get(x: u64) -> u64 { x * 10 }
+    fn put(x: u64) -> u64 { x * 100 } }
+fn only_right(x: u64) -> u64 needs { Right } { Right.put(x) + Right.get(x) }
+fn both(x: u64) -> u64 needs { Right, Left } { Left.get(x) + only_right(x) }
+fn swapped(x: u64) -> u64 needs { Left, Right } { both(x) + Left.get(0) }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let a = provide { L1, R1 } { swapped(5) }
+    let b = provide { R1 } { provide { L2 } { swapped(5) } }
+    std.sys.Stdio.write_out("$a $b\n")?
+    0
+}

@@ -1,0 +1,12 @@
+service Base { fn get(x: u64) -> u64 }
+layer Live: Base { fn get(x: u64) -> u64 { x + 7 } }
+layer Doubled: Base needs { Base } { fn get(x: u64) -> u64 { Base.get(x) * 2 } }
+layer Next: Base needs { Base } { fn get(x: u64) -> u64 { Base.get(x) + 1 } }
+fn go(x: u64) -> u64 needs { Base } { Base.get(x) }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let a = provide { Live, Doubled } { go(5) }
+    let b = provide { Live, Doubled, Next } { go(5) }
+    let c = provide { Next, Live, Doubled } { go(5) }
+    std.sys.Stdio.write_out("$a $b $c\n")?
+    0
+}

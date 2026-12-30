@@ -1,0 +1,5 @@
+// CATEGORY: tuples
+pub fn main() -> u8 {
+    let p: (u64, u64) = (1, 2)
+    p.2.to_u8()
+}

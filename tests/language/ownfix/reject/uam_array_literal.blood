@@ -1,0 +1,6 @@
+struct Box1 { v: u64 }
+pub fn main() -> u8 {
+    let b = Box1 { v: 4 }
+    let xs = [b]
+    (xs[0].v + b.v).to_u8()
+}

@@ -1,0 +1,6 @@
+struct Box1 { v: u64 }
+fn consume(move b: Box1) -> u64 { b.v }
+pub fn main() -> u8 {
+    let b = Box1 { v: 7 }
+    consume(move b).to_u8()
+}

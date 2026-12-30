@@ -1,0 +1,6 @@
+namespace a
+pub service a.sys.Fs { fn two() -> u64
+ fn six(n: u64) -> u64 { a.sys.Fs.two() * n } }
+pub layer a.sys.Fs.Empty: a.sys.Fs { fn two() -> u64 { 2 } }
+pub fn a.go() -> u64 needs { a.sys.Fs } { a.sys.Fs.six(3) }
+fn main() -> u8 { provide { a.sys.Fs.Empty } { a.go().to_u8() } }

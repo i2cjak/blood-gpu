@@ -1,0 +1,27 @@
+struct Cell { pair: [u8; 2] }
+pub fn main() -> u8 {
+    let a: Vec<u8> = [1, 2, 3]
+    let b = a.clone()
+    b[1] = 9
+    b.push(4)
+    let empty: Vec<u8> = []
+    let grown = empty.clone()
+    grown.push(5)
+    let cells: Vec<Cell> = [Cell { pair: [7, 8] }, Cell { pair: [9, 10] }]
+    let copied = cells.clone()
+    copied[0].pair[1] = 14
+    let rows: Vec<Vec<u8>> = [[11, 12], [], [13]]
+    let matrix = rows.clone()
+    matrix[0][0] = 14
+    matrix[1].push(15)
+    matrix[2].push(16)
+    assert(rows[0][0] == 11 && rows[1].len() == 0 && rows[2].len() == 1)
+    assert(matrix[0][0] == 14 && matrix[1][0] == 15 && matrix[2][1] == 16)
+    let grid: Vec<Vec<Cell>> = [[Cell { pair: [17, 18] }]]
+    let other = grid.clone()
+    other[0][0].pair[1] = 19
+    assert(grid[0][0].pair[1] == 18 && other[0][0].pair[1] == 19)
+    if a.len() == 3 && b.len() == 4 && empty.len() == 0 && cells[0].pair[1] == 8 {
+        a[1] + b[1] + b[3] + grown[0] + copied[0].pair[1] + cells[0].pair[1]
+    } else { 99 }
+}

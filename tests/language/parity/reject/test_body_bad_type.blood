@@ -1,0 +1,4 @@
+pub fn main() -> u8 { 0 }
+test "bad" {
+    let x: u64 = true
+}

@@ -1,0 +1,35 @@
+// Mutual recursion, Ackermann, and high register pressure stress test.
+
+fn is_even(n: u64) -> bool {
+    if n == 0 { true } else { is_odd(n - 1) }
+}
+
+fn is_odd(n: u64) -> bool {
+    if n == 0 { false } else { is_even(n - 1) }
+}
+
+fn ack(m: u64, n: u64) -> u64 {
+    if m == 0 { return n + 1 }
+    if n == 0 { return ack(m - 1, 1) }
+    ack(m - 1, ack(m, n - 1))
+}
+
+fn heavy_spill(a: u64, b: u64, c: u64, d: u64, e: u64, f: u64, g: u64, h: u64) -> u64 {
+    let t1 = a * 3 + b * 5
+    let t2 = c * 7 + d * 11
+    let t3 = e * 13 + f * 17
+    let t4 = g * 19 + h * 23
+    let u1 = t1 + t2
+    let u2 = t3 + t4
+    let v1 = u1 * 2 - t1
+    let v2 = u2 * 2 - t4
+    v1 + v2 + a + h
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let a32 = ack(3, 2)
+    let ev: u64 = if is_even(42) && !is_odd(42) && is_odd(41) { 1 } else { 0 }
+    let sp = heavy_spill(1, 2, 3, 4, 5, 6, 7, 8)
+    std.sys.Stdio.write_out("ack32=$a32 ev=$ev spill=$sp\n")?
+    ((a32 + ev + sp) % 251).to_u8()
+}

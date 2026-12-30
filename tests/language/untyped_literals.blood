@@ -1,0 +1,37 @@
+// A literal without a suffix takes its type from any later use of its local.
+fn wide(x: u16) -> u64 { x.to_u64() }
+fn bump(mut x: u16) { x += 1 }
+fn id<T: Copy>(x: T) -> T { x }
+fn call(g: u64 -> ()) { g(3) }
+struct P { a: u16 }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+  let xs = [1u64, 2, 3]
+  let i = 0
+  let sum = 0
+  while i < xs.len { sum += xs[i]
+    i += 1 }
+  let a = 7
+  let b = a + 1
+  let c = wide(b)
+  let d = -3
+  let e: i32 = d
+  let f = 1.5
+  let g: f32 = f
+  let h = 9
+  bump(mut h)
+  let j = 0
+  call({ x => j += x })
+  let k = id(4)
+  let p = P { a: k }
+  let m = 1 + 2 * 3
+  let n: i8 = m
+  let ch = 'a'
+  let o = if g > 1.0 { ch } else { 2 }
+  let q: u32 = o
+  let n2: u64 = 3
+  let r = loop (z = 0) { if z == n2 { break z }
+    continue (z + 1) }
+  std.sys.Stdio.write_out("$i $sum $a $b $c $e $h $j ${p.a} $n $q $r\n")?
+  let last = 7
+  last
+}

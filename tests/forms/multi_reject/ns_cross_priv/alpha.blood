@@ -1,0 +1,3 @@
+// CATEGORY: modules
+namespace alpha
+priv fn secret() -> u64 { 7 }

@@ -1,0 +1,3 @@
+// CATEGORY: modules
+namespace beta
+pub fn val() -> u64 { 32 }

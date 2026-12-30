@@ -1,0 +1,6 @@
+fn helper(x: u64) -> u64 {
+    let y: u64 = x
+    defer { let _ = y }
+    y + 1
+}
+pub fn main() -> u8 { helper(6).to_u8() }

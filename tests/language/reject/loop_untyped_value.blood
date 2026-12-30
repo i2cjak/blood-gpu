@@ -1,0 +1,4 @@
+pub fn main() -> u8 {
+ for i in 0..2 { 5 }
+ 1
+}

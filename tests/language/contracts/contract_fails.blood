@@ -1,0 +1,9 @@
+@derive(Copy, Show) struct Bad { code: u64 }
+fn div_checked(a: u64, b: u64) -> u64 fails { Bad } requires a > 0 ensures { r => r <= a } {
+    if b == 0 { fail Bad { code: 7 } } else { a / b }
+}
+pub fn main() -> u8 {
+    let x = try { div_checked(12, 3)? } catch { Bad { code } => code }
+    let y = try { div_checked(12, 0)? } catch { Bad { code } => code }
+    (x + y).to_u8()
+}

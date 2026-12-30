@@ -1,0 +1,20 @@
+struct P { x: u64, tag: Option<u64> }
+fn find(xs: [u64], want: u64) -> Option<u64> {
+    for i in 0..xs.len { if xs[i] == want { return .Some(i) } }
+    .None
+}
+fn twice(xs: [u64], a: u64, b: u64) -> Option<u64> { .Some(find(xs, a)? * 10 + find(xs, b)?) }
+fn put(o: Option<u64>) -> u64 { match o { .Some(v) => v + 1, .None => 0 } }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let xs: [u64; 4] = [5, 6, 7, 8]
+    let a = find(xs, 7) ?? 99
+    let b = find(xs, 1) ?? 99
+    let c = twice(xs, 8, 6) ?? 77
+    let d = twice(xs, 8, 1) ?? 77
+    let p = P { x: 1, tag: .Some(4) }
+    let e = put(p.tag) + put(.None)
+    let f = if find(xs, 6) is .Some(v) { v + 50 } else { 0 }
+    let g = if find(xs, 9) is .None { 1u64 } else { 2 }
+    std.sys.Stdio.write_out("$a $b $c $d $e $f $g\n")?
+    0
+}

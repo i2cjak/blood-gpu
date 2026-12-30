@@ -1,0 +1,166 @@
+// End-to-end SIMD differential test (std/map, std/bytes, std/bit/bitset, std/crypto patterns).
+pub fn std.simd.u8x16.splat(x: u8) -> simd<u8, 16> = @intrinsic("simd_splat");
+pub fn std.simd.u8x16.load(bytes: [u8], at: u64) -> simd<u8, 16> = @intrinsic("simd_load");
+pub fn std.simd.u8x16.store(v: simd<u8, 16>, mut dst: [u8], at: u64) = @intrinsic("simd_store");
+pub fn std.simd.u8x16.select(m: simd<bool, 16>, t: simd<u8, 16>, f: simd<u8, 16>) -> simd<u8, 16> = @intrinsic("simd_select");
+pub fn std.simd.u8x16.to_array(v: simd<u8, 16>) -> [u8; 16] = @intrinsic("simd_to_array");
+pub fn std.simd.u8x16.from_array(a: [u8; 16]) -> simd<u8, 16> = @intrinsic("simd_from_array");
+pub fn std.simd.u8x16.lane(v: simd<u8, 16>, i: u64) -> u8 = @intrinsic("simd_lane");
+pub fn std.simd.u8x16.swizzle(tbl: simd<u8, 16>, idx: simd<u8, 16>) -> simd<u8, 16> = @intrinsic("simd_swizzle");
+pub fn std.simd.u8x16.alignr(prev: simd<u8, 16>, curr: simd<u8, 16>, k: u32) -> simd<u8, 16> = @intrinsic("simd_alignr");
+pub fn std.simd.u8x16.sat_add(a: simd<u8, 16>, b: simd<u8, 16>) -> simd<u8, 16> = @intrinsic("simd_sat_add");
+pub fn std.simd.u8x16.sat_sub(a: simd<u8, 16>, b: simd<u8, 16>) -> simd<u8, 16> = @intrinsic("simd_sat_sub");
+pub fn std.simd.u8x16.popcount(v: simd<u8, 16>) -> simd<u8, 16> = @intrinsic("simd_popcount");
+pub fn std.simd.u8x16.reduce_add(v: simd<u8, 16>) -> u8 = @intrinsic("simd_reduce_add");
+
+pub fn std.simd.u32x4.splat(x: u32) -> simd<u32, 4> = @intrinsic("simd_splat");
+pub fn std.simd.u32x4.load(bytes: [u8], at: u64) -> simd<u32, 4> = @intrinsic("simd_load");
+pub fn std.simd.u32x4.store(v: simd<u32, 4>, mut dst: [u8], at: u64) = @intrinsic("simd_store");
+pub fn std.simd.u32x4.lane(v: simd<u32, 4>, i: u64) -> u32 = @intrinsic("simd_lane");
+pub fn std.simd.u32x4.rotate_left(v: simd<u32, 4>, n: u32) -> simd<u32, 4> = @intrinsic("rotate_left");
+pub fn std.simd.u32x4.rotate_right(v: simd<u32, 4>, n: u32) -> simd<u32, 4> = @intrinsic("rotate_right");
+pub fn std.simd.u32x4.reduce_add(v: simd<u32, 4>) -> u32 = @intrinsic("simd_reduce_add");
+
+pub fn std.simd.f64x2.splat(x: f64) -> simd<f64, 2> = @intrinsic("simd_splat");
+pub fn std.simd.f64x2.from_array(a: [f64; 2]) -> simd<f64, 2> = @intrinsic("simd_from_array");
+pub fn std.simd.f64x2.lane(v: simd<f64, 2>, i: u64) -> f64 = @intrinsic("simd_lane");
+pub fn std.simd.f64x2.reduce_add(v: simd<f64, 2>) -> f64 = @intrinsic("simd_reduce_add");
+pub fn std.simd.f64x2.fma(a: simd<f64, 2>, b: simd<f64, 2>, c: simd<f64, 2>) -> simd<f64, 2> = @intrinsic("simd_fma");
+pub fn std.simd.u64x4.rotate_right(v: simd<u64, 4>, n: u64) -> simd<u64, 4> = @intrinsic("rotate_right");
+pub fn std.simd.i16x8.from_array(a: [i16; 8]) -> simd<i16, 8> = @intrinsic("simd_from_array");
+pub fn std.simd.i16x8.madd(a: simd<i16, 8>, b: simd<i16, 8>) -> simd<i32, 4> = @intrinsic("simd_madd");
+pub fn std.simd.i32x4.lane(v: simd<i32, 4>, i: u64) -> i32 = @intrinsic("simd_lane");
+pub fn std.simd.i32x4.splat(x: i32) -> simd<i32, 4> = @intrinsic("simd_splat");
+pub fn std.simd.i8x16.from_array(a: [i8; 16]) -> simd<i8, 16> = @intrinsic("simd_from_array");
+pub fn std.simd.i8x16.sdot(acc: simd<i32, 4>, a: simd<i8, 16>, b: simd<i8, 16>) -> simd<i32, 4> = @intrinsic("simd_sdot");
+
+pub fn std.simd.u8x32.splat(x: u8) -> simd<u8, 32> = @intrinsic("simd_splat");
+pub fn std.simd.u8x32.load(bytes: [u8], at: u64) -> simd<u8, 32> = @intrinsic("simd_load");
+
+pub fn std.simd.i16x16.widen_u8(v: simd<u8, 16>) -> simd<i16, 16> = @intrinsic("simd_widen_u8");
+pub fn std.simd.i16x16.lane(v: simd<i16, 16>, i: u64) -> i16 = @intrinsic("simd_lane");
+
+pub fn std.simd.u64x4.splat(x: u64) -> simd<u64, 4> = @intrinsic("simd_splat");
+pub fn std.simd.u64x4.load_slice(xs: [u64], at: u64) -> simd<u64, 4> = @intrinsic("simd_load_slice");
+pub fn std.simd.u64x4.from_array(a: [u64; 4]) -> simd<u64, 4> = @intrinsic("simd_from_array");
+pub fn std.simd.u64x4.lane(v: simd<u64, 4>, i: u64) -> u64 = @intrinsic("simd_lane");
+
+fn ctrl_match16(v: simd<u8, 16>, h2: u8) -> u32 {
+    (v == std.simd.u8x16.splat(h2)).bitmask()
+}
+fn ctrl_empty16(v: simd<u8, 16>) -> u32 {
+    (v == std.simd.u8x16.splat(0x80u8)).bitmask()
+}
+fn ctrl_deleted16(v: simd<u8, 16>) -> u32 {
+    (v == std.simd.u8x16.splat(0xfeu8)).bitmask()
+}
+fn ctrl_occ16(v: simd<u8, 16>) -> u32 {
+    (v < std.simd.u8x16.splat(0x80u8)).bitmask()
+}
+
+pub fn main() -> u8 {
+    let ctrl: [u8; 32] = [
+        0x80, 0x05, 0xfe, 0x7f, 0x80, 0x00, 0xff, 0x05,
+        0x01, 0x02, 0x03, 0x04, 0x80, 0xfe, 0x7f, 0x05,
+        0x05, 0x80, 0xfe, 0x7f, 0x00, 0xff, 0x05, 0x80,
+        0xfe, 0x01, 0x02, 0x03, 0x04, 0x7f, 0x80, 0x05,
+    ]
+    let v = std.simd.u8x16.load(ctrl[0..32], 0u64)
+    if ctrl_match16(v, 0x05u8) != 0x8082u32 { return 1 }
+    if ctrl_empty16(v) != 0x1011u32 { return 2 }
+    if ctrl_deleted16(v) != 0x2004u32 { return 3 }
+    if ctrl_occ16(v) != 0xcfaau32 { return 4 }
+
+    // N=32 SwissTable / Bytes mask + mask bitwise OR
+    let v32 = std.simd.u8x32.load(ctrl[0..32], 0u64)
+    if (v32 == std.simd.u8x32.splat(0x05u8)).bitmask() != 0x80418082u32 { return 5 }
+    let both = ((v == std.simd.u8x16.splat(0x05u8)) | (v == std.simd.u8x16.splat(0xfeu8))).bitmask()
+    if both != (0x8082u32 | 0x2004u32) { return 6 }
+
+    // Select, to_array/from_array round-trip, lane, store
+    let sel = std.simd.u8x16.select(v == std.simd.u8x16.splat(0x80u8), std.simd.u8x16.splat(0x11u8), std.simd.u8x16.splat(0x22u8))
+    if std.simd.u8x16.lane(sel, 0u64) != 0x11u8 { return 7 }
+    if std.simd.u8x16.lane(sel, 1u64) != 0x22u8 { return 8 }
+    let rt = std.simd.u8x16.from_array(std.simd.u8x16.to_array(v))
+    if !(rt == v).all() { return 9 }
+
+    let dst: [u8; 16] = [0u8; 16]
+    std.simd.u8x16.store(sel, mut dst[0..16], 0u64)
+    if dst[0] != 0x11u8 || dst[1] != 0x22u8 { return 10 }
+
+    // Swizzle (tbl[idx], idx >= 16 -> 0) & Alignr & u8 shift
+    let idx_arr: [u8; 16] = [1, 2, 16, 255, 0, 15, 6, 3, 0, 0, 0, 0, 0, 0, 0, 0]
+    let sw = std.simd.u8x16.swizzle(v, std.simd.u8x16.from_array(idx_arr))
+    if std.simd.u8x16.lane(sw, 0u64) != 0x05u8 { return 11 }
+    if std.simd.u8x16.lane(sw, 1u64) != 0xfeu8 { return 12 }
+    if std.simd.u8x16.lane(sw, 2u64) != 0u8 { return 13 }
+    if std.simd.u8x16.lane(sw, 3u64) != 0u8 { return 14 }
+    let al = std.simd.u8x16.alignr(v, std.simd.u8x16.splat(0xaa), 14u32)
+    if std.simd.u8x16.lane(al, 0u64) != 0x7fu8 { return 15 }
+    if std.simd.u8x16.lane(al, 1u64) != 0x05u8 { return 16 }
+    if std.simd.u8x16.lane(al, 2u64) != 0xaau8 { return 17 }
+    let sh = v >> std.simd.u8x16.splat(4u8)
+    if std.simd.u8x16.lane(sh, 0u64) != 0x08u8 { return 18 }
+
+    // i16x16 widen_u8 + add
+    let w16 = std.simd.i16x16.widen_u8(v) + std.simd.i16x16.widen_u8(std.simd.u8x16.splat(10u8))
+    if std.simd.i16x16.lane(w16, 0u64) != 138i16 { return 19 }
+    if std.simd.i16x16.lane(w16, 6u64) != 265i16 { return 20 }
+
+    // u64x4 load_slice + splat + != + any + bitwise OR (bitset.blood pattern)
+    let words: [u64; 4] = [0u64, 100u64, 0u64, 0x123456789abcdef0u64]
+    let wv = std.simd.u64x4.load_slice(words[0..4], 0u64)
+    if !(wv != std.simd.u64x4.splat(0u64)).any() { return 21 }
+    let wv2 = wv | std.simd.u64x4.from_array([7u64, 0u64, 0u64, 0u64])
+    if std.simd.u64x4.lane(wv2, 0u64) != 7u64 { return 22 }
+    if std.simd.u64x4.lane(wv2, 3u64) != 0x123456789abcdef0u64 { return 23 }
+
+    // sat_add / sat_sub / popcount / reduce_add / >= / <=
+    let sa = std.simd.u8x16.sat_add(std.simd.u8x16.splat(250u8), std.simd.u8x16.splat(20u8))
+    if std.simd.u8x16.lane(sa, 0u64) != 255u8 { return 24 }
+    let ss = std.simd.u8x16.sat_sub(std.simd.u8x16.splat(5u8), std.simd.u8x16.splat(20u8))
+    if std.simd.u8x16.lane(ss, 0u64) != 0u8 { return 25 }
+    if std.simd.u8x16.lane(std.simd.u8x16.popcount(v), 3u64) != 7u8 { return 26 } // 0x7f -> 7 bits
+    if (v >= std.simd.u8x16.splat(0x80u8)).bitmask() != (0xffffu32 ^ 0xcfaau32) { return 27 }
+
+    // u32x4 load/store from [u8] + sub + mul + shift + rotate + reduce_add
+    let u32v = std.simd.u32x4.load(ctrl[0..32], 0u64)
+    if std.simd.u32x4.lane(u32v, 0u64) != 0x7ffe0580u32 { return 28 }
+    let u32r = std.simd.u32x4.rotate_left(std.simd.u32x4.splat(0x80000001u32), 4u32)
+    if std.simd.u32x4.lane(u32r, 0u64) != 0x00000018u32 { return 29 }
+    let u32m = (std.simd.u32x4.splat(10u32) - std.simd.u32x4.splat(3u32)) * std.simd.u32x4.splat(6u32)
+    if std.simd.u32x4.reduce_add(u32m) != 168u32 { return 30 }
+    let out16: [u8; 16] = [0u8; 16]
+    std.simd.u32x4.store(u32v, mut out16[0..16], 0u64)
+    if out16[0] != 0x80u8 || out16[3] != 0x7fu8 { return 31 }
+
+    // f64x2 + - * / reduce_add
+    let fa = std.simd.f64x2.from_array([10.0, 20.0])
+    let fb = std.simd.f64x2.splat(2.0)
+    let fc = (fa + fb) / fb
+    if std.simd.f64x2.reduce_add(fc) != 17.0 { return 32 }
+
+    // f64x2 fma, u64x4 rotate_right(u64), i16x8 madd, i8x16 sdot, u8x16 swizzle + open literal < 16
+    let ffma = std.simd.f64x2.fma(fa, fb, std.simd.f64x2.splat(1.0))
+    if std.simd.f64x2.reduce_add(ffma) != 62.0 { return 33 }
+
+    let r64 = std.simd.u64x4.rotate_right(std.simd.u64x4.splat(0x0102030405060708u64), 8u64)
+    if r64.lane(0u64) != 0x0801020304050607u64 { return 34 }
+
+    let m16a = std.simd.i16x8.from_array([2i16, 3i16, -4i16, 5i16, 10i16, -2i16, 7i16, 1i16])
+    let m16b = std.simd.i16x8.from_array([4i16, 5i16, 6i16, 7i16, -3i16, 8i16, 9i16, 10i16])
+    let mad = std.simd.i16x8.madd(m16a, m16b)
+    if mad.lane(0u64) != 23i32 || mad.lane(1u64) != 11i32 || mad.lane(2u64) != -46i32 || mad.lane(3u64) != 73i32 { return 35 }
+
+    let s8a = std.simd.i8x16.from_array([1i8, -2i8, 3i8, -4i8, 10i8, 10i8, 10i8, 10i8, 0i8, 0i8, 0i8, 0i8, -128i8, -128i8, 0i8, 0i8])
+    let s8b = std.simd.i8x16.from_array([5i8, 6i8, 7i8, 8i8, 1i8, 2i8, 3i8, 4i8, 9i8, 9i8, 9i8, 9i8, -128i8, -128i8, 0i8, 0i8])
+    let sd = std.simd.i8x16.sdot(std.simd.i32x4.splat(100i32), s8a, s8b)
+    if sd.lane(0u64) != 82i32 || sd.lane(1u64) != 200i32 || sd.lane(2u64) != 100i32 || sd.lane(3u64) != 32868i32 { return 36 }
+
+    let sw_tbl = std.simd.u8x16.from_array([10u8, 20u8, 30u8, 40u8, 50u8, 60u8, 70u8, 80u8, 90u8, 100u8, 110u8, 120u8, 130u8, 140u8, 150u8, 160u8])
+    let sw_idx = std.simd.u8x16.from_array([15u8, 0u8, 16u8, 255u8, 3u8, 2u8, 1u8, 4u8, 5u8, 6u8, 7u8, 8u8, 9u8, 10u8, 11u8, 12u8])
+    let sw = sw_tbl.swizzle(sw_idx)
+    if sw.lane(0u64) != 160u8 || sw.lane(1u64) != 10u8 || sw.lane(2u64) != 0u8 || sw.lane(3u64) != 0u8 { return 37 }
+    if (sw_idx < 16).bitmask() != 0xfff3u32 { return 38 }
+    42
+}

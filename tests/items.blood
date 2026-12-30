@@ -1,0 +1,12 @@
+// Declarations separated by every kind of filler the item scan must step over.
+struct Pair { a: u8, b: u8 } enum Side { Left, Right }
+priv fn pick(p: Pair, s: Side) -> u8 { if s is .Left { p.a } else { p.b } }
+
+test "fn inside a test name" { let fnord = 1 }
+service Clock { fn now(n: u8) -> u8; }
+layer Fixed: Clock { fn now(n: u8) -> u8 { n } }
+fn read() -> u8 needs { Clock } { Clock.now(30) }
+test "trailing" { }
+pub fn main() -> u8 {
+    provide { Fixed } { read() + pick(Pair { a: 4, b: 8 }, Side.Right) }
+}

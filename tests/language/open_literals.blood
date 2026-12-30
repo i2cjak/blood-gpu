@@ -1,0 +1,27 @@
+fn g(n: u8) -> u8 { n }
+fn count(xs: [u64]) -> u64 { let n = 0
+  for x in xs { if x > 2 { n += 1 } }
+  n }
+fn low(x: f64) -> f64 { let s = 0.5
+  s = s + x
+  -s }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+  let i = 0
+  let lim: u8 = 5
+  while i < lim { i = i + 1 }
+  let j = 7
+  let k = j * 2 + 1
+  let m = g(k)
+  let neg = -5
+  let w: i32 = neg - 1
+  let t = if i == 5 { 3 } else { 4 }
+  let u: u16 = t
+  let big = 255
+  g(big)
+  let a = 1
+  let b = 2
+  let c = a + b
+  let d: i64 = 40
+  std.sys.Stdio.write_out("$i $j $k $m $w $u ${count([1, 2, 3, 4])} ${low(1.5)} ${d + c} $a\n")?
+  0
+}

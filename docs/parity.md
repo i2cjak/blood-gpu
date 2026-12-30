@@ -1,0 +1,236 @@
+# Upstream Blood Parity Dashboard (`blood-gpu` vs `.local/blood`)
+
+- **Generated:** `2026-12-30T15:32:37Z` | **Oracle:** `blood 0.0.26 (#9278c48e, store vintage #33f2e756)`
+- **Scope:** `3,708` `.blood` files (`2,874,654` LOC, `144.13` MiB) across `30` upstream packages
+- **Scan time:** GPU batch `2.91s` (lock wait `0.00s`), Oracle `1.54s`, Total `20.10s`
+- **Current Parity:** **1/3708** files GPU-compiled (**1** oracle-verified exact runtime match, **3521** exited early on missing `pub fn main`), **0/30** packages GPU-compiled
+
+## 1. Suite Scorecard
+
+| Suite | Files (Src / Test) | LOC | Size (MiB) | GPU Compiled | Oracle Match | No-Main Early Exit | Top First Blocker |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `skills_examples` | 16 (15 / 1) | 1,621 | 0.05 | **1** (6.25%) | 1 | 9 | `test_only_no_main` (9) |
+| `examples` | 20 (19 / 1) | 1,994 | 0.08 | **0** (0.00%) | 0 | 17 | `library_no_main` (15) |
+| `apps` | 575 (408 / 167) | 415,261 | 18.76 | **0** (0.00%) | 0 | 523 | `library_no_main` (396) |
+| `std` | 679 (390 / 289) | 551,782 | 24.80 | **0** (0.00%) | 0 | 624 | `library_no_main` (380) |
+| `compiler` | 2,418 (1,133 / 1,285) | 1,903,996 | 100.44 | **0** (0.00%) | 0 | 2348 | `test_only_no_main` (1221) |
+
+## 2. Top First Blockers (by files blocked)
+
+| Rank | First Blocker | Files Blocked | % of Corpus | Raw `blood-gpu` Error Kind |
+|---:|---|---:|---:|---|
+| 1 | `library_no_main` | 1,918 | 51.7% | `invalid or missing main` |
+| 2 | `test_only_no_main` | 1,603 | 43.2% | `invalid or missing main` |
+| 3 | `unsupported_item:..` | 82 | 2.2% | `unsupported item or item limit` |
+| 4 | `syntax:punct:(` | 25 | 0.7% | `syntax` |
+| 5 | `syntax:#` | 11 | 0.3% | `syntax` |
+| 6 | `lexer:unbalanced_delimiter` | 9 | 0.2% | `unbalanced delimiter` |
+| 7 | `type:std:Bytes` | 8 | 0.2% | `type mismatch` |
+| 8 | `syntax:attr:@cli` | 7 | 0.2% | `syntax` |
+| 9 | `syntax:mut` | 6 | 0.2% | `syntax` |
+| 10 | `type:std:Vec` | 4 | 0.1% | `type mismatch` |
+| 11 | `service_or_failure_mismatch` | 4 | 0.1% | `service or failure mismatch` |
+| 12 | `unsupported_item:prop` | 4 | 0.1% | `unsupported item or item limit` |
+| 13 | `unsupported_item:,` | 4 | 0.1% | `unsupported item or item limit` |
+| 14 | `item:priv` | 4 | 0.1% | `unsupported item or item limit` |
+| 15 | `syntax:generics` | 3 | 0.1% | `syntax` |
+| 16 | `type:std:Map` | 2 | 0.1% | `type mismatch` |
+| 17 | `type_mismatch:OsPath` | 2 | 0.1% | `type mismatch` |
+| 18 | `type:qualified_std_path` | 2 | 0.1% | `type mismatch` |
+| 19 | `syntax:qualified_path` | 2 | 0.1% | `syntax` |
+| 20 | `type_mismatch:ClientReactorConfig` | 1 | 0.0% | `type mismatch` |
+| 21 | `type_mismatch:Alg` | 1 | 0.0% | `type mismatch` |
+| 22 | `type_mismatch:RuleSet` | 1 | 0.0% | `type mismatch` |
+| 23 | `type_mismatch:Error` | 1 | 0.0% | `type mismatch` |
+| 24 | `type_mismatch:Shell` | 1 | 0.0% | `type mismatch` |
+| 25 | `syntax:priv` | 1 | 0.0% | `syntax` |
+
+## 3. Static Upstream Blood Feature Prevalence (All Files)
+
+| Feature | Files Using Feature | % of Corpus | `skills` | `examples` | `apps` | `std` | `compiler` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `namespace` | 3,708 | 100.0% | 16 | 20 | 575 | 679 | 2418 |
+| `for_loop` | 3,545 | 95.6% | 14 | 9 | 557 | 665 | 2300 |
+| `std_qualified_ref` | 3,468 | 93.5% | 16 | 20 | 564 | 672 | 2196 |
+| `priv_visibility` | 3,289 | 88.7% | 3 | 7 | 547 | 616 | 2116 |
+| `mut_keyword` | 3,146 | 84.8% | 9 | 6 | 492 | 559 | 2080 |
+| `fails_try_qmark` | 3,085 | 83.2% | 15 | 19 | 472 | 518 | 2061 |
+| `match_expr` | 2,887 | 77.9% | 5 | 6 | 504 | 482 | 1890 |
+| `narrow_int_types` | 2,526 | 68.1% | 5 | 2 | 290 | 489 | 1740 |
+| `while_loop` | 2,438 | 65.7% | 6 | 4 | 471 | 465 | 1492 |
+| `attributes_at` | 2,284 | 61.6% | 5 | 3 | 369 | 561 | 1346 |
+| `string_interp` | 2,057 | 55.5% | 4 | 10 | 342 | 183 | 1518 |
+| `needs_provide` | 1,860 | 50.2% | 15 | 20 | 378 | 361 | 1086 |
+| `test_block` | 1,739 | 46.9% | 16 | 4 | 155 | 288 | 1276 |
+| `const_item` | 1,483 | 40.0% | 4 | 2 | 265 | 312 | 900 |
+| `defer_errdefer` | 1,289 | 34.8% | 3 | 6 | 203 | 228 | 849 |
+| `generics_angle` | 573 | 15.5% | 3 | 0 | 34 | 119 | 417 |
+| `float_types` | 400 | 10.8% | 1 | 2 | 106 | 95 | 196 |
+| `extern_ffi` | 391 | 10.5% | 1 | 2 | 20 | 90 | 278 |
+| `impl_block` | 288 | 7.8% | 0 | 0 | 28 | 95 | 165 |
+| `interface_trait` | 160 | 4.3% | 0 | 0 | 13 | 25 | 122 |
+| `unsafe_keyword` | 118 | 3.2% | 0 | 0 | 22 | 10 | 86 |
+| `type_alias` | 52 | 1.4% | 0 | 0 | 0 | 13 | 39 |
+| `comptime` | 33 | 0.9% | 0 | 0 | 1 | 8 | 24 |
+
+## 4. Standalone Upstream Examples (`ref/blood/skills/blood/examples/`)
+
+| File | LOC | GPU | Oracle Check | Diff Match | First Blocker | Location & Snippet |
+|---|---:|---|---|---|---|---|
+| `byte_keys.blood` | 57 | FAIL (1) | FAIL | `not_run` | `type:std:Bytes` | L5:51 `pub fn count_words(data: [u8], mut out: std.bytes.Bytes) {` |
+| `bytes.blood` | 131 | FAIL (1) | FAIL | `not_run` | `type:std:Map` | L11:12 `index: Map<u64, u64>,` |
+| `cli/main.blood` | 47 | FAIL (1) | PASS | `not_run` | `syntax:attr:@cli` | L7:5 `@cli.Command(short: "n", help: "How many times to greet", de` |
+| `concurrency.blood` | 61 | FAIL (1) | PASS | `not_run` | `test_only_no_main` | L19:1 `namespace example.concurrency` |
+| `defer.blood` | 49 | FAIL (1) | PASS | `not_run` | `test_only_no_main` | L9:1 `namespace example.defer_demo` |
+| `filter.blood` | 59 | FAIL (1) | FAIL | `not_run` | `type:std:Bytes` | L9:45 `pub fn number(src: [u8], mut out: std.bytes.Bytes) {` |
+| `hello.blood` | 13 | PASS | PASS | `exact_match` | `PASS` | — |
+| `idioms.blood` | 157 | FAIL (1) | FAIL | `not_run` | `test_only_no_main` | L1:1 `namespace skill_idioms` |
+| `ints.blood` | 103 | FAIL (1) | PASS | `not_run` | `test_only_no_main` | L1:1 `namespace ints_demo` |
+| `io.blood` | 84 | FAIL (1) | PASS | `not_run` | `test_only_no_main` | L2:1 `namespace io_demo` |
+| `kqueue_server.blood` | 364 | FAIL (1) | PASS | `not_run` | `type:std:Bytes` | L30:22 `inbox: std.bytes.Bytes,` |
+| `memfs.blood` | 51 | FAIL (1) | PASS | `not_run` | `test_only_no_main` | L9:1 `namespace example.memfs` |
+| `par_bytes_tests.blood` | 61 | FAIL (1) | PASS | `not_run` | `test_only_no_main` | L1:1 `namespace example.par_bytes` |
+| `smoke.blood` | 172 | FAIL (1) | PASS | `not_run` | `test_only_no_main` | L1:1 `namespace smoke` |
+| `top3.blood` | 85 | FAIL (1) | PASS | `not_run` | `type:std:Map` | L7:29 `pub fn totals(text: str) -> Map<str, i64> fails { std.Malfor` |
+| `tour.blood` | 127 | FAIL (1) | PASS | `not_run` | `test_only_no_main` | L2:1 `namespace tour` |
+
+## 5. Upstream Packages (`examples/`, `apps/`, `std/`, `compiler/`)
+
+| Suite | Package | Src Files (All) | Size (KiB) | GPU | First Blocker | First Failing Location |
+|---|---|---:|---:|---|---|---|
+| `examples` | `c-host` | 1 (1) | 2.1 | FAIL (1) | `test_only_no_main` | `examples/c-host/words.blood:2:1` |
+| `examples` | `c-library` | 1 (1) | 1.4 | FAIL (1) | `type:std:Vec` | `examples/c-library/main.blood:29:17` |
+| `examples` | `easyracer` | 16 (17) | 23.8 | FAIL (1) | `type_mismatch:ClientReactorConfig` | `examples/easyracer/src/main.blood:8:51` |
+| `examples` | `llm-gateway` | 1 (1) | 32.4 | FAIL (1) | `syntax:attr:@cli` | `examples/llm-gateway/src/main.blood:35:5` |
+| `apps` | `bawk2` | 37 (53) | 1,181.1 | FAIL (1) | `type:std:Vec` | `apps/bawk2/array.blood:53:21` |
+| `apps` | `bbat` | 23 (28) | 430.9 | FAIL (1) | `syntax:attr:@cli` | `apps/bbat/cli.blood:13:5` |
+| `apps` | `bbench` | 18 (19) | 397.6 | FAIL (1) | `type:std:Vec` | `apps/bbench/baseline.blood:30:16` |
+| `apps` | `bcsv` | 8 (10) | 250.6 | FAIL (1) | `type:std:Vec` | `apps/bcsv/index.blood:50:14` |
+| `apps` | `bdev` | 88 (122) | 2,109.5 | FAIL (1) | `type:std:Vec` | `apps/bdev/ab/main.blood:18:17` |
+| `apps` | `bdiff` | 10 (12) | 96.9 | FAIL (1) | `type:std:Bytes` | `apps/bdiff/brief.blood:7:26` |
+| `apps` | `bdu` | 15 (23) | 490.6 | FAIL (1) | `type:std:Bytes` | `apps/bdu/fmt.blood:33:94` |
+| `apps` | `bfd` | 12 (18) | 414.0 | FAIL (1) | `type_mismatch:Timestamp` | `apps/bfd/changed.blood:172:59` |
+| `apps` | `bfzf` | 1 (4) | 95.2 | FAIL (1) | `type:qualified_std_path` | `apps/bfzf/main.blood:41:24` |
+| `apps` | `bgrep` | 43 (57) | 1,413.2 | FAIL (1) | `type:std:Vec` | `apps/bgrep/alt/plan.blood:4:36` |
+| `apps` | `bhash` | 3 (4) | 64.5 | FAIL (1) | `type:std:Bytes` | `apps/bhash/check.blood:13:21` |
+| `apps` | `bjq` | 60 (77) | 1,392.1 | FAIL (1) | `arena_or_nesting_limit` | `apps/bjq/builtins/dates.blood:56:5` |
+| `apps` | `blood-loc` | 5 (6) | 236.2 | FAIL (1) | `arena_or_nesting_limit` | `apps/blood-loc/lang.blood:10:26` |
+| `apps` | `blood-sd` | 8 (16) | 181.8 | FAIL (1) | `type:std:Bytes` | `apps/blood-sd/class.blood:105:78` |
+| `apps` | `blood-tools` | 2 (3) | 60.6 | FAIL (1) | `type_mismatch:FileId` | `apps/blood-tools/main/shim_status.blood:16:27` |
+| `apps` | `bmd` | 1 (2) | 13.7 | FAIL (1) | `syntax:attr:@cli` | `apps/bmd/main.blood:9:5` |
+| `apps` | `bpm` | 11 (13) | 167.4 | FAIL (1) | `type:std:Bytes` | `apps/bpm/esc.blood:21:44` |
+| `apps` | `bproto` | 4 (23) | 88.7 | FAIL (1) | `type:std:Vec` | `apps/bproto/export.blood:4:49` |
+| `apps` | `bsed` | 19 (25) | 392.9 | FAIL (1) | `type:std:Vec` | `apps/bsed/bre/compile.blood:70:92` |
+| `apps` | `bsort` | 19 (22) | 435.4 | FAIL (1) | `arena_or_nesting_limit` | `apps/bsort/cli.blood:80:5` |
+| `apps` | `bsqlite` | 1 (2) | 6.1 | FAIL (1) | `syntax:attr:@cli` | `apps/bsqlite/main.blood:12:5` |
+| `apps` | `bterm` | 14 (25) | 784.9 | FAIL (1) | `type_mismatch:ThemeKind` | `apps/bterm/args.blood:34:24` |
+| `apps` | `btoml` | 1 (3) | 39.5 | FAIL (1) | `type_mismatch:Error` | `apps/btoml/main.blood:20:36` |
+| `apps` | `bwc` | 5 (8) | 171.6 | FAIL (1) | `arena_or_nesting_limit` | `apps/bwc/count/max_line.blood:11:81` |
+| `std` | `std` | 390 (679) | 11,711.4 | FAIL (1) | `lexer:unbalanced_delimiter` | `std/asserts.blood:24:6` |
+| `compiler` | `compiler` | 1133 (2418) | 37,612.6 | FAIL (1) | `lexer:unbalanced_delimiter` | `compiler/bir/operands.blood:690:9` |
+
+## 6. Standard Library Breakdown (`ref/blood/std/`)
+
+| Module | Files (Src / Test) | LOC | GPU Pass | Top Blocker |
+|---|---:|---:|---:|---|
+| `sys` | 129 (77 / 52) | 95,595 | 0 | `library_no_main` (75) |
+| `<root>` | 120 (48 / 72) | 127,118 | 0 | `test_only_no_main` (54) |
+| `rt` | 71 (39 / 32) | 87,990 | 0 | `library_no_main` (39) |
+| `crypto` | 45 (22 / 23) | 24,004 | 0 | `test_only_no_main` (23) |
+| `compress` | 36 (30 / 6) | 32,886 | 0 | `library_no_main` (30) |
+| `cli` | 32 (20 / 12) | 25,783 | 0 | `library_no_main` (20) |
+| `json` | 29 (17 / 12) | 26,635 | 0 | `library_no_main` (17) |
+| `sync` | 25 (13 / 12) | 19,745 | 0 | `library_no_main` (13) |
+| `os` | 22 (15 / 7) | 14,466 | 0 | `library_no_main` (15) |
+| `text` | 22 (12 / 10) | 9,194 | 0 | `library_no_main` (12) |
+| `meta` | 21 (17 / 4) | 12,630 | 0 | `library_no_main` (17) |
+| `ffi` | 11 (6 / 5) | 1,214 | 0 | `library_no_main` (6) |
+| `test` | 11 (6 / 5) | 6,998 | 0 | `syntax:#` (10) |
+| `bind` | 8 (4 / 4) | 4,609 | 0 | `test_only_no_main` (4) |
+| `map` | 8 (5 / 3) | 5,192 | 0 | `library_no_main` (5) |
+| `math` | 8 (6 / 2) | 4,219 | 0 | `library_no_main` (6) |
+| `url` | 8 (8 / 0) | 4,645 | 0 | `library_no_main` (8) |
+| `vec` | 8 (4 / 4) | 2,463 | 0 | `library_no_main` (4) |
+| `perf` | 7 (4 / 3) | 3,523 | 0 | `library_no_main` (4) |
+| `sim` | 7 (3 / 4) | 16,088 | 0 | `library_no_main` (3) |
+| `bit` | 6 (3 / 3) | 4,638 | 0 | `library_no_main` (3) |
+| `bytes` | 6 (3 / 3) | 4,398 | 0 | `library_no_main` (3) |
+| `mem` | 6 (4 / 2) | 2,438 | 0 | `library_no_main` (4) |
+| `algebra` | 4 (2 / 2) | 1,142 | 0 | `library_no_main` (2) |
+| `btree` | 4 (3 / 1) | 2,321 | 0 | `library_no_main` (3) |
+| `enc` | 4 (4 / 0) | 2,899 | 0 | `library_no_main` (4) |
+| `parse` | 3 (2 / 1) | 1,193 | 0 | `library_no_main` (2) |
+| `path` | 3 (2 / 1) | 1,578 | 0 | `library_no_main` (2) |
+| `heap` | 2 (1 / 1) | 1,059 | 0 | `library_no_main` (1) |
+| `patch` | 2 (1 / 1) | 143 | 0 | `library_no_main` (1) |
+| `tape` | 2 (1 / 1) | 1,417 | 0 | `library_no_main` (1) |
+| `ws` | 2 (1 / 1) | 176 | 0 | `library_no_main` (1) |
+| `bigint` | 1 (1 / 0) | 778 | 0 | `library_no_main` (1) |
+| `cell` | 1 (1 / 0) | 59 | 0 | `library_no_main` (1) |
+| `cpu` | 1 (1 / 0) | 70 | 0 | `library_no_main` (1) |
+| `hot` | 1 (1 / 0) | 733 | 0 | `library_no_main` (1) |
+| `io` | 1 (1 / 0) | 518 | 0 | `library_no_main` (1) |
+| `mime` | 1 (1 / 0) | 471 | 0 | `library_no_main` (1) |
+| `utf16` | 1 (1 / 0) | 754 | 0 | `library_no_main` (1) |
+
+## 7. Compiler Breakdown (`ref/blood/compiler/`)
+
+| Module | Files (Src / Test) | LOC | GPU Pass | Top Blocker |
+|---|---:|---:|---:|---|
+| `drive` | 302 (137 / 165) | 301,944 | 0 | `test_only_no_main` (144) |
+| `check` | 271 (105 / 166) | 169,699 | 0 | `test_only_no_main` (164) |
+| `llvm` | 218 (95 / 123) | 198,785 | 0 | `test_only_no_main` (122) |
+| `emit` | 177 (107 / 70) | 168,172 | 0 | `library_no_main` (107) |
+| `own` | 150 (74 / 76) | 127,745 | 0 | `test_only_no_main` (76) |
+| `query` | 139 (56 / 83) | 157,999 | 0 | `test_only_no_main` (69) |
+| `eval` | 115 (52 / 63) | 111,492 | 0 | `test_only_no_main` (61) |
+| `drive_core` | 109 (54 / 55) | 99,556 | 0 | `library_no_main` (54) |
+| `std_tests` | 97 (0 / 97) | 10,428 | 0 | `test_only_no_main` (96) |
+| `link` | 77 (32 / 45) | 49,800 | 0 | `test_only_no_main` (43) |
+| `lint` | 66 (36 / 30) | 44,357 | 0 | `library_no_main` (36) |
+| `syntax` | 66 (32 / 34) | 33,195 | 0 | `library_no_main` (33) |
+| `resolve` | 62 (25 / 37) | 32,783 | 0 | `test_only_no_main` (38) |
+| `ingest` | 56 (33 / 23) | 41,501 | 0 | `library_no_main` (33) |
+| `cfg` | 55 (31 / 24) | 40,460 | 0 | `library_no_main` (30) |
+| `codec` | 55 (28 / 27) | 15,511 | 0 | `library_no_main` (28) |
+| `prove` | 47 (28 / 19) | 79,463 | 0 | `library_no_main` (28) |
+| `asm` | 44 (23 / 21) | 31,566 | 0 | `library_no_main` (26) |
+| `ir` | 40 (21 / 19) | 11,435 | 0 | `test_only_no_main` (19) |
+| `codegen` | 34 (19 / 15) | 23,755 | 0 | `library_no_main` (19) |
+| `store_v2` | 31 (19 / 12) | 27,487 | 0 | `library_no_main` (19) |
+| `bir` | 28 (16 / 12) | 16,000 | 0 | `library_no_main` (15) |
+| `dev_arm64` | 23 (16 / 7) | 7,466 | 0 | `library_no_main` (17) |
+| `diag` | 23 (13 / 10) | 17,797 | 0 | `library_no_main` (13) |
+| `dev_x64` | 22 (13 / 9) | 12,985 | 0 | `library_no_main` (13) |
+| `print` | 22 (13 / 9) | 12,575 | 0 | `library_no_main` (13) |
+| `find` | 16 (11 / 5) | 18,835 | 0 | `library_no_main` (11) |
+| `rewrite` | 14 (9 / 5) | 5,113 | 0 | `library_no_main` (9) |
+| `runner` | 14 (7 / 7) | 14,824 | 0 | `library_no_main` (7) |
+| `dev` | 13 (10 / 3) | 5,398 | 0 | `library_no_main` (10) |
+| `derive` | 11 (5 / 6) | 4,314 | 0 | `test_only_no_main` (6) |
+| `lsp` | 10 (6 / 4) | 7,502 | 0 | `library_no_main` (6) |
+| `host` | 7 (4 / 3) | 2,586 | 0 | `library_no_main` (3) |
+| `<root>` | 2 (2 / 0) | 845 | 0 | `test_only_no_main` (1) |
+| `comptime` | 2 (1 / 1) | 623 | 0 | `library_no_main` (1) |
+
+## 8. Known Gaps
+
+Programs in `tests/gaps/` that Blood and `blood-gpu` judge differently. `verify.py` fails when one closes, so this list stays true.
+
+| Program | Blood | `blood-gpu` | Gap |
+|---|---|---|---|
+| `break_temporary_element` | rejects | accepts | struct Box { v: u64, name: str } |
+| `const_overflow` | rejects | accepts | Blood evaluates a used const while compiling; here it traps when read |
+| `intrinsic_in_application` | rejects | accepts | Blood allows @intrinsic only in its own library; blood-gpu accepts it anywhere |
+| `requires_static` | rejects | accepts | arguments that always break a requires are a compile error in Blood and a trap here |
+| `break_element` | accepts | rejects | struct Box { v: u64, name: str } |
+| `break_element_loop` | accepts | rejects | struct Box { v: u64, name: str } |
+| `comprehension` | accepts | rejects | list comprehensions are not parsed |
+| `const_unused_error` | accepts | rejects | Blood never looks at the type of an unused const |
+| `deeper_nesting` | accepts | rejects | struct S { v: u64 } |
+| `refined_guarded` | accepts | rejects | Blood uses an enclosing `if` as the proof that a value meets a refined type; here only literals, N(x) and N.check(x) do |
+| `refined_implied` | accepts | rejects | type Percent = u64 where self <= 100 |
+| `trait_default_method` | accepts | rejects | an operation of a trait cannot have a body, so there are no default methods |
+
+---
+Reproduce: `python3 tests/parity.py` (supports `--gpu PATH`, `--suite ...`, `--llvm`, `--diff docs/parity.json`).

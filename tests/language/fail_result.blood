@@ -1,0 +1,18 @@
+struct Oops { n: u64 }
+fn f(n: u64) -> u64 fails { Oops } { if n > 3 { fail Oops { n: n } } else { n * 2 } }
+fn show(n: u64) -> str {
+    let r = try f(n)
+    match r { .Ok(v) => "ok $v", .Err(e) => { let k = e.n
+        "err $k" } }
+}
+fn rethrow(n: u64) -> u64 fails { Oops } { try { f(n)? } catch { Oops { n } if n == 4 => 44, e => { fail e } } }
+fn pass(n: u64) -> u64 fails { Oops } { f(n) catch { Oops { n: 5 } => 55, _ => ? } }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for i in 1..7 {
+        let a = show(i)
+        let b = rethrow(i) ?? 0
+        let c = pass(i) ?? 1
+        std.sys.Stdio.write_out("$a $b $c\n")?
+    }
+    0
+}

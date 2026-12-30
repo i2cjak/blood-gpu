@@ -1,0 +1,6 @@
+fn mul_big(a: i64, b: i64) -> i64 { a * b }
+pub fn main() -> u8 {
+    let x: i64 = 4000000000
+    let y: i64 = 4000000000
+    mul_big(x, y).to_u8()
+}

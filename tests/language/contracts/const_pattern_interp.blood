@@ -1,0 +1,14 @@
+const MAGIC: u64 = 7
+const LIMIT: u64 = 10
+fn classify(n: u64) -> u64 {
+    match n {
+        MAGIC => 1,
+        LIMIT => 2,
+        _ => 3,
+    }
+}
+pub fn main() -> u8 {
+    let s = "m=$MAGIC"
+    let _ = s
+    (classify(7) + classify(10) + classify(99)).to_u8()
+}

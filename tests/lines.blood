@@ -1,0 +1,36 @@
+// Newlines replace commas and semicolons, but an operator or .field can still continue a line.
+struct Pair {
+    a: u8
+    b: u8
+}
+enum Shape {
+    Dot
+    Box(u8
+        u8)
+}
+test "braces { in ${1} a name" { }
+fn area(s: Shape
+        scale: u8) -> u8 {
+    match s {
+        .Dot => 1
+        .Box(w, h) => w * h
+            * scale
+    }
+}
+fn early(x: u8) {
+    if x == 0 { return }
+    return
+}
+pub fn main() -> u8 {
+    let p = Pair {
+        a: 2
+        b: 3
+    }
+    let xs: [u8; 3] = [1, 2
+        4]
+    early(1); early(0)
+    let n = area(Shape.Box(p
+        .a, p.b), 2)
+    n
+        + xs[2] - 1
+}

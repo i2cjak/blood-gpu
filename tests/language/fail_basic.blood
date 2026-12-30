@@ -1,0 +1,28 @@
+struct TooBig { n: u64 }
+enum Bad { Zero, Odd(u64), Pair(u64, str) }
+fn checked(n: u64) -> u64 fails { TooBig } { if n > 100 { fail TooBig { n: n } } else { n } }
+fn half(n: u64) -> u64 fails { Bad } {
+    if n == 0 { fail .Zero }
+    if n % 2 == 1 { fail Bad.Odd(n) }
+    if n == 50 { fail .Pair(n, "fifty") }
+    n / 2
+}
+fn both(n: u64) -> u64 fails { Bad, TooBig } { half(n)? + checked(n)? }
+fn code(n: u64) -> u64 {
+    try { both(n)? } catch {
+        Bad.Zero => 1
+        Bad.Odd(k) => 1000 + k
+        Bad.Pair(k, s) => k + s.len
+        TooBig { n } => 2000 + n
+    }
+}
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for i in 0..8 {
+        let n = i * 25
+        let c = code(n)
+        let d = checked(n) ?? 7
+        let e = 1 + (half(n) ?? checked(n) ?? 9) * 2
+        std.sys.Stdio.write_out("$n $c $d $e\n")?
+    }
+    0
+}

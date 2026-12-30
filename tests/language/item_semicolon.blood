@@ -1,0 +1,1 @@
+type P = u64 where self <= 100; const C: u64 = 41; pub fn main() -> u8 { (P(1) + C).to_u8() }

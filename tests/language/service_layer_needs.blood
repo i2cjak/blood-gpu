@@ -1,0 +1,16 @@
+service Base { fn get(x: u64) -> u64 }
+service Top { fn run(x: u64) -> u64
+    fn twice(x: u64) -> u64 }
+layer B1: Base { fn get(x: u64) -> u64 { x + 7 } }
+layer B2: Base { fn get(x: u64) -> u64 { x * 7 } }
+layer T: Top needs { Base } {
+    fn run(x: u64) -> u64 { Base.get(x) * 2 }
+    fn twice(x: u64) -> u64 { Base.get(Base.get(x)) }
+}
+fn go(x: u64) -> u64 needs { Top } { Top.run(x) + Top.twice(x) }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let a = provide { B1, T } { go(5) }
+    let b = provide { T, B2 } { go(5) }
+    std.sys.Stdio.write_out("$a $b\n")?
+    0
+}

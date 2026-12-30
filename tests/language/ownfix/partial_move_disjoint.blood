@@ -1,0 +1,9 @@
+struct Inner { v: u64 }
+struct Pair { a: Inner, b: Inner }
+fn consume(move x: Inner) -> u64 { x.v }
+pub fn main() -> u8 {
+    let p = Pair { a: Inner { v: 2 }, b: Inner { v: 3 } }
+    let x = consume(move p.a)
+    let y = consume(move p.b)
+    (x + y).to_u8()
+}

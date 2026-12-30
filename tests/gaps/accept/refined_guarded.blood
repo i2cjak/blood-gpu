@@ -1,0 +1,6 @@
+// GAP: Blood uses an enclosing `if` as the proof that a value meets a refined type; here only literals, N(x) and N.check(x) do
+type P = u64 where self <= 100
+fn hide(x: u64) -> u64 { x }
+fn half(p: P) -> u64 { p / 2 }
+pub fn main() -> u8 { let w = hide(9)
+ if w <= 100 { half(w).to_u8() } else { 0 } }

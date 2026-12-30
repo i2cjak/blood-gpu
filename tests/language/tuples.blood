@@ -1,0 +1,10 @@
+fn swap(p: (u64, bool)) -> (bool, u64) { (p.1, p.0) }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+  let t = ((1u64, 2u64), 3u64)
+  let u = t
+  u.0.1 = 8
+  let (a, b) = swap((7, true))
+  let s = match (a, b) { (true, 7) => "seven", (true, _) => "true", _ => "other" }
+  std.sys.Stdio.write_out("${t.0.1} ${u.0.1} $a $b $s\n")?
+  0
+}

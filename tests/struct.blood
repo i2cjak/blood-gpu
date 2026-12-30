@@ -1,0 +1,9 @@
+struct Pair { a: u8, b: u8 }
+enum Sign { A, B }
+fn select(p: Pair, sign: Sign) -> u8 {
+    if sign is .A { p.a } else { p.b }
+}
+pub fn main() -> u8 {
+    let p = Pair { a: 7, b: 42 }
+    select(p, Sign.B)
+}

@@ -1,0 +1,21 @@
+enum Mode { Skip, Add, Stop }
+fn mode(i: u64) -> Mode {
+    if i == 0 { Mode.Skip } else if i == 3 { Mode.Stop } else { Mode.Add }
+}
+pub fn main() -> u8 {
+    let acc: u64 = 0
+    for i in 1..5 {
+        let j: u64 = 0
+        while j < 9 {
+            let m = mode(j)
+            j += 1
+            let add = i * match m {
+                Mode.Skip => continue,
+                Mode.Stop => break,
+                _ => j,
+            }
+            acc += add
+        }
+    }
+    acc.to_u8()
+}

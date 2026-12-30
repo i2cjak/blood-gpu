@@ -1,0 +1,3 @@
+pub fn main() -> u8 { let r: u64 = for x in 0..9 { if x < 5 { continue }
+ break x } else { 9 }
+ r.to_u8() }

@@ -1,0 +1,10 @@
+enum E { X(u64) }
+service S { fn a(p: u64) -> u64 fails { E } { fail E.X(p) }
+ fn b() -> u64 fails { E } }
+layer L: S { fn b() -> u64 fails { E } { 1 } }
+layer M: S { fn a(p: u64) -> u64 { p }
+ fn b() -> u64 { 0 } }
+fn go() -> u64 needs { S } { try { S.a(4)? } catch { E.X(n) => n + 10 } }
+pub fn main() -> u8 { let x = provide { L } { go() }
+ let y = provide { M } { go() }
+ (x * 2 + y).to_u8() }

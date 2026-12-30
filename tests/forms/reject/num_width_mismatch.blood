@@ -1,0 +1,5 @@
+// CATEGORY: numerics
+pub fn main() -> u8 {
+    let a: u32 = 1u64
+    a.to_u8()
+}

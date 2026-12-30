@@ -1,0 +1,24 @@
+// CATEGORY: traits
+trait Score {
+    fn score(x: Self) -> u64
+}
+
+@derive(Copy, Eq)
+struct Item { weight: u64 }
+
+impl Score for Item {
+    fn score(x: Item) -> u64 { x.weight * 3 }
+}
+
+fn best<T: Score>(a: T, b: T) -> u64 {
+    let sa = a.score()
+    let sb = b.score()
+    if sa > sb { sa } else { sb }
+}
+
+pub fn main() -> u8 {
+    let x = Item { weight: 4 }
+    let y = Item { weight: 7 }
+    let eq: u64 = if x == y { 1 } else { 0 }
+    (best(x, y) + eq).to_u8()
+}

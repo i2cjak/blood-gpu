@@ -1,0 +1,8 @@
+struct Slot<T> { v: T }
+fn id<T: std.Copy>(x: T) -> T { x }
+fn put<T: std.Copy>(mut s: Slot<T>, x: T) { s.v = x }
+pub fn main() -> u8 {
+    let s: Slot<u8> = Slot { v: 1 }
+    put(mut s, 40)
+    s.v + id(2u8)
+}

@@ -1,0 +1,12 @@
+// ENTRY: app.main
+namespace app
+struct Box<T> { v: T }
+enum Tree<T> { Leaf { value: T }, Pair { left: T, right: T }, Nothing }
+fn Box.of<T>(n: T) -> u64 { 6 }
+fn sum(t: app.Tree<u64>) -> u64 { match t { .Leaf { value: v } => v, .Pair { left: a, right: b } => a + b, .Nothing => 1 } }
+pub fn main() -> u8 {
+ let b = app.Box<u64> { v: 5 }
+ let t = app.Tree<u64>.Pair { left: 10, right: 20 }
+ let l = app.Tree<u64>.Leaf { value: 3 }
+ (b.v + sum(t) + sum(l) + sum(app.Tree<u64>.Nothing) + app.Box<u8>.of(1) + Box<u8>.of(2)).to_u8()
+}

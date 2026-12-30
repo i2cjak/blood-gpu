@@ -1,0 +1,2 @@
+fn l<T>(xs: [T]) -> u64 { xs.len }
+pub fn main() -> u8 { l("ABC").to_u8() }

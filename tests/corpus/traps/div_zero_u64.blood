@@ -1,0 +1,2 @@
+fn div0(a: u64, b: u64) -> u64 { a / b }
+pub fn main() -> u8 { div0(42, 0).to_u8() }

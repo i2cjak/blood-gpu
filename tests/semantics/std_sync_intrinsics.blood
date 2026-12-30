@@ -1,0 +1,44 @@
+namespace sync_intr
+
+priv fn sz<T>() -> u64 = @intrinsic("size_of");
+priv fn al<T>() -> u64 = @intrinsic("align_of");
+priv fn root_addr() -> u64 = @intrinsic("rt_root_addr");
+priv fn cell_load<T>(addr: u64) -> T = @intrinsic("cell_load_at");
+priv fn cell_store<T>(addr: u64, move val: T) = @intrinsic("cell_store_at");
+priv fn park32(addr: u64, expected: u32) = @intrinsic("park_u32");
+priv fn wake1(addr: u64) = @intrinsic("wake_one_u32");
+priv fn wake_all(addr: u64) = @intrinsic("wake_all_u32");
+priv fn zero_slice<T>(mut s: [T]) = @intrinsic("volatile_zero_slice");
+priv fn slice_ptr64(s: [u64]) -> u64 = @intrinsic("rt_slice_ptr");
+priv fn load64(base: u64, off: u64) -> u64 = @intrinsic("rt_load_u64");
+
+pub fn main() -> u8 {
+    // 1. Concrete size_of / align_of
+    let ok_sz = sz<u8>() == 1 && sz<u16>() == 2 && sz<u32>() == 4 && sz<u64>() == 8
+        && sz<i8>() == 1 && sz<f32>() == 4 && sz<f64>() == 8 && sz<bool>() == 1 && sz<()>() == 0
+        && al<u32>() == 4 && al<u64>() == 8
+
+    // 2. cell_load_at / cell_store_at across widths (u8, i16, u32, u64)
+    let r = root_addr() + 64
+    cell_store<u64>(r, 0x1122334455667788u64)
+    let c64 = cell_load<u64>(r)
+    cell_store<u32>(r + 8, 99u32)
+    let c32 = cell_load<u32>(r + 8)
+    cell_store<i16>(r + 16, -300i16)
+    let c16 = cell_load<i16>(r + 16)
+
+    // 3. Linux futex: park_u32 returns immediately with EAGAIN when *addr != expected; wake_one/wake_all return 0
+    park32(r + 8, 123u32)
+    wake1(r + 8)
+    wake_all(r + 8)
+
+    // 4. rt_slice_ptr on [u64] + volatile_zero_slice on mut [u64]
+    let arr: [u64; 3] = [10, 20, 30]
+    let p = slice_ptr64(arr[..])
+    let elem1 = load64(p, 8)
+    zero_slice<u64>(mut arr[..])
+    let after = arr[0] + arr[1] + arr[2]
+
+    let ok = ok_sz && c64 == 0x1122334455667788u64 && c32 == 99u32 && c16 == -300i16 && elem1 == 20 && after == 0
+    if ok { 42 } else { 1 }
+}

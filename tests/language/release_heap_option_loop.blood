@@ -1,0 +1,5 @@
+// Runs in Blood. Here it traps with heap_exhaustion, because memory is never freed.
+fn half(i: u64) -> Option<u64> { if i % 2 == 0 { .Some(i / 2) } else { .None } }
+pub fn main() -> u8 { let s: u64 = 0
+  for i in 0..20000000 { s = s ^ (half(i) ?? 1) }
+  (s & 7).to_u8() }

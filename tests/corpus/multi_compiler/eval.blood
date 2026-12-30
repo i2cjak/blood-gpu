@@ -1,0 +1,35 @@
+// Multi-file mini-compiler slice: evaluator & scorer module.
+
+struct EvalSummary {
+    digits_sum: u64,
+    op_count: u64,
+    ident_count: u64,
+}
+
+fn digit_value(b: u8) -> u64 {
+    if b == 48 { return 0 }
+    if b == 49 { return 1 }
+    if b == 50 { return 2 }
+    if b == 51 { return 3 }
+    if b == 52 { return 4 }
+    if b == 53 { return 5 }
+    if b == 54 { return 6 }
+    if b == 55 { return 7 }
+    if b == 56 { return 8 }
+    if b == 57 { return 9 }
+    0
+}
+
+fn summarize_stream(buf: [u8]) -> EvalSummary {
+    let dsum: u64 = 0
+    let ops: u64 = 0
+    let ids: u64 = 0
+    for i in 0..buf.len {
+        let b = buf[i]
+        let k = classify_byte(b)
+        if k is .Number { dsum += digit_value(b) }
+        if k is .Op { ops += 1 }
+        if k is .Ident { ids += 1 }
+    }
+    EvalSummary { digits_sum: dsum, op_count: ops, ident_count: ids }
+}

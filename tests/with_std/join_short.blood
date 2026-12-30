@@ -1,0 +1,5 @@
+pub fn main() -> u8 {
+  let v: Vec<str> = ["ab", "cd"]
+  let s: str = std.text.join(v, "-")
+  if s == "ab-cd" { 42 } else { 1 }
+}

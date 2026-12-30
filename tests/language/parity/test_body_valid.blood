@@ -1,0 +1,5 @@
+pub fn main() -> u8 { 0 }
+test "good" {
+    let x: u64 = 1 + 2
+    assert x == 3
+}

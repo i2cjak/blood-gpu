@@ -1,0 +1,43 @@
+language/generic (42, b'')
+language/match (18, b'')
+language/nested (50, b'')
+array (18, b'')
+backend (135, b'')
+bounds (101, b'')
+branch (22, b'')
+divzero (101, b'')
+hello (42, b'Hello, Blood!\n')
+items (38, b'')
+loop (6, b'')
+overflow (101, b'')
+pressure (33, b'')
+providers (31, b'')
+service (41, b'')
+signed (18, b'')
+signed_div (101, b'')
+slice_bounds (101, b'')
+slices (45, b'')
+strings (0, b'unicode \xcf\x80 // {} [] "quoted" $ -256\nanswer = 42\n')
+struct (42, b'')
+multi (55, b'fib(10) = 55\n')
+upstream (0, b'hello, world\n')
+service or failure mismatch at byte 56
+reject/authority both rejected
+unbalanced delimiter at byte 39
+reject/bodyless both rejected
+unbalanced delimiter at byte 22
+reject/delimiter both rejected
+service or failure mismatch at byte 54
+reject/fails both rejected
+type mismatch at byte 104
+reject/inference both rejected
+service or failure mismatch at byte 45
+reject/layer both rejected
+unknown name at byte 22
+reject/name both rejected
+unsupported item or item limit at byte 18
+reject/semicolon both rejected
+unsupported item or item limit at byte 26
+reject/stray both rejected
+type mismatch at byte 22
+reject/type both rejected

@@ -1,0 +1,7 @@
+struct Box<T> { v: T }
+fn Box.of<T>(n: T) -> u64 { 6 }
+fn Box.map<T, U>(b: Box<T>, f: fn(T) -> U) -> Box<U> { Box<U> { v: f(b.v) } }
+fn Box.fixed(b: Box<u64>) -> u64 { b.v }
+pub fn main() -> u8 {
+ Box<u8>.of(1u64).to_u8()
+}

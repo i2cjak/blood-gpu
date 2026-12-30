@@ -1,0 +1,5 @@
+fn quot(x: i64, y: i64) -> i64 { x / y }
+fn rem(x: i64, y: i64) -> i64 { x % y }
+pub fn main() -> u8 {
+    (quot(-21, 5) + rem(-21, 5) + quot(-23, -1)).to_u8()
+}

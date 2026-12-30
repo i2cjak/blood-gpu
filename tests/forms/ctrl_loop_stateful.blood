@@ -1,0 +1,8 @@
+// CATEGORY: control
+pub fn main() -> u8 {
+    let total: u64 = loop (i: u64 = 1, acc: u64 = 0) {
+        if i > 6 { break acc }
+        continue(i + 1, acc + i)
+    }
+    total.to_u8()
+}

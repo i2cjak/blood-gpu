@@ -1,0 +1,2 @@
+namespace foo
+priv fn secret() -> u64 { 7 }

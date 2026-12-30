@@ -1,0 +1,13 @@
+enum Shape { Dot, Circle(u64), Rect(u64, u64) }
+struct Pair { a: u64, b: Shape }
+fn area(s: Shape) -> u64 { match s { .Dot => 0, .Circle(r) if r > 10 => 999, .Circle(r) => 3 * r * r, .Rect(w, h) => w * h } }
+fn kind(n: u64) -> str { match n { 0 => "zero", 1 | 2 | 3 => "few", _ => "many" } }
+fn both(p: Pair) -> u64 { let Pair { a, b } = p
+ if b is .Rect(w, _) && w > a { w } else { a } }
+fn first(s: Shape) -> u64 { let .Circle(r) = s else { return 77 }
+ r }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+  std.sys.Stdio.write_out("${area(.Dot)} ${area(.Circle(2))} ${area(.Circle(11))} ${area(.Rect(3, 4))} ${kind(0)} ${kind(2)} ${kind(9)}\n")?
+  std.sys.Stdio.write_out("${both(Pair { a: 1, b: .Rect(5, 6) })} ${both(Pair { a: 9, b: .Rect(5, 6) })} ${both(Pair { a: 4, b: .Dot })} ${first(.Circle(5))} ${first(.Dot)}\n")?
+  0
+}

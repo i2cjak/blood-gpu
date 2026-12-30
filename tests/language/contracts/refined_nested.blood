@@ -1,0 +1,7 @@
+type NonZero = u64 where self > 0
+type SmallPos = NonZero where self <= 10
+pub fn main() -> u8 {
+    let a: u64 = SmallPos(6)
+    let b: u64 = NonZero(4)
+    (a + b).to_u8()
+}

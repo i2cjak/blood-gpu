@@ -1,0 +1,3 @@
+fn pick(n: u64) -> Option<u64> { if n > 3 { .Some(n) } else { .None } }
+pub fn main() -> u8 { let .Some(v) = pick(9) else { return 1 }
+    v.to_u8() }

@@ -1,0 +1,3 @@
+const K: u64 = 4
+pub fn main() -> u8 { K = 5
+ K.to_u8() }

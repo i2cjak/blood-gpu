@@ -1,0 +1,11 @@
+// CATEGORY: tuples
+fn swap(p: (u64, u8)) -> (u8, u64) {
+    (p.1, p.0)
+}
+
+pub fn main() -> u8 {
+    let p: (u64, u8) = (40, 2)
+    let q = swap(p)
+    let (a, b) = q
+    (a.to_u64() + b).to_u8()
+}

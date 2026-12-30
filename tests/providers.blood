@@ -1,0 +1,10 @@
+service Score { fn get(n: u8) -> u8; }
+layer Twice: Score { fn get(n: u8) -> u8 { n * 2 } }
+layer Plus: Score { fn get(n: u8) -> u8 { n + 1 } }
+fn score(x: u8) -> u8 needs { Score } { Score.get(x) }
+fn indirect(x: u8) -> u8 needs { Score } { score(x) }
+pub fn main() -> u8 {
+    let a = provide { Twice } { indirect(10) }
+    let b = provide { Plus } { indirect(10) }
+    a + b
+}

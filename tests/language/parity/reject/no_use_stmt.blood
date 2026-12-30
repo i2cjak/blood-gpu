@@ -1,0 +1,2 @@
+use std.sys.Stdio
+pub fn main() -> u8 { 0 }

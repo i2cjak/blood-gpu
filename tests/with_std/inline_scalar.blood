@@ -1,0 +1,10 @@
+// Public counterpart of the runtime-only inline_str test.
+pub fn main() -> u8 {
+    if std.text.from_scalar(0).len() != 1 { return 1 }
+    if std.text.from_scalar(65) != "A" { return 2 }
+    if std.text.from_scalar(233) != "é" { return 3 }
+    if std.text.from_scalar(8364) != "€" { return 4 }
+    if std.text.from_scalar(128640) != "🚀" { return 5 }
+    if std.text.from_scalar(55296) != "�" { return 6 }
+    42
+}

@@ -1,0 +1,4 @@
+type P = u64 where self <= 100
+fn hide(x: u64) -> u64 { x }
+pub fn main() -> u8 { let p: P = 500
+ p.to_u8() }

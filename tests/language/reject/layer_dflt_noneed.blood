@@ -1,0 +1,4 @@
+service S default L { fn a() -> u64 }
+layer L: S { fn a() -> u64 { 4 } }
+fn go() -> u64 needs { S } { S.a() }
+fn main() -> u8 { go().to_u8() }

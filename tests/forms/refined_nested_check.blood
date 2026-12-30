@@ -1,0 +1,16 @@
+// CATEGORY: contracts
+type Percent = u64 where self <= 100
+type HalfPct = Percent where self <= 50
+
+fn hide(x: u64) -> u64 { x }
+fn use_pct(p: Percent) -> u64 { p + 1 }
+fn HalfPct.double(h: HalfPct) -> Percent { Percent(h * 2) }
+
+pub fn main() -> u8 {
+    let h: HalfPct = HalfPct(Percent(hide(20)))
+    let p: Percent = h.double()
+    let a = use_pct(h)
+    let b: u64 = match Percent.check(hide(30)) { .Some(v) => use_pct(v), .None => 0 }
+    let c: u64 = match Percent.check(hide(160)) { .Some(v) => use_pct(v), .None => 7 }
+    (p + a + b + c).to_u8()
+}

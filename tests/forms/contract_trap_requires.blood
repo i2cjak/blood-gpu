@@ -1,0 +1,8 @@
+// CATEGORY: contracts
+fn hide(x: u64) -> u64 { x }
+
+fn need_pos(x: u64) -> u64 requires x > 0 { x + 1 }
+
+pub fn main() -> u8 {
+    need_pos(hide(0)).to_u8()
+}

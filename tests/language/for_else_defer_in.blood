@@ -1,0 +1,4 @@
+pub fn main() -> u8 { let n: u64 = 0
+ let r: u64 = for x in 0..4 { defer n += 1
+ if x == 2 { break x } } else { 9 }
+ (r * 10 + n).to_u8() }

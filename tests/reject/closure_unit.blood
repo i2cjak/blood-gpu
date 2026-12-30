@@ -1,0 +1,5 @@
+fn f(n: u64) -> u64 { n + 1 }
+fn ap(g: |u64| -> ()) { g(1) }
+fn t(n: u64) { ap({ i => f(i) }) }
+pub fn main() -> u8 { t(3)
+  0 }

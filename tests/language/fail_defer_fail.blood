@@ -1,0 +1,24 @@
+struct A { n: u64 }
+fn say(s: str) needs { std.sys.Stdio } { try { std.sys.Stdio.write_out("$s\n")? } catch { _ => () } }
+fn close(n: u64) needs { std.sys.Stdio } fails { A } { say("close $n")
+    if n > 5 { fail A { n: n } } }
+fn work(n: u64, bad: bool) -> u64 needs { std.sys.Stdio } fails { A } {
+    defer close(1)?
+    defer close(n)?
+    if bad { fail A { n: 77 } }
+    n
+}
+fn nested(n: u64) -> u64 needs { std.sys.Stdio } {
+    let got = try {
+        defer say("in try")
+        work(n, n == 3)? + work(6, false)?
+    } catch { A { n: k } => k * 100 }
+    got + 1
+}
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    for i in 0..4 { let r = nested(i * 3)
+        say("r $r") }
+    let xs = [1u64, nested(3), 2]
+    say("last ${xs[1]}")
+    0
+}

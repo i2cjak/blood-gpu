@@ -1,0 +1,8 @@
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let r = 2u64..6
+    let total: u64 = 0
+    for i in r { total += i }
+    for i in 1..=4 { total = total * 10 + i }
+    std.sys.Stdio.write_out("$total ${r.cur} ${r.end}\n")?
+    0
+}

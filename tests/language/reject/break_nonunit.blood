@@ -1,0 +1,6 @@
+pub fn main() -> u8 {
+    while true {
+        break 7u8
+    }
+    42
+}

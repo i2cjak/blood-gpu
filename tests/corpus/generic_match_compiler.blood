@@ -1,0 +1,46 @@
+// Self-hosted Blood compiler slice exercising generics, exhaustive enum match, and break/continue.
+
+enum Opcode {
+    Nop,
+    Add,
+    Mul,
+    Stop,
+}
+
+fn select_val<T>(cond: bool, move a: T, move b: T) -> T {
+    if cond { a } else { b }
+}
+
+fn identity<T>(move x: T) -> T { x }
+
+fn decode_op(code: u8) -> Opcode {
+    if code == 0 { Opcode.Nop }
+    else if code == 1 { Opcode.Add }
+    else if code == 2 { Opcode.Mul }
+    else { Opcode.Stop }
+}
+
+fn run_stream(ops: [u8], vals: [u64]) -> u64 {
+    let acc: u64 = 1
+    for i in 0..ops.len {
+        let op = decode_op(ops[i])
+        let v = identity<u64>(vals[i])
+        acc = match op {
+            .Nop => continue,
+            .Add => acc + v,
+            .Mul => acc * v,
+            .Stop => break,
+        }
+    }
+    acc
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    // 1 -> Nop -> +5 (=6) -> *7 (=42) -> Nop -> Stop (ignores +99)
+    let ops: [u8; 6] = [0, 1, 2, 0, 3, 1]
+    let vals: [u64; 6] = [999, 5, 7, 888, 0, 99]
+    let r = run_stream(ops, vals)
+    let chosen = select_val(r == 42, move r, 0)
+    std.sys.Stdio.write_out("stream=$chosen\n")?
+    chosen.to_u8()
+}

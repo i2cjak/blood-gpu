@@ -1,0 +1,26 @@
+namespace tier3_multi_service
+
+service Math {
+    fn add(a: u64, b: u64) -> u64;
+    fn mul(a: u64, b: u64) -> u64;
+}
+
+layer BasicMath: Math {
+    fn add(a: u64, b: u64) -> u64 { a + b }
+    fn mul(a: u64, b: u64) -> u64 { a * b }
+}
+
+layer OffsetMath: Math {
+    fn add(a: u64, b: u64) -> u64 { a + b + 1 }
+    fn mul(a: u64, b: u64) -> u64 { a * b + 2 }
+}
+
+fn compute(x: u64, y: u64) -> u64 needs { Math } {
+    Math.mul(Math.add(x, y), 3)
+}
+
+pub fn main() -> u8 {
+    let a = provide { BasicMath } { compute(4, 5) }
+    let b = provide { OffsetMath } { compute(4, 5) }
+    ((a + b) % 251).to_u8()
+}

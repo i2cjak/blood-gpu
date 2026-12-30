@@ -1,0 +1,6 @@
+struct Pair { a: u8, b: u8 }
+pub fn main() -> u8 {
+    let p = Pair
+    { a: 1, b: 2 }
+    p.a
+}

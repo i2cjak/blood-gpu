@@ -1,0 +1,6 @@
+// CATEGORY: numerics
+// EXPECT_CODE: untyped_literal
+pub fn main() -> u8 {
+    let x = 42
+    x.to_u8()
+}

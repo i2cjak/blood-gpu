@@ -1,0 +1,15 @@
+// A bound on a trait that is not the first item of the program.
+struct Pad { a: u64 }
+trait Score {
+  fn score(x: Self) -> u64
+  fn twice(x: Self) -> u64
+}
+struct Item { n: u64 }
+trait Other { fn other(x: Self) -> u64 }
+impl Other for Item { fn other(x: Self) -> u64 { 100 } }
+impl Score for Item {
+  fn score(x: Self) -> u64 { x.n }
+  fn twice(x: Self) -> u64 { x.n * 2 }
+}
+fn best<T: Other + Score>(a: T) -> u64 { a.score() + Score.twice(a) + a.other() }
+pub fn main() -> u8 { best(Item { n: 5 }).to_u8() }

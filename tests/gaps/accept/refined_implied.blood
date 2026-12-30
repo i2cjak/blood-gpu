@@ -1,0 +1,5 @@
+type Percent = u64 where self <= 100
+type Small = u64 where self <= 10
+fn take(p: Percent) -> u64 { p + 1 }
+pub fn main() -> u8 { let s: Small = 4
+ take(s).to_u8() }

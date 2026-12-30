@@ -1,0 +1,4 @@
+fn f(x: f64) -> f64 { x }
+pub fn main() -> u8 { let i = 1
+  f(i)
+  0 }

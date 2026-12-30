@@ -1,0 +1,26 @@
+@derive(Copy) struct I { x: u64 }
+@derive(Copy) struct P { i: I, y: u64 }
+fn bump(mut p: P, mut n: u64) { p.i.x += 1
+ n += 2 }
+fn twice(mut n: u64) { bump(mut P { i: I { x: 0 }, y: 0 }, mut n)
+ n *= 2 }
+fn inner(p: P) -> I { p.i }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+  let p = P { i: I { x: 1 }, y: 2 }
+  let q = p
+  q.i.x = 50
+  let g = [[1u64, 2], [3, 4]]
+  let h = g
+  h[0][1] = 9
+  h[1][0] <<= 3
+  let n = 1u64
+  bump(mut p, mut n)
+  bump(mut p, mut g[0][0])
+  bump(mut q, mut p.y)
+  let k = inner(p)
+  k.x = 1000
+  let j = g[1]
+  j[0] = 77
+  std.sys.Stdio.write_out("${p.i.x} ${p.y} ${q.i.x} ${g[0][0]} ${g[0][1]} ${h[0][1]} ${h[1][0]} $n ${k.x} ${g[1][0]}\n")?
+  0
+}

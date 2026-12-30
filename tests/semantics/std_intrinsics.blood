@@ -1,0 +1,21 @@
+namespace std_intrinsics
+
+enum MemOrd { Relaxed, Acquire, Release, AcqRel, SeqCst }
+struct BoxU64 { inner: u64 }
+
+priv fn my_tid() -> u64 = @intrinsic("current_tid");
+priv fn my_black_box<T>(x: T) -> T = @intrinsic("black_box");
+priv fn my_into_inner(a: BoxU64) -> u64 = @intrinsic("atomic_into_inner");
+priv fn my_fence(o: MemOrd) = @intrinsic("atomic_fence");
+priv fn my_cpu_has(mask: u16) -> bool = @intrinsic("cpu_has");
+
+pub fn main() -> u8 {
+    my_fence(MemOrd.SeqCst)
+    let tid = my_tid()
+    let v = my_into_inner(BoxU64 { inner: 42u64 })
+    let ok = tid > 1
+        && v == 42
+        && my_black_box<u64>(99) == 99
+        && !my_cpu_has(0xffffu16)
+    if ok { v.to_u8() } else { 1 }
+}

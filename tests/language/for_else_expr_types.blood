@@ -1,0 +1,2 @@
+pub fn main() -> u8 { let r: u8 = for x in 0u8..4u8 { if x == 2 { break x } } else { 9 }
+ r }

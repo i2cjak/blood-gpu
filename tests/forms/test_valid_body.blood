@@ -1,0 +1,10 @@
+// CATEGORY: test_body
+fn add1(x: u64) -> u64 { x + 1 }
+
+test "add1 works" {
+    assert add1(41) == 42
+}
+
+pub fn main() -> u8 {
+    add1(9).to_u8()
+}

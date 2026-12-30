@@ -1,0 +1,18 @@
+namespace tier2_option_fails
+
+struct TooBig { n: u64 }
+
+fn checked(n: u64) -> u64 fails { TooBig } {
+    if n > 100 { fail TooBig { n } } else { n * 2 }
+}
+
+fn opt_or(o: Option<u64>, d: u64) -> u64 {
+    o ?? d
+}
+
+pub fn main() -> u8 {
+    let a = try { checked(15)? } catch { TooBig { n } => n }
+    let b = try { checked(120)? } catch { TooBig { n } => n }
+    let c = opt_or(.Some(7), 99) + opt_or(.None, 11)
+    ((a + b + c) % 251).to_u8()
+}

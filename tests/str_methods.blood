@@ -1,0 +1,19 @@
+namespace str_methods
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let s = "blood-gpu"
+    let empty = ""
+    let ok = s.len() == 9
+        && !s.is_empty()
+        && empty.is_empty()
+        && s.starts_with("blood")
+        && !s.starts_with("gpu")
+        && s.ends_with("gpu")
+        && !s.ends_with("blood")
+        && s.byte(0) == 98u8
+        && s.byte(5) == 45u8
+        && s.clone() == "blood-gpu"
+    std.sys.Stdio.write_out("ok=$ok\n")?
+    std.sys.Stdio.eprintln("err-line")
+    if ok { 0 } else { 1 }
+}

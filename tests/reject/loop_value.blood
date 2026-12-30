@@ -1,0 +1,7 @@
+fn f(n: u64) -> u64 { n + 1 }
+fn t(n: u64) { let i = 0u64
+ loop { if i == 3 { break }
+ i = i + 1
+ f(i) } }
+pub fn main() -> u8 { t(3)
+  0 }

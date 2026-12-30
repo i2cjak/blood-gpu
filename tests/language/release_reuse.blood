@@ -1,0 +1,32 @@
+// Runs far past 64 MiB unless every call releases what it made.
+struct Pt { x: u64, y: u64 }
+enum E { Bad }
+const BASE: [u64; 3] = [3, 5, 7]
+fn sum(i: u64) -> u64 { let b: [u64; 16] = [i; 16]
+  b[3] + BASE[i % 3] }
+fn text(i: u64) -> bool { let s = "value $i of ${i + 1}"
+  s == "value 3 of 4" }
+fn point(i: u64) -> Pt { let a: [u64; 8] = [i; 8]
+  Pt { x: a[0], y: a[7] + 1 } }
+fn nested(i: u64) -> u64 { let p = point(i)
+  let q = point(p.y)
+  q.x + sum(q.y) }
+fn risky(i: u64) -> u64 fails { E } { let a: [u64; 8] = [i; 8]
+  if a[1] % 1000 == 999 { fail E.Bad }
+  a[2] }
+fn safe(i: u64) -> u64 { risky(i) ?? 1 }
+fn early(i: u64) -> u64 { let a: [u64; 8] = [i; 8]
+  if i % 3 == 0 { return a[0] }
+  let b: [u64; 8] = [a[1]; 8]
+  if i % 3 == 1 { return b[2] * 2 }
+  b[3] * 3 }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+  let t: u64 = 0
+  let hits: u64 = 0
+  for i in 0..400000 {
+    t = t ^ sum(i) ^ nested(i) ^ safe(i) ^ early(i)
+    if text(i) { hits += 1 }
+  }
+  std.sys.Stdio.write_out("$t $hits\n")?
+  0
+}

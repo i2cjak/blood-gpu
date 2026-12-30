@@ -1,0 +1,202 @@
+[
+  {
+    "host_ms": {
+      "read": 0.3961,
+      "upload": 5.8845,
+      "compile": 57.6341,
+      "download": 0.131,
+      "write": 0.1654
+    },
+    "device_ms": {
+      "lex": 2.3538,
+      "classify": 0.0449,
+      "compact": 0.0184,
+      "sort": 0.0942,
+      "pairs": 0.0041,
+      "heads": 0.0143,
+      "items": 0.3922,
+      "signatures": 2.548,
+      "parse": 0.0448,
+      "resolve": 52.0059,
+      "allocate": 0.0088,
+      "generate": 0.026,
+      "layout": 0.0143,
+      "publish": 0.0082
+    }
+  },
+  {
+    "host_ms": {
+      "read": 0.3288,
+      "upload": 0.0865,
+      "compile": 87.2677,
+      "download": 0.0796,
+      "write": 0.3206
+    },
+    "device_ms": {
+      "lex": 0.0903,
+      "classify": 0.0102,
+      "compact": 0.0082,
+      "sort": 0.0412,
+      "pairs": 0.0038,
+      "heads": 0.0123,
+      "items": 0.0123,
+      "signatures": 2.3347,
+      "parse": 0.0266,
+      "resolve": 84.6316,
+      "allocate": 0.0061,
+      "generate": 0.0147,
+      "layout": 0.014,
+      "publish": 0.0082
+    }
+  },
+  {
+    "host_ms": {
+      "read": 0.2071,
+      "upload": 1.3854,
+      "compile": 103.52,
+      "download": 0.0927,
+      "write": 0.19
+    },
+    "device_ms": {
+      "lex": 2.2052,
+      "classify": 0.0101,
+      "compact": 0.0079,
+      "sort": 0.041,
+      "pairs": 0.0041,
+      "heads": 0.0102,
+      "items": 0.0123,
+      "signatures": 4.5138,
+      "parse": 0.0266,
+      "resolve": 96.6052,
+      "allocate": 0.0085,
+      "generate": 0.014,
+      "layout": 0.0143,
+      "publish": 0.0082
+    }
+  },
+  {
+    "host_ms": {
+      "read": 0.2826,
+      "upload": 1.4328,
+      "compile": 105.7183,
+      "download": 0.0724,
+      "write": 0.2801
+    },
+    "device_ms": {
+      "lex": 2.201,
+      "classify": 0.0099,
+      "compact": 0.0078,
+      "sort": 0.041,
+      "pairs": 0.0041,
+      "heads": 0.0102,
+      "items": 0.0123,
+      "signatures": 4.4421,
+      "parse": 0.0266,
+      "resolve": 98.88,
+      "allocate": 0.0077,
+      "generate": 0.0143,
+      "layout": 0.0143,
+      "publish": 0.0082
+    }
+  },
+  {
+    "host_ms": {
+      "read": 0.2251,
+      "upload": 3.5738,
+      "compile": 105.9136,
+      "download": 0.0694,
+      "write": 0.1815
+    },
+    "device_ms": {
+      "lex": 2.21,
+      "classify": 0.0102,
+      "compact": 0.0079,
+      "sort": 0.041,
+      "pairs": 0.0041,
+      "heads": 0.0102,
+      "items": 0.0123,
+      "signatures": 4.4257,
+      "parse": 0.0266,
+      "resolve": 99.0802,
+      "allocate": 0.0082,
+      "generate": 0.0143,
+      "layout": 0.0146,
+      "publish": 0.0079
+    }
+  },
+  {
+    "host_ms": {
+      "read": 0.1884,
+      "upload": 4.106,
+      "compile": 106.2762,
+      "download": 0.0644,
+      "write": 0.3144
+    },
+    "device_ms": {
+      "lex": 2.2978,
+      "classify": 0.0102,
+      "compact": 0.0079,
+      "sort": 0.041,
+      "pairs": 0.0041,
+      "heads": 0.0102,
+      "items": 0.0123,
+      "signatures": 4.4483,
+      "parse": 0.0266,
+      "resolve": 99.3311,
+      "allocate": 0.0082,
+      "generate": 0.0146,
+      "layout": 0.014,
+      "publish": 0.0082
+    }
+  },
+  {
+    "host_ms": {
+      "read": 0.2464,
+      "upload": 3.72,
+      "compile": 106.5778,
+      "download": 0.0651,
+      "write": 0.1762
+    },
+    "device_ms": {
+      "lex": 2.2606,
+      "classify": 0.01,
+      "compact": 0.0079,
+      "sort": 0.041,
+      "pairs": 0.0041,
+      "heads": 0.0102,
+      "items": 0.0123,
+      "signatures": 4.6367,
+      "parse": 0.0266,
+      "resolve": 99.4888,
+      "allocate": 0.0085,
+      "generate": 0.014,
+      "layout": 0.0143,
+      "publish": 0.0082
+    }
+  },
+  {
+    "host_ms": {
+      "read": 0.191,
+      "upload": 3.8762,
+      "compile": 106.0913,
+      "download": 0.07,
+      "write": 0.3071
+    },
+    "device_ms": {
+      "lex": 2.2652,
+      "classify": 0.0102,
+      "compact": 0.0079,
+      "sort": 0.041,
+      "pairs": 0.0041,
+      "heads": 0.0102,
+      "items": 0.0123,
+      "signatures": 4.4257,
+      "parse": 0.0266,
+      "resolve": 99.2156,
+      "allocate": 0.0079,
+      "generate": 0.0143,
+      "layout": 0.0143,
+      "publish": 0.0082
+    }
+  }
+]

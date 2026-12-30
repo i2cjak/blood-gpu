@@ -1,0 +1,14 @@
+@derive(Eq) struct P { x: u64, s: str }
+@derive(Eq) enum S { Dot, At(P), Two { a: u64, b: bool } }
+@derive(Copy, Eq) enum C { Red, Blue }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+  let p = P { x: 1, s: "ab" }
+  let q = P { x: 1, s: "ab" }
+  let a = S.At(P { x: 1, s: "ab" })
+  let b = S.At(P { x: 1, s: "ac" })
+  let c = S.Two { a: 3, b: true }
+  let d = S.Two { a: 3, b: true }
+  let nan = 0.0f64 / 0.0
+  std.sys.Stdio.write_out("${p == q} ${p != q} ${a == b} ${c == d} ${a == c} ${C.Red == C.Blue} ${S.Dot == S.Dot} ${nan == nan} ${nan != nan} ${"x" != "y"}\n")?
+  0
+}

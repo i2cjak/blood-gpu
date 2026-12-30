@@ -1,0 +1,9 @@
+fn recurse(a: u64, b: u64, c: u64, d: u64, e: u64) -> u64 {
+    if a == 0 { return b + c + d + e }
+    b + recurse(a - 1, b + 1, c, d, e) + e
+}
+pub fn main() -> u8 {
+    let high = 4294967297u64
+    let low = 2147483648u64
+    (high - low - low + recurse(5, 7, 8, 9, 10)).to_u8()
+}

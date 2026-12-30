@@ -1,0 +1,3 @@
+// Build i64::MIN at runtime so the checked idiv guard sees MIN / -1.
+fn divide(x: i64, y: i64) -> i64 { (x - 1) / y }
+pub fn main() -> u8 { divide(-9223372036854775807, -1).to_u8() }

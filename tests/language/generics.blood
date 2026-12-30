@@ -1,0 +1,14 @@
+struct Box2<A, B> { a: A, b: B }
+enum Maybe<T> { No, Yes(T) }
+fn fst<A, B>(move p: Box2<A, B>) -> A { p.a }
+fn flip<A, B>(move p: Box2<A, B>) -> Box2<B, A> { Box2 { a: p.b, b: p.a } }
+fn or<T>(move m: Maybe<T>, move d: T) -> T { match m { .Yes(x) => x, .No => d } }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+  let p = Box2 { b: true, a: 5u64 }
+  let n = or(Maybe.Yes(3u64), 9u64)
+  let b = p.b
+  let a = fst(move p)
+  let e: Maybe<u64> = .No
+  std.sys.Stdio.write_out("$b $a $n ${or(move e, 8)}\n")?
+  0
+}

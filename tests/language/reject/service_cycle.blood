@@ -1,0 +1,7 @@
+service A { fn get() -> u64
+    fn put(x: u64) -> u64 }
+service B { fn b() -> u64 }
+layer L: A needs { B } { fn get() -> u64 { B.b() }
+    fn put(x: u64) -> u64 { x } }
+layer M: B needs { A } { fn b() -> u64 { A.get() } }
+pub fn main() -> u8 { provide { L, M } { A.get().to_u8() } }

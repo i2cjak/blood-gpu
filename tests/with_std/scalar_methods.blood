@@ -1,0 +1,10 @@
+fn read(s: str) -> u64 fails { Malformed } {
+    if s.len == 0 { fail Malformed { at: 7 } }
+    s.len
+}
+pub fn main() -> u8 {
+    let w: u64 = 12
+    let a: u8 = 30u8.black_box()
+    let bad: u64 = match try read("") { .Ok(_) => 0, .Err(e) => e.at }
+    a + w.clear_lowest().to_u8() - 3 + bad.to_u8()
+}

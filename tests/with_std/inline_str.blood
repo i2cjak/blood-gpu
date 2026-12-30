@@ -1,0 +1,10 @@
+// want 42: Blood keeps std.rt from programs, so the value comes from str_char in std/rt/str.blood
+pub fn main() -> u8 {
+    if std.rt.str_char(0, 0).len() != 1 { return 1 }
+    if std.rt.str_char(65, 0) != "A" { return 2 }
+    if std.rt.str_char(233, 0) != "é" { return 3 }
+    if std.rt.str_char(8364, 0) != "€" { return 4 }
+    if std.rt.str_char(128640, 0) != "🚀" { return 5 }
+    if std.rt.str_char(55296, 0) != "�" { return 6 }
+    42
+}

@@ -1,0 +1,30 @@
+type mismatch at byte 65
+duplicate item at byte 22
+type mismatch at byte 29
+invalid or missing main at byte 0
+unterminated literal or invalid byte at byte 122
+type mismatch at byte 62
+PASS corpus/algorithms: rc=41 stdout='primes=25 modpow=407 idx=4 collatz=111'
+PASS corpus/edge_arithmetic: rc=196 stdout='d1=-3 d2=2 d3=-99 n=94 big2=1000000'
+PASS corpus/generic_match_compiler: rc=42 stdout='stream=42'
+PASS corpus/lexer_slice: rc=61 stdout='idents=5 numbers=1 delims=5 ops=1 total=12'
+PASS corpus/recursion_ackermann: rc=80 stdout='ack32=29 ev=1 spill=803'
+PASS corpus/service_pipeline: rc=112 stdout='a=54 b=40 c=18'
+PASS corpus/strings_formatting: rc=0 stdout='zero=0 neg=-123456789 pos=9876543210 byte=255 | expr=42 dollar=$ quote="ok" slash=\\ tab=\t! | helper: -42'
+PASS corpus/struct_enum_fsm: rc=26 stdout='ok1=1 max1=3 fin1=0 ok2=1'
+PASS corpus/vm_eval: rc=42 stdout='vm_result=42'
+PASS corpus/multi_compiler: rc=42 stdout='digits=10 ops=3 idents=2'
+PASS corpus/traps/bounds_oob: rc=101 trap='bounds_check' (cpu='bounds_check')
+PASS corpus/traps/div_zero_i64: rc=101 trap='division_by_zero' (cpu='division_by_zero')
+PASS corpus/traps/div_zero_u64: rc=101 trap='division_by_zero' (cpu='division_by_zero')
+PASS corpus/traps/i64_min_div_neg1: rc=101 trap='integer_overflow' (cpu='integer_overflow')
+PASS corpus/traps/i64_mul_overflow: rc=101 trap='integer_overflow' (cpu='integer_overflow')
+PASS corpus/traps/u8_underflow: rc=101 trap='integer_overflow' (cpu='integer_overflow')
+PASS corpus/reject/bad_enum: both rejected (cpu=1, gpu=1)
+PASS corpus/reject/duplicate_fn: both rejected (cpu=1, gpu=1)
+PASS corpus/reject/immutable_param: both rejected (cpu=1, gpu=1)
+PASS corpus/reject/missing_main: both rejected (cpu=1, gpu=1)
+PASS corpus/reject/unterminated_str: both rejected (cpu=1, gpu=1)
+PASS corpus/reject/wrong_arity: both rejected (cpu=1, gpu=1)
+
+Corpus summary: 22 passed, 0 failed

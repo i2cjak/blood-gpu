@@ -1,0 +1,6 @@
+struct Box1 { v: u64 }
+fn bump(mut a: Box1, mut b: Box1) -> u64 { a.v += 1; b.v += 1; a.v + b.v }
+pub fn main() -> u8 {
+    let x = Box1 { v: 1 }
+    bump(mut x, mut x).to_u8()
+}

@@ -1,0 +1,7 @@
+fn less(x: i64, y: i64) -> bool {
+    x < y && (y == 0 || x / y <= 0)
+}
+pub fn main() -> u8 {
+    if less(-9, 0) && !less(7, 3) { return 22 }
+    12
+}

@@ -1,0 +1,4 @@
+struct Box1 { v: u64 }
+fn consume(move b: Box1) -> u64 { b.v }
+fn bad(b: Box1) -> u64 { consume(move b) }
+pub fn main() -> u8 { bad(Box1 { v: 1 }).to_u8() }

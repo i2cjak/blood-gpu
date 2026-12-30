@@ -1,0 +1,5 @@
+enum Sign { A, B }
+fn sel(a: u8, s: Sign) -> u8 { a }
+// .B on its own line is a third argument.
+pub fn main() -> u8 { sel(3, Sign
+    .B) }

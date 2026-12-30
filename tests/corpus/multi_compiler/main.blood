@@ -1,0 +1,12 @@
+// Multi-file mini-compiler slice: entrypoint.
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    // "a+3*b-7"
+    let src: [u8; 7] = [97, 43, 51, 42, 98, 45, 55]
+    let s = summarize_stream(src)
+    let ds = s.digits_sum
+    let oc = s.op_count
+    let ic = s.ident_count
+    std.sys.Stdio.write_out("digits=$ds ops=$oc idents=$ic\n")?
+    (ds + oc * 10 + ic).to_u8()
+}

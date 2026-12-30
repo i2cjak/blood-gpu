@@ -1,0 +1,2 @@
+namespace foo
+pub fn call_it() -> u64 { secret() }

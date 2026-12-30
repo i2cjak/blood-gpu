@@ -1,0 +1,3 @@
+struct Box1 { v: u64 }
+fn bad(b: Box1) -> u64 { b.v = 2; b.v }
+pub fn main() -> u8 { bad(Box1 { v: 1 }).to_u8() }

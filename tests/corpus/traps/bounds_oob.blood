@@ -1,0 +1,5 @@
+fn oob(xs: [u64], i: u64) -> u64 { xs[i] }
+pub fn main() -> u8 {
+    let a: [u64; 3] = [10, 20, 30]
+    oob(a, 3).to_u8()
+}

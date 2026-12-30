@@ -1,0 +1,23 @@
+struct Pair { a: u64, b: u64 }
+
+fn main() -> u8 {
+    // 1. Real std.slice.fill<T: std.Clone> on mutable array of structs
+    let arr: [Pair; 3] = [
+        Pair { a: 0u64, b: 0u64 },
+        Pair { a: 0u64, b: 0u64 },
+        Pair { a: 0u64, b: 0u64 }
+    ];
+    std.slice.fill(mut arr, Pair { a: 7u64, b: 9u64 });
+    arr[0u64].a = 99u64;
+    if arr[0u64].a != 99u64 || arr[1u64].a != 7u64 || arr[2u64].a != 7u64 || arr[2u64].b != 9u64 { return 1u8; }
+
+    // 2. Real std.buf.fill<T: std.Clone> on buf<Pair>
+    let b: buf<Pair> = std.buf.filled<Pair>(3u64, Pair { a: 1u64, b: 2u64 });
+    std.buf.fill(mut b, Pair { a: 11u64, b: 22u64 });
+    let p0 = b.get(0u64);
+    p0.a = 55u64;
+    let p1 = b.get(1u64);
+    if p0.a != 55u64 || p1.a != 11u64 || p1.b != 22u64 { return 2u8; }
+
+    42u8
+}

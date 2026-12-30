@@ -1,0 +1,7 @@
+pub fn main() -> u8 {
+    let a: u64 = 0x10
+    let b: u64 = 0b0101
+    let c: u64 = 0o10
+    let ch: u8 = 'A'
+    (a + b + c + ch.to_u64() - 65).to_u8()
+}

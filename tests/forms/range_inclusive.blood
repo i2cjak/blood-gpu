@@ -1,0 +1,8 @@
+// CATEGORY: ranges
+pub fn main() -> u8 {
+    let s1: u64 = 0
+    for i in 0..5 { s1 += i }
+    let s2: u64 = 0
+    for j in 1..=5 { s2 += j }
+    (s1 + s2).to_u8()
+}

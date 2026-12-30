@@ -1,0 +1,4 @@
+enum E { A, B }
+pub fn main() -> u8 {
+    match E.A { .A => 1 }
+}

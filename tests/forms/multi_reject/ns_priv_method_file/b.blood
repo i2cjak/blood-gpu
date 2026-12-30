@@ -1,0 +1,7 @@
+// CATEGORY: modules
+// ENTRY: shared.main
+namespace shared
+pub fn main() -> u8 {
+    let b = Box2 { x: 5 }
+    b.hidden().to_u8()
+}

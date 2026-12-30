@@ -1,0 +1,6 @@
+struct Box1 { v: u64 }
+fn take(move b: Box1) -> u64 { b.v }
+pub fn main() -> u8 {
+    let xs: [Box1; 1] = [Box1 { v: 5 }]
+    take(move xs[0]).to_u8()
+}

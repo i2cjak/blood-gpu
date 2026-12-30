@@ -1,0 +1,8 @@
+// CATEGORY: contracts
+type Percent = u64 where self <= 100
+fn hide(x: u64) -> u64 { x }
+
+pub fn main() -> u8 {
+    let p = Percent(hide(101))
+    p.to_u8()
+}

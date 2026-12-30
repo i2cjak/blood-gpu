@@ -1,0 +1,14 @@
+pub fn main() -> u8 {
+    let empty: Vec<u8> = []
+    empty.push(3)
+    empty.truncate(0)
+    let a: u8 = match Vec.into_empty(move empty) {
+        .Ok(_) => 40,
+        .Err(_) => 0
+    }
+    let full: Vec<u8> = [2]
+    match Vec.into_empty(move full) {
+        .Ok(_) => 0,
+        .Err(v) => a + v[0]
+    }
+}

@@ -1,0 +1,8 @@
+// CATEGORY: closures
+fn inc(x: u64) -> u64 { x + 1 }
+
+pub fn main() -> u8 {
+    let f: fn(u64) -> u64 = inc
+    let g: fn(u64) -> u64 = { x => x + 10 }
+    (f(5) + g(20)).to_u8()
+}

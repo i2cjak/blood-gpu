@@ -1,0 +1,2 @@
+fn c<T>(x: T) -> T { x.clone() }
+pub fn main() -> u8 { c(3u8) }

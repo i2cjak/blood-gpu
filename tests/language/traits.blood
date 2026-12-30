@@ -1,0 +1,42 @@
+trait Area {
+    fn area(s: Self) -> u64
+    fn grow(mut s: Self, by: u64)
+    fn unit() -> Self
+}
+@derive(Copy) struct Sq { side: u64 }
+struct Wrap<T> { inner: T, extra: u64 }
+impl Area for Sq {
+    fn area(s: Sq) -> u64 { s.side * s.side }
+    fn grow(mut s: Self, by: u64) { s.side += by }
+    fn unit() -> Self { Sq { side: 1 } }
+}
+impl Area for u64 {
+    fn area(s: u64) -> u64 { s }
+    fn grow(mut s: Self, by: u64) { s += by }
+    fn unit() -> Self { 1 }
+}
+impl<T: Area> Area for Wrap<T> {
+    fn area(s: Self) -> u64 { s.inner.area() + s.extra }
+    fn grow(mut s: Self, by: u64) { s.inner.grow(by)
+ s.extra += 1 }
+    fn unit() -> Self { Wrap<T> { inner: Area.unit(), extra: 0 } }
+}
+fn total<T: Area>(a: T, b: T) -> u64 { a.area() + Area.area(b) }
+fn bigger<T: Ord>(a: T, b: T) -> bool { a > b }
+fn same<T: Eq>(a: T, b: T) -> bool { a == b }
+@derive(Copy, Eq, Ord) struct V { major: u64, minor: i32 }
+struct Id { n: u64, tag: u64 }
+impl Eq for Id { fn eq(a: Id, b: Id) -> bool { a.n == b.n } }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+  let s = Sq { side: 3 }
+  s.grow(2)
+  let w = Wrap { inner: Wrap { inner: s, extra: 7 }, extra: 100 }
+  w.grow(1)
+  let n = 5u64
+  n.grow(4)
+  let u: Sq = Area.unit()
+  std.sys.Stdio.write_out("${s.area()} ${w.area()} ${n.area()} ${u.area()} ${total(s, u)} ${total(3u64, 4)}\n")?
+  std.sys.Stdio.write_out("${bigger(2u64, 1)} ${bigger("ab", "b")} ${"abc" < "abd"} ${same(V { major: 1, minor: -2 }, V { major: 1, minor: -2 })} ${V { major: 1, minor: -2 } < V { major: 1, minor: 3 }} ${bigger(V { major: 2, minor: 0 }, V { major: 1, minor: 9 })}\n")?
+  std.sys.Stdio.write_out("${Id { n: 1, tag: 2 } == Id { n: 1, tag: 3 }} ${same(Id { n: 1, tag: 2 }, Id { n: 2, tag: 2 })}\n")?
+  0
+}

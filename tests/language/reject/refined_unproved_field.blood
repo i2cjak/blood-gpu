@@ -1,0 +1,5 @@
+type P = u64 where self <= 100
+fn hide(x: u64) -> u64 { x }
+struct S { p: P }
+pub fn main() -> u8 { let s = S { p: hide(7) }
+ s.p.to_u8() }

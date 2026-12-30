@@ -1,0 +1,3 @@
+// GAP: Blood never looks at the type of an unused const
+const K: u64 = true
+pub fn main() -> u8 { 1 }

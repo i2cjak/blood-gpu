@@ -1,0 +1,6 @@
+// CATEGORY: modules
+pub fn main() -> u8 {
+    let v = secret.Vault.make()
+    v.code = 9
+    0
+}

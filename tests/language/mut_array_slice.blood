@@ -1,0 +1,27 @@
+struct Box { items: [u8; 3], tail: u8 }
+
+fn fill(mut b: [u8], x: u8) { b[0] = x }
+
+fn last<T: std.Copy>(mut xs: [T], x: T) { xs[xs.len - 1] = x }
+
+fn both(mut xs: [u64], mut n: u64) {
+    fill_all(mut xs, n)
+    n = xs[0] + xs[1]
+}
+
+fn fill_all(mut xs: [u64], x: u64) {
+    for i in 0..xs.len { xs[i] = x + i }
+}
+
+pub fn main() -> u8 {
+    let a: [u8; 4] = [1, 2, 3, 4]
+    fill(mut a, 20)
+    last(mut a, 5)
+    let b: Box = Box { items: [1, 1, 1], tail: 9 }
+    fill(mut b.items, 7)
+    let c: [u64; 2] = [0, 0]
+    let n: u64 = 1
+    both(mut c, mut n)
+    if a[1] != 2 || b.tail != 9 || b.items[1] != 1 { return 1 }
+    a[0] + a[3] + b.items[0] + n.to_u8() * 2 + c[1].to_u8() * 2
+}

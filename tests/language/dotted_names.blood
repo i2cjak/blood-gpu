@@ -1,0 +1,15 @@
+namespace demo;
+fn demo.math.twice(x: u64) -> u64 { helper(x) * 2 }
+fn demo.math.Pair.sum(p: demo.math.Pair) -> u64 { p.a + p.b }
+struct demo.math.Pair { a: u64, b: u64 }
+struct Cell { v: u64 }
+fn Cell.get(c: Cell) -> u64 { c.v }
+fn demo.Cell.dbl(c: Cell) -> u64 { c.v * 2 }
+fn other.thing(x: u64) -> u64 { helper(x) + 100 }
+priv fn helper(x: u64) -> u64 { x + 1 }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+  let p = demo.math.Pair { a: 3, b: 4 }
+  let c = Cell { v: 9 }
+  std.sys.Stdio.write_out("${demo.math.twice(5)} ${p.sum()} ${demo.math.Pair.sum(p)} ${c.get()} ${c.dbl()} ${other.thing(1)}\n")?
+  0
+}

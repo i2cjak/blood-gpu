@@ -1,0 +1,16 @@
+// Rich string interpolation, escaping, negative/zero/large numbers, and chained writes.
+
+fn emit_line(label: str, val: i64) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("$label: $val\n")?
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let zero: u64 = 0
+    let neg: i64 = -123456789
+    let pos: u64 = 9876543210
+    let b: u8 = 255
+    std.sys.Stdio.write_out("zero=$zero neg=$neg pos=$pos byte=$b\n")?
+    std.sys.Stdio.write_out("expr=${(6u64 * 7)} dollar=$$ quote=\"ok\" slash=\\ tab=\t!\n")?
+    emit_line("helper", -42)?
+    0
+}

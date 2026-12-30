@@ -1,0 +1,1 @@
+type P = u64 where self <= 100 pub fn main() -> u8 { 1 }

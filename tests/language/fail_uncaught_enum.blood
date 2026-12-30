@@ -1,0 +1,3 @@
+enum Bad { Zero, Odd(u64) }
+fn go(n: u64) -> u64 fails { Bad } { fail .Odd(n) }
+pub fn main() fails { Bad } { let _ = go(3)? }

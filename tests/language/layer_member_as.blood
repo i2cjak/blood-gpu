@@ -1,0 +1,5 @@
+service Fs { fn two() -> u64 }
+layer Fs.A: Fs { fn two() -> u64 { 2 } }
+layer Fs.B: Fs { fn two() -> u64 { 3 } }
+fn main() -> u8 { let x = provide { Fs.A } { Fs.two() }
+ (x * 10 + provide { Fs.B } { Fs.two() }).to_u8() }

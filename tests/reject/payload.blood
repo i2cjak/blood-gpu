@@ -1,0 +1,5 @@
+enum Item { Empty, One(u8) }
+fn score(v: Item) -> u8 {
+    match v { .Empty => 0, .One(x) => x }
+}
+pub fn main() -> u8 { score(.One(true)) }

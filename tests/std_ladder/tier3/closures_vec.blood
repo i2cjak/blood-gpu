@@ -1,0 +1,12 @@
+namespace tier3_closures_vec
+
+pub fn main() -> u8 {
+    let v: Vec<u64> = [5, 2, 8, 1, 4, 3]
+    v.retain { x => x % 2 == 0 }
+    v.sort()
+    let sum: u64 = 0
+    for i in 0..v.len() {
+        sum += v[i] * (i + 1)
+    }
+    (sum % 251).to_u8()
+}

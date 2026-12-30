@@ -1,0 +1,6 @@
+extern service C { fn getpid() -> i32 = "getpid"; fn close(fd: i32) -> i32 = "close" }
+layer Fake: C { fn getpid() -> i32 { 9 } fn close(fd: i32) -> i32 { fd + 1 } }
+fn f() -> i32 needs { C } { C.getpid() + C.close(3) }
+pub fn main() -> u8 { let a: i32 = provide { Fake } { f() }
+  let b: i32 = provide { C } { f() }
+  if b > 13 { a.to_u8() } else { 1 } }

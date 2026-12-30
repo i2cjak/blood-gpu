@@ -1,0 +1,5 @@
+type Percent = u64 where self <= 100
+pub fn main() -> u8 {
+    let p: u64 = Percent(101)
+    p.to_u8()
+}

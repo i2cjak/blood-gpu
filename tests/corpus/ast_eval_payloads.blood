@@ -1,0 +1,85 @@
+// Self-hosted Blood compiler slice: typed IR evaluator using payload enums,
+// arrays of enums & structs, contextual .Variant constructors, and match bindings.
+
+struct Span {
+    start: u64,
+    len: u64,
+}
+
+enum Instr {
+    Push(i64),
+    Load(u64),
+    Add,
+    Sub,
+    Mul,
+    Halt(Span),
+}
+
+struct EvalOut {
+    value: i64,
+    stop_pos: u64,
+}
+
+fn eval_ir(code: [Instr], env: [i64]) -> EvalOut {
+    let s0: i64 = 0
+    let s1: i64 = 0
+    let s2: i64 = 0
+    let sp: u64 = 0
+
+    for pc in 0..code.len {
+        let ins = code[pc]
+        if ins is .Halt {
+            let stop_pos: u64 = match ins {
+                .Halt(span) => span.start + span.len,
+                _ => 0,
+            }
+            return EvalOut { value: s0, stop_pos: stop_pos }
+        }
+        let pushed: bool = ins is .Push || ins is .Load
+        if pushed {
+            let v: i64 = match ins {
+                .Push(n) => n,
+                .Load(idx) => env[idx],
+                _ => 0,
+            }
+            if sp == 0 { s0 = v }
+            else if sp == 1 { s1 = v }
+            else { s2 = v }
+            sp += 1
+        } else {
+            let rhs: i64 = if sp == 2 { s1 } else { s2 }
+            let lhs: i64 = if sp == 2 { s0 } else { s1 }
+            let res: i64 = match ins {
+                .Add => lhs + rhs,
+                .Sub => lhs - rhs,
+                .Mul => lhs * rhs,
+                _ => 0,
+            }
+            sp -= 1
+            if sp == 1 { s0 = res } else { s1 = res }
+        }
+    }
+    EvalOut { value: s0, stop_pos: 0 }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let env: [i64; 3] = [10, 4, 3]
+    let end_span = Span { start: 100, len: 7 }
+    // (env[0] + 5) * env[2] - env[1] = (10 + 5) * 3 - 4 = 41
+    let prog: [Instr; 9] = [
+        .Load(0),
+        .Push(5),
+        .Add,
+        Instr.Load(2),
+        .Mul,
+        .Load(1),
+        .Sub,
+        .Halt(end_span),
+        .Push(999),
+    ]
+    let out = eval_ir(prog[..], env[..])
+    let val = out.value
+    let pos = out.stop_pos
+    std.sys.Stdio.write_out("ir_val=$val stop=$pos\n")?
+    (val + 1).to_u8()
+}

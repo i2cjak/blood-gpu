@@ -1,0 +1,5 @@
+// CATEGORY: strings
+pub fn main() -> u8 {
+    let s: str = "bad\qescape"
+    0
+}

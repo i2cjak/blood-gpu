@@ -1,0 +1,4 @@
+// CATEGORY: modules
+namespace shared
+
+priv fn helper(x: u64) -> u64 { x * 2 }

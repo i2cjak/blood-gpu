@@ -1,0 +1,10 @@
+// CATEGORY: errors
+// EXPECT_CODE: unhandled_failure
+@derive(Copy)
+struct Boom {}
+
+fn bad() -> u64 fails { Boom } { fail Boom {} }
+
+pub fn main() -> u8 {
+    bad()?.to_u8()
+}

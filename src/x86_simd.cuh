@@ -1,0 +1,455 @@
+#pragma once
+#include "simd_ops.cuh"
+
+// Resolve destination pointer in r8: if r8 == 0, bump-allocate nbytes on r15 into r8.
+// Preserves rax, rcx, rdx, rsi, rdi, r9, r10. Leaves final dst pointer in r8 and pushed on stack.
+template<class W> D __forceinline__ void simdResolveDst(W&w,int nbytes){
+ w.ins(0x4d85c0);               // test r8, r8
+ w.byte(0x75);int have=w.n;w.byte(0); // jnz have
+ w.ins(0x4d89f8);               // mov r8, r15
+ w.ins(0x4983c7);w.byte(nbytes);// add r15, nbytes
+ w.bump();
+ w.put(have,w.n-have-1);
+ w.ins(0x4150);                 // push r8 (result ptr)
+}
+
+template<class W> D __forceinline__ void simdLoadElem(W&w,int eb,bool sign){
+ if(eb==1)w.ins(sign?0x480fbe06:0x0fb606);      // movsx/movzx [rsi]
+ else if(eb==2)w.ins(sign?0x480fbf06:0x0fb706);
+ else if(eb==4)w.ins(sign?0x486306:0x8b06);
+ else w.ins(0x488b06);                          // mov rax, [rsi]
+}
+
+template<class W> D __forceinline__ void simdStoreElem(W&w,int eb){
+ if(eb==1)w.ins(0x8807);        // mov [rdi], al
+ else if(eb==2)w.ins(0x668907); // mov [rdi], ax
+ else if(eb==4)w.ins(0x8907);   // mov [rdi], eax
+ else w.ins(0x488907);          // mov [rdi], rax
+}
+
+// Baseline SSE2 x86-64 codegen for simd<T, N> (nbytes=8|16|32|64, elem=1|2|4|8B)
+// and immediate-mask simd<bool, N>. Passes Writer by value (0 GPU stack frames, 0 spills).
+template<class W> D __noinline__ int emitSimd(W w,int kind,U meta){
+ int nbytes=(int)(meta&0xff);
+ int eb=(int)((meta>>8)&0xf);if(!eb)eb=1;
+ bool sign=((meta>>12)&1)!=0;
+ bool flt=((meta>>13)&1)!=0;
+ if(nbytes!=8&&nbytes!=16&&nbytes!=32&&nbytes!=64)nbytes=16;
+ int lanes=nbytes/eb;
+ switch(kind){
+ case SimdSplat:{
+  w.ins(0x4158);                 // pop r8 (dst)
+  w.byte(0x58);                  // pop rax (scalar elem)
+  simdResolveDst(w,nbytes);
+  if(eb==1&&nbytes>=16){
+   w.ins(0x0fb6c0);
+   w.ins(0x69c0);w.word(0x01010101u);
+   w.ins(0x660f6ec0);
+   w.ins(0x660f70c000);
+   for(int off=0;off<nbytes;off+=16){
+    if(!off)w.ins(0xf3410f7f00);
+    else{w.ins(0xf3410f7f40);w.byte(off);}
+   }
+  }else{
+   w.ins(0x4c89c7);
+   w.byte(0xb9);w.word(lanes);
+   int loop=w.n;
+   simdStoreElem(w,eb);
+   w.ins(0x4883c7);w.byte(eb);
+   w.ins(0xffc9);
+   w.byte(0x75);w.byte(loop-w.n-1);
+  }
+  break;}
+
+ case SimdLoad:{
+  w.ins(0x4158);                 // pop r8 (dst)
+  w.ins(0x595e);                 // pop rcx (at), pop rsi (slice)
+  w.ins(0x488d41);w.byte(lanes); // lea rax, [rcx + lanes]
+  w.ins(0x4839c8);w.require(0x73,BoundsTrap);
+  w.ins(0x483b4608);w.require(0x76,BoundsTrap);
+  w.ins(0x488b36);               // mov rsi, [rsi]
+  w.ins(0x488d34ce);             // lea rsi, [rsi + rcx*8]
+  simdResolveDst(w,nbytes);
+  w.ins(0x4c89c7);
+  w.byte(0xb9);w.word(lanes);
+  int loop=w.n;
+  w.ins(0x488b06);               // mov rax, [rsi]
+  simdStoreElem(w,eb);
+  w.ins(0x4883c608);
+  w.ins(0x4883c7);w.byte(eb);
+  w.ins(0xffc9);
+  w.byte(0x75);w.byte(loop-w.n-1);
+  break;}
+
+ case SimdStore:{
+  w.ins(0x595f5e);               // pop rcx (at), pop rdi (slice), pop rsi (v)
+  w.ins(0x488d41);w.byte(lanes);
+  w.ins(0x4839c8);w.require(0x73,BoundsTrap);
+  w.ins(0x483b4708);w.require(0x76,BoundsTrap);
+  w.ins(0x488b3f);
+  w.ins(0x488d3ccf);
+  w.byte(0xb9);w.word(lanes);
+  int loop=w.n;
+  simdLoadElem(w,eb,sign);
+  w.ins(0x488907);
+  w.ins(0x4883c6);w.byte(eb);
+  w.ins(0x4883c708);
+  w.ins(0xffc9);
+  w.byte(0x75);w.byte(loop-w.n-1);
+  w.ins(0x6a00);
+  break;}
+
+ case SimdEq:{
+  w.ins(0x5f5e);                 // pop rdi (b), pop rsi (a)
+  if(!flt&&eb==1&&(nbytes==16||nbytes==32)){
+   w.ins(0xf30f6f06);w.ins(0xf30f6f0f);
+   w.ins(0x660f74c1);w.ins(0x660fd7c0);
+   if(nbytes==32){
+    w.ins(0xf30f6f4610);w.ins(0xf30f6f4f10);
+    w.ins(0x660f74c1);w.ins(0x660fd7d0);
+    w.ins(0xc1e210);w.ins(0x09d0);
+   }
+  }else if(flt){
+   w.ins(0x4531c0);              // xor r8d, r8d
+   w.ins(0x31c9);                // xor ecx, ecx
+   int loop=w.n;
+   if(eb==4){w.ins(0xf30f1006);w.ins(0xf30f100f);w.ins(0x0f2ec1);} // movss; ucomiss xmm0,xmm1
+   else{w.ins(0xf20f1006);w.ins(0xf20f100f);w.ins(0x660f2ec1);}    // movsd; ucomisd xmm0,xmm1
+   w.byte(0x7a);w.byte(6);       // jp skip (NaN != NaN)
+   w.byte(0x75);w.byte(4);       // jne skip
+   w.ins(0x490fabc8);            // bts r8, rcx
+   w.ins(0x4883c6);w.byte(eb);
+   w.ins(0x4883c7);w.byte(eb);
+   w.ins(0x48ffc1);
+   w.ins(0x4883f9);w.byte(lanes);
+   w.byte(0x72);w.byte(loop-w.n-1);
+   w.ins(0x4c89c0);
+  }else{
+   w.ins(0x4531c0);w.ins(0x31c9);
+   int loop=w.n;
+   simdLoadElem(w,eb,false);
+   w.ins(0x4889f2);w.ins(0x4889fe);w.ins(0x4989c1);
+   simdLoadElem(w,eb,false);
+   w.ins(0x4889d6);w.ins(0x4c39c8);
+   w.byte(0x75);w.byte(4);
+   w.ins(0x490fabc8);
+   w.ins(0x4883c6);w.byte(eb);w.ins(0x4883c7);w.byte(eb);
+   w.ins(0x48ffc1);w.ins(0x4883f9);w.byte(lanes);
+   w.byte(0x72);w.byte(loop-w.n-1);
+   w.ins(0x4c89c0);
+  }
+  w.byte(0x50);break;}
+
+ case SimdLtU8:{
+  w.ins(0x5f5e);                 // pop rdi (b), pop rsi (a)
+  if(!flt&&eb==1&&(nbytes==16||nbytes==32)){
+   w.byte(0xb8);w.word(0x80808080u);
+   w.ins(0x660f6ed0);w.ins(0x660f70d200);
+   w.ins(0xf30f6f06);w.ins(0xf30f6f0f);
+   w.ins(0x660fefc2);w.ins(0x660fefca);
+   w.ins(0x660f64c8);w.ins(0x660fd7c1);
+   if(nbytes==32){
+    w.ins(0xf30f6f4610);w.ins(0xf30f6f4f10);
+    w.ins(0x660fefc2);w.ins(0x660fefca);
+    w.ins(0x660f64c8);w.ins(0x660fd7d1);
+    w.ins(0xc1e210);w.ins(0x09d0);
+   }
+  }else if(flt){
+   w.ins(0x4531c0);w.ins(0x31c9);
+   int loop=w.n;
+   if(eb==4){w.ins(0xf30f1006);w.ins(0xf30f100f);w.ins(0x0f2ec8);} // ucomiss xmm1, xmm0 (b > a)
+   else{w.ins(0xf20f1006);w.ins(0xf20f100f);w.ins(0x660f2ec8);}
+   w.byte(0x76);w.byte(4);       // jbe skip (covers NaN too since CF=1/ZF=1)
+   w.ins(0x490fabc8);            // bts r8, rcx
+   w.ins(0x4883c6);w.byte(eb);w.ins(0x4883c7);w.byte(eb);
+   w.ins(0x48ffc1);w.ins(0x4883f9);w.byte(lanes);
+   w.byte(0x72);w.byte(loop-w.n-1);
+   w.ins(0x4c89c0);
+  }else{
+   w.ins(0x4531c0);w.ins(0x31c9);
+   int loop=w.n;
+   simdLoadElem(w,eb,sign);
+   w.ins(0x4889f2);w.ins(0x4889fe);w.ins(0x4989c1);
+   simdLoadElem(w,eb,sign);
+   w.ins(0x4889d6);w.ins(0x4939c1); // cmp r9, rax
+   w.byte(sign?0x7d:0x73);w.byte(4);
+   w.ins(0x490fabc8);
+   w.ins(0x4883c6);w.byte(eb);w.ins(0x4883c7);w.byte(eb);
+   w.ins(0x48ffc1);w.ins(0x4883f9);w.byte(lanes);
+   w.byte(0x72);w.byte(loop-w.n-1);
+   w.ins(0x4c89c0);
+  }
+  w.byte(0x50);break;}
+
+ case SimdBitOr:
+ case SimdBitXor:
+ case SimdBitAnd:
+ case SimdAddU8:
+ case SimdSub:
+ case SimdMul:
+ case SimdDiv:
+ case SimdSatAdd:
+ case SimdSatSub:{
+  if(flt&&(kind==SimdAddU8||kind==SimdSub||kind==SimdMul||kind==SimdDiv)){
+   w.ins(0x4158);                // pop r8 (dst)
+   w.ins(0x5a5e);                // pop rdx (b), pop rsi (a)
+   simdResolveDst(w,nbytes);
+   w.ins(0x4c89c7);              // mov rdi, r8
+   w.byte(0xb9);w.word(lanes);
+   int loop=w.n;
+   unsigned fpOp=kind==SimdAddU8?0x58:kind==SimdSub?0x5c:kind==SimdMul?0x59:0x5e;
+   if(eb==4){
+    w.ins(0xf30f1006);w.ins(0xf30f100a); // movss xmm0,[rsi]; movss xmm1,[rdx]
+    w.ins(0xf30f);w.byte(fpOp);w.byte(0xc1);
+    w.ins(0xf30f1107);           // movss [rdi], xmm0
+   }else{
+    w.ins(0xf20f1006);w.ins(0xf20f100a);
+    w.ins(0xf20f);w.byte(fpOp);w.byte(0xc1);
+    w.ins(0xf20f1107);
+   }
+   w.ins(0x4883c6);w.byte(eb);w.ins(0x4883c2);w.byte(eb);w.ins(0x4883c7);w.byte(eb);
+   w.ins(0xffc9);w.byte(0x75);w.byte(loop-w.n-1);
+   break;
+  }
+  if(kind==SimdMul){
+   w.ins(0x4158);w.ins(0x5a5e);  // pop r8(dst), rdx(b), rsi(a)
+   simdResolveDst(w,nbytes);
+   w.ins(0x4c89c7);w.byte(0xb9);w.word(lanes);
+   int loop=w.n;
+   simdLoadElem(w,eb,sign);
+   w.ins(0x4989c1);              // mov r9, rax
+   w.ins(0x4989f2);w.ins(0x4889d6); // save rsi in r10, rsi = rdx
+   simdLoadElem(w,eb,sign);
+   w.ins(0x4c89d6);              // restore rsi
+   w.ins(0x490fafc1);            // imul rax, r9
+   simdStoreElem(w,eb);
+   w.ins(0x4883c6);w.byte(eb);w.ins(0x4883c2);w.byte(eb);w.ins(0x4883c7);w.byte(eb);
+   w.ins(0xffc9);w.byte(0x75);w.byte(loop-w.n-1);
+   break;
+  }
+  unsigned op=0;
+  if(kind==SimdBitOr)op=0x660febc1u;
+  else if(kind==SimdBitXor)op=0x660fefc1u;
+  else if(kind==SimdBitAnd)op=0x660fdbc1u;
+  else if(kind==SimdAddU8)op=eb==1?0x660ffcc1u:eb==2?0x660ffdc1u:eb==4?0x660ffec1u:0x660fd4c1u;
+  else if(kind==SimdSub)op=eb==1?0x660ff8c1u:eb==2?0x660ff9c1u:eb==4?0x660ffac1u:0x660ffbc1u;
+  else if(kind==SimdSatAdd)op=eb==1?(sign?0x660fecc1u:0x660fdcc1u):(sign?0x660fedc1u:0x660fddc1u);
+  else if(kind==SimdSatSub)op=eb==1?(sign?0x660fe8c1u:0x660fd8c1u):(sign?0x660fe9c1u:0x660fd9c1u);
+  w.ins(0x4158);                 // pop r8 (dst)
+  w.ins(0x5f5e);                 // pop rdi (b), pop rsi (a)
+  simdResolveDst(w,nbytes);
+  for(int off=0;off<nbytes;off+=16){
+   if(!off){w.ins(0xf30f6f06);w.ins(0xf30f6f0f);w.ins(op);w.ins(0xf3410f7f00);}
+   else{
+    w.ins(0xf30f6f46);w.byte(off);
+    w.ins(0xf30f6f4f);w.byte(off);
+    w.ins(op);
+    w.ins(0xf3410f7f40);w.byte(off);
+   }
+  }
+  break;}
+
+ case SimdSelect:{
+  w.ins(0x4158);w.ins(0x5a5e);w.ins(0x4159);
+  simdResolveDst(w,nbytes);
+  w.ins(0x4c89c7);w.ins(0x31c9);
+  int loop=w.n;
+  w.ins(0x490fa3c9);
+  w.byte(0x73);int pickF=w.n;w.byte(0);
+  simdLoadElem(w,eb,false);
+  w.byte(0xeb);int st=w.n;w.byte(0);
+  w.put(pickF,w.n-pickF-1);
+  w.ins(0x4989f2);w.ins(0x4889d6);
+  simdLoadElem(w,eb,false);
+  w.ins(0x4c89d6);
+  w.put(st,w.n-st-1);
+  simdStoreElem(w,eb);
+  w.ins(0x4883c6);w.byte(eb);w.ins(0x4883c2);w.byte(eb);w.ins(0x4883c7);w.byte(eb);
+  w.ins(0x48ffc1);w.ins(0x4883f9);w.byte(lanes);
+  w.byte(0x72);w.byte(loop-w.n-1);
+  break;}
+
+ case SimdToArray:{
+  w.byte(0x5e);w.ins(0x4c89ff);w.ins(0x4157);
+  w.ins(0x4981c7);w.word(8*(lanes+1));w.bump();
+  w.ins(0x48c707);w.word(lanes);w.ins(0x4883c708);
+  w.byte(0xb9);w.word(lanes);
+  int loop=w.n;
+  simdLoadElem(w,eb,sign);
+  w.ins(0x488907);
+  w.ins(0x4883c6);w.byte(eb);w.ins(0x4883c708);
+  w.ins(0xffc9);w.byte(0x75);w.byte(loop-w.n-1);
+  break;}
+
+ case SimdFromArray:{
+  w.ins(0x4158);w.byte(0x5e);w.ins(0x4883c608);
+  simdResolveDst(w,nbytes);
+  w.ins(0x4c89c7);w.byte(0xb9);w.word(lanes);
+  int loop=w.n;
+  w.ins(0x488b06);
+  simdStoreElem(w,eb);
+  w.ins(0x4883c608);w.ins(0x4883c7);w.byte(eb);
+  w.ins(0xffc9);w.byte(0x75);w.byte(loop-w.n-1);
+  break;}
+
+ case SimdLane:{
+  w.ins(0x595e);
+  w.ins(0x4883f9);w.byte(lanes);w.require(0x72,BoundsTrap);
+  if(eb==2)w.ins(0x4801c9);
+  else if(eb==4)w.ins(0x48c1e102);
+  else if(eb==8)w.ins(0x48c1e103);
+  w.ins(0x4801ce);
+  simdLoadElem(w,eb,sign);
+  w.byte(0x50);break;}
+
+ case SimdSwizzle:{
+  w.ins(0x4158);w.ins(0x5a5e);
+  simdResolveDst(w,nbytes);
+  w.ins(0x4c89c7);w.ins(0x31c9);
+  int loop=w.n;
+  w.ins(0x0fb6040a);w.ins(0x3c10);
+  w.byte(0x72);int inR=w.n;w.byte(0);
+  w.ins(0x31c0);w.byte(0xeb);int st=w.n;w.byte(0);
+  w.put(inR,w.n-inR-1);
+  w.ins(0x4989c9);w.ins(0x4983e1f0);w.ins(0x4c01c8);w.ins(0x8a0406);
+  w.put(st,w.n-st-1);
+  w.ins(0x88040f);w.ins(0x48ffc1);w.ins(0x4883f9);w.byte(nbytes);
+  w.byte(0x72);w.byte(loop-w.n-1);
+  break;}
+
+ case SimdAlignr:{
+  w.ins(0x4158);w.ins(0x415a);w.ins(0x5a5e);
+  simdResolveDst(w,nbytes);
+  w.ins(0x4c89c7);w.ins(0x31c9);
+  int loop=w.n;
+  w.ins(0x4889c8);w.ins(0x83e00f);w.ins(0x4c01d0);
+  w.ins(0x4989c9);w.ins(0x4983e1f0);
+  w.ins(0x4883f810);w.byte(0x73);int hi=w.n;w.byte(0);
+  w.ins(0x4c01c8);w.ins(0x8a0406);w.byte(0xeb);int st1=w.n;w.byte(0);
+  w.put(hi,w.n-hi-1);
+  w.ins(0x4883e810);w.ins(0x4883f810);w.byte(0x73);int zr=w.n;w.byte(0);
+  w.ins(0x4c01c8);w.ins(0x8a0402);w.byte(0xeb);int st2=w.n;w.byte(0);
+  w.put(zr,w.n-zr-1);w.ins(0x31c0);
+  w.put(st1,w.n-st1-1);w.put(st2,w.n-st2-1);
+  w.ins(0x88040f);w.ins(0x48ffc1);w.ins(0x4883f9);w.byte(nbytes);
+  w.byte(0x72);w.byte(loop-w.n-1);
+  break;}
+
+ case SimdWidenU8:{
+  w.ins(0x4158);w.byte(0x5e);
+  simdResolveDst(w,32);
+  w.ins(0x4c89c7);w.byte(0xb9);w.word(16);
+  int loop=w.n;
+  w.ins(0x0fb606);w.ins(0x668907);
+  w.ins(0x48ffc6);w.ins(0x4883c702);
+  w.ins(0xffc9);w.byte(0x75);w.byte(loop-w.n-1);
+  break;}
+
+ case SimdShl:
+ case SimdShr:{
+  w.ins(0x4158);w.ins(0x5a5e);   // pop r8(dst), rdx(b), rsi(a)
+  simdResolveDst(w,nbytes);
+  w.ins(0x4c89c7);w.ins(0x41b9);w.word(lanes); // mov r9d, lanes
+  int loop=w.n;
+  simdLoadElem(w,eb,sign);
+  w.ins(0x8a0a);                 // mov cl, [rdx]
+  w.ins(kind==SimdShl?0x48d3e0:(sign?0x48d3f8:0x48d3e8)); // shl/sar/shr rax, cl
+  simdStoreElem(w,eb);
+  w.ins(0x4883c6);w.byte(eb);w.ins(0x4883c2);w.byte(eb);w.ins(0x4883c7);w.byte(eb);
+  w.ins(0x41ffc9);w.byte(0x75);w.byte(loop-w.n-1); // dec r9d; jnz loop
+  break;}
+
+ case SimdRotl:
+ case SimdRotr:{
+  // (v: vec, shift: u32, dst: ptr) -> vec (4B or 8B lanes)
+  w.ins(0x4158);w.ins(0x595e);   // pop r8(dst), rcx(shift), rsi(v)
+  simdResolveDst(w,nbytes);
+  w.ins(0x4c89c7);w.ins(0x41b9);w.word(lanes);
+  int loop=w.n;
+  simdLoadElem(w,eb,false);
+  if(eb==4)w.ins(kind==SimdRotl?0xd3c0:0xd3c8);     // rol/ror eax, cl
+  else w.ins(kind==SimdRotl?0x48d3c0:0x48d3c8);     // rol/ror rax, cl
+  simdStoreElem(w,eb);
+  w.ins(0x4883c6);w.byte(eb);w.ins(0x4883c7);w.byte(eb);
+  w.ins(0x41ffc9);w.byte(0x75);w.byte(loop-w.n-1);
+  break;}
+
+ case SimdReduceAdd:{
+  w.byte(0x5e);                  // pop rsi (v)
+  w.byte(0xb9);w.word(lanes);
+  if(flt){
+   w.ins(0x0f57c0);              // xorps xmm0, xmm0
+   int loop=w.n;
+   w.ins(eb==4?0xf30f5806:0xf20f5806); // addss/addsd xmm0, [rsi]
+   w.ins(0x4883c6);w.byte(eb);
+   w.ins(0xffc9);w.byte(0x75);w.byte(loop-w.n-1);
+   w.ins(eb==4?0x660f7ec0:0x66480f7ec0); // movd eax/movq rax, xmm0
+  }else{
+   w.ins(0x4531c0);              // xor r8d, r8d
+   int loop=w.n;
+   simdLoadElem(w,eb,sign);
+   w.ins(0x4901c0);              // add r8, rax
+   w.ins(0x4883c6);w.byte(eb);
+   w.ins(0xffc9);w.byte(0x75);w.byte(loop-w.n-1);
+   w.ins(0x4c89c0);              // mov rax, r8
+   if(eb==1)w.ins(sign?0x480fbec0:0x0fb6c0);
+   else if(eb==2)w.ins(sign?0x480fbfc0:0x0fb7c0);
+   else if(eb==4)w.ins(sign?0x4863c0:0x89c0);
+  }
+  w.byte(0x50);break;}
+
+ case SimdPopcount:{
+  w.ins(0x4158);w.byte(0x5e);    // pop r8(dst), rsi(v)
+  simdResolveDst(w,nbytes);
+  w.ins(0x4c89c7);w.ins(0x41b9);w.word(lanes);
+  int outer=w.n;
+  simdLoadElem(w,eb,false);
+  w.ins(0x4889c2);               // mov rdx, rax
+  w.ins(0x31c0);                 // xor eax, eax
+  int inner=w.n;
+  w.ins(0x4885d2);               // test rdx, rdx
+  w.byte(0x74);int done=w.n;w.byte(0);
+  w.ins(0x488d4aff);             // lea rcx, [rdx-1]
+  w.ins(0x4821ca);               // and rdx, rcx
+  w.ins(0xffc0);                 // inc eax
+  w.byte(0xeb);w.byte(inner-w.n-1);
+  w.put(done,w.n-done-1);
+  simdStoreElem(w,eb);
+  w.ins(0x4883c6);w.byte(eb);w.ins(0x4883c7);w.byte(eb);
+  w.ins(0x41ffc9);w.byte(0x75);w.byte(outer-w.n-1);
+  break;}
+
+ case SimdMadd:{
+  w.ins(0x41585e5a);             // pop r8 (dst), pop rsi (b), pop rdx (a)
+  simdResolveDst(w,nbytes);
+  for(int off=0;off<nbytes;off+=16){
+   if(!off)w.ins(0xf30f6f02);else{w.ins(0xf30f6f42);w.byte(off);} // movdqu xmm0, [rdx+off]
+   if(!off)w.ins(0xf30f6f0e);else{w.ins(0xf30f6f4e);w.byte(off);} // movdqu xmm1, [rsi+off]
+   w.ins(0x660ff5c1);            // pmaddwd xmm0, xmm1
+   if(!off)w.ins(0xf3410f7f00ull);else{w.ins(0xf3410f7f40ull);w.byte(off);} // movdqu [r8+off], xmm0
+  }
+  break;}
+
+ case SimdSdot:{
+  w.ins(0x415841595f5eull);      // pop r8 (dst), pop r9 (b), pop rdi (a), pop rsi (acc)
+  simdResolveDst(w,16);
+  w.ins(0x31c9);                 // xor ecx, ecx
+  int lp=w.n;
+  w.ins(0x8b048e);               // mov eax, [rsi+rcx*4]
+  w.ins(0x89cac1e202ull);        // mov edx, ecx; shl edx, 2
+  for(int j=0;j<4;j++){
+   w.ins(0x440fbe5417ull);w.byte(j); // movsx r10d, byte [rdi+rdx+j]
+   w.ins(0x450fbe5c11ull);w.byte(j); // movsx r11d, byte [r9+rdx+j]
+   w.ins(0x450fafd3);            // imul r10d, r11d
+   w.ins(0x4401d0);              // add eax, r10d
+  }
+  w.ins(0x41890488);             // mov [r8+rcx*4], eax
+  w.ins(0xffc183f904ull);        // inc ecx; cmp ecx, 4
+  w.byte(0x72);w.byte((lp-(w.n+1))&0xff); // jb lp
+  break;}
+
+ default:
+  w.ins(0x0f0b);break;
+ }
+ return w.n;
+}

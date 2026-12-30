@@ -1,0 +1,6 @@
+type Percent = u64 where self <= 100
+pub fn main() -> u8 {
+    let a: u64 = match Percent.check(42) { .Some(p) => p, .None => 0 }
+    let b: u64 = match Percent.check(150) { .Some(p) => p, .None => 7 }
+    (a + b).to_u8()
+}

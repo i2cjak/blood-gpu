@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Take turns on the GPU: bench/gpu.sh check CMD... | bench/gpu.sh time CMD...
+# "check" (correctness) shares the card with up to three others. "time" waits for
+# them and runs alone. Plain `flock .local/gpu.lock` still means alone.
+# The turnstile queues both kinds in order, so checks cannot starve timings.
+set -euo pipefail
+kind=$1; shift
+if [[ -n "${BLOOD_GPU_LOCKED:-}" ]]; then exec "$@"; fi
+common=$(cd "$(git -C "$(dirname "$0")" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)/.local
+export BLOOD_GPU_LOCKED=1
+case $kind in
+time)
+    exec 7>"$common/gpu.turn" 9>>"$common/gpu.lock"
+    flock 7; flock 9; exec 7>&-;;
+check)
+    # Each process reserves about 3 GiB of device stack, so four fit in 16 GiB.
+    exec 7>"$common/gpu.turn"
+    flock 7
+    while :; do
+        for slot in 1 2 3 4; do
+            exec 8>"$common/gpu.slot$slot"
+            if flock -n 8; then break 2; fi
+        done
+        sleep 0.05
+    done
+    exec 9>>"$common/gpu.lock"; flock -s 9; exec 7>&-;;
+*) echo "usage: $0 check|time CMD..." >&2; exit 2;;
+esac
+exec "$@"

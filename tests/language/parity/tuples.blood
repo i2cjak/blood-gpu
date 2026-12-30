@@ -1,0 +1,5 @@
+pub fn main() -> u8 {
+    let t: (u64, bool) = (10, true)
+    let (a, b) = t
+    if b { (a + t.0).to_u8() } else { 0 }
+}

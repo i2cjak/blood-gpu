@@ -1,0 +1,32 @@
+// Named values: in place, computed, records, namespaced members, patterns and strings.
+const A: u64 = 5
+pub const B: u64 = (A << 2) | 1
+const LONG: u64 =
+  5 +
+  6
+const TWO: u64 = 21
+const NEG: i64 = -4;
+const T: [u64; 3] = [4, 5, twice(3)]
+const ON: bool = !false
+const HALF: f64 = 1.5 * 2.0
+@derive(Copy) struct P { a: u64, b: u64 }
+const Q: P = P { a: 1, b: 9 }
+const P.K: u64 = 4
+@derive(Copy) enum E { X, Y(u64) }
+const V: E = .Y(6)
+const PICK: u64 = if A > 3 { 7 } else { 8 }
+const NAME: str = "abc"
+fn twice(x: u64) -> u64 { x * 2 }
+fn which(x: u64) -> u64 { match x { A => 1, TWO | 11 => 2, _ => 3 } }
+fn pair(x: (u64, u64)) -> u64 { match x { (A, y) => y, _ => 0 } }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+  let q = Q
+  q.b = 3
+  let sum = 0u64
+  for i in 0..100 { for j in 0..T.len { sum += T[j] + i } }
+  let K: u64 = 1
+  let v = match V { .X => 0, .Y(x) => x }
+  std.sys.Stdio.write_out("$A $B $LONG $sum ${Q.b} ${q.b} ${P.K} $K $v $PICK $NAME ${NAME.len}\n")?
+  std.sys.Stdio.write_out("${which(5)} ${which(11)} ${which(21)} ${which(4)} ${pair((5, 8))} ${pair((4, 8))}\n")?
+  if ON && HALF == 3.0 { (NEG + 6).to_u8() } else { 9 }
+}

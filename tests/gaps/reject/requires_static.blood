@@ -1,0 +1,3 @@
+// GAP: arguments that always break a requires are a compile error in Blood and a trap here
+fn f(x: u64) -> u64 requires x > 2 { x * 2 }
+pub fn main() -> u8 { f(1).to_u8() }

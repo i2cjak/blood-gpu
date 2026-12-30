@@ -1,0 +1,5 @@
+linear struct Tok { id: u64 }
+pub fn main() -> u8 {
+    let t = Tok { id: 1 }
+    0
+}

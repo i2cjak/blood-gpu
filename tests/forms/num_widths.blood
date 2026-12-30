@@ -1,0 +1,13 @@
+// CATEGORY: numerics
+pub fn main() -> u8 {
+    let a: u8 = 0x10
+    let b: u16 = 300
+    let c: u32 = 1_000
+    let d: u64 = 0b1010
+    let e: i8 = -5
+    let f: i16 = -200
+    let g: i32 = -1_000
+    let h: i64 = 2500
+    let sum: i64 = a.to_i64() + b.to_i64() + c.to_i64() + d.to_i64() + e.to_i64() + f.to_i64() + g.to_i64() + h
+    (sum % 251).to_u8()
+}

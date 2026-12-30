@@ -1,0 +1,59 @@
+// What a loop pass stores somewhere older must survive the release at the end of the pass.
+struct P { x: u64, y: u64 }
+struct Q { p: P, n: u64 }
+enum Shape { Dot, Circle(u64) }
+fn make(n: u64) -> P { P { x: n, y: n + 1 } }
+fn half(n: u64) -> Option<u64> { if n % 2 == 0 { .Some(n / 2) } else { .None } }
+fn ap(v: u64, f: |u64| -> u64) -> u64 { f(v) }
+fn junk(n: u64) -> u64 { let a: [u64; 8] = [n; 8]
+  a[3] }
+fn put(mut q: Q, n: u64) { for i in 0..n { let p = make(i)
+    q.p = p
+    junk(i) } }
+fn pick(n: u64) -> P { for i in 0..100 { let p = make(i)
+    if p.y == n { return p } }
+  make(0) }
+fn label(n: u64) -> str { let s = ""
+  for i in 0..n { s = "$s$i"
+    junk(i) }
+  s }
+fn find(n: u64) -> str { let i = 0u64
+  let r = loop { let t = "t$i"
+    if i == n { break t }
+    i = i + 1 }
+  "$r!" }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+  let last = make(9)
+  let list: [P; 3] = [make(0), make(0), make(0)]
+  let names: [str; 3] = ["", "", ""]
+  let some: Option<u64> = .None
+  let shape = Shape.Dot
+  let total = 0u64
+  for i in 0..3 {
+    let p = make(i * 10)
+    list[i] = p
+    names[i] = "n$i"
+    if i == 1 { last = make(77) }
+    if i == 1 { some = half(8) }
+    if i == 0 { shape = .Circle(5) }
+    total = total + junk(i) }
+  let q = Q { p: P { x: 1, y: 1 }, n: 0 }
+  put(mut q, 6)
+  let grid: [[u64; 2]; 2] = [[0, 0], [0, 0]]
+  let k = 0u64
+  while k < 2 { let row = [k, k + 5]
+    grid[k] = row
+    for j in 0..3 { let t = make(j)
+      total = total + t.y }
+    k = k + 1 }
+  let fns = 0u64
+  for i in 0..4 { let base = make(i)
+    let extra = ap(1, { v => v + base.x })
+    fns = fns + extra }
+  let c = match shape { .Dot => 0, .Circle(r) => r }
+  let got = pick(5)
+  for i in 0..40 { junk(i) }
+  std.sys.Stdio.write_out("${last.x} ${list[0].x} ${list[1].y} ${list[2].x} ${names[0]}${names[1]}${names[2]} ${some ?? 9} $c $total\n")?
+  std.sys.Stdio.write_out("${q.p.x} ${q.p.y} ${grid[0][1]} ${grid[1][1]} $fns ${got.x} ${label(4)} ${find(3)}\n")?
+  0
+}

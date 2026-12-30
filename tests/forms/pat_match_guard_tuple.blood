@@ -1,0 +1,18 @@
+// CATEGORY: patterns
+@derive(Copy)
+struct Row { a: u64, b: u64 }
+
+fn score(x: Option<u64>, y: Option<u64>) -> u64 {
+    match (x, y) {
+        (.Some(a), .Some(b)) if a > b => a - b
+        (.Some(a), .Some(b)) => b - a
+        (.Some(a), .None) => a
+        _ => 0
+    }
+}
+
+pub fn main() -> u8 {
+    let r = Row { a: 12, b: 30 }
+    let Row { a, .. } = r
+    (score(.Some(10), .Some(3)) + score(.Some(2), .Some(9)) + a).to_u8()
+}

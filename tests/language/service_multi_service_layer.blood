@@ -1,0 +1,18 @@
+service Read { fn get(k: u64) -> u64 }
+service Info { fn size() -> u64
+    fn get_two(k: u64) -> u64 }
+service Log { fn note(x: u64) -> u64 }
+layer Quiet: Log { fn note(x: u64) -> u64 { x } }
+layer Store(base: u64, size: u64): Read, Info needs { Log } {
+    fn get(k: u64) -> u64 { Log.note(base + k) }
+    fn size() -> u64 { size }
+    fn get_two(k: u64) -> u64 { let base: u64 = 2
+        base * k + size }
+}
+fn use_all() -> u64 needs { Info, Read } { Read.get(3) * Info.size() + Info.get_two(5) }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let s = "size"
+    let a = provide { Store(100, s.len), Quiet } { use_all() }
+    std.sys.Stdio.write_out("$a\n")?
+    0
+}

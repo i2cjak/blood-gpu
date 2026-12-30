@@ -1,0 +1,2 @@
+namespace foo
+pub fn call_it(s: S) -> u64 { s.get() }

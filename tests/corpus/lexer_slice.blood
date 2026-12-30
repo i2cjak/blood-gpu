@@ -1,0 +1,88 @@
+// Self-hosted Blood compiler slice: ASCII lexer & token classifier.
+// Scans a byte buffer of Blood source code, classifies tokens, and reports counts.
+
+struct TokenStats {
+    idents: u64,
+    numbers: u64,
+    delims: u64,
+    ops: u64,
+    total: u64,
+}
+
+fn is_alpha(b: u8) -> bool {
+    (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95
+}
+
+fn is_digit(b: u8) -> bool {
+    b >= 48 && b <= 57
+}
+
+fn is_alnum(b: u8) -> bool {
+    is_alpha(b) || is_digit(b)
+}
+
+fn is_space(b: u8) -> bool {
+    b == 32 || b == 9 || b == 10 || b == 13
+}
+
+fn is_delim(b: u8) -> bool {
+    b == 40 || b == 41 || b == 123 || b == 125 || b == 91 || b == 93 || b == 44 || b == 58 || b == 59
+}
+
+fn lex_count(src: [u8]) -> TokenStats {
+    let i: u64 = 0
+    let n = src.len
+    let idents: u64 = 0
+    let numbers: u64 = 0
+    let delims: u64 = 0
+    let ops: u64 = 0
+
+    while i < n {
+        let b = src[i]
+        if is_space(b) {
+            i += 1
+        } else if is_alpha(b) {
+            idents += 1
+            i += 1
+            while i < n && is_alnum(src[i]) {
+                i += 1
+            }
+        } else if is_digit(b) {
+            numbers += 1
+            i += 1
+            while i < n && is_digit(src[i]) {
+                i += 1
+            }
+        } else if is_delim(b) {
+            delims += 1
+            i += 1
+        } else {
+            ops += 1
+            i += 1
+        }
+    }
+
+    TokenStats {
+        idents: idents,
+        numbers: numbers,
+        delims: delims,
+        ops: ops,
+        total: idents + numbers + delims + ops,
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    // "fn add(x: u64) { x + 42 }"
+    let src: [u8; 25] = [
+        102, 110, 32, 97, 100, 100, 40, 120, 58, 32, 117, 54, 52, 41,
+        32, 123, 32, 120, 32, 43, 32, 52, 50, 32, 125
+    ]
+    let st = lex_count(src)
+    let id = st.idents
+    let num = st.numbers
+    let del = st.delims
+    let op = st.ops
+    let tot = st.total
+    std.sys.Stdio.write_out("idents=$id numbers=$num delims=$del ops=$op total=$tot\n")?
+    (id * 10 + num * 5 + del + op).to_u8()
+}

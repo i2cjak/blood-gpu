@@ -1,0 +1,100 @@
+#pragma once
+// Type identity. Scalars and type parameters are small constants, a declared
+// struct or enum is Named+index, everything built from other types is an entry
+// of a hash-consed table. Equal types always have equal ids, so compare with ==.
+// Ids above Composite depend on scheduling: never order, print or store them.
+constexpr int MaxFields=16;
+enum {Unit=1,Bool,Byte,U64,I64,Str,Bottom,
+ Param=8, // through Param+MaxFields-1: the enclosing declaration's type parameters
+ U16=24,U32,I8,I16,I32,F32,F64,RowE,Named=32,Open=1<<25,Composite=1<<26};
+// RowE appears only inside an error list. It stands for the failures of callback arguments.
+// Open + j is the type still to be found of the untyped literal at operation j: see Lower::settle.
+D constexpr bool loose(int t){return t>=Open&&t<Composite;}
+// The first items, declared by the prelude in compiler.cu.
+enum Prelude{IoKindItem,IoErrorItem,MalformedItem,OrderingItem,EqTrait,OrdTrait=6,CloneTrait=9,RangeItem=11,OptionItem,ResultItem,PreludeItems};
+enum TypeKind{
+ SliceOf=1, // a=element
+ ArrayOf,   // a=element, b=length
+ TupleOf,   // a=list
+ Cons,      // a=type, b=rest. The empty list is 0
+ ConsMut,   // the same, for a mut or move parameter of a function type
+ ConsMove,
+ FnOf,      // a=parameter list, b=result
+ Failing,   // a=FnOf, b=list of error types
+ Instance,  // a=generic struct or enum (Named+index), b=argument list
+ OptionOf,  // a=type
+ ResultOf,  // a, b=types
+ BufOf,     // a=element. buf<T>, the growable buffer under Vec
+ SimdOf};   // a=element, b=lanes (16 or 32)
+D constexpr bool integer(int t){return t==Byte||t==U64||t==I64||(t>=U16&&t<=I32);}
+D constexpr bool floating(int t){return t==F32||t==F64;}
+D constexpr bool isSigned(int t){return t==I64||(t>=I8&&t<=I32);}
+D constexpr int widthOf(int t){ // bytes of a numeric type
+ return t==Byte||t==I8?1:t==U16||t==I16?2:t==U32||t==I32||t==F32?4:8;}
+// The numeric type spelled by len characters, or 0. str is one too, for convenience.
+D int scalarName(const char*z,int len){
+ if(len==2&&z[1]=='8')return z[0]=='u'?Byte:z[0]=='i'?I8:0;
+ if(len!=3)return 0;
+ char c=z[0];int v=(z[1]-'0')*10+z[2]-'0';
+ switch(v){
+ case 16:return c=='u'?U16:c=='i'?I16:0;
+ case 32:return c=='u'?U32:c=='i'?I32:c=='f'?F32:0;
+ case 64:return c=='u'?U64:c=='i'?I64:c=='f'?F64:0;}
+ return c=='s'&&z[1]=='t'&&z[2]=='r'?Str:0;}
+// Open addressing. A used slot never changes, so racing inserts of one type meet
+// at the same slot. Key: kind in 6 bits, a and b in 29 bits each.
+struct Types{
+ U*slot;int mask;
+ int kept=0; // the first slots, a power of two, hold the types of the items the server keeps
+ D static U key(int kind,int a,int b){return (U)kind<<58|(U)a<<29|(U)b;}
+ // Returns 0 when the table is full.
+ D __noinline__ int make(int kind,int a,int b=0){
+ if(loose(a))return 0; // only a plain local waits for its type
+ U k=key(kind,a,b);unsigned h=(unsigned)((k*0x9E3779B97F4A7C15ull)>>32);
+ if(kept){ // mostly the first entry of one of the two tables decides, so both are read at once
+ int p=h&(kept-1),q=kept+(h&mask);U x=slot[p],y=slot[q];
+ if(x==k)return Composite+p;
+ if(!x&&y==k)return Composite+q;}
+ for(int n=0;kept&&n<256;n++){
+ int p=(h+n)&(kept-1);U old=slot[p];if(old==k)return Composite+p;if(!old)break;}
+ for(int n=0;n<256;n++){
+ int p=kept+((h+n)&mask);U old=slot[p];
+ if(!old)old=atomicCAS(slot+p,0ull,k);
+ if(!old||old==k)return Composite+p;}
+ return 0;}
+ D U at(int ty){return ty>=Composite?slot[ty-Composite]:0;}
+ D int kind(int ty){return at(ty)>>58;}
+ D int a(int ty){return at(ty)>>29&0x1fffffff;}
+ D int b(int ty){return at(ty)&0x1fffffff;}
+ D bool isSlice(int ty){return kind(ty)==SliceOf;}
+ D bool isArray(int ty){return kind(ty)==ArrayOf;}
+ // The element of an array or slice, otherwise 0.
+ D int elem(int ty){int k=kind(ty);return k==SliceOf||k==ArrayOf?a(ty):0;}
+ D int array(int elem,int len){return elem>0?make(ArrayOf,elem,len):0;}
+ D int slice(int elem){return elem>0?make(SliceOf,elem):0;}
+ // An array may be passed where a slice of the same element is wanted, and a str where [u8] is.
+ D bool accepts(int want,int ty){
+ return ty==want||ty==Bottom||(isSlice(want)&&(isArray(ty)?a(want)==a(ty):ty==Str&&a(want)==Byte));}
+ // Replaces type parameters by args[]. An unbound parameter stays.
+ D __noinline__ int subst(int ty,const int*args,int depth=0){
+ if(ty>=Param&&ty<Param+MaxFields)return args[ty-Param]?args[ty-Param]:ty;
+ if(ty<Composite||depth>16)return ty;
+ int k=kind(ty),x=a(ty),y=b(ty),p=subst(x,args,depth+1),q=(k==ArrayOf||k==SimdOf)?y:subst(y,args,depth+1);
+ return p==x&&q==y?ty:make(k,p,q);}
+ // Binds parameters of pattern so that it equals ty. False on a mismatch.
+ D __noinline__ bool unify(int pattern,int ty,int*args,int depth=0){
+ if(pattern>=Param&&pattern<Param+MaxFields){
+ int&slot=args[pattern-Param];if(!slot)slot=ty;return accepts(slot,ty);}
+ // Identical composite IDs can still contain unbound parameters. A caller
+ // and callee use the same parameter numbers, so descend through both parts.
+ if(ty==Bottom||(pattern<Composite&&pattern==ty))return true;
+ if(pattern<Composite||ty<Composite||depth>16)return false;
+ int k=kind(pattern),l=kind(ty);
+ if(k==SliceOf&&l==ArrayOf)return unify(a(pattern),a(ty),args,depth+1);
+ return k==l&&((k!=ArrayOf&&k!=SimdOf)||b(pattern)==b(ty))&&unify(a(pattern),a(ty),args,depth+1)
+ &&(k==ArrayOf||k==SimdOf||unify(b(pattern),b(ty),args,depth+1));}
+};
+// One composite type needs at least three source bytes; distinct ones are far rarer.
+inline Types reserveTypes(int bytes,int kept=0){
+ static Buffer table;int n=4096;while(n<bytes/16)n*=2;
+ Types t{table.grow<U>(kept+n,kept),n-1,kept};GPU(cudaMemset(t.slot+kept,0,n*sizeof(U)));return t;}

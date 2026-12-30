@@ -1,0 +1,19 @@
+// CATEGORY: generics
+@derive(Copy)
+struct Boxed<T> { val: T }
+
+@derive(Copy)
+enum Either<A, B> { Left(A), Right(B) }
+
+fn id<T>(move x: T) -> T { x }
+
+pub fn main() -> u8 {
+    let b = Boxed<u64> { val: 17 }
+    let v: u64 = b.val
+    let e: Either<u64, bool> = .Left(id(move v))
+    let r: u64 = match e {
+        .Left(n) => n + 5
+        .Right(_) => 0
+    }
+    r.to_u8()
+}

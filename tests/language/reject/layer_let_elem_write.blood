@@ -1,0 +1,7 @@
+service C { fn get() -> u64
+ fn add(n: u64) -> u64 }
+layer L: C { let a: [u64] = [1, 2, 3]
+ fn get() -> u64 { a[1] }
+ fn add(n: u64) -> u64 { { a[1] = n
+ a[1] } } }
+pub fn main() -> u8 { provide { L } { (C.get() * 10 + C.add(2)).to_u8() } }

@@ -1,0 +1,12 @@
+// CATEGORY: structs
+@derive(Copy)
+struct Point { x: u64, y: u64 = 10 }
+
+fn Point.norm(p: Point) -> u64 { p.x + p.y }
+
+pub fn main() -> u8 {
+    let x: u64 = 5
+    let p = Point { x }
+    let q = Point { y: 20, ..p }
+    (p.norm() + q.norm()).to_u8()
+}

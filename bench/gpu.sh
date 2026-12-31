@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Take turns on the GPU: bench/gpu.sh check CMD... | bench/gpu.sh time CMD...
-# "check" (correctness) shares the card with up to three others. "time" waits for
+# "check" (correctness) shares the card with up to two others. "time" waits for
 # them and runs alone. Plain `flock .local/gpu.lock` still means alone.
 # The turnstile queues both kinds in order, so checks cannot starve timings.
 set -euo pipefail
@@ -13,11 +13,11 @@ time)
     exec 7>"$common/gpu.turn" 9>>"$common/gpu.lock"
     flock 7; flock 9; exec 7>&-;;
 check)
-    # Each process reserves about 3 GiB of device stack, so four fit in 16 GiB.
+    # A server takes about 3 GiB, mostly device stack, and up to 4.1 GiB with --std, so three fit in 16 GiB.
     exec 7>"$common/gpu.turn"
     flock 7
     while :; do
-        for slot in 1 2 3 4; do
+        for slot in 1 2 3; do
             exec 8>"$common/gpu.slot$slot"
             if flock -n 8; then break 2; fi
         done

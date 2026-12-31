@@ -1,0 +1,8 @@
+// GAP: a trait default gives Self, which may be linear, to a type parameter that needs Discard
+struct P { x: u64 }
+@derive(Copy)
+struct C { x: u64 }
+trait T { fn one(a: Self) -> u64 { two(a) } }
+fn two<X: T>(a: X) -> u64 { 5 }
+impl T for C {}
+pub fn main() -> u8 { C { x: 1 }.one().to_u8() }

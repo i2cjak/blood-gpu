@@ -1,0 +1,20 @@
+// Base64 and base32 text of std for short inputs, which take no vector path.
+fn show(s: str) needs { std.sys.Stdio } { try { std.sys.Stdio.write_out("${s}\n")? } catch { _ => {} } }
+fn all(data: [u8]) needs { std.sys.Stdio } {
+    let a = std.enc.base64_str(data, .Standard)
+    show(a)
+    show(std.enc.base32_str(data, .Standard))
+    let s = "head "
+    std.enc.push_base64(mut s, data, data.len, .Url)
+    show(s)
+}
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let data = Vec.new<u8>()
+    all(data.view_of())
+    for i: u64 in 0..11 {
+        data.push((i * 7 % 256).to_u8())
+        if i == 0 || i == 2 || i == 7 { all(data.view_of()) }
+    }
+    all(data.view_of())
+    0
+}

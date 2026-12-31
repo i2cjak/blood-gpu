@@ -1,0 +1,31 @@
+enum E {
+    A,
+    priv Raw { addr: u64 },
+    F { short: u64, count: bool = false, note: str = "none" },
+    G { n: u64 = 7, o: Option<u64> = .None, e: Mode = .Slow },
+    H(u64, str)
+}
+enum Mode { Fast, Slow }
+enum Box<T> { Empty, Full { value: Option<T> = .None, size: u64 = 5 } }
+fn num(e: E) -> u64 {
+    match e {
+        .A {} => 0,
+        .Raw { addr } => addr,
+        .F { short, count, note } => if count { 100 + note.len() } else { short + note.len() },
+        .G { n, o, e } => n + (if o is .None { 10 } else { 20 }) + (if e is .Slow { 1 } else { 2 }),
+        .H(n, s) => n + s.len()
+    }
+}
+fn clamp(n: u64, wide: bool) -> u64 requires n >= (if wide { 5 } else { 3 }) { n }
+pub fn main() -> u8 {
+    let kept = E.F { note: "abc", short: 1, count: true }
+    assert num(.A) == 0 && num(E.A {}) == 0 && num(.Raw { addr: 9 }) == 9
+    assert num(.F { short: 2 }) == 6 && num(.F { note: "x", short: 2 }) == 3 && num(kept) == 103
+    assert num(.G {}) == 18 && num(.G { o: .Some(1) }) == 28 && num(.G { e: .Fast, n: 1 }) == 13
+    let b: Box<u64> = .Full { size: 6 }
+    let c: Box<str> = .Full { value: .Some("q") }
+    match b { .Full { value, size } => { assert size == 6 && value is .None }, .Empty => { assert false } }
+    match c { .Full { value, size } => { assert size == 5 && value is .Some(_) }, .Empty {} => { assert false } }
+    assert clamp(4, false) == 4 && clamp(5, true) == 5
+    7
+}

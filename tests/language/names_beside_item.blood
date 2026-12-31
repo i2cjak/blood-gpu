@@ -1,0 +1,24 @@
+// A bare name in fn a.b.h is looked up in the file's namespace, then in a.b, then in the root. A
+// method sees the other functions of its type.
+namespace r
+pub fn c.f() -> u8 { 90 }
+namespace a
+pub struct a.b.T { x: u8 }
+pub struct a.b.Q { t: T }
+pub const a.b.K: u8 = 2
+pub const a.b.L: u8 = K + 1
+pub fn both() -> u8 { 1 }
+pub fn a.b.both() -> u8 { 50 }
+pub fn a.b.c.f() -> u8 { 4 }
+pub fn a.b.f() -> u8 { 3 }
+pub fn a.b.h() -> u8 { f() + both() + c.f() + L }
+pub fn a.b.take(q: Q) -> u8 { let t: T = q.t; t.x }
+pub service a.b.S { fn go() -> u8 { f() } }
+pub layer a.b.Live: S { }
+pub fn a.b.T.one() -> u8 { 1 }
+pub fn a.b.T.get(t: a.b.T) -> u8 { t.x + one() }
+namespace m
+pub fn main() -> u8 {
+    let t = a.b.T { x: 6 }
+    a.b.h() * 10 + a.b.take(a.b.Q { t: a.b.T { x: 5 } }) + t.get() + provide { a.b.Live } { a.b.S.go() }
+}

@@ -121,10 +121,12 @@ D bool numericJoin(const char*s,int i){
  if(j&&s[j-1]=='.'&&(j<2||s[j-2]!='.'))return false;}
  return true;}
 D int pairOp(char c,char b){
- if(b=='='){switch(c){case '=':return Eq;case '!':return Ne;case '<':return Le;case '>':return Ge;case '+':return PlusEq;case '-':return MinusEq;}}
+ if(b=='='){switch(c){case '=':return Eq;case '!':return Ne;case '<':return Le;case '+':return PlusEq;case '-':return MinusEq;}}
  return c=='-'&&b=='>'?Arrow:c=='&'&&b=='&'?And:c=='|'&&b=='|'?Or:c=='.'&&b=='.'?Range:0;}
 // Exactly three dots, which mark a C variadic parameter.
 D bool dots(const Source&g,int i){return i+2<g.n&&g.s[i]=='.'&&g.s[i+1]=='.'&&g.s[i+2]=='.'&&g.s[i+3]!='.'&&(!i||g.s[i-1]!='.');}
+// Whether the # at i belongs to r#name, which spells a name that may be a keyword.
+D bool escapes(const char*s,int i){return i&&s[i-1]=='r'&&(i<2||!word(s[i-2]))&&word(s[i+1])&&!digit(s[i+1]);}
 D bool textByte(int q,char c,char b){
  return q==Escape||q==InnerEscape||q==RawText||q==ByteText||q==CstrText||q==BlockText
   ||((q==String||q==Inner)&&c!='"'&&!(q==String&&c=='$'&&b=='{'));}
@@ -145,6 +147,7 @@ KERNEL void __maxnreg__(32) classify(Source g,Map*prefix,int*kind,int*flag){
  else if(q==Code&&c==39)k='0';
  else if(q==Comment||(q==Code&&c=='/'&&b=='/')||c==' '||(c>=9&&c<=13))k=0;
  else if((unsigned char)c>=128)g.error(1,g.bytes+i);
+ else if((c=='r'&&b=='#'&&escapes(g.s,i+1))||(c=='#'&&p=='r'&&escapes(g.s,i)))k=0;
  else if(word(c)){if(!word(p)&&(!digit(c)||!numericJoin(g.s,i-1)))k=digit(c)?'0':'a';}
  else if((c=='.'||c=='+'||c=='-')&&numericJoin(g.s,i))k=0;
  // Overlapping operators such as === or +== are not Blood tokens.
@@ -170,7 +173,7 @@ KERNEL void compact(Source g,int*kind,int*offset,int*diff,Map*prefix){
  if(!word(c)&&!(k=='0'&&!kind[end]&&(c=='.'||c=='+'||c=='-')))break;
  end++;}
  int len=end-i;
- if(k=='a'&&len<=keyword::Longest&&!digit(g.s[end-1]))mate=-1-keyword::number(keyword::pack(g.s+i,len),len,g.s[i+8]);}
+ if(k=='a'&&len<=keyword::Longest&&!digit(g.s[end-1])&&!(i>1&&g.s[i-1]=='#'&&escapes(g.s,i-1)))mate=-1-keyword::number(keyword::pack(g.s+i,len),len,g.s[i+8]);}
  else if(k=='"'&&(prefix[i]&15)==OpenSpecial){
  end=i+(int)(prefix[i]>>4);}
  else if(k==Text){
@@ -194,7 +197,7 @@ KERNEL void keys(Source g,int*depth,int*diff,int*key,bool wide){
  if(!wide&&d==127&&diff[i]>0){atomicExch(&g.r->special,1);g.error(Special,0);}
  key[i]=diff[i]?d:0x7fffffff;}
 D bool declares(Source&g,int j){
- return g.k(j)=='a'&&((g.eq(j,W("fn"))&&g.k(j+1)!='(')||g.eq(j,W("struct"))||g.eq(j,W("enum"))||g.eq(j,W("service"))||g.eq(j,W("layer"))||g.eq(j,W("trait"))||((g.eq(j,W("const"))||g.eq(j,W("type")))&&g.k(j+1)=='a')||g.eq(j,W("impl"))||(g.eq(j,W("test"))&&g.k(j+1)=='"'));}
+ return g.k(j)=='a'&&((g.eq(j,W("fn"))&&g.k(j+1)!='(')||g.eq(j,W("struct"))||g.eq(j,W("enum"))||g.eq(j,W("service"))||g.eq(j,W("layer"))||g.eq(j,W("trait"))||((g.eq(j,W("const"))||g.eq(j,W("type")))&&g.k(j+1)=='a')||g.eq(j,W("impl"))||((g.eq(j,W("test"))||g.eq(j,W("prop")))&&g.k(j+1)=='"'));}
 // Service and layer operations are named functions one brace deep. They become items of
 // their own, right behind their owner, so every operation is lowered by its own worker.
 D bool operation(Source&g,int j){return g.eq(j,W("fn"))&&g.k(j+1)=='a';}

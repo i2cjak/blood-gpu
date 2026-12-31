@@ -338,6 +338,24 @@ case RtUtf8: rtUtf8(w,val); break;
   if(unsigned(val)==0xffffffffu)w.byte(0x58);           // pop rax
   else{w.byte(0xb8);w.word(unsigned(val));}             // mov eax, number
   w.ins(0x0f05);w.byte(0x50);break;}                    // syscall; push rax
+ case RtCallC:{
+  // The last argument is on top. Keep the stack words at r11 while popping
+  // the six register arguments and address. Build the call frame below them.
+  static_assert(MaxCWords<=16,"the words must stay in the red zone, and their offsets in 8 bits");
+  int stack=val>6?int(val)-6:0;
+  if(stack){w.ins(0x4989e3);w.ins(0x4883c4);w.byte(stack*8);} // mov r11,rsp; add rsp,bytes
+  for(int j=int(val)-stack-1;j>=0;j--)w.ins(j==3?0x59:rt_pops[j]); // C uses rcx for argument four
+  // A signal may overwrite what lies more than 128 bytes below rsp. The stack words reach exactly
+  // that far here, so the address is read, not popped.
+  if(stack){w.ins(0x488b0424);w.ins(0x4c8d542408);w.ins(0x4c89dc);} // mov rax,[rsp]; lea r10,[rsp+8]; mov rsp,r11
+  else{w.ins(0x58);w.ins(0x4989e2);} // pop rax; mov r10,rsp (end of operands)
+  w.ins(0x4883e4f0);             // and rsp, -16
+  if(!(stack&1))w.ins(0x4152);   // padding so saved rsp + arguments occupy an even word count
+  w.ins(0x4152);                 // push r10
+  for(int j=0;j<stack;j++){w.ins(0x41ff73);w.byte(8*j);} // push [r11+8*j], last through seventh
+  w.ins(0xffd0);                 // call rax
+  if(stack){w.ins(0x4883c4);w.byte(stack*8);}
+  w.ins(0x5c50);break;}          // pop rsp; push rax
  case RtBytesBack:
   w.ins(0x5e5f);                 // pop rsi (bytes), pop rdi (slice)
   w.ins(0x488b4f08);             // mov rcx, [rdi+8] (length)

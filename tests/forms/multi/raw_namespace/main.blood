@@ -1,0 +1,5 @@
+// CATEGORY: modules
+pub fn main() -> u8 {
+    let i: store.r#test.Item = store.r#test.make(3)
+    if i.twice() + i.r#type == 9 { 7 } else { 1 }
+}

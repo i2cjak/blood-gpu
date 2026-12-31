@@ -1,0 +1,3 @@
+fn f(move v: Vec<u64>) -> [u64] { v }
+pub fn main() -> u8 { let v: Vec<u64> = [1, 2]
+ f(move v).len().to_u8() }

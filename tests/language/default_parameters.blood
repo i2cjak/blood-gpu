@@ -1,0 +1,32 @@
+const LIMIT: u64 = 3
+struct Point { a: u64 }
+enum Shape { Dot, Line(u64) }
+trait Scale { fn scale(x: Self, by: u64 = 3) -> u64 }
+impl Scale for Point { fn scale(x: Point, by: u64) -> u64 { x.a * by } }
+fn limit() -> u64 { LIMIT }
+fn plain(x: u64, y: u64 = 5, p: Option<Point> = .None) -> u64 {
+    x + y + (match p { .Some(q) => q.a, .None => 0 })
+}
+fn record(p: Point = Point { a: LIMIT }, xs: [u64; 2] = [1, 2]) -> u64 { p.a + xs[1] }
+fn called(n: u64, z: u64 = limit(), s: Shape = Shape.Line(4)) -> u64 {
+    n + z + (match s { .Dot => 0, .Line(k) => k })
+}
+// A closure may follow the defaults, and is written last.
+fn apply(x: u64, y: u64 = 5, f: (u64) -> u64) -> u64 { f(x + y) }
+fn Point.times(p: Point, k: u64 = 2) -> u64 { p.a * k }
+fn filled(xs: [u64; 3] = [4; 3], n: i64 = -1) -> u64 { if n < 0 { xs[2] } else { 0 } }
+
+pub fn main() -> u8 {
+    // The names in a default are those of its declaration.
+    let limit: u64 = 50
+    assert called(limit) == 57
+    assert plain(1) == 6 && plain(1, 2) == 3 && plain(1, 2, .Some(Point { a: 2 })) == 5
+    assert record() == 5 && record(Point { a: 1 }) == 3
+    let doubled: u64 = apply(1) { z => z * 2 }
+    assert doubled == 12 && apply(1, 2, |z| z) == 3 && apply(1, |z| z) == 6
+    let p = Point { a: 4 }
+    assert p.times() == 8 && p.times(3) == 12
+    assert Scale.scale(p) == 12 && Scale.scale(p, 1) == 4
+    assert filled() == 4
+    7
+}

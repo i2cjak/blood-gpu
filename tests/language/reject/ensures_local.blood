@@ -1,0 +1,3 @@
+fn f(p: u64) -> u64 ensures { x => x == q } { let q = p
+ q }
+pub fn main() -> u8 { f(5).to_u8() }

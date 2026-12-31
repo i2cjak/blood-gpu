@@ -7,6 +7,7 @@ tests/with_std/gaps holds programs that still go wrong with --std. The first
 line says why. They must keep failing: once one behaves, or is refused, this
 fails too, so that the program moves up to the regular cases. Where Blood does
 not let a program reach the function, `// want N` gives the exit code.
+tests/with_std/refused holds programs that Blood runs and this compiler refuses.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -20,9 +21,26 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import verify as V
 
+LIBRARIES = ["trait_defaults"]
+
 
 def wanted(folder, f):
     """What Blood's build does, or an error text."""
+    rel = f.parent.relative_to(ROOT / "tests/with_std").as_posix()
+    if rel in ("reject", "gaps/reject"):
+        V.package(folder, {f.name: f.read_bytes()})
+        for mode in ("dev", "release"):
+            built = V.run(V.oracle(db=f"store_{mode}", mode=mode), folder, False)
+            if not built.returncode:
+                return f"Blood --{mode} unexpectedly accepts it"
+        return "REJECT"
+    if rel == "gaps/accept":
+        V.package(folder, {f.name: f.read_bytes()})
+        for mode in ("dev", "release"):
+            built = V.run(V.oracle(db=f"store_{mode}", mode=mode), folder, False)
+            if built.returncode:
+                return f"Blood --{mode} refuses accept gap: {built.stderr.decode(errors='replace')[:200]}"
+        return "ACCEPT"
     want = re.search(r"^// want (\d+)", f.read_text(), re.M)
     if want:
         return int(want[1]), b"", b""
@@ -41,7 +59,9 @@ def main():
     parser.add_argument("--gpu", type=Path, default=V.DEFAULT_GPU)
     gpu = V.resolve_cli_path(parser.parse_args().gpu)
     here = ROOT / "tests/with_std"
-    files = sorted(here.glob("*.blood")) + sorted((here / "gaps").glob("*.blood"))
+    files = (sorted(here.glob("*.blood")) + sorted((here / "reject").glob("*.blood")) +
+             sorted((here / "gaps").glob("*.blood")) + sorted((here / "gaps/accept").glob("*.blood")) +
+             sorted((here / "gaps/reject").glob("*.blood")) + sorted((here / "refused").glob("*.blood")))
     bad = 0
     with tempfile.TemporaryDirectory(dir=V.BUILD) as tmp, ThreadPoolExecutor(4) as pool:
         folders = [Path(tmp, str(i)) for i in range(len(files))]
@@ -49,7 +69,7 @@ def main():
             folder.mkdir()
         wants = [pool.submit(wanted, *pair) for pair in zip(folders, files)]
         requests = "".join(f"{d / 'gpu'}\t{f}\n" for d, f in zip(folders, files))
-        server = subprocess.run([gpu, "--std", ROOT / "ref/blood/std", "--server"], cwd=ROOT,
+        server = subprocess.run([gpu, "--std", V.library(), "--server"], cwd=ROOT,
                                 input=requests, capture_output=True, text=True, timeout=120)
         codes = re.findall(r"^\d+$", server.stdout, re.M)
         if len(codes) != len(files):
@@ -57,16 +77,45 @@ def main():
         for f, folder, code, want in zip(files, folders, codes, wants):
             want = want.result()
             got = V.observe(folder / "gpu") if code == "0" else f"refused with {code}"
-            gap = f.parent.name == "gaps"
-            if isinstance(want, str):
+            rel = f.parent.relative_to(here).as_posix()
+            refused = rel == "refused"
+            gap = refused or rel.startswith("gaps")
+            if rel == "reject":
+                fault = want if want != "REJECT" else ("" if code != "0" else f"expected refusal, got {got}")
+            elif rel == "gaps/reject":
+                fault = want if want != "REJECT" else ("gap closed; move it to reject/" if code != "0" else "")
+            elif rel == "gaps/accept":
+                fault = want if want != "ACCEPT" else ("gap closed; move it to the regular cases" if code == "0" else "")
+            elif isinstance(want, str):
                 fault = want
+            elif refused:
+                fault = "" if code == "1" else "gap closed; move it to the regular cases" if got == want \
+                    else f"no longer refused, but wanted {want}, got {got}"
             elif gap:
                 fault = "gap closed; move it to the regular cases" if got == want or code != "0" else ""
             else:
                 fault = "" if got == want else f"wanted {want}, got {got}"
             bad += bool(fault)
             print(f"{'FAIL' if fault else 'KNOWN GAP' if gap else 'ok'} {f.stem}: {fault or got}", flush=True)
-    print(f"with_std: {len(files) - bad}/{len(files)} as expected")
+        # A program with a library of its own, kept like std: LIBRARIES name folders of tests/multi.
+        for name in LIBRARIES:
+            home = ROOT / "tests/multi" / name
+            lib, out = Path(tmp, name), Path(tmp, name + "-gpu")
+            lib.mkdir()
+            for f in home.glob("*.blood"):
+                if f.name != "main.blood":
+                    (lib / f.name).write_bytes(f.read_bytes())
+            built = subprocess.run([gpu, "--std", lib, out, home / "main.blood"], capture_output=True, text=True, timeout=60)
+            folder = Path(tmp, name + "-cpu")
+            folder.mkdir()
+            V.package(folder, {f.name: f.read_bytes() for f in home.glob("*.blood")})
+            V.run(V.oracle(db="store_dev", mode="dev"), folder, False)
+            want = V.observe(folder / "cpu_dev")
+            got = V.observe(out) if built.returncode == 0 else built.stderr[:200]
+            bad += got != want
+            print(f"{'ok' if got == want else 'FAIL'} library {name}: {got}" + ("" if got == want else f", wanted {want}"), flush=True)
+    total = len(files) + len(LIBRARIES)
+    print(f"with_std: {total - bad}/{total} as expected")
     return bad > 0
 
 

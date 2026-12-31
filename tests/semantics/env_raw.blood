@@ -1,0 +1,25 @@
+// Run with BLOOD_ENV_RAW=hello, BLOOD_ENV_EMPTY empty, BLOOD_ENV_MISSING unset,
+// a key of 256 X characters set to long, and BLOOD_ENV_BYTES containing one byte 0xff.
+// BLOOD_ENV_1, BLOOD_ENV_23 and BLOOD_ENV_24 contain that many lowercase a bytes.
+pub fn main() -> u8 needs { std.sys.Env } {
+    if (std.sys.Env.var("BLOOD_ENV_RAW") ?? "missing") != "hello" { return 1 }
+    if (std.sys.Env.var("BLOOD_ENV_EMPTY") ?? "missing") != "" { return 2 }
+    if std.sys.Env.var("BLOOD_ENV_MISSING") is .Some(_) { return 3 }
+    if std.sys.Env.var("BLOOD_ENV_BYTES") is .Some(_) { return 4 }
+    if std.sys.Env.var("BLOOD_ENV_RAW=") is .Some(_) { return 5 }
+    let bytes = std.sys.Env.var_bytes("BLOOD_ENV_BYTES") ?? return 6
+    if bytes.len() != 1 || bytes.byte(0) != 255 { return 7 }
+    if (std.sys.Env.var("XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX") ?? "missing") != "long" { return 8 }
+    if std.sys.Env.var("BLOOD_ENV_RAW\0suffix") is .Some(_) { return 9 }
+    if (std.sys.Env.var("BLOOD_ENV_1") ?? "") != "a" { return 10 }
+    if (std.sys.Env.var("BLOOD_ENV_23") ?? "") != "aaaaaaaaaaaaaaaaaaaaaaa" { return 11 }
+    let saved: str = ""
+    for i in 0..64 {
+        let value: str = std.sys.Env.var("BLOOD_ENV_24") ?? return 12
+        if i == 0 { saved = value.clone() }
+        let scratch = "scratch-$i"
+        if scratch.len() < 8 { return 13 }
+    }
+    if saved != "aaaaaaaaaaaaaaaaaaaaaaaa" { return 14 }
+    42
+}

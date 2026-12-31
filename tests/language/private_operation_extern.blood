@@ -1,0 +1,9 @@
+shareable extern service C {
+    fn getpid() -> i32 = "getpid"
+    priv fn getppid() -> i32 = "getppid"
+    priv fn getuid() -> u32 = "getuid"
+    fn close(fd: i32) -> i32 = "close"
+}
+pub fn main() -> u8 { provide { C } {
+    if C.getpid() > 0 && C.getppid() > 0 && C.getuid() < 0xFFFF_FFFF && C.close(900) == -1 { 42 } else { 1 }
+} }

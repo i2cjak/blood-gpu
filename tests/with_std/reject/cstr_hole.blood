@@ -1,0 +1,1 @@
+pub fn main() -> u8 { let x = 42; let _ = c"$x"; 42 }

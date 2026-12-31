@@ -1,0 +1,2 @@
+pub fn main() -> u8 { 7 }
+test "order" { let a: u64 = true; missing() }

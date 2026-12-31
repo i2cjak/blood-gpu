@@ -1,0 +1,5 @@
+@derive(
+ Show,
+ Eq
+) struct B { c: u64 }
+pub fn main() -> u8 { 7 }

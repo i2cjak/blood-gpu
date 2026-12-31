@@ -1,0 +1,5 @@
+// Blood passes a moved record to C by value: this closes descriptor 1.
+@repr(C) struct Q { a: i32, b: i32 }
+@repr(C) struct T { s: i64, n: i64 }
+extern service C { fn close(move p: Q) -> i32 = "close" }
+pub fn main() -> u8 { provide { C } { let a: i32 = C.close(move Q { a: 1, b: 0 }); if a == 0 { 42 } else { 1 } } }

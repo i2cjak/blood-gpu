@@ -1,0 +1,8 @@
+// The slice of a call that only reads is lent to be written without a name; GPU accepts it.
+fn put(mut d: [i64], x: i64) { d[0] = x }
+fn main() -> u8 {
+    let v: Vec<i64> = [1, 2, 3]
+    put(mut v.view_of(), 9)
+    let total: i64 = v[0] + v[1] * 10
+    (total % 251).to_u8()
+}

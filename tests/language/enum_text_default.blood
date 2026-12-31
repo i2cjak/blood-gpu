@@ -1,0 +1,2 @@
+enum S { G { n: str = "ab", k: Option<u8> = .None, c: u8 = 3 } }
+pub fn main() -> u8 { let s: S = S.G { c: 1 }; match s { .G { n, k, c } => n.len.to_u8() + (k ?? 7) + c } }

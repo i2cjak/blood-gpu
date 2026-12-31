@@ -1,0 +1,4 @@
+@derive( , Show)
+struct Bad { code: u64 }
+pub fn main() -> u8 { let b = Bad { code: 7 }
+ b.code.to_u8() }

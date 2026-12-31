@@ -1,0 +1,2 @@
+enum E { A, F(u64, bool = false) }
+pub fn main() -> u8 { 7 }

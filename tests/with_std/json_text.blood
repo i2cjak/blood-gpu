@@ -1,0 +1,18 @@
+// JSON text of strings, written and read back.
+fn show(s: str) needs { std.sys.Stdio } { try { std.sys.Stdio.write_out("${s}\n")? } catch { _ => {} } }
+fn one(x: str) needs { std.sys.Stdio } {
+    let out = std.bytes.Bytes.new()
+    std.json.push_str(mut out, x)
+    let text = try { std.bytes.to_str(out.view_of())? } catch { std.Malformed { at } => "bad ${at}" }
+    show(text)
+    let at = 0u64
+    let back = try { std.json.get_str(out.view_of(), mut at)? } catch { _ => "bad" }
+    show("${back == x} ${at} ${std.json.str_encoded_len(x)}")
+}
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    one("")
+    one("a \"b\" \\ c\n")
+    one("plain text of letters only that is longer than one vector of bytes")
+    one("tabs\tand\r\nlines, größer als zweiunddreißig Bytes, \"quoted\" and \\slashes\\ to the end")
+    0
+}

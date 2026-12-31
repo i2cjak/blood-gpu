@@ -1,0 +1,3 @@
+struct S { priv x: u64, y: u64 }
+fn b.get(s: S) -> u64 { match s { S { y, .. } => y } }
+pub fn main() -> u8 { b.get(S { x: 1, y: 7 }).to_u8() }

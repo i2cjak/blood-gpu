@@ -1,0 +1,4 @@
+@repr(C) struct Q { a: i32, b: i32 }
+@repr(C) struct T { s: i64, n: i64 }
+extern service C { fn unlink(move p: [u8]) -> i32 = "unlink" }
+pub fn main() -> u8 { provide { C } { let b: [u8; 3] = [47, 120, 0]; if C.unlink(move b) == -1 { 42 } else { 1 } } }

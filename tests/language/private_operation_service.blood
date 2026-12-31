@@ -1,0 +1,14 @@
+service S {
+    fn a() -> u64
+    priv fn b() -> u64
+    pub fn c() -> u64
+    fn d() -> u64
+}
+layer L: S {
+    fn a() -> u64 { 1 }
+    fn b() -> u64 { 2 }
+    fn c() -> u64 { 3 }
+    fn d() -> u64 { 4 }
+}
+fn run() -> u64 needs { S } { S.a() * 1 + S.b() * 2 + S.c() * 3 + S.d() * 4 }
+pub fn main() -> u8 { provide { L } { run().to_u8() } }

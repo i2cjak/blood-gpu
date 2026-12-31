@@ -1,0 +1,6 @@
+// Blood lets a local slice show another list later; GPU says that the view escapes.
+pub fn main() -> u8 { let v: Vec<u64> = [1]
+ let a: [u64; 2] = [1, 2]
+ let s: [u64] = a
+ s = v
+ s.len().to_u8() }

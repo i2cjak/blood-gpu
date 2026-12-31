@@ -1,0 +1,8 @@
+// The list may not be shown while a slice may write it.
+fn main() -> u8 {
+    let v: Vec<i64> = [1, 2, 3]
+    let s = v.slice_mut(0, 2)
+    let w = v.view_of()
+    s[0] = 9
+    w[0].to_u8()
+}

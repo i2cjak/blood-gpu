@@ -1,0 +1,2 @@
+@derive(Show, ) struct B { c: u64 }
+pub fn main() -> u8 { 7 }

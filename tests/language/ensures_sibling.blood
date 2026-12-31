@@ -1,0 +1,9 @@
+fn f(p: u64, n: u64) -> u64 ensures { x => x >= p } ensures { x => x < p + 100 } {
+ let q = p + 1
+ for i in 0..n { let p = i
+  if p == 3 { return q + p }
+  if p == 7 { let q = 50u64
+   return q } }
+ let s = "${p} ${q}"
+ q + s.len() }
+pub fn main() -> u8 { (f(5, 2) + f(6, 9) * 2).to_u8() }

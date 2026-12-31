@@ -1,0 +1,8 @@
+struct R { s: str, n: u64 }
+fn poke(mut r: R) { r.n = 1 }
+fn run(g: (u64) -> u64) -> u64 { g(1u64) }
+pub fn main() -> u8 { let a = R { s: "x", n: 2 }
+ let v: view R = a
+ let t = run(|x| { poke(mut a)
+  x })
+ (t + v.n).to_u8() }

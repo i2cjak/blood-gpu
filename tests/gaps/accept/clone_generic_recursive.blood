@@ -1,0 +1,4 @@
+// GAP: a generic recursive type holding buf<Self> has no generated clone function
+struct Tree<T> { v: T, kids: buf<Tree<T>> }
+fn dup(x: Tree<u64>) -> Tree<u64> { x.clone() }
+pub fn main() -> u8 { 3 }

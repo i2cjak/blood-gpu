@@ -1,0 +1,27 @@
+// An array as the receiver of methods of std.slice: those that read, those that write, and as a field or an element.
+@derive(Copy, Eq, Ord)
+struct P { a: u64, b: u8 }
+struct H { n: u64, a: [u64; 5], z: u64 }
+fn main() needs { std.sys.Stdio } {
+    let x: [u64; 5] = [5, 9, 1, 7, 3]
+    let y: [u64; 5] = [5, 9, 1, 7, 3]
+    let o: [u64; 5] = [3, 7, 1, 9, 5]
+    std.sys.Stdio.eprintln("${x.eq(y)} ${x.eq(o)} ${x.eq(y[0..5])} ${x.eq(y[0..4])} ${x.len()} ${x.is_empty()}")
+    std.sys.Stdio.eprintln("${x.any(|v| v == 7)} ${x.all(|v| v < 9)} ${x.partition_point(|v| v > 4)} ${x.find_index(|v| v == 7) ?? 99}")
+    let sum = 0u64
+    x.for_each(|v| { sum = sum + v })
+    let copy = x.to_vec()
+    copy[0] = 100
+    std.sys.Stdio.eprintln("${sum} ${copy[0]} ${copy[4]} ${x[0]} ${x.hash() == std.slice.hash(y)}")
+    let h = H { n: 11, a: x, z: 22 }
+    let g: [[u64; 5]; 3] = [o, x, o]
+    std.sys.Stdio.eprintln("${h.a.eq(y)} ${h.a.any(|v| v == 22)} ${g[1].eq(y)} ${g[2].eq(y)} ${g[1].eq(h.a)}")
+    h.a.sort()
+    g[1].swap(0, 4)
+    g[2].fill(8)
+    std.sys.Stdio.eprintln("${h.n} ${h.a[0]} ${h.a[4]} ${h.z} ${g[0][4]} ${g[1][0]} ${g[1][4]} ${g[2][0]} ${g[2][4]}")
+    let b: [u8; 3] = [1, 200, 3]
+    let t: [bool; 3] = [true, false, true]
+    let p: [P; 2] = [P { a: 1, b: 2 }, P { a: 3, b: 4 }]
+    std.sys.Stdio.eprintln("${b.eq([1u8, 200, 3])} ${b.eq([1u8, 200, 4])} ${t.all(|v| v)} ${t.any(|v| v)} ${p.any(|v| v.b == 4)} ${p.all(|v| v.a == 1)} ${p.to_vec()[1].b}")
+}

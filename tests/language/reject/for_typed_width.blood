@@ -1,0 +1,9 @@
+const K: [str; 2] = ["ab", "c"]
+
+pub fn main() -> u8 {
+ let t = 0u64
+ let v = [4u64, 5]
+ let a = [1u64, 2, 3]
+ for x: u32 in v { t += 1 }
+ t.to_u8()
+}

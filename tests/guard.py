@@ -17,6 +17,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
 import verify
 from bench import run as bench
 from gate import features
+from totality_long import shapes
 
 SIDES = {"start": "before", "end": "behind"}
 BUFFER = r'''struct Buffer{
@@ -107,9 +108,11 @@ def programs():
         yield f"feature {name} in rich-1024", {**rich, "feature.blood": source}
     yield "rich-2048", bench.generate_rich(64, 32)
     yield "tree-8192", bench.generate_tree(13, 32)[0]
+    for name, source in shapes():
+        yield f"totality {name}", {"main.blood": source}
 
 
-LIBRARY = ROOT / "ref/blood/std"
+LIBRARY = verify.library()
 
 
 def library_programs():
@@ -177,8 +180,6 @@ def main():
             return json.loads(r.stdout)
 
         runs = {side: pool.submit(run, padded, side) for side in SIDES}
-        if not LIBRARY.is_dir():
-            sys.exit(f"guard: {LIBRARY} is missing, so the library kernels cannot be tested")
         kept = {side: pool.submit(run, padded, side, "", LIBRARY) for side in SIDES}
         self_test = pool.submit(run, unpadded, "start", "defer")
         failed = False

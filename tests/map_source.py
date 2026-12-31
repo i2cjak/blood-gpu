@@ -33,26 +33,33 @@ CASES = {
 }
 
 
-def main():
+for ty in ("u8", "u32"):
+    CASES[ty] = f"""let m = std.Map.new<{ty}, u8>()
+        for i in 0..96u64 {{ m.insert(i.to_{ty}(), i.to_u8()) }}
+        m.get(42) ?? 9"""
+
+
+def main(cases=CASES, preamble="", expected=None):
+    expected = expected or {}
     parser = argparse.ArgumentParser()
     parser.add_argument("--gpu", type=Path, required=True)
     opts = parser.parse_args()
     failed = []
     with tempfile.TemporaryDirectory(dir=ROOT / "build") as work:
         root = Path(work)
-        for name, body in CASES.items():
+        for name, body in cases.items():
             folder = root / name
             folder.mkdir()
-            source = "pub fn main() -> u8 {\n" + body + "\n}\n"
+            source = preamble + "pub fn main() -> u8 {\n" + body + "\n}\n"
             V.package(folder, {"main.blood": source.encode()})
             for mode in ("dev", "release"):
                 V.run(V.oracle(mode=mode), folder)
                 p = subprocess.run([folder / ("cpu_" + mode)], capture_output=True, timeout=5)
-                if (p.returncode, p.stdout, p.stderr) != (42, b"", b""):
+                if (p.returncode, p.stdout, p.stderr) != (expected.get(name, 42), b"", b""):
                     raise RuntimeError((name, mode, p))
-        with subprocess.Popen([opts.gpu.resolve(), "--std", ROOT / "ref/blood/std", "--server"],
+        with subprocess.Popen([opts.gpu.resolve(), "--std", V.library(), "--server"],
                               text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as server:
-            for name in CASES:
+            for name in cases:
                 folder = root / name
                 out = folder / "gpu"
                 print(out, folder / "main.blood", sep="\t", file=server.stdin, flush=True)
@@ -63,7 +70,7 @@ def main():
                     continue
                 p = subprocess.run([out], capture_output=True, timeout=5)
                 print(name, p.returncode, p.stderr, flush=True)
-                if (p.returncode, p.stdout, p.stderr) != (42, b"", b""):
+                if (p.returncode, p.stdout, p.stderr) != (expected.get(name, 42), b"", b""):
                     failed.append(name)
             server.stdin.close()
             if server.wait(timeout=10):

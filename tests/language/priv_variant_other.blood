@@ -1,0 +1,6 @@
+namespace a;
+pub enum E { priv Raw { addr: u64 }, B }
+pub fn mk() -> a.E { a.E.Raw { addr: 7 } }
+namespace b;
+pub fn b.f() -> u64 { match a.mk() { .B => 1, _ => 7 } }
+pub fn main() -> u8 { if b.f() == 7 { 7 } else { 1 } }

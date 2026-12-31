@@ -53,9 +53,7 @@ NEXT_STATEMENTS = {"let": "let q: u64 = 5\n    z.to_u8()", "assign": "z = 4\n   
 OPERATIONS = {"operation": "fn a(a: {}) -> u64", "operation with body": "fn a(a: {}) -> u64 {{ 1 }}"}
 NEXT_OPERATIONS = {"fn": "fn b(a: {}) -> u64", "priv fn": "priv fn b(a: {}) -> u64", "end": ""}
 # Programs that Blood accepts and blood-gpu still refuses. One that starts to pass fails the test, so it gets removed here.
-KNOWN = {"service operation, new line, priv fn", "trait operation, new line, priv fn"}
-# tests/gaps/accept/trait_default_method.blood: an operation of a trait cannot have a body yet.
-KNOWN |= {f"trait operation with body, {join}, {then}" for join in ("space", "new line") for then in NEXT_OPERATIONS}
+KNOWN = set()
 JOINS = {"space": " ", "new line": "\n", "semicolon": "; "}
 
 

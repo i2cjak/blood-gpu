@@ -88,7 +88,7 @@ def correctness(candidate):
 
     path = BUILD / "fuzz/features-1.jsonl"
     path.unlink(missing_ok=True)
-    # gpu.sh lets four checks share the card, so these run together.
+    # gpu.sh lets three checks share the card, so the fourth waits for the first to end.
     with ThreadPoolExecutor(4) as pool:
         fixtures, mutants, paired, separators = [pool.submit(check, *c) for c in (
             ("fixtures, --dev and --release", "verify.py", "--llvm", "--gpu", candidate, "--json", BUILD / "verify.json"),
@@ -155,6 +155,14 @@ class Watch:
 BROKEN = "compiler failed"
 
 
+def unique(pairs):
+    """A JSON object. json.loads keeps only the last of two equal keys, which would hide a stage's time."""
+    names = [k for k, _ in pairs]
+    if len(set(names)) < len(names):
+        raise ValueError(f"the profile has a stage twice: {names}")
+    return dict(pairs)
+
+
 class Server:
     def __init__(self, exe, *options):
         self.err = tempfile.TemporaryFile("w+", dir=BUILD)
@@ -179,7 +187,7 @@ class Server:
             return None, f"{BROKEN} ({reply.strip() or 'server died'}): {text.strip()[-200:]}"
         if int(reply):
             return None, text.strip()
-        return wall, json.loads(text.splitlines()[-1])["device_ms"]
+        return wall, json.loads(text.splitlines()[-1], object_pairs_hook=unique)["device_ms"]
 
     def close(self):
         self.p.stdin.close()
@@ -187,7 +195,7 @@ class Server:
 
 
 LAUNCH = 5
-LIBRARY = "--std", str(ROOT / "ref/blood/std")
+LIBRARY = "--std", str(V.library())
 
 
 def slowdown(new, old, launch=1):
@@ -199,6 +207,14 @@ def slowdown(new, old, launch=1):
     rng = random.Random(0)
     meds = sorted(statistics.median(sum(rng.choices(groups, k=len(groups)), [])) for _ in range(1000))
     return dict(ratio=round(statistics.median(ratios), 4), low=round(meds[24], 4), high=round(meds[975], 4))
+
+
+def best(rounds):
+    """The fastest round of each launch, because other work on the host only ever adds wall time.
+
+    Tried on 60 launches of identical binaries at load 27, drawing 24 at a time: the median of all
+    rounds passed 1.1x in 9% of the draws and missed 23% of the slowdowns by 15%. This did neither."""
+    return [min(rounds[i:i + LAUNCH]) for i in range(0, len(rounds), LAUNCH)]
 
 
 def unsettled(cost, slack, delta, floor):
@@ -306,7 +322,9 @@ def feature_cost(candidate, rounds):
                     cost, delta = slowdown(device[1], device[0]), med(device[1]) - med(device[0])
                     if target < MOST_ROUNDS and unsettled(cost, LIMITS["feature_slack"], delta, LIMITS["feature_ms"]):
                         target = min(MOST_ROUNDS, target * 2)
-            stage = max(stages, key=lambda s: med(stages[s][1]) - med(stages[s][0]))
+            # A stage that only this construct needs has no times on the plain side.
+            grown = {s: (med(used) if used else 0) - (med(plain) if plain else 0) for s, (plain, used) in stages.items()}
+            stage = max(grown, key=grown.get)
             slow = cost["ratio"] > LIMITS["feature_slack"] and delta > LIMITS["feature_ms"]
             plain, used = map(med, device)
             rows.append(dict(name=name, device=cost, rounds=target, plain_ms=round(plain, 4), used_ms=round(used, 4), stage=stage))
@@ -322,8 +340,24 @@ def feature_cost(candidate, rounds):
 
 
 def perf(candidate, base, rounds, loads, options=()):
+    """Rows and problems. A program that is slow in wall time only is measured once more, after the
+    others: a burst of other work on the host can last through all launches of one program."""
+    loads = list(loads)
+    rows, bad = measure(candidate, base, rounds, loads, options)
+    again = [r["name"] for r in rows if r["regressed"] and all(w.startswith("wall ") for w in r["regressed"])]
+    if again:
+        print("once more, for wall time only: " + ", ".join(again), flush=True)
+        second, worse = measure(candidate, base, rounds, [x for x in loads if x[0] in again], options)
+        bad = [b for b in bad if b.split(":")[0] not in again] + worse
+        rows = [r for r in rows if r["name"] not in again] + [
+            dict(r, first_wall=next(q["wall"] for q in rows if q["name"] == r["name"])) for r in second]
+    return rows, bad
+
+
+def measure(candidate, base, rounds, loads, options=()):
     rows, bad = [], []
-    servers = {"new": Server(candidate, *options), "old": Server(base, *options)}
+    exes = dict(new=candidate, old=base)
+    servers = {k: Server(exe, *options) for k, exe in exes.items()}
     for name, sources in loads:
         with tempfile.TemporaryDirectory(dir=BUILD) as work:
             folder = Path(work)
@@ -335,7 +369,11 @@ def perf(candidate, base, rounds, loads, options=()):
             med = statistics.median
 
             def growth(metric, samples):
-                cost, delta = slowdown(samples["new"], samples["old"], LAUNCH), med(samples["new"]) - med(samples["old"])
+                if metric == "wall":
+                    samples, launch = {k: best(v) for k, v in samples.items()}, 1
+                else:
+                    launch = LAUNCH
+                cost, delta = slowdown(samples["new"], samples["old"], launch), med(samples["new"]) - med(samples["old"])
                 return cost, LIMITS[metric + "_slack"], delta, LIMITS["noise_ms"]
 
             # The same binary can be a few percent apart from one launch to the next.
@@ -343,9 +381,10 @@ def perf(candidate, base, rounds, loads, options=()):
             while len(wall["new"]) < target:
                 if i == LAUNCH + 3:
                     i = 0
-                    for k in servers:
-                        servers[k].close()
-                        servers[k] = Server(dict(new=candidate, old=base)[k], *options)
+                    for server in servers.values():
+                        server.close()
+                    # Which one starts first is worth 1 to 4%, so they take turns.
+                    servers = {k: Server(exes[k], *options) for k in reversed(servers)}
                 for k in (["new", "old"] if i % 2 else ["old", "new"]):
                     ms, info = servers[k].compile(folder / k, files)
                     if ms is None:
@@ -370,10 +409,10 @@ def perf(candidate, base, rounds, loads, options=()):
                     break
                 continue
         row = dict(name=name, rounds=target, device=slowdown(device["new"], device["old"], LAUNCH),
-                   wall=slowdown(wall["new"], wall["old"], LAUNCH))
+                   wall=slowdown(best(wall["new"]), best(wall["old"])))
         for k in servers:
             row[k] = dict(device_ms=round(med(device[k]), 4), device_min_ms=round(min(device[k]), 4),
-                          wall_ms=round(med(wall[k]), 4), wall_min_ms=round(min(wall[k]), 4),
+                          wall_ms=round(med(best(wall[k])), 4), wall_min_ms=round(min(wall[k]), 4),
                           stages={s: round(med(v), 4) for s, v in stages[k].items()})
         why = []
         for metric in ("device", "wall"):

@@ -1,0 +1,20 @@
+struct A { code: i32 }
+struct B { code: i32 }
+@inline
+fn twice<R>(n: u64, f: |u64| -> R fails E) -> R fails { A, E } {
+    if n == 0 { fail A { code: 7 } }
+    let out: R = f(n)?
+    out
+}
+fn one(n: u64) -> u64 fails { A, B } {
+    for i: u64 in 1..n {
+        let r = try { twice<u64>(i, |p: u64| -> u64 {
+            if p == 3 { fail B { code: 9 } }
+            p
+        })? } catch { B { code } => { return 77 }
+ A { code } => 0 }
+        if r == 99 { return 1 }
+    }
+    5
+}
+pub fn main() -> u8 { try { one(6)?.to_u8() } catch { _ => 1 } }

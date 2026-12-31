@@ -1,0 +1,34 @@
+@derive(Copy, Show) struct Bad { code: u64 }
+@derive(Copy) struct Pair { a: u64, b: u64 }
+
+fn get_opt(n: u64) -> Option<u64> { if n > 0 { .Some(n) } else { .None } }
+fn get_pair(n: u64) -> Option<Pair> { if n > 0 { .Some(Pair { a: n, b: n + 1 }) } else { .None } }
+
+fn fail_else(n: u64) -> u64 fails { Bad } {
+    let .Some(idx) = get_opt(n) else { fail Bad { code: 3 } };
+    let .Some(Pair { a, b }) = get_pair(idx) else {
+        let fallback: u64 = 9
+        fail Bad { code: fallback }
+    };
+    idx + a + b
+}
+
+fn nested_else(x: u64, y: u64) -> u64 {
+    let .Some(v) = get_opt(x) else {
+        let .Some(w) = get_opt(y) else {
+            let z: u64 = 11
+            return z
+        };
+        return w + 20
+    };
+    v + 1
+}
+
+pub fn main() -> u8 {
+    let r1 = try { fail_else(4)? } catch { Bad { code } => code }
+    let r2 = try { fail_else(0)? } catch { Bad { code } => code }
+    let r3 = nested_else(5, 0)
+    let r4 = nested_else(0, 7)
+    let r5 = nested_else(0, 0)
+    (r1 + r2 + r3 + r4 + r5).to_u8()
+}

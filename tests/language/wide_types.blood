@@ -1,0 +1,15 @@
+struct Big { a: u64, b: u64, c: u64, d: str, e: u64, f: u64, g: u64, h: u64, i: u64, j: u64, k: u64, l: u64, m: u64, n: u64, o: u64, p: u64, q: u64, r: str, s: [u64; 2] }
+enum Op { A, B, C, D, E, F, G, H, I { x: u64 }, J, K, L, M, N, O, P, Q(u64, str), R, S { y: u64, z: u64 }, T }
+fn mk(b: u64) -> Big { let a = 1u64; Big { b, a, c: 3, e: 5, d: "dd", f: 6, g: 7, h: 8, i: 9, j: 10, k: 11, l: 12, m: 13, n: 14, o: 15, p: 16, r: "rr", q: 17, s: [1, 2] } }
+fn num(o: Op) -> u64 { match o { .A => 0, .I { x } => x, .Q(n, s) => n + s.len(), .S { z, y } => y * 10 + z, .T => 99, _ => 1 } }
+fn all(o: Op) -> u64 { match o { .A => 1, .B => 2, .C => 3, .D => 4, .E => 5, .F => 6, .G => 7, .H => 8, .I { x } => 9, .J => 10, .K => 11, .L => 12, .M => 13, .N => 14, .O => 15, .P => 16, .Q(a, b) => 17, .R => 18, .S { y, z } => 19, .T => 20 } }
+pub fn main() -> u8 {
+    let v = mk(2)
+    assert v.a == 1 && v.b == 2 && v.q == 17 && v.r == "rr" && v.d == "dd" && v.s.len() == 2 && v.p == 16
+    let w = Big { q: 70, r: "x", ..v }
+    assert w.q == 70 && w.r == "x" && w.a == 1 && w.p == 16 && w.s[1] == 2 && w.d == "dd"
+    w.o = 50
+    assert w.o == 50 && num(.S { z: 3, y: 4 }) == 43 && num(.Q(5, "ab")) == 7 && num(.T) == 99 && num(.R) == 1 && num(.I { x: 6 }) == 6
+    assert all(.T) == 20 && all(.S { y: 1, z: 1 }) == 19 && all(.B) == 2
+    7
+}

@@ -1,0 +1,4 @@
+linear struct Fd { raw: i32 }
+linear struct Pair { a: Fd, b: i32 }
+pub fn main() -> u8 { go(move Pair { a: Fd { raw: 7 }, b: 2 }).to_u8() }
+fn go(move p: Pair) -> i32 { let Pair { b, .. } = p; b }

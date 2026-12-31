@@ -1,0 +1,4 @@
+struct P { a: str }
+pub fn main() -> u8 { let v = [P { a: "ab" }, P { a: "abc" }]
+ let xs: Vec<P> = [p for p in move v]
+ xs[1].a.len().to_u8() }

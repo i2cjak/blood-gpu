@@ -5,7 +5,7 @@
 // False leaves an unknown intrinsic for the next family or a diagnostic.
 template<class L> D __noinline__ bool lowerBuf(L&l,Decl&d,int token,int bufferKind,const int*bound){
  auto&t=l.types;
- int n=d.count,*p=d.types;
+ int n=d.count,*p=d.types.near;
  if(l.k(token)!=Text||l.t[token].len<5)return false;
  const char*z=l.s+l.t[token].pos;
  if(z[0]!='b'||z[1]!='u'||z[2]!='f'||z[3]!='_')return false;
@@ -66,5 +66,25 @@ template<class L> D __noinline__ bool lowerBuf(L&l,Decl&d,int token,int bufferKi
    for(int j=n-2;j>=0;j--)l.emit(Load,first+j);
    l.live=old;
  }
- l.emit(BufOp,op);return true;
+ l.emit(BufOp,op);
+ int ty=filled?t.subst(elem,bound):0;
+ if(filled&&(param(ty)||l.record(ty)||t.kind(ty)==bufferKind)){ // the first item is x itself, and each other one a copy of it
+   int old=l.live;
+   // The library repeats a T without a copier only where a trait of its own limits T to numbers.
+   int all=l.bind(-1,U64),none=-1;l.emit(Store,all);
+   if(param(ty)){
+     if(l.held(copierType(t,ty)))none=l.emit(Zero); // plain values are done
+     else{if(!l.keeps())l.fail(5,token);l.emit(Load,all);return true;}}
+   else if(!l.separable(ty)){l.fail(5,token);return true;}
+   int id=l.bind(-1,U64);l.emit(Push,0,1);l.emit(Store,id);
+   int start=l.emit(Load,all);l.emit(BufOp,BufLen);l.emit(Load,id);l.emit('>',U64);
+   int end=l.emit(Zero);
+   l.emit(Load,all);l.emit(Load,id);
+   l.emit(Load,all);l.emit(Load,id);l.emit(BufOp,BufGet);l.separate(ty,token);
+   l.emit(BufOp,BufSet);l.emit(Drop);
+   l.emit(Load,id);l.emit(Push,0,1);l.emit('+',U64);l.emit(Store,id);
+   l.emit(Jump,start);l.patch(end);if(none>=0)l.patch(none);
+   l.emit(Load,all);l.live=old;
+ }
+ return true;
 }

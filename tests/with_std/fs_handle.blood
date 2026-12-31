@@ -1,0 +1,31 @@
+// Descriptors, positions and copies through std.sys.Fs.
+fn write(p: str) -> u64 needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open(p, .ReadWriteCreateNoFollow)?
+    defer std.sys.Fs.close_quiet(move fd)
+    std.sys.Fs.write_all(fd, [104u8, 101u8, 108u8, 108u8, 111u8])?
+    let _ = std.sys.Fs.write_at(fd, 1, [69u8, 76u8])?
+    let into = std.bytes.Bytes.new()
+    let n = std.sys.Fs.read_at(fd, 0, 5, mut into)?
+    let len = std.sys.Fs.size(fd)?
+    std.sys.Fs.truncate(fd, 3)?
+    let short = std.sys.Fs.stat_fd(fd)?
+    n + len * 10 + short.len * 100 + into.byte(1).to_u64() * 1000
+}
+fn steps(root: str) -> u64 needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all(root)?
+    let p = "${root}/data"
+    let sum = write(p)?
+    let copied = std.sys.Fs.copy_file(p, "${root}/copy")?
+    let v = std.sys.Fs.read("${root}/copy")?
+    sum += copied * 1000000
+    for i: u64 in 0..v.len() { sum = sum * 3 + v[i].to_u64() }
+    sum
+}
+pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    try {
+        let sum = steps("fs_handle_dir")?
+        std.sys.Stdio.write_out("${sum}\n")?
+        std.sys.Fs.remove_tree("fs_handle_dir")?
+        0
+    } catch { std.sys.IoError { kind } => 1 }
+}

@@ -1,0 +1,55 @@
+// Generic T: Copy mutation isolation for generic methods, closures, and loop region release.
+@derive(Copy)
+struct P { x: u64, y: u64 }
+
+struct Holder<T> { val: T }
+
+fn Holder.get<T: std.Copy>(h: Holder<T>) -> T { h.val }
+
+fn Holder.pair<T: std.Copy>(h: Holder<T>) -> (T, T) { (h.val, h.val) }
+
+fn apply_twice<T: std.Copy>(x: T, f: |T| -> T) -> (T, T) {
+    (f(x), f(x))
+}
+
+fn loop_copy<T: std.Copy>(seed: T, n: u64) -> T {
+    let acc: u64 = 0u64;
+    for i in 0u64..n {
+        let tmp: (T, T) = (seed, seed);
+        let _ = tmp.0;
+        acc = acc + i;
+    }
+    if acc > 0u64 { seed } else { seed }
+}
+
+pub fn main() -> u8 {
+    // 1. Generic methods on Holder<P>
+    let h: Holder<P> = Holder<P> { val: P { x: 12, y: 34 } };
+    let g: P = h.get();
+    g.x = 99;
+    if h.val.x != 12 || g.x != 99 { return 1 }
+
+    let pr: (P, P) = h.pair();
+    pr.0.y = 88;
+    if h.val.y != 34 || pr.1.y != 34 || pr.0.y != 88 { return 2 }
+
+    // 2. Closure over T: Copy record
+    let p: P = P { x: 7, y: 8 };
+    let both: (P, P) = apply_twice(p, |a: P| -> P {
+        let c: P = a;
+        c.x = c.x + 1;
+        c
+    });
+    both.0.y = 77;
+    if p.x != 7 || p.y != 8 { return 3 }
+    if both.0.x != 8 || both.0.y != 77 { return 4 }
+    if both.1.x != 8 || both.1.y != 8 { return 5 }
+
+    // 3. Loop region-release survival
+    let seed: P = P { x: 41, y: 1 };
+    let out: P = loop_copy(seed, 500u64);
+    out.x = 100;
+    if seed.x != 41 || out.x != 100 || out.y != 1 { return 6 }
+
+    42
+}

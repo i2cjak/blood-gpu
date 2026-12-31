@@ -1,0 +1,21 @@
+trait Mask { fn all() -> u64; fn one(x: Self) -> u64 }
+enum Flag { X, Y }
+impl Mask for Flag { fn all() -> u64 { 6 } fn one(x: Flag) -> u64 { 1 } }
+fn mask<T: Mask>() -> u64 { Mask.all<T>() }
+service Host { fn id() -> u64 }
+service Host.Control { fn feed(x: u64) -> u64 }
+service Net.Host.Control { fn feed(x: u64) -> u64 }
+layer Id(): Host { fn id() -> u64 { 2 } }
+layer Feed(): Host.Control { fn feed(x: u64) -> u64 { x + 1 } }
+layer NetFeed(): Net.Host.Control { fn feed(x: u64) -> u64 { x + 10 } }
+// Declared beside a service of the same name, and beside no item at all.
+fn Host.go(x: u64) -> u64 needs { Host.Control, Host } { Host.Control.feed(x) + Host.id() }
+fn Net.Host.go(x: u64) -> u64 needs { Net.Host.Control } { Net.Host.Control.feed(x) }
+fn Alone.go(x: u64) -> u64 { x + 3 }
+
+pub fn main() -> u8 {
+    assert mask<Flag>() == 6 && Mask.all<Flag>() == 6
+    let sum = provide { Id(), Feed(), NetFeed() } { Host.go(4) + Net.Host.go(4) }
+    assert sum == 21 && Alone.go(1) == 4
+    7
+}

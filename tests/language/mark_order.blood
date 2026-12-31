@@ -1,0 +1,9 @@
+@inline
+pub fn one(a: u64) -> u64 { a }
+@derive(Copy) pub struct P { x: u64 }
+trait T { fn one(a: Self) -> u64
+ pub fn two(a: Self) -> u64 }
+impl T for u64 { @inline pub fn one(a: Self) -> u64 { a }
+ @inline fn two(a: Self) -> u64 { a + 1 } }
+pub linear struct Q { y: u64 }
+pub fn main() -> u8 { (one(3) + 3u64.one() + 3u64.two()).to_u8() }

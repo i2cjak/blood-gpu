@@ -1,0 +1,36 @@
+// A Vec lends its items wherever a slice is wanted.
+struct H { v: Vec<u64> }
+struct S { s: [u64] }
+fn total(v: [u64]) -> u64 { let n: u64 = 0
+ for x in v { n += x }
+ n }
+fn mk() -> Vec<u64> { [4, 5] }
+fn set(mut a: [u64]) { a[0] = 70 }
+fn put<T: Copy>(mut a: [T], x: T) { a[1] = x }
+fn count<T>(a: [T]) -> u64 { a.len() }
+fn nth<T: Copy>(a: [T], b: T) -> T { if a.len() > 1 { a[1] } else { b } }
+fn text(a: [str]) -> u64 { a[1].len() }
+fn opt(o: Option<[u64]>) -> u64 { match o { .Some(s) => s.len(), .None => 0 } }
+fn show(v: Vec<u64>) -> [u64] { v }
+fn call(f: [u64] -> u64) -> u64 { let v: Vec<u64> = [1, 2, 3]
+ f(v) }
+fn say(s: str) needs { std.sys.Stdio } { try { std.sys.Stdio.write_out(s)? } catch { _ => return } }
+pub fn main() -> u8 needs { std.sys.Stdio } {
+ let v: Vec<u64> = [1, 2]
+ let s: [u64] = v
+ say("${total(v)} ${total(s)} ${total(mk())} ${total(show(v))}\n")
+ v.push(3)
+ set(mut v)
+ put(mut v, 9)
+ say("${v[0]} ${v[1]} ${v.len()} ${count(v)} ${nth(v, 5)}\n")
+ let h = H { v: [1, 2, 3] }
+ set(mut h.v)
+ say("${total(h.v)}\n")
+ let k = S { s: v }
+ say("${k.s.len()} ${opt(.Some(v))} ${call({ q => q.len() })}\n")
+ let words: Vec<str> = ["a", "bcd"]
+ let rows: Vec<Vec<u64>> = [[1, 2], [3]]
+ say("${text(words)} ${total(rows[0])}\n")
+ let none: Option<Vec<u64>> = .None
+ say("${total(if v.len() > 1 { v } else { h.v })} ${total(none ?? h.v)}\n")
+ 0 }

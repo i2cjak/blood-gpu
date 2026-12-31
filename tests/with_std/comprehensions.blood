@@ -1,0 +1,50 @@
+// [e for p in xs if c]: ranges, lists, conditions, patterns, nesting, exits and places of use.
+struct P { a: str, n: u64 }
+struct Odd {}
+fn check(x: u64) -> u64 fails { Odd } { if x == 3 { fail Odd {} }
+ x }
+fn upto(n: u64) -> Vec<u64> fails { Odd } { [check(x)? for x in 0..n] }
+fn total(v: [u64]) -> u64 { let n: u64 = 0
+ for x in v { n += x }
+ n }
+fn copies<T: Clone>(v: [T]) -> Vec<T> { [x.clone() for x in v] }
+fn early(n: u64) -> u64 { let v: Vec<u64> = [if x == n { return x + 50 } else { x } for x in 0..5]
+ v.len() }
+fn apply(v: [u64], f: u64 -> u64) -> Vec<u64> { [f(x) for x in v] }
+fn say(s: str) needs { std.sys.Stdio } { try { std.sys.Stdio.write_out(s)? } catch { _ => return } }
+pub fn main() -> u8 needs { std.sys.Stdio } {
+ say("${total([x * x for x in 0..5])}\n")
+ say("${total([x for x in 1..=9 if x % 2 == 1])}\n")
+ let small: Vec<u8> = [7 for _ in 0..4]
+ say("${small[0] + small[3]} ${small.len()}\n")
+ let grid: Vec<Vec<u64>> = [[x * y for x in 0..y if x > 0] for y in 0..5]
+ let n: u64 = 0
+ for r in grid { n += total(r) }
+ say("${n}\n")
+ let ps = [P { a: "ab", n: 1 }, P { a: "abc", n: 2 }, P { a: "d", n: 3 }]
+ let names: Vec<str> = [p.a.clone() for p in ps if p.a.len() > 1]
+ say("${names[0]} ${names[1]} ${names.len()}\n")
+ let kept: Vec<P> = [move p for p in move ps]
+ say("${kept[2].a} ${kept[1].n}\n")
+ let pairs: Vec<(u64, bool)> = [(x, x > 2) for x in 0..5]
+ let sums: Vec<u64> = [if b { a } else { 100 } for (a, b) in pairs]
+ say("${total(sums)}\n")
+ let stops: Vec<u64> = [if x == 2 { break } else { x } for x in 0..9]
+ let skips: Vec<u64> = [if x == 2 { continue } else { x } for x in 0..9]
+ say("${stops.len()} ${skips.len()} ${early(3)} ${early(9)}\n")
+ let some: Vec<Option<u64>> = [if x > 1 { .Some(x) } else { .None } for x in 0..4]
+ say("${some[3] ?? 9} ${some[0] ?? 9}\n")
+ let good = try { upto(3)?.len() } catch { _ => 90 }
+ let bad = try { upto(5)?.len() } catch { _ => 90 }
+ say("${good} ${bad}\n")
+ say("${total(copies([4u64, 5]))} ${total(apply([1u64, 2], { x => x * 10 }))}\n")
+ let x: u64 = 6
+ let shadow: Vec<u64> = [x + 1 for x in 0..x]
+ say("${total(shadow)} ${x}\n")
+ let many: Vec<u64> = [
+  x
+  for x in 0..100000
+  if x % 3 == 0
+ ]
+ say("${many.len()} ${many[33333]}\n")
+ 0 }

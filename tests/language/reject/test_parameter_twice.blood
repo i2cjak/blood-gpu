@@ -1,0 +1,3 @@
+fn f() -> u64 { 1 }
+test "x" (a: u64, a: u64) { assert a == a }
+pub fn main() -> u8 { 3 }

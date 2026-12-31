@@ -1,0 +1,5 @@
+namespace a;
+pub struct S { priv x: u64 }
+pub fn f(s: a.S = a.S { x: 7 }) -> u64 { 7 }
+namespace m;
+pub fn main() -> u8 { a.f().to_u8() }

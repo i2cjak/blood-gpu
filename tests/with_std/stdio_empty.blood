@@ -1,0 +1,5 @@
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("")?
+    for i in 0..300 { std.sys.Stdio.write_out("line ")? }
+    std.sys.Stdio.write_out_no_sigpipe("end\n")?
+    9 }

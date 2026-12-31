@@ -1,0 +1,4 @@
+// An untyped literal in a comprehension takes its type from a later use of the list in Blood; GPU needs it at once.
+fn f(v: Vec<u8>) -> u8 { v[1] }
+pub fn main() -> u8 { let xs = [7 for _ in 0..4]
+ f(xs) }

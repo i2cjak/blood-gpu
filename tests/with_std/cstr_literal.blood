@@ -1,0 +1,12 @@
+shareable extern service Raw {
+    fn write(fd: i32, p: std.ffi.CStr, n: u64) -> i64 = "write"
+}
+fn sample() -> std.ffi.CStr { c"A\x42\n$$\u{e9}π" }
+pub fn main() -> u8 {
+    provide { Raw } {
+        let empty = c""
+        if Raw.write(1, empty, 1) != 1 { return 1 }
+        if Raw.write(1, sample(), 9) != 9 { return 2 }
+        42
+    }
+}

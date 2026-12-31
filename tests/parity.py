@@ -1006,6 +1006,17 @@ def render_markdown(report: dict[str, Any]) -> str:
             why = f.read_text().splitlines()[0].removeprefix("// GAP: ")
             lines.append(f"| `{f.stem}` | {"accepts" if kind == "run" else kind + "s"} | {here} | {why} |")
     lines.append("")
+    lines += [
+        "With `--std`, these parts of std's runtime answer differently from Blood's build:",
+        "",
+        "| Part | Difference |",
+        "|---|---|",
+        "| Allocation profile | `BLOOD_PROFILE_STATS_FD` and the other `BLOOD_PROFILE_*` variables have no effect: std's profiler counts its own allocator, and `blood-gpu` has another |",
+        "| Room in a string | `std.text.with_capacity` and `reserve` keep no room, so a push makes a new string; what a program reads is the same |",
+        "| Dynamic symbols | std's optional `dlopen` and `dlsym` lookups find nothing, because a program has no dynamic linker |",
+        "| Lock diagnostics | std's own lock checker gets no hook at the exit of a thread or in a forked child |",
+        "",
+    ]
     lines.append("---")
     lines.append("Reproduce: `python3 tests/parity.py` (supports `--gpu PATH`, `--suite ...`, `--llvm`, `--diff docs/parity.json`).")
     lines.append("")

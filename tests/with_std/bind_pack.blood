@@ -1,0 +1,5 @@
+pub fn main() -> u8 {
+    let out = std.buf.new<u8>()
+    bind.Pack.pack(std.meta.BinOp.Gt, mut out)
+    if std.buf.len(out) == 1 && std.buf.get(out, 0) == 16 { 42 } else { 1 }
+}

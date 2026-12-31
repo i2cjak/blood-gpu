@@ -1,0 +1,16 @@
+trait Choice {
+    fn choices() -> u8
+    fn add(x: u8) -> u8
+}
+struct A { n: u8 }
+struct Row<T> { value: T }
+impl Choice for A {
+    fn choices() -> u8 { 40 }
+    fn add(x: u8) -> u8 { x + 1 }
+}
+impl<T: Choice> Choice for Row<T> {
+    fn choices() -> u8 { T.add(T.choices()) }
+    fn add(x: u8) -> u8 { T.add(x) }
+}
+fn choose<T: Choice>() -> u8 { T.add(T.choices()) }
+pub fn main() -> u8 { choose<Row<A>>() }

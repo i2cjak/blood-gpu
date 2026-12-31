@@ -1,0 +1,69 @@
+fn main() -> u8 {
+    // 1. Scalar f16: untyped literals, casts, bitcast, arithmetic, negation
+    let a: f16 = 1.5;
+    let b: f16 = (2.25f32).to_f16();
+    if (a + b).to_f32() != 3.75f32 { return 1u8; }
+    if (b - a).to_f32() != 0.75f32 { return 2u8; }
+    if (a * b).to_f32() != 3.375f32 { return 3u8; }
+    if (b / a).to_f32() != 1.5f32 { return 4u8; }
+    if (-a).to_bits() != 0xbe00u16 { return 5u8; }
+    if std.f16.from_bits(0x3c00u16).to_f64() != 1.0 { return 6u8; }
+
+    // 2. IEEE-754 RNE ties, overflow, subnormals, -0.0, NaN
+    let tie0: u16 = (1.0f32 + 0.00048828125f32).to_f16().to_bits();
+    let tie1: u16 = (1.0f32 + 0.00146484375f32).to_f16().to_bits();
+    if tie0 != 0x3c00u16 || tie1 != 0x3c02u16 { return 7u8; }
+    if (65536.0f32).to_f16().to_bits() != 0x7c00u16 { return 8u8; }
+    if (-65536.0f32).to_f16().to_bits() != 0xfc00u16 { return 9u8; }
+    let sub: f16 = std.f16.from_bits(0x0001u16);
+    if sub.to_f32().to_f16().to_bits() != 0x0001u16 { return 10u8; }
+    let nz: f16 = std.f16.from_bits(0x8000u16);
+    if !(nz == std.f16.from_bits(0x0000u16)) { return 11u8; }
+    let nan: f16 = std.f16.from_bits(0x7e00u16);
+    if (nan == nan) || (nan < nz) || (nan > nz) { return 12u8; }
+    if (1.5f64).to_f16().to_bits() != 0x3e00u16 { return 13u8; }
+
+    // 3. simd<f16, 4> (8B), simd<f16, 2> (4B), simd<f16, 8> (16B) + f32x4.to_f16
+    let v4 = std.simd.f16x4.from_array([1.0, 2.0, 3.0, 4.0]);
+    let w4 = v4 + std.simd.f16x4.splat(0.5);
+    if std.simd.f16x4.reduce_add(w4).to_f32() != 12.0f32 { return 14u8; }
+    let fma4 = std.simd.f16x4.fma(v4, std.simd.f16x4.splat(2.0), std.simd.f16x4.splat(1.0));
+    if std.simd.f16x4.reduce_add(fma4).to_f32() != 24.0f32 { return 15u8; }
+    if (v4 < std.simd.f16x4.splat(2.5)).bitmask() != 3u32 { return 16u8; }
+    if std.simd.f16x4.neg(v4).lane(0u64).to_f32() != -1.0f32 { return 17u8; }
+    let n4 = std.simd.f32x4.to_f16(std.simd.f32x4.from_array([1.0f32, 2.0f32, 3.0f32, 4.0f32]));
+    if n4.lane(2u64).to_f32() != 3.0f32 { return 18u8; }
+
+    let v2 = std.simd.f16x2.from_array([3.0, -5.0]);
+    let n2 = std.simd.f16x2.neg(v2);
+    if n2.lane(0u64).to_f32() != -3.0f32 || n2.lane(1u64).to_f32() != 5.0f32 { return 19u8; }
+    if std.simd.f16x2.reduce_add(v2).to_f32() != -2.0f32 { return 20u8; }
+
+    let v8 = std.simd.f16x8.splat(1.5);
+    if std.simd.f16x8.reduce_add(v8).to_f32() != 12.0f32 { return 21u8; }
+
+    // f16 % with large quotient (> 2^39): 65504 % (3 * 2^-24) == 2 * 2^-24 (bits 0x0002)
+    let rem_big = std.f16.from_bits(0x7bffu16) % std.f16.from_bits(0x0003u16);
+    if rem_big.to_bits() != 0x0002u16 { return 22u8; }
+
+    // f16x2/x4/x8 FMA midpoint rounding: 48 * 683 = 32784 (midpoint of 32768 and 32800)
+    // adding +2^-24 -> 0x7801, adding -2^-24 -> 0x7800
+    let m48: f16 = 48.0;
+    let m683: f16 = 683.0;
+    let ep = std.f16.from_bits(0x0001u16);
+    let em = std.f16.from_bits(0x8001u16);
+    let f2 = std.simd.f16x2.fma(std.simd.f16x2.splat(m48), std.simd.f16x2.splat(m683), std.simd.f16x2.from_array([ep, em]));
+    if f2.lane(0u64).to_bits() != 0x7801u16 || f2.lane(1u64).to_bits() != 0x7800u16 { return 23u8; }
+    let f4 = std.simd.f16x4.fma(std.simd.f16x4.splat(m48), std.simd.f16x4.splat(m683), std.simd.f16x4.from_array([ep, em, ep, em]));
+    if f4.lane(0u64).to_bits() != 0x7801u16 || f4.lane(1u64).to_bits() != 0x7800u16 { return 24u8; }
+    let f8 = std.simd.f16x8.fma(std.simd.f16x8.splat(m48), std.simd.f16x8.splat(m683), std.simd.f16x8.from_array([ep, em, ep, em, ep, em, ep, em]));
+    if f8.lane(0u64).to_bits() != 0x7801u16 || f8.lane(7u64).to_bits() != 0x7800u16 { return 25u8; }
+
+    // Blood first rounds to f64, making this tiny excess over halfway a tie.
+    let midpoint: f16 = 1.00048828125000000000000001;
+    if midpoint.to_bits() != 0x3c00u16 { return 26u8; }
+    let above: f16 = 1.0004882812500002;
+    if above.to_bits() != 0x3c01u16 { return 27u8; }
+
+    42u8
+}

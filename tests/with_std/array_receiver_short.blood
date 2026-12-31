@@ -1,0 +1,27 @@
+// Arrays of no item and of one as the receiver of methods of std.slice, and arrays of strings.
+struct H { n: u64, none: [u64; 0], one: [str; 1], z: u64 }
+fn main() needs { std.sys.Stdio } {
+    let e: [u64; 0] = []
+    let f: [u64; 0] = []
+    let count = 0u64
+    e.for_each(|_v| { count = count + 1 })
+    std.sys.Stdio.eprintln("${e.eq(f)} ${e.is_empty()} ${e.any(|v| v == 0)} ${e.all(|v| v == 0)} ${e.partition_point(|v| v == 0)} ${e.find_index(|v| v == 0) is .None} ${e.to_vec().len()} ${count}")
+    let a: [u64; 1] = [7]
+    let b: [u64; 1] = [8]
+    std.sys.Stdio.eprintln("${a.eq(b)} ${a.eq([7u64])} ${a.any(|v| v == 7)} ${a.all(|v| v == 8)} ${a.to_vec()[0]} ${a.hash() == std.slice.hash(b)}")
+    a.fill(9)
+    a.sort()
+    e.sort()
+    std.sys.Stdio.eprintln("${a[0]} ${a.len()} ${e.len()}")
+    let s: [str; 3] = ["iota", "", "chi"]
+    let t: [str; 3] = ["iota", "", "chi"]
+    std.sys.Stdio.eprintln("${s.eq(t)} ${s.any(|v| v == "chi")} ${s.all(|v| v == "chi")} ${s.find_index(|v| v == "") ?? 99} ${s.to_vec()[2]} ${s.hash() == std.slice.hash(t)}")
+    s.sort()
+    s.swap(0, 2)
+    std.sys.Stdio.eprintln("${s[0]},${s[1]},${s[2]} ${s.eq(t)}")
+    let h = H { n: 11, none: [], one: ["x"], z: 22 }
+    let g: [[str; 1]; 2] = [["p"], ["q"]]
+    h.one.fill("long enough to notice")
+    g[1].fill("r")
+    std.sys.Stdio.eprintln("${h.n} ${h.none.eq(e)} ${h.one[0]} ${h.one.any(|v| v == "x")} ${h.z} ${g[0].eq(["p"])} ${g[1].eq(["q"])} ${g[1][0]}")
+}

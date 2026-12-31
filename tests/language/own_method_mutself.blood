@@ -1,0 +1,10 @@
+struct A { x: u64 }
+trait X { fn v(mut a: Self) -> u64 }
+impl X for A { fn v(mut a: A) -> u64 { a.x = 5
+ 5 } }
+fn A.v(mut a: A) -> u64 { a.x = 7
+ 7 }
+pub fn main() -> u8 { let a = A { x: 1 }
+ let n = a.v()
+ assert n == a.x
+ n.to_u8() }

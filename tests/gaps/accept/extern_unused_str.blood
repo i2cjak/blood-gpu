@@ -1,0 +1,5 @@
+// Blood checks an extern service only when reachable code calls it. We check every one.
+@repr(C) struct Q { a: i32, b: i32 }
+@repr(C) struct T { s: i64, n: i64 }
+extern service C { fn unlink(p: str) -> i32 = "unlink" }
+pub fn main() -> u8 { provide { C } { 42 } }

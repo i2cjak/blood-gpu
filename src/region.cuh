@@ -6,8 +6,9 @@
 //  RegionFlat   the result is a number, a bool, unit or an enum without payloads
 //  RegionWords  it is one record of such values, which moves down to where the call began
 //  RegionBytes  it is a string, likewise
-// Two kinds of memory outlive any call: rt_alloc returns addresses as plain u64, and a const is
-// built on first use. Both raise the floor word, which no release goes below.
+// Three kinds of memory outlive any call: rt_alloc returns addresses as plain u64, a const is built
+// on first use, and a Cell can be written through a plain parameter. All raise the floor word, which
+// no release goes below.
 // RegionClean is added when a call can hand memory it made to its caller only through its result.
 //
 // A loop pass releases what it allocated in the same way, when it stored none of it in a local or
@@ -35,31 +36,40 @@ D __noinline__ int regionResult(Job&g,int ty){
  return RegionWords;}
  if(ty<Named||ty>=Named+g.r->nf)return RegionNone;
  Decl&d=g.d[ty-Named];if(d.generics||(d.tag!=Struct&&d.tag!=Enum))return RegionNone;
- int n=d.tag==Struct?d.count:d.arity;const int*part=d.tag==Struct?d.types:d.params;
+ int n=d.tag==Struct?d.count:d.arity;Members&part=d.tag==Struct?d.types:d.params;
  for(int j=0;j<n;j++)if(!flat(g,part[j]))return RegionNone;
  return RegionWords;}
 // Whether a value of this type can hold a function, whose closure may write to its parent's
-// locals. Gives up, with true, on types too large to look through.
-D __noinline__ bool callable(Job&g,int ty){
- int todo[24],n=0;todo[n++]=ty;
- for(int budget=48;n;budget--){
- if(!budget)return true;
- int q=todo[--n],k=g.types.kind(q);
- if(k==FnOf||k==Failing)return true;
+// locals, or with views, a view or slice.
+D __noinline__ bool holds(Job&g,int ty,bool views){
+ int seen[24],n=0;bool full=false;
+ // Each type is looked through once, so a type may contain itself.
+ auto add=[&](int q){
+ if(q<Named)return;
+ for(int j=0;j<n;j++)if(seen[j]==q)return;
+ if(n<24)seen[n++]=q;else full=true;};
+ add(ty);
+ for(int i=0;i<n;i++){
+ int q=seen[i],k=g.types.kind(q);
+ if(views?k==SliceOf:k==FnOf||k==Failing)return true;
+ if(k==FnOf||k==Failing)continue;
  if(k){
- int x=g.types.a(q),y=(k==ArrayOf||k==SimdOf)?0:g.types.b(q);
- if(n+2>24)return true;
- if(x)todo[n++]=x;
- if(y)todo[n++]=y;
- }else if(q>=Named&&q<Named+g.r->nf){
+ add(g.types.a(q));
+ if(k!=ArrayOf&&k!=SimdOf)add(g.types.b(q));
+ }else if(q<Named+g.r->nf){
  Decl&d=g.d[q-Named];
+ if(views&&(d.tag==Struct||d.tag==Enum)&&d.views)return true;
  int parts=d.tag==Struct?d.count:d.tag==Enum?d.arity:d.tag==Refined?1:0;
- if(n+parts>24)return true;
- for(int j=0;j<parts;j++)todo[n++]=d.tag==Enum?d.params[j]:d.types[j];}}
- return false;}
+ for(int j=0;j<parts;j++)add(d.tag==Enum?d.params[j]:d.types[j]);}}
+ // Of a type too large to look through, assume a function but no view.
+ return full&&!views;}
+D bool callable(Job&g,int ty){return holds(g,ty,false);}
 // What the signature of d allows. Runs once all signatures are known.
 D __noinline__ int regionOf(Job&g,Decl&d){
  if(d.tag!=Fn||d.needs||d.intrinsic||(d.owner>=0&&g.d[d.owner].tag!=Impl))return RegionNone;
  for(int j=0;j<d.count;j++)
  if(!flat(g,d.types[j])&&((d.muts>>j&1)||callable(g,d.types[j])))return RegionNone;
- return RegionClean|regionResult(g,d.ret);}
+ int kept=regionResult(g,d.ret);
+ // The address of a C path of std points to a copy, see expandIntrinsic.
+ if(kept==RegionWords&&g.keeps()&&d.ret>=Named&&d.ret<Named+g.r->nf&&g.eq(g.d[d.ret-Named].name,"RawCPath"))return RegionNone;
+ return RegionClean|kept;}

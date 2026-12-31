@@ -1,0 +1,4 @@
+// Blood compares a Vec with an array of the same items; GPU wants both sides of one type.
+pub fn main() -> u8 { let v: Vec<u64> = [1, 2]
+ let a: [u64; 2] = [1, 2]
+ if v == a { 1 } else { 0 } }

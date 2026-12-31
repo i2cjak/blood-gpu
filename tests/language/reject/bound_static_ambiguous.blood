@@ -1,0 +1,4 @@
+trait X { fn value() -> u8 }
+trait Y { fn value() -> u8 }
+fn read<T: X + Y>() -> u8 { T.value() }
+pub fn main() -> u8 { 0 }

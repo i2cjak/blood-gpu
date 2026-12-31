@@ -1,0 +1,2 @@
+enum E { A, F { a: u64 = nope } }
+pub fn main() -> u8 { 7 }

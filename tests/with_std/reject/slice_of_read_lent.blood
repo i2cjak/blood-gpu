@@ -1,0 +1,9 @@
+// A slice that only shows a list is not lent to be written.
+fn put(mut d: [i64], x: i64) { d[0] = x }
+fn main() -> u8 {
+    let v: Vec<i64> = [1, 2, 3]
+    let s = v.view_of()
+    put(mut s, 9)
+    let total: i64 = v[0] + v[1] * 10
+    (total % 251).to_u8()
+}

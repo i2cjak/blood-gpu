@@ -39,6 +39,8 @@ enum {
  SimdPopcount = 26, // (v: vec, dst: ptr) -> vec (per-lane bit count)
  SimdMadd = 27,     // (a: i16x2M, b: i16x2M, dst: ptr) -> i32xM (SSE2 pmaddwd)
  SimdSdot = 28,     // (acc: i32x4, a: i8x16, b: i8x16, dst: ptr) -> i32x4 (4x4 i8 dot+acc)
+ SimdNeg = 29,      // (v: vec, dst: ptr) -> vec (IEEE sign-bit flip for f16/f32/f64, wrapping neg for signed int)
+ SimdFma = 30,      // (a: vec, b: vec, c: vec, dst: ptr) -> vec (f16 exact single-rounding FMA via f64)
 };
 
 D constexpr U simdMeta(int nbytes,int elemBytes=1,bool sign=false,bool flt=false){

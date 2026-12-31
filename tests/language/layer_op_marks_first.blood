@@ -1,0 +1,12 @@
+service C { fn get() -> u64
+ fn two() -> u64 }
+layer A: C { pub fn get() -> u64 { 3 }
+ fn two() -> u64 { 4 } }
+layer B: C {
+ @inline
+ fn get() -> u64 { 5 }
+ pub fn two() -> u64 { 6 } }
+pub fn main() -> u8 {
+  let a = provide { A } { C.get() * 10 + C.two() }
+  let b = provide { B } { C.get() + C.two() }
+  (a + b).to_u8() }

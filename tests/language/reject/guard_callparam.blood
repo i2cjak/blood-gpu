@@ -1,0 +1,6 @@
+struct Bad {}
+fn may(x: u64) -> bool fails { Bad } { if x == 9 { fail Bad {} }
+ true }
+fn yes(x: u64) -> bool { x > 0 }
+fn g(p: u64, h: u64 -> bool) -> u64 { match p { 1 if h(p) => 7, _ => 8 } }
+pub fn main() -> u8 { g(1, yes).to_u8() }

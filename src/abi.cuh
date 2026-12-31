@@ -15,3 +15,5 @@ enum AbiOp {
  Fill=790,     // word -> array record of a copies of it
  Check          // bool -> nothing. Traps when false. a: 0 assert, 1 requires, 2 ensures
 };
+constexpr int Base=0x400000,Heap=0x10000000,HeapBytes=64<<20,InitStub=832,Header=1024;
+constexpr int RtBss=Heap-4096; // zeroed page of the runtime: state slots, thread block, root block

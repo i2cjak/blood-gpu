@@ -1,0 +1,29 @@
+// Percent encoding and decoding of std, for short and long texts.
+fn show(s: str) needs { std.sys.Stdio } { try { std.sys.Stdio.write_out("${s}\n")? } catch { _ => {} } }
+fn one(x: str) needs { std.sys.Stdio } {
+    let s = ""
+    std.enc.push_percent(mut s, x, .Component)
+    show(s)
+    let p = "start of more than 23 bytes "
+    std.enc.push_percent(mut p, x, .Path)
+    show(p)
+    let f = "f="
+    std.enc.push_percent(mut f, x, .Form)
+    show(f)
+    let back = "b="
+    try { std.enc.push_percent_decode(mut back, s)? } catch { std.Malformed { at } => { show("bad ${at}") } }
+    show(back)
+    show("${back == "b=${x}"}")
+}
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    one("")
+    one("a b")
+    one("a/b?c=d&e")
+    one("plain text of letters only that is longer than one vector of bytes")
+    one("mixed: 100% \"quoted\" <tag> größer & länger als zweiunddreißig Bytes / ~ok~ +1")
+    let s = "x"
+    try { std.enc.push_percent_decode(mut s, "abc%2")? } catch { std.Malformed { at } => { show("bad ${at} ${s}") } }
+    try { std.enc.push_percent_decode_form(mut s, "a+b%20c")? } catch { std.Malformed { at } => { show("bad ${at}") } }
+    show(s)
+    0
+}

@@ -25,18 +25,24 @@ def load():
     return out
 
 
-def oracle(case):
+def ask(source):
+    """Blood's exit code and output for one program."""
     env = dict(os.environ, BLOOD_CACHE_DIR=str(ROOT / ".local/cache/blood"), XDG_CACHE_HOME=str(ROOT / ".local/cache"))
     with tempfile.TemporaryDirectory(dir=ROOT / ".local/tmp") as d:
         sp.run(["git", "init", "-q", d], check=True)
         Path(d, "package.blood").write_text('Package { name: "demo" }\n')
-        Path(d, "main.blood").write_text(case[2])
+        Path(d, "main.blood").write_text(source)
         p = sp.run([ROOT / ".local/blood", "--db", "store", "check", "main.blood"], cwd=d, env=env, capture_output=True, text=True)
-    if p.returncode == 0:
+    return p.returncode, p.stdout + p.stderr
+
+
+def oracle(case):
+    code, said = ask(case[2])
+    if code == 0:
         return "accept"
-    m = re.search(r"(?:rejected|unsupported) (\w+)", p.stdout + p.stderr)
+    m = re.search(r"(?:rejected|unsupported) (\w+)", said)
     if not m:
-        sys.exit(f"{case[0]}: the oracle failed: {(p.stdout + p.stderr)[:300]}")
+        sys.exit(f"{case[0]}: the oracle failed: {said[:300]}")
     return m.group(1)
 
 
@@ -76,9 +82,9 @@ def main():
     o = a.parse_args()
     cases = load()
     if o.oracle or o.new:
-        ask = [c for c in cases if o.oracle or c[1] == "?"]
+        chosen = [c for c in cases if o.oracle or c[1] == "?"]
         with ThreadPoolExecutor(4) as pool:
-            for case, verdict in zip(ask, pool.map(oracle, ask)):
+            for case, verdict in zip(chosen, pool.map(oracle, chosen)):
                 if case[1] and case[1] != verdict:
                     print(f"{case[0]}: {case[1]} -> {verdict}")
                 case[1] = verdict
@@ -87,4 +93,5 @@ def main():
         sys.exit(gpu([c for c in cases if o.filter in c[0]], o.gpu, o.v))
 
 
-main()
+if __name__ == "__main__":
+    main()

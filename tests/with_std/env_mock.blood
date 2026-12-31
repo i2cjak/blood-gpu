@@ -1,0 +1,20 @@
+// std.sys.Env is an ordinary service: a layer written here answers instead of the process.
+layer Fixed: std.sys.Env {
+    fn var(name: str) -> std.Option<str> { if name == "A" { .Some("fixed") } else { .None } }
+    fn var_bytes(name: str) -> std.Option<std.bytes.Bytes> { .None }
+    fn vars_bytes() -> Vec<std.sys.EnvEntryBytes> { Vec.new() }
+    fn arg(i: u64) -> std.Option<str> { if i == 0 { .Some("one") } else { .None } }
+    fn arg0_bytes() -> std.Option<std.bytes.Bytes> { .None }
+    fn arg_bytes(i: u64) -> std.Option<std.bytes.Bytes> { .None }
+    fn hostname() -> str fails { std.sys.IoError } { "here" }
+}
+fn ask(name: str) -> u64 needs { std.sys.Env } { (std.sys.Env.var(name) ?? "none").len }
+pub fn main() -> u8 {
+    provide { Fixed } {
+        if ask("A") != 5 { return 1 }
+        if ask("B") != 4 { return 2 }
+        if (std.sys.Env.arg(0) ?? "") != "one" { return 3 }
+        if std.sys.Env.arg(1) is .Some(_) { return 4 }
+    }
+    42
+}

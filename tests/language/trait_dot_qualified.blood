@@ -1,0 +1,7 @@
+struct A { x: u64 }
+trait X { fn v(a: Self) -> u64 { 7 } }
+trait Y { fn v(a: Self) -> u64 { 2 } }
+impl X for A {}
+impl Y for A {}
+pub fn main() -> u8 { let a = A { x: 1 }
+ X.v(a).to_u8() }

@@ -1,0 +1,2 @@
+fn f(x: [u8]) -> u64 { match x { b"ab" => 1, _ => 2 } }
+pub fn main() -> u8 { f(b"ab"); 7 }

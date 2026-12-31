@@ -1,0 +1,5 @@
+namespace cli
+// GAP: the arguments of an attribute are not parsed, so a label that is no name is accepted.
+// tests/language/field_attributes.blood is the same with a name, which Blood accepts.
+struct Options { @cli.Arg(.: "a") a: u64 }
+pub fn main() -> u8 { 7 }

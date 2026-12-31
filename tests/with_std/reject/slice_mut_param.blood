@@ -1,0 +1,12 @@
+// The rule holds for a mut parameter too.
+fn go(mut p: Vec<i64>) -> i64 {
+    let s = p.slice_mut(0, 2)
+    let a = p[0]
+    s[0] = 9
+    a
+}
+fn main() -> u8 {
+    let v: Vec<i64> = [1, 2, 3]
+    let n = go(mut v)
+    n.to_u8()
+}

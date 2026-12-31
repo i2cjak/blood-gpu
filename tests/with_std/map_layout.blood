@@ -1,0 +1,6 @@
+pub fn main() -> u8 {
+    let m = std.Map.new<u64, u64>()
+    for i in 0..96u64 { m.insert(i, 2*i) }
+    for i in 0..96u64 { if (m.get(i) ?? 999) != 2*i { return 6 } }
+    (m.get(21) ?? 7).to_u8()
+}

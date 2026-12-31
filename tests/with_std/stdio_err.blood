@@ -1,0 +1,7 @@
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.eprintln("to stderr")
+    std.sys.Stdio.write_err_bytes("more")?
+    let x: str = "abc"
+    std.sys.Stdio.write_out(x)?
+    if std.sys.Stdio.is_tty(1) { 1 } else { 3 }
+}

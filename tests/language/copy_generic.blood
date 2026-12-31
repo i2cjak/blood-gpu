@@ -1,0 +1,19 @@
+// Options, results, tuples and generic types of copyable parts are copied into a move parameter.
+@derive(Copy)
+enum At<T> { Done { value: T }, Again, Err { code: i32 } }
+@derive(Copy)
+struct P<T> { a: T, b: u8 }
+struct Plain<T> { a: T }
+fn settle<T>(move got: At<T>) -> Option<T> { match got { At.Done { value } => .Some(value), At.Again => .None, At.Err { code } => .None } }
+fn step(got: At<u64>) -> u64 { (settle(got) ?? 0) + (settle(got) ?? 0) }
+fn eat(move p: P<u64>) -> u64 { p.a = p.a + 1; p.a }
+fn first(move t: (u64, u8)) -> u64 { t.0 = t.0 + 1; t.0 }
+fn some(move o: Option<u64>) -> u64 { o ?? 0 }
+fn good(move r: Result<u64, u8>) -> u64 { match r { .Ok(n) => n, .Err(e) => 0 } }
+fn read(o: Option<u64>, r: Result<u64, u8>, t: (u64, u8)) -> u64 { some(o) + some(o) + good(r) + first(t) + t.0 }
+fn same(p: Plain<u64>) -> Plain<u64> { p }
+pub fn main() -> u8 {
+    let p: P<u64> = P { a: 5, b: 1 }
+    let n = eat(p) + eat(p) + p.a
+    (n + step(At.Done { value: 4 }) + read(.Some(3), .Ok(2), (7, 1)) + same(Plain { a: 9 }).a).to_u8()
+}

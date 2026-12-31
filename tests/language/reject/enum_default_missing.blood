@@ -1,0 +1,2 @@
+enum S { A, G { n: u8, k: u8 = 4 } }
+pub fn main() -> u8 { let s = S.G {}; 3 }

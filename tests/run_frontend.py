@@ -94,7 +94,8 @@ def collect_cases(suite: str, core_only: bool):
             rej = forms / "reject"
             if rej.is_dir():
                 for f in sorted(rej.glob("*.blood")):
-                    cases.append((f"forms/reject/{f.stem}", [f], False, "build"))
+                    mode = "check" if f.stem.startswith("test_") else "build"
+                    cases.append((f"forms/reject/{f.stem}", [f], False, mode))
 
     return cases
 
@@ -151,7 +152,7 @@ def main():
                         print(f"[ORACLE-DRIFT] {name}: expected ok={expect_ok} got cpu_rc={cpu_rc}")
 
                 gpu_out = folder / "gpu"
-                server.stdin.write("\t".join(map(str, [gpu_out, *files])) + "\n")
+                server.stdin.write("\t".join(map(str, ["--check" if mode == "check" else gpu_out, *files])) + "\n")
                 server.stdin.flush()
                 line = server.stdout.readline().strip()
                 if not line:
@@ -159,15 +160,15 @@ def main():
                 gpu_rc = int(line)
 
                 if not expect_ok:
-                    ok = gpu_rc != 0 and not gpu_out.exists()
+                    ok = gpu_rc == 1 and not gpu_out.exists()
                     detail = "rejected" if ok else f"FALSE-ACCEPT (gpu_rc={gpu_rc})"
                 else:
-                    if gpu_rc != 0 or not gpu_out.exists():
+                    if gpu_rc != 0 or gpu_out.exists() != (mode == "build"):
                         ok = False
                         detail = f"gpu_compile_fail (gpu_rc={gpu_rc})"
                     elif mode == "check":
                         ok = True
-                        detail = "gpu_compiled"
+                        detail = "gpu_checked"
                     else:
                         g_run = sp.run([str(gpu_out)], cwd=folder, capture_output=True, timeout=15)
                         if not args.skip_oracle and (folder / "cpu_dev").exists():

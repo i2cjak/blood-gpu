@@ -1,0 +1,12 @@
+struct P { n: u64 }
+const NAME: str = "abc"
+const LIMIT: u64 = 7
+const BYTES: [u8] = b"PK"
+const HOME: P = P { n: 4 }
+fn P.twice(p: P) -> u64 { p.n * 2 }
+
+pub fn main() -> u8 {
+    assert NAME.len() == 3 && BYTES.len() == 2 && LIMIT.to_u8() == 7
+    assert HOME.twice() == 8 && P.twice(HOME) == 8
+    7
+}

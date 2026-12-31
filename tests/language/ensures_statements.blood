@@ -1,0 +1,9 @@
+// The braces of an ensures hold statements, as those of a closure do.
+fn a(p: u64) -> u64 ensures { r => let z: u64 = r
+ let y: u64 = z; y == 7 } { 7 }
+fn b(p: u64) -> u64 ensures { r =>
+  if r > 9 { }
+  r == 7
+} { 7 }
+fn c(p: u64) -> u64 ensures { r => r == 7; } { 7 }
+pub fn main() -> u8 { (a(1) + b(1) + c(1)).to_u8() }

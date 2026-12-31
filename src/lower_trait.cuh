@@ -2,18 +2,22 @@
 // A dictionary is a record [code of each operation in trait order, state], like a service
 // provider. The state holds the dictionaries an impl's own bounds need. An operation gets its
 // dictionary as the last argument.
+// The type parameters of a trait, as the arguments its own default bodies see.
+D int Lower::ownParams(Decl&o){int list=0;for(int j=o.generics-1;j>=0;j--)list=types.make(Cons,Param+j,list);return list;}
 // Loads the dictionary of a bound in scope.
 D bool Lower::held(int key){
  for(int j=live-1;j>=0;j--){Local&v=h->locals[scope[j]];if(v.name==-1&&v.ty==key){emit(Load,reach(j));return true;}}
- if(self->owner<0||d[self->owner].tag!=Impl)return false;
+ if(self->owner<0)return false;
  Decl&o=d[self->owner];
+ if(o.tag==Trait&&key==boundType(types,self->owner,SelfType,ownParams(o))){emit(Load,reach(self->inputs()-1));return true;}
+ if(o.tag!=Impl)return false;
  for(int j=0;j<o.bounds;j++)if(o.bound[j]==key){
  emit(Load,reach(self->inputs()-1));emit(Field,d[self->home].ops);emit(Field,j);return true;}
  return false;}
-// The operation of an impl for the trait operation sig. An impl of the library may lack one: the
-// impl has the error then, and its users fail too.
+// The operation of an impl for the trait operation sig, or the default body. An impl of the library may
+// lack both: the impl has the error then, and its users fail too.
 D int Lower::supplied(int impl,int sig,int x){
- int j=::operation(*this,impl,d[sig].name);if(j<0)fail(4,x);return j;}
+ int j=::operation(*this,impl,d[sig].name);if(j>=0)return j;if(!d[sig].standard())fail(4,x);return sig;}
 // std.Ord.unordered is true if any field of the active variant is
 // unordered. Never read the payload of another variant.
 D __noinline__ void unorderedValue(Lower&l,int ty,int x,int level){
@@ -46,12 +50,35 @@ D __noinline__ void unorderedValue(Lower&l,int ty,int x,int level){
  l.emit(Push);
  if(done>=0){int end=l.emit(Jump);l.patchChain(done);l.emit(Push,0,1);l.patch(end);}
  l.live=old;}
+// Pushes what a Copy bound passes for ty, see copierType.
+D __noinline__ void Lower::copier(int ty,int x){
+ if(param(ty)){fail(4,x);return;}
+ if(!record(ty)&&types.kind(ty)!=BufOf){emit(Push);return;}
+ // The copy of a Box<T> needs the copier of T, which lies in this frame.
+ int skip=emit(Jump),entry=h->no,old=live;
+ Thunk here{0,live,ty,false,false,thunk};thunk=&here;
+ here.save=bind(-1,U64);int first=bind(-1,ty);
+ int enter=emit(EnterClosure,here.save,U(unsigned(first))|U(1)<<32);
+ emit(Load,first);separate(ty,x);
+ if(!here.captured)h->ir[enter].val|=OwnFrame;
+ leave();thunk=here.outer;live=old;patch(skip);
+ emit(CodeAddr,entry);emit(FramePtr);emit(Pack,2);}
 // Pushes the dictionary of a trait for a type.
 D __noinline__ void Lower::dictionary(int trait,int ty,int x,int level,int params){
  if(r->error)return;
  if(level>32||stackLow(top)){fail(8,x);return;}
  if(held(boundType(types,trait,ty,params)))return;
+ if(params==Unit){copier(ty,x);return;}
  if(param(ty)){
+  if(trait==CloneTrait&&whole(ty)&&held(copierType(types,ty))){
+   emit(Dup);int plain=emit(Zero),end=emit(Jump);
+   patch(plain);emit(Drop);
+   int skip=emit(Jump),entry=h->no,old=live;
+   Thunk here{0,live,ty,false,false,thunk};thunk=&here;
+   here.save=bind(-1,U64);int first=bind(-1,ty);
+   emit(EnterClosure,here.save,U(unsigned(first))|U(1)<<32|OwnFrame);
+   emit(Load,first);leave();thunk=here.outer;live=old;patch(skip);
+   emit(CodeAddr,entry);emit(Pack,1);patch(end);return;}
   unsigned cp=self->copied|(self->owner>=0&&d[self->owner].tag==Impl?d[self->owner].copied:0u);
   if(trait==CloneTrait&&(cp&(1u<<(ty-Param)))){
    int skip=emit(Jump),entry=h->no,old=live;
@@ -64,11 +91,15 @@ D __noinline__ void Lower::dictionary(int trait,int ty,int x,int level,int param
  int impl=implOf(*this,trait,ty);
  if(impl>=0){
  Decl&o=d[impl];
- if(!params&&!o.bounds){emit(ImplTable,impl,d[trait].ops);return;}
+ bool full=o.ops==d[trait].ops; // with a default body the record needs a mix of both
+ if(!params&&!o.bounds&&full){emit(ImplTable,impl,d[trait].ops);return;}
  int args[MaxFields]={},old=live;
  if(!types.unify(o.types[0],ty,args)){fail(4,x);return;}
  if(params&&types.subst(o.types[1],args)!=params){fail(4,x);return;}
- if(!o.bounds){emit(ImplTable,impl,d[trait].ops);return;}
+ if(!o.bounds){
+ if(full){emit(ImplTable,impl,d[trait].ops);return;}
+ for(int s=1;s<=d[trait].ops;s++)emit(Address,supplied(impl,trait+s,x));
+ emit(Pack,d[trait].ops);return;}
  dictionaries(o,args,x,level+1);emit(Pack,o.bounds);
  int state=bind(-1,U64);emit(Store,state);
  for(int s=1;s<=d[trait].ops;s++)emit(Address,supplied(impl,trait+s,x));
@@ -108,7 +139,11 @@ D __noinline__ void Lower::dictionary(int trait,int ty,int x,int level,int param
 // Pushes a dictionary for every bound of a declaration.
 D void Lower::dictionaries(Decl&target,const int*bound,int x,int level){
  for(int j=0;j<target.bounds;j++){
+ int own=types.b(target.bound[j]);
+ // No type can name an untyped literal. It is a number, so its word is all of it.
+ if(types.b(own)==Unit&&loose(types.subst(types.a(own),bound))){emit(Push);continue;}
  int q=types.subst(target.bound[j],bound);
+ if(types.b(own)==Unit&&target.member&&!(target.copied>>(types.a(own)-Param)&1)&&!separable(types.a(types.b(q)))){fail(5,x);return;}
  dictionary(types.a(q)-Named,types.a(types.b(q)),x,level,types.b(types.b(q)));}}
 // Calls an operation for a type. Its count arguments are on the stack.
 D void Lower::apply(int trait,int slot,int ty,int count,int x,int level,int params){
@@ -116,25 +151,35 @@ D void Lower::apply(int trait,int slot,int ty,int count,int x,int level,int para
  dictionary(trait,ty,x,level,params);
  if(impl>=0)emit(Invoke,supplied(impl,trait+1+slot,x),count+1);
  else emit(CallSlot,count+1,slot);}
-// The trait operation that `value.name(..)` means, as its Sig, or -1.
+D __noinline__ int Lower::boundReceiver(int name){
+ Cursor c{*this,name,self};
+ int n=0;
+ for(int q=self->generic;q&&n<self->generics;q=c.nextGeneric(q),n++)
+ if(same(q,name))return Param+n;
+ return 0;}
+// The trait operation that `value.name(..)` means, as its Sig, -1 without one, or -2 if two traits offer it.
 D int Lower::traitMethod(int ty,int name){
  if(param(ty)){
  auto among=[&](Decl&o){
+ int found=-1;
  for(int j=0;j<o.bounds;j++)if(types.a(types.b(o.bound[j]))==ty){
- int s=::operation(*this,types.a(o.bound[j])-Named,name);if(s>=0)return s;}
- return -1;};
+ int s=::operation(*this,types.a(o.bound[j])-Named,name);if(s<0||s==found)continue;
+ if(found>=0)return -2;
+ found=s;}
+ return found;};
+ if(ty==SelfType)return self->owner<0?-1:(::operation(*this,self->owner,name));
  int s=among(*self);
- if(s<0&&self->owner>=0&&d[self->owner].tag==Impl)s=among(d[self->owner]);
+ if(s==-1&&self->owner>=0&&d[self->owner].tag==Impl)s=among(d[self->owner]);
  unsigned cp=self->copied|(self->owner>=0&&d[self->owner].tag==Impl?d[self->owner].copied:0u);
- if(s<0&&(cp&(1u<<(ty-Param)))&&eq(name,"clone"))return CloneTrait+1;
+ if(s==-1&&(cp&(1u<<(ty-Param)))&&eq(name,"clone"))return CloneTrait+1;
  return s;}
- int op=implOperation(*this,ty,name);
- return op<0?-1:(::operation(*this,d[op].home,name));}
+ return implOperation(*this,ty,name);}
 // Operations such as MapKeyMatch.skip_first mention only Self. Obtain K
 // from the receiver's bound or instantiate the impl header with its type.
 D __noinline__ int receiverArgs(Lower&l,int trait,int ty,int*bound,int x){
  int list=0;
- if(param(ty)){
+ if(ty==SelfType)list=l.ownParams(l.d[trait]);
+ else if(param(ty)){
  for(int pass=0;pass<2&&!list;pass++){
  if(pass&&(l.self->owner<0||l.d[l.self->owner].tag!=Impl))break;
  Decl&o=pass?l.d[l.self->owner]:*l.self;
@@ -153,9 +198,11 @@ D __noinline__ int receiverArgs(Lower&l,int trait,int ty,int*bound,int x){
  return list;}
 // receiver: the node before the dot, or 0. Its value is on the stack already, with type ty,
 // unless the operation takes it as mut.
-D __noinline__ int Lower::traitCall(int sig,int x,int args,int receiver,int ty,int want,bool handled){
+D __noinline__ int Lower::traitCall(int sig,int x,int&args,int receiver,int ty,int want,bool handled,int target){
  Decl&v=d[sig];int bound[MaxFields]={},n=0,base=pending;
  if(v.fallible&&!handled)fail(9,x);
+ if(v.optional)supply(sig,args,receiver!=0);
+ bound[MaxFields-1]=target;
  if(receiver){
  if(!v.count){fail(4,x);return Bottom;}
  if(v.muts&1){if(!writable(receiver))fail(4,x);ty=place(receiver);}
@@ -169,7 +216,7 @@ D __noinline__ int Lower::traitCall(int sig,int x,int args,int receiver,int ty,i
  if(n>=v.count){fail(4,x);return Bottom;}
  if((v.muts>>n&1)!=(node(z).op==Mut))fail(4,node(z).pos);
  argument(z,v.types[n],bound,1,v.moves>>n&1);n++;}
- int target=bound[MaxFields-1];
+ target=bound[MaxFields-1];
  if(n!=v.count||!target){fail(4,x);return Bottom;}
  for(int q=0;q<v.needs;q++)authority(v.need[q],x);
  if(v.generics&&!params)params=receiverArgs(*this,v.owner,target,bound,x);

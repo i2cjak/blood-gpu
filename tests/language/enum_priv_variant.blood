@@ -1,0 +1,7 @@
+// A priv variant can be built and matched only below the path of its enum.
+namespace a
+pub enum C { priv Raw { x: u8 }, Open }
+pub fn C.mk() -> C { C.Raw { x: 3 } }
+pub fn C.get(c: C) -> u8 { match c { C.Raw { x } => x, C.Open => 9 } }
+namespace m
+pub fn main() -> u8 { (a.C.mk()).get() + a.C.get(a.C.Open) }

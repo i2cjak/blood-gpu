@@ -1,0 +1,3 @@
+service Counter { fn value() -> u64 }
+layer Fixed: Counter { let n: u64 = 1 fn value() -> u64 { n } }
+pub fn main() -> u8 { provide { Fixed } { Counter.value().to_u8() } }

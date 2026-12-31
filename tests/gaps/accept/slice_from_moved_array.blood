@@ -1,0 +1,4 @@
+// GAP: a slice cannot take over an array that is moved into it
+pub fn main() -> u8 { let v: [u64; 2] = [65, 66]
+ let s: [u64] = move v
+ s.len().to_u8() }

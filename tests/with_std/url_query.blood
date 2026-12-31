@@ -1,0 +1,21 @@
+// Components, forms and queries of std.url.
+fn show(s: str) needs { std.sys.Stdio } { try { std.sys.Stdio.write_out("${s}\n")? } catch { _ => {} } }
+fn one(x: str) needs { std.sys.Stdio } {
+    let s = "c:"
+    std.url.encode_component(mut s, x)
+    show(s)
+    let f = ""
+    std.url.encode_form(mut f, x)
+    show(f)
+    let back = ""
+    try { std.url.decode_component(f, mut back)? } catch { std.Malformed { at } => { show("bad ${at}") } }
+    show(back)
+}
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    one("")
+    one("k v")
+    one("a longer text, with spaces & signs = many, so that it takes the long way + more")
+    show(try { std.url.query_param("a=1&name=J%C3%BCrgen+K&z=", "name")? } catch { NotFound => "none", std.Malformed { at } => "bad ${at}" })
+    show(try { std.url.query_param("a=1&name=2", "nam")? } catch { NotFound => "none", std.Malformed { at } => "bad ${at}" })
+    0
+}

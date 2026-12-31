@@ -1,0 +1,8 @@
+// Asking the list for its length counts as well, and so does a later read through the slice.
+fn main() -> u8 {
+    let v: Vec<i64> = [1, 2, 3]
+    let s = v.slice_mut(0, 2)
+    let n = v.len()
+    let a = s[0]
+    a.to_u8()
+}

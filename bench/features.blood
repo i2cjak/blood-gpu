@@ -81,3 +81,55 @@ fn feature() -> bool { most(1u64, 2u64) }
 //# namespace
 namespace feature.deep
 pub fn feature() -> u64 { 4 }
+//# generic size_of
+pub fn std.mem.size_of<T: ?Discard>() -> u64 = @intrinsic("size_of")
+fn element_size<T>() -> u64 { std.mem.size_of<T>() }
+fn feature() -> u64 { element_size<u32>() }
+//# default parameter
+fn above(x: u64, by: u64 = 3) -> u64 { x + by }
+fn feature() -> u64 { above(1) }
+//# dotless pattern
+fn feature(o: Option<u64>) -> u64 { match o { Some(x) => x, None => 0 } }
+//# nested struct pattern
+struct Pin { x: u64, y: u64 }
+fn feature(o: Option<Pin>) -> u64 { if o is .Some(Pin { x, y }) { x + y } else { 0 } }
+//# raw name
+fn feature(r#type: u64) -> u64 { r#type + 1 }
+//# explicit trait type
+trait Wide { fn bits() -> u64 }
+struct Word { w: u64 }
+impl Wide for Word { fn bits() -> u64 { 64 } }
+fn feature() -> u64 { Wide.bits<Word>() }
+//# test parameter
+test "feature" (seed: u64) { assert seed == seed }
+//# payload default
+enum Knob { Off, Set { level: u64, step: u64 = 2 } }
+fn feature() -> u64 { let k = Knob.Set { level: 1 }; match k { .Set { level, step } => level + step, .Off => 0 } }
+//# private variant
+enum Seal { Open, priv Shut { by: u64 } }
+fn feature() -> u64 { let s = Seal.Shut { by: 3 }; match s { .Shut { by } => by, .Open => 0 } }
+//# empty braces
+enum Lamp { Lit, Dark }
+fn feature() -> u64 { let l = Lamp.Lit {}; match l { .Lit {} => 1, .Dark => 0 } }
+//# many parameters
+fn feature(a: u64, b: u64, c: u64, d: u64, e: u64, f: u64, g: u64, h: u64, i: u64, j: u64, k: u64, l: u64, m: u64, n: u64, o: u64, p: u64, q: u64, r: u64) -> u64 { a + q + r }
+//# trait default
+trait Fair { fn one(a: Self) -> u64
+ fn two(a: Self) -> u64 { a.one() * 2 } }
+struct Tray { w: u64 }
+impl Fair for Tray { fn one(a: Tray) -> u64 { a.w } }
+fn feature() -> u64 { let t = Tray { w: 3 }; t.two() }
+//# list comprehension
+namespace std
+struct Vec<T> { items: buf<T> }
+namespace feature
+fn feature(n: u64) -> Vec<u64> { [x * 2 for x in 0..n if x != 3] }
+//# Vec as a slice
+namespace std
+struct Vec<T> { items: buf<T> }
+namespace feature
+fn count(v: [u64]) -> u64 { v.len }
+fn feature(v: Vec<u64>) -> u64 { count(v) }
+//# generated clone
+struct Bag { items: buf<u64> }
+fn feature(b: Bag) -> Bag { b.clone() }

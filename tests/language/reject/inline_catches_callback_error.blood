@@ -1,0 +1,16 @@
+struct A { code: i32 }
+struct B { code: i32 }
+@inline
+fn guard(n: u64, f: |u64| -> u64 fails E) -> u64 fails { A, E } {
+    if n == 0 { fail A { code: 7 } }
+    let out: u64 = try { f(n)? } catch { A { code } => 40
+ _ => ? }
+    out
+}
+fn one(n: u64) -> u64 fails { A } {
+    guard(n, |p: u64| -> u64 {
+        if p == 3 { fail A { code: 9 } }
+        p * 2
+    })?
+}
+pub fn main() -> u8 { try { one(3)?.to_u8() } catch { A { code } => code.to_u8() } }

@@ -1,14 +1,15 @@
 #pragma once
+#include "linux_ops.cuh"
 // An operation of an extern service is a function that makes the system call its C symbol stands
 // for. It gets its arguments and its provider like any operation, and ignores the provider, which
-// is 0 unless a layer implements the service. A symbol or type it does not know is an error of the
+// is 0: no layer can implement such a service. A symbol or type it does not know is an error of the
 // operation, and so of the programs that call it.
 // Where the C function and the system call differ: `zeros` arguments of 0 follow the written ones,
 // and `extra` goes in at place `at` (End: after them, before the zeros).
 enum{End=15,
  Usual,Code,  // -1 on failure, or the error code itself
  NullOnError,     // 0 on failure
- Terminal,Sleep}; // isatty, usleep
+ Terminal,Sleep,Random,Localtime}; // isatty, usleep, getentropy, localtime_r
 struct SystemCall{int number=-1,zeros=0,at=-1,extra=0,result=Usual;};
 // Out of line: inlined, its many returns add 900 bytes of spill code to external.
 D __noinline__ SystemCall systemCall(Job&c,int x){
@@ -29,13 +30,15 @@ D __noinline__ SystemCall systemCall(Job&c,int x){
  S("send",44,2)S("recv",45,2)S("waitpid",61,1)
  S("sigpending",127,0,End,8)S("sigtimedwait",128,0,End,8)S("signalfd",289,0,2,8) // 8: bytes of a signal set
  S("pthread_sigmask",14,0,End,8,Code)S("posix_fallocate",285,0,1,0,Code)S("futimens",280,1,1)
+ S("select",23)S("nanosleep",35)S("waitid",247,1)S("sigprocmask",14,0,End,8)S("ppoll",271,0,End,8)S("getentropy",318,1,-1,0,Random)
  S("getcwd",79,0,-1,0,NullOnError)S("isatty",16,0,-1,0,Terminal)S("usleep",35,1,-1,0,Sleep)
+ S("localtime_r",0,0,-1,0,Localtime)
 #undef S
  return {};}
 // The size and alignment of a type in C, or -1.
 D __noinline__ int Lower::sizeC(int ty,int&align,int level){
  if(ty==Bool)return align=1;
- if(integer(ty)||floating(ty))return align=floating(ty)?ty==F64?8:4:widthOf(ty);
+ if(integer(ty)||floating(ty))return align=widthOf(ty);
  if(level>4)return -1;
  if(types.kind(ty)==ArrayOf){int one=sizeC(types.a(ty),align,level+1);return one<0?-1:one*types.b(ty);}
  int args[MaxFields]={},decl=nominal(ty,args),size=0;align=1;
@@ -71,22 +74,110 @@ D int Lower::handleWord(int ty){
  int args[MaxFields]={},decl=nominal(ty,args);if(decl<0)return -1;
  Decl&e=d[decl];
  if(e.tag==Struct&&e.flags&Bare&&e.count==1&&integer(types.subst(e.types[0],args)))return 0;
- return e.tag==Enum&&e.count==1&&eq(e.name,"CStr")&&e.width(0)==1?1:-1;} // after the variant
+ return e.tag==Enum&&e.count==1&&(eq(e.name,"CStr")||eq(e.name,"CStrPtr"))&&e.width(0)==1?1:-1;} // after the variant
+// Calls a job of rt_job_parts. A trap in it ends the program, as in Blood outside of a library.
+D __noinline__ void Lower::runJob(int x){
+ if(!keeps()||self->count!=2||self->types[0]!=U64||self->types[1]!=U64||self->ret!=Unit||self->muts||self->fails){fail(5,x);return;}
+ load(0);load(1);int none=emit(Zero);load(1);emit(Field,1);int end=emit(Jump);patch(none);emit(Push);patch(end);
+ // The job can store what it made in a local of its parent, which the signature of this call does
+ // not show. So what it leaves on the heap stays.
+ int job=bind(-1,U64);emit(Pack,2);emit(Store,job);emit(Load,job);emit(CallSlot,1,0);emit(Drop);emit(Load,job);emit(MemOp,MemSettle);}
+constexpr U ErrnoWord=RtBss+8*255; // the last state slot, which std.rt.STATE_* leaves free
+// Whether this operation of an extern service, or the service, is for other systems only. Then every
+// call of it stands behind a test of the system.
+D __noinline__ bool elsewhere(Lower&l){
+ for(int j=l.self->name-1,level=0;level<2;level++,j=l.heads[l.self->owner]){
+ while(l.eq(j-1,W("pub"))||l.eq(j-1,W("priv"))||l.eq(j-1,"extern")||l.eq(j-1,"shareable"))j--;
+ for(int p=attributesFrom(l,j);p+2<j;p++)
+ if(l.k(p)=='@'&&l.eq(p+1,"target")&&l.k(p+2)=='('){
+ bool linux_=false;for(int q=p+3;q<l.t[p+2].mate;q++)linux_|=l.eq(q,"linux");
+ if(!linux_)return true;}}
+ return false;}
 D __noinline__ void Lower::external(){
  constexpr int Scalar=1,Bytes=2,Record=3;
  int x=self->intrinsic,n=0,memory[MaxFields],kind[MaxFields];
+ if(k(x)==Text&&eq(x,"getenv")){
+ // EnvRawSys returns the original process bytes. Decoding and validation
+ // belong to std.ffi.CStr.to_str, not the lookup.
+ int key=self->count==1?nominal(self->types[0]):-1;
+ int raw=types.kind(self->ret)==OptionOf?nominal(types.a(self->ret)):-1;
+ if(!keeps()||self->muts||self->fails||key<0||raw<0||
+    d[key].space!=StdSpace||!eq(d[key].name,"EnvKeyPtr")||
+    handleWord(self->types[0])!=0||d[key].types[0]!=U64||
+    d[raw].space!=StdFfiSpace||handleWord(types.a(self->ret))!=1||
+    d[raw].params[0]!=U64){fail(5,x);return;}
+ int ptr=bind(-1,U64);
+ load(0);emit(Field,0);emit(LinuxOp,LinuxGetenv);emit(Store,ptr);
+ emit(Load,ptr);int missing=emit(Zero);
+ emit(Push,0,1);emit(Push);emit(Load,ptr);emit(Pack,2);emit(Pack,2);
+ int end=emit(Jump);patch(missing);emit(Push);emit(Pack,1);patch(end);return;}
+ if(k(x)==Text&&eq(x,"blood_arg")){ // std.os.Argv.get: an argument after the program's name
+  if(!keeps()||self->count!=1||self->types[0]!=U64||self->muts||self->fails||
+     types.kind(self->ret)!=OptionOf||types.a(self->ret)!=Str){fail(5,x);return;}
+  // std.rt.arg_at replaces bytes that are no UTF-8. This item is compiled once, when std is loaded.
+  for(int j=0;j<r->nf;j++){
+  Decl&e=d[j];
+  if(e.tag==Fn&&e.space==StdRuntimeSpace&&e.count==1&&e.types[0]==U64&&e.ret==self->ret&&!e.fails&&!e.needs&&eq(e.name,"arg_at")){
+  load(0);emit(Invoke,j,1);return;}}
+  fail(5,x);return;}
+ if(k(x)==Text&&eq(x,"__errno_location")){
+  int to=types.kind(self->ret)==OptionOf?types.a(self->ret):0;
+  if(!keeps()||self->count||self->fails||!to||handleWord(to)!=0){fail(5,x);return;}
+  emit(Push,0,1);emit(Push,0,ErrnoWord);emit(Pack,1);emit(Pack,2);return;}
+ // There is no dynamic linker, so no optional symbol or library is found, and there is no error to
+ // tell. Nothing runs at the exit of a thread or in a forked child either. Only the lock
+ // diagnostics of std ask for that, and they go on without it when these fail.
+ if(k(x)==Text&&keeps()&&!self->fails){
+  int answer=eq(x,"dlsym")||eq(x,"dlopen")||eq(x,"dlerror")||eq(x,"dlclose")?0:eq(x,"pthread_key_create")?11:eq(x,"pthread_setspecific")?22:eq(x,"pthread_atfork")?12:-1;
+  if(answer>=0&&(self->ret==U64||self->ret==I32)){emit(Push,0,answer);return;}}
+ // The only thread is known by the address of its block.
+ if(k(x)==Text&&keeps()&&eq(x,"pthread_self")&&!self->count&&self->ret==U64&&!self->fails){emit(MemOp,MemTlsAddr);return;}
+ if(x==self->name&&keeps()&&self->space==StdRuntimeSpace&&!self->count&&!self->fails&&handleWord(self->ret)==0&&
+    k(x-2)==')'&&eq(t[x-2].mate-1,"c_symbol")){
+  // Null, for a hook that is never called: the profile is off (runtimeBody), and pthread_key_create and
+  // pthread_atfork above turn the other two down. A signal handler must not be null, so the rest is refused.
+  int name=t[x-2].mate+2; // after the bracket and the quote
+  if(eq(name,"blood_rt_profile_exit")||eq(name,"blood_rt_lockdep_tls_dtor")||eq(name,"blood_rt_lockdep_atfork_child")){
+   emit(Push);emit(Pack,1);return;}}
+ if(k(x)==Text&&eq(x,"strlen")){ // the length word of a copy
+  int word=self->count==1?handleWord(self->types[0]):-1;
+  if(!keeps()||word<0||self->ret!=U64||self->muts||self->fails){fail(5,x);return;}
+  load(0);emit(Field,word);emit(RtOp,RtStrFromCstr);emit(LoadInd);return;}
+ if(k(x)==Text&&eq(x,"getpagesize")){
+  if(self->count||self->ret!=I32||self->fails){fail(5,x);return;}
+  emit(Push,0,4096);return;}
+ if(k(x)==Text&&eq(x,"posix_memalign")){
+  if(self->count!=3||self->types[0]!=U64||self->types[1]!=U64||self->types[2]!=U64||self->muts!=1||self->ret!=I32||self->fails){fail(5,x);return;}
+  // EINVAL unless the alignment is a power of two and holds a pointer.
+  load(1);emit(Push,0,8);emit('<',U64);int large=emit(Zero);emit(Push,0,22);int small=emit(Jump);patch(large);
+  load(1);load(1);emit(Push,0,1);emit('-',U64);emit('&',U64);int power=emit(Zero);emit(Push,0,22);int other=emit(Jump);patch(power);
+  emit(Load,0);load(2);load(1);emit('+',U64);emit(MemOp,MemAlloc);load(1);emit('+',U64);emit(Push,0,1);emit('-',U64);
+  emit(Push);load(1);emit(Num::Intrinsic,U64,Num::WrapSub);emit('&',U64);emit(StoreInd,U64);
+  emit(Push);patch(small);patch(other);return;}
+ if(k(x)==Text&&eq(x,"blood_rt_run_job")){runJob(x);return;}
  if(k(x)==Text&&eq(x,"getauxval")){
  if(self->count!=1||self->types[0]!=U64||self->ret!=U64||self->muts||self->fails){fail(5,x);return;}
  load(0);emit(RtOp,RtAuxValue);return;}
  bool any=k(x)==Text&&eq(x,"syscall"); // its first argument is the number
  SystemCall call;
- if(!any){if(k(x)==Text)call=systemCall(*this,x);if(call.number<0){fail(5,x);return;}}
+ // `@indirect fn f(address: u64, ..)` calls the C function at the address.
+ int mark=x-2;if(eq(mark,"priv")||eq(mark,"pub"))mark--;
+ bool indirect=x==self->name&&eq(mark,"indirect")&&k(mark-1)=='@';
+ if(indirect){
+ if(!self->count||self->types[0]!=U64||self->fails||(self->ret!=U64&&self->ret!=I64&&self->ret!=U32&&self->ret!=I32&&self->ret!=Unit)){fail(5,x);return;}
+ any=true;}
+ else if(!any){if(k(x)==Text)call=systemCall(*this,x);if(call.number<0){
+ if(!keeps()||!elsewhere(*this)){fail(5,x);return;}
+ emit(Push);emit(Push);emit(MemOp,MemTrap);return;}}
  else if(!self->count||self->types[0]!=I64){fail(5,x);return;}
  auto extra=[&]{emit(Push,0,call.extra);n++;};
  // C memory of its own for an argument that crosses as a pointer.
  auto room=[&](int size){int id=bind(-1,U64);emit(Push,0,size);emit(MemOp,MemAlloc);emit(Store,id);return id;};
  for(int j=0;j<self->count&&!r->error;j++){
  int ty=self->types[j],align=1,size;bool mut=self->muts>>j&1;kind[j]=0;
+ // C reads no str and no view, but std has its own rule: it passes str for a path. Only a handle
+ // may be moved here. Blood passes a moved record by value, which is not done yet.
+ if((!keeps()&&(ty==Str||self->views>>j&1))||(self->moves>>j&1&&handleWord(ty)<0)){fail(5,self->fields[j]);return;}
  if(j==call.at)extra();
  if(types.isSlice(ty)&&types.a(ty)==Byte){ // pointer and size, or with @ptr the pointer. A slice keeps a word per byte
  int q=self->fields[j]-1;if(eq(q,"mut"))q--;
@@ -127,6 +218,17 @@ D __noinline__ void Lower::external(){
  emit(MemOp,MemStoreU64);emit(Drop);emit(Load,part);}
  continue;}
  if(!mut&&ty==Str){load(j);emit(RtOp,RtPath);continue;}
+ if(!mut&&types.kind(ty)==OptionOf){
+ // None is the null pointer. Some is the word of a handle whose field is priv, else the address
+ // of the record.
+ int in=types.a(ty),decl=nominal(in),word=decl>=0&&(d[decl].tag==Enum||d[decl].privs&1)?handleWord(in):-1;
+ if(word<0&&(decl<0||d[decl].tag!=Struct||(size=sizeC(in,align))<=0)){fail(5,x);return;}
+ load(j);emit(Field,0);int none=emit(Zero);load(j);emit(Field,1);
+ if(word>=0)emit(Field,word);
+ else{
+ int from=bind(-1,in);emit(Store,from);memory[j]=room((size+7)/8*8);
+ copyC(from,memory[j],in,0,false,x);emit(Load,memory[j]);}
+ int end=emit(Jump);patch(none);emit(Push);patch(end);continue;}
  int word=mut?-1:handleWord(ty);
  if(word>=0){load(j);emit(Field,word);continue;}
  if((size=sizeC(ty,align))<=0||types.kind(ty)==ArrayOf){fail(5,x);return;}
@@ -137,8 +239,16 @@ D __noinline__ void Lower::external(){
  if(call.at==End)extra();
  if(call.result==Terminal){emit(Push,0,0x5401);emit(Push,0,64);emit(MemOp,MemAlloc);n+=2;} // ioctl(fd, TCGETS, termios)
  for(int j=0;j<call.zeros;j++){emit(Push);n++;}
- if(n-any>6){fail(8,x);return;}
- emit(RtOp,RtSyscall,U(n-any)<<32|(any?0xffffffffu:unsigned(call.number)));
+ if(n-any>(indirect?MaxCWords:6)){fail(8,x);return;}
+ if(indirect){
+ emit(RtOp,RtCallC,n-1);
+ if(widthOf(self->ret)==4&&integer(self->ret)){ // C leaves the upper half of rax undefined
+ emit(Push,0,0xffffffffll);emit('&',U64);
+ if(self->ret==I32){emit(Push,0,0x80000000ll);emit('^',U64);emit(Push,0,0x80000000ll);emit('-',I64);}}}
+ else if(call.result==Localtime){
+ if(n!=2||any){fail(4,x);return;}
+ emit(RtOp,RtLocaltime);}
+ else emit(RtOp,RtSyscall,U(n-any)<<32|(any?0xffffffffu:unsigned(call.number)));
  int got=bind(-1,I64),ret=self->ret;emit(Store,got);
  for(int j=0;j<self->count&&!r->error;j++){
  int ty=self->types[j];
@@ -153,8 +263,13 @@ D __noinline__ void Lower::external(){
  if(row&&(types.b(row)||decl<0||!eq(d[decl].name,"Errno")||d[decl].count!=1)){fail(5,x);return;}
  if(call.result==Terminal){emit(Load,got);emit(Push);emit(Eq,I64);emit(Store,got);}
  else if(call.result==Code){emit(Load,got);emit(Neg,I64);emit(Store,got);}
- else if(row||isSigned(ret)||ret==U64){
- emit(Load,got);emit(Push,0,-4095ll);emit(Ge,U64);int fine=emit(Zero);
+ if(call.result==Random){ // 0 for success, and EIO for more than 256 bytes
+ emit(Push);emit(Load,got);emit('<',I64);int failed=emit(Zero);emit(Push);emit(Store,got);patch(failed);
+ emit(Push,0,256);load(0);emit(BufOp,BufLen);emit('<',U64);int few=emit(Zero);emit(Push,0,U(-5ll));emit(Store,got);patch(few);}
+ if(call.result!=Terminal&&call.result!=Code&&call.result!=Localtime&&!indirect&&(row||isSigned(ret)||ret==U64)){
+ emit(Load,got);emit(Push,0,U(-4095ll));emit(Ge,U64);int fine=emit(Zero);
+ if(keeps()){ // only std can ask for it
+ emit(Push,0,ErrnoWord);emit(Push);emit(Load,got);emit(Neg,I64);emit(MemOp,MemStoreU64);emit(Drop);}
  if(row){emit(Load,got);emit(Neg,I64);emit(Pack,1);wrap(error,x);}
  else{emit(Push,0,call.result==NullOnError?0:-1ll);emit(Store,got);}
  patch(fine);}

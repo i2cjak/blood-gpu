@@ -1,0 +1,6 @@
+// GAP: Blood checks a default body for each impl, so this one may read a field; here Self is abstract
+struct W { x: u64 }
+struct V { y: u64 }
+trait Q { fn q(a: Self) -> u64 { a.x } }
+impl Q for W { }
+pub fn main() -> u8 { 7 }

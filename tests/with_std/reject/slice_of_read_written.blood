@@ -1,0 +1,9 @@
+// The call only reads the list, so the slice it returns may not be written.
+fn part(a: Vec<i64>) -> [i64] { a.view_of() }
+fn main() -> u8 {
+    let v: Vec<i64> = [1, 2, 3]
+    let s = part(v)
+    s[0] = 9
+    let total: i64 = v[0] + v[1] * 10
+    (total % 251).to_u8()
+}

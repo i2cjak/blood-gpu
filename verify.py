@@ -44,6 +44,17 @@ DEFAULT_GPU = BUILD / "blood-gpu" if (BUILD / "blood-gpu").exists() else SHARED_
 CPU = SHARED_ROOT / ".local/blood"
 GPU_LOCK = SHARED_ROOT / ".local/gpu.lock"
 
+
+def library() -> Path:
+    """Blood's standard library, for --std. A new worktree has no ref/, so the main checkout's is used there.
+
+    Without it the suites would test nothing, so they stop."""
+    for root in (ROOT, SHARED_ROOT):
+        if (root / "ref/blood/std/vec.blood").is_file():
+            return root / "ref/blood/std"
+    sys.exit(f"{SHARED_ROOT}/ref/blood/std is missing, so nothing that needs the standard library can be tested")
+
+
 for _name, _folder in dict(
     TMPDIR="tmp",
     BLOOD_CACHE_DIR="cache/blood",
@@ -105,7 +116,12 @@ def _drain_stderr(proc) -> str:
 def package(folder: Path, sources: dict[str, bytes]) -> list[Path]:
     # Blood requires a cache outside its checkout. Bound the checkout here.
     sp.run(["git", "init", "-q", folder], check=True)
-    (folder / "package.blood").write_text('Package { name: "demo" }\n')
+    # Blood wants the C functions of an extern service listed in the package.
+    text = b"\n".join(sources.values()).decode(errors="replace")
+    names = sorted(set(re.findall(r'\bfn \w+\([^\n{"]*(?:\{[^}\n]*\} *)?= *"(\w+)"', text))) if "extern service" in text else []
+    names += ["@indirect"] if "@indirect" in text else []
+    ffi = f", ffi: Ffi {{ symbols: {json.dumps(names)} }}" if names else ""
+    (folder / "package.blood").write_text(f'Package {{ name: "demo"{ffi} }}\n')
     files = []
     for name, data in sources.items():
         file = folder / name
@@ -203,6 +219,8 @@ def cases():
     multi_dir = Path("tests/multi")
     if multi_dir.is_dir():
         yield "multi", sorted(multi_dir.glob("*.blood")), "main", True
+        for d in sorted(x for x in multi_dir.iterdir() if x.is_dir()):
+            yield f"multi/{d.name}", sorted(d.glob("*.blood")), "main", True
     upstream_hello = SHARED_ROOT / "ref/blood/skills/blood/examples/hello.blood"
     if upstream_hello.exists():
         yield "upstream", [upstream_hello], "hello.main", True

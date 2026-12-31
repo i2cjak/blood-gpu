@@ -1,7 +1,5 @@
 #pragma once
-// LinuxOp.a is either a syscall number or one of these process queries.
-// val is the number of raw word arguments in source order for a syscall.
-enum { LinuxOp=710, LinuxArgc=-1, LinuxArgv=-2, LinuxEnvp=-3, LinuxGetenv=-4 };
+#include "linux_ops.cuh"
 
 // Keep Writer in registers through both measurement and publication.
 template<class W> D __forceinline__ void emitLinux(W&w,int nr,U count){

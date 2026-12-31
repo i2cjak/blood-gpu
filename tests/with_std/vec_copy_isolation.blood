@@ -1,0 +1,44 @@
+// Generic T: Copy mutation isolation through real std.Vec<T>.
+@derive(Copy)
+struct P { x: u64, y: u64 }
+
+fn push_twice<T: std.Copy>(mut v: std.Vec<T>, x: T) {
+    let a: T = x;
+    let b: T = x;
+    v.push(move a);
+    v.push(move b);
+}
+
+fn dup_vec<T: std.Copy>(a: std.Vec<T>) -> std.Vec<T> { a.clone() }
+
+pub fn main() -> u8 {
+    // 1. Vec.push twice + mutate original
+    let p: P = P { x: 10, y: 20 };
+    let v: std.Vec<P> = std.Vec.new();
+    push_twice(mut v, p);
+    p.x = 99;
+    if v[0].x != 10 || v[1].x != 10 { return 1 }
+
+    // 2. Index copy isolation
+    let q: P = v[0];
+    q.y = 88;
+    if v[0].y != 20 || v[1].y != 20 { return 2 }
+
+    // 3. Mutate v[0], verify v[1] unaffected
+    v[0].x = 77;
+    if v[0].x != 77 || v[1].x != 10 { return 3 }
+
+    // 4. Vec.filled with @derive(Copy) struct
+    let p2: P = P { x: 5, y: 6 };
+    let v2: std.Vec<P> = std.Vec.filled(4u64, p2);
+    p2.x = 55;
+    v2[0].x = 66;
+    if v2[0].x != 66 || v2[1].x != 5 || v2[2].x != 5 || v2[3].x != 5 { return 4 }
+
+    // 5. Generic Vec<T>.clone() under a T: Copy bound (Copy-to-Clone fallback must deep-copy elements)
+    let v3: std.Vec<P> = dup_vec(v2);
+    v3[1].x = 88;
+    if v2[1].x != 5 || v3[1].x != 88 || v3[0].x != 66 { return 5 }
+
+    42
+}

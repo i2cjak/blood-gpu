@@ -1,0 +1,8 @@
+struct A { x: u64 }
+trait X { fn v(mut a: Self) -> u64 }
+impl X for A { fn v(mut a: A) -> u64 { a.x = 5
+ 5 } }
+fn A.v(a: A) -> u64 { a.x + 6 }
+fn g(a: A) -> u64 { a.v() }
+pub fn main() -> u8 { let a = A { x: 1 }
+ g(a).to_u8() }

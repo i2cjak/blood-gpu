@@ -1,0 +1,4 @@
+fn main() -> u8 {
+    let s: u64 = std.dbg_site();
+    if s == 0u64 { 42u8 } else { 1u8 }
+}

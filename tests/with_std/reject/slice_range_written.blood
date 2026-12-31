@@ -1,0 +1,9 @@
+// A range of a slice is only shown, also when the slice may be written.
+fn main() -> u8 {
+    let v: Vec<i64> = [1, 2, 3]
+    let s = v.slice_mut(0, 3)
+    let t = s[1..3]
+    t[0] = 9
+    let total: i64 = v[0] + v[1] * 10
+    (total % 251).to_u8()
+}

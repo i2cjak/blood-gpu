@@ -1,0 +1,9 @@
+struct P { x: u64 }
+@derive(Copy)
+struct C { x: u64 }
+trait T { fn me(a: Self) -> Self
+ fn twice(a: Self) -> Self { a.me().me() } }
+impl<X: std.Copy> T for std.Option<X> { fn me(a: Self) -> Self { a } }
+pub fn main() -> u8 { let p: Option<C> = .Some(C { x: 3 })
+ let q = p.twice()
+ match q { .Some(c) => c.x.to_u8(), .None => 0 } }

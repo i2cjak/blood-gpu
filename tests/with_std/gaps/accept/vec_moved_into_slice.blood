@@ -1,0 +1,4 @@
+// Blood keeps a Vec that is moved into a local slice alive; GPU says that the view escapes.
+pub fn main() -> u8 { let v: Vec<u64> = [65, 66]
+ let s: [u64] = move v
+ s.len().to_u8() }

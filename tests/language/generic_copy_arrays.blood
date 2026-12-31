@@ -1,0 +1,45 @@
+// Generic T: Copy mutation isolation for fixed arrays [u64; 2] and [P; 2].
+@derive(Copy)
+struct P { x: u64, y: u64 }
+
+struct Box1<T> { v: T }
+
+fn get<T: std.Copy>(b: Box1<T>) -> T { b.v }
+
+fn pair_arr<T: std.Copy>(a: T) -> [T; 2] { [a, a] }
+
+fn repeat_arr<T: std.Copy>(a: T) -> [T; 3] { [a; 3] }
+
+pub fn main() -> u8 {
+    // 1. Box<[u64; 2]> get
+    let b: Box1<[u64; 2]> = Box1<[u64; 2]> { v: [3, 4] };
+    let q: [u64; 2] = get(b);
+    q[0] = 60;
+    if b.v[0] != 3 || q[0] != 60 || q[1] != 4 { return 1 }
+
+    // 2. [a, a] on @derive(Copy) struct
+    let p: P = P { x: 5, y: 6 };
+    let arr: [P; 2] = pair_arr(p);
+    arr[0].x = 70;
+    arr[1].y = 80;
+    if p.x != 5 || p.y != 6 { return 2 }
+    if arr[0].x != 70 || arr[0].y != 6 { return 3 }
+    if arr[1].x != 5 || arr[1].y != 80 { return 4 }
+
+    // 3. [a; 3] repeat literal on @derive(Copy) struct
+    let p2: P = P { x: 9, y: 10 };
+    let rep: [P; 3] = repeat_arr(p2);
+    rep[0].x = 91;
+    rep[2].y = 92;
+    if p2.x != 9 || p2.y != 10 { return 5 }
+    if rep[1].x != 9 || rep[1].y != 10 { return 6 }
+    if rep[0].x != 91 || rep[2].y != 92 { return 7 }
+
+    // 4. [a, a] on [u64; 2]
+    let inner: [u64; 2] = [1, 2];
+    let mat: [[u64; 2]; 2] = pair_arr(inner);
+    mat[0][0] = 99;
+    if inner[0] != 1 || mat[1][0] != 1 || mat[0][0] != 99 { return 8 }
+
+    42
+}

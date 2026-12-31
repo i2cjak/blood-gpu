@@ -1,0 +1,13 @@
+trait Z {
+    fn a(x: Self) -> u64
+    priv fn b(x: Self) -> u64
+    fn c(x: Self) -> u64
+}
+struct P { v: u64 }
+impl Z for P {
+    fn a(x: P) -> u64 { x.v }
+    fn b(x: P) -> u64 { x.v + 1 }
+    fn c(x: P) -> u64 { x.v + 2 }
+}
+fn all<T: Z>(x: T) -> u64 { x.a() + x.b() + x.c() }
+pub fn main() -> u8 { all(P { v: 5 }).to_u8() }

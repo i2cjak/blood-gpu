@@ -11,9 +11,13 @@ struct Shape{
 };
 D Shape shape(const Job&g,const Decl&d,const int*text){
  // An item of the library that failed may lack its end.
- if((!d.code()&&d.tag!=Test)||(g.keeps()&&d.failure))return {0,0,0};
+ if(g.keeps()&&d.failure)return {0,0,0};
  int tokens=d.end-d.begin;
+ // Without a body there can still be defaults, of parameters or of an enum's payload, whose nodes checkDefaults keeps.
+ if(!d.code()&&d.tag!=Test)return {d.tag==Enum||((d.tag==Fn||d.tag==Sig)&&(d.owner<0||g.d[d.owner].tag==Trait))?2*tokens+4:0,0,0};
  int bytes=text?text[d.end]-text[d.begin]:g.t[d.end-1].pos-g.t[d.begin].pos;
+ // A call of C copies its arguments there and back, which its short declaration does not show.
+ if(d.tag==Sig&&d.intrinsic)return {4,16*tokens+3*bytes+64,2*tokens+16};
  return {2*tokens+4,4*tokens+3*bytes+8,tokens/2+4};}
 KERNEL void weigh(Job g,int*text,int n){
  INDEX;if(i<n)text[i]=g.k(g.from+i)==Text?g.t[g.from+i].len:0;}

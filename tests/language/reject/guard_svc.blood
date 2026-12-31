@@ -1,0 +1,11 @@
+struct Bad {}
+service S { fn ask() -> bool }
+layer L: S { fn ask() -> bool { true } }
+fn usr() -> bool needs { S } { S.ask() }
+fn cb(f: u64 -> bool) -> bool { f(3) }
+fn yes(x: u64) -> bool { x > 0 }
+struct Q { v: Option<u64> }
+@derive(Copy, Eq)
+enum C { A(u64), B }
+fn g(p: u64) -> u64 needs { S } { match p { 1 if S.ask() => 7, _ => 8 } }
+pub fn main() -> u8 { provide { L } { g(1).to_u8() } }

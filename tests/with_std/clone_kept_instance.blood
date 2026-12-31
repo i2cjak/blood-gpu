@@ -1,0 +1,16 @@
+// This request declares no type of its own. The clone body for Inflated belongs to the library.
+pub fn main() -> u8 {
+    let block = std.compress.deflate.Inflated { bytes: [10, 20], consumed: 12 }
+    let blocks: Vec<std.compress.deflate.Inflated> = Vec.new()
+    blocks.push(move block)
+    let copied = blocks.clone()
+    copied[0].bytes[0] = 99
+    if blocks[0].bytes[0] != 10 || copied[0].bytes[0] != 99 { return 1 }
+    let opts: Vec<Option<std.compress.deflate.Inflated>> = Vec.new()
+    opts.push(.Some(blocks[0].clone()))
+    let nested = opts.clone()
+    match nested[0] {
+        .Some(b) => b.bytes[0] + b.bytes[1] + b.consumed.to_u8(),
+        .None => 0,
+    }
+}

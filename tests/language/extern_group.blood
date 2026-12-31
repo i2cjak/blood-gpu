@@ -1,0 +1,5 @@
+service S { fn f() -> i32 }
+extern service C { fn getpid() -> i32 = "getpid" }
+layer L: S { fn f() -> i32 { 42 } }
+layer G = { L, C }
+pub fn main() -> u8 { provide { G } { S.f().to_u8() } }

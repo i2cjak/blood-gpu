@@ -153,11 +153,12 @@ def run_gpu_differential(cases, gpu_bin: Path, oracle_results: dict):
             with tempfile.TemporaryDirectory(dir=BUILD) as work:
                 folder = Path(work)
                 files = package(folder, sources)
-                server.stdin.write("\t".join(map(str, [folder / "gpu", *files])) + "\n")
+                target = "--check" if not valid and cat == "test_body" else folder / "gpu"
+                server.stdin.write("\t".join(map(str, [target, *files])) + "\n")
                 server.stdin.flush()
                 gpu_rc = int(server.stdout.readline().strip())
                 if not valid:
-                    gpu_ok = gpu_rc != 0 and not (folder / "gpu").exists()
+                    gpu_ok = gpu_rc == 1 and not (folder / "gpu").exists()
                     results.append(dict(name=name, cat=cat, valid=valid, gpu_ok=gpu_ok, gpu_rc=gpu_rc))
                 else:
                     if gpu_rc != 0:

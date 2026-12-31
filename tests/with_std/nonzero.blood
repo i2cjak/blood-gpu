@@ -1,0 +1,19 @@
+pub fn main() -> u8 {
+    assert(std.NonZeroU8.new(1u8) is .Some)
+    assert(std.NonZeroU8.new(0u8) is .None)
+    assert(std.NonMaxU8.new(0u8) is .Some)
+    assert(std.NonMaxU8.new(255u8) is .None)
+    assert(std.NonZeroU16.new(1u16) is .Some)
+    assert(std.NonZeroU16.new(0u16) is .None)
+    assert(std.NonMaxU16.new(0u16) is .Some)
+    assert(std.NonMaxU16.new(65535u16) is .None)
+    assert(std.NonZeroU32.new(1u32) is .Some)
+    assert(std.NonZeroU32.new(0u32) is .None)
+    assert(std.NonMaxU32.new(0u32) is .Some)
+    assert(std.NonMaxU32.new(4294967295u32) is .None)
+    assert(std.NonZeroU64.new(1u64) is .Some)
+    assert(std.NonZeroU64.new(0u64) is .None)
+    assert(std.NonMaxU64.new(0u64) is .Some)
+    assert(std.NonMaxU64.new(18446744073709551615u64) is .None)
+    42
+}

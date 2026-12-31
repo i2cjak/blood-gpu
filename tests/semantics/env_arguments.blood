@@ -1,0 +1,12 @@
+// Prints the arguments one by one and returns how many there are. Run by tests/std_env.py.
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let i: u64 = 0
+    loop {
+        match std.sys.Env.arg(i) {
+            .Some(a) => { std.sys.Stdio.write_out("[$a]")? }
+            .None => { break }
+        }
+        i += 1
+    }
+    i.to_u8()
+}

@@ -1,0 +1,45 @@
+// The file operations of std.sys.Fs in a directory of their own, which is removed at the end.
+fn name(k: std.sys.IoKind) -> str { match k { .NotFound => "not found", .Exists => "exists", .NotDir => "not dir", .IsDir => "is dir", .NotEmpty => "not empty", _ => "other" } }
+fn steps(root: str) -> u64 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let sum: u64 = 0
+    std.sys.Fs.make_dir_all("${root}/a/b")?
+    let f = "${root}/a/x.txt"
+    std.sys.write_text(f, "hello\nworld\n")?
+    let t = std.sys.Fs.read_text(f)?
+    std.sys.Stdio.write_out(t)?
+    sum += t.len
+    if std.sys.Fs.exists(f)? { sum += 100 }
+    if !std.sys.Fs.exists("${root}/none")? { sum += 1000 }
+    std.sys.Fs.rename(f, "${root}/a/y.txt")?
+    let s = std.sys.Fs.stat("${root}/a/y.txt")?
+    if s.kind is .File { sum += 10000 }
+    sum += s.len * 100000
+    for e: std.sys.DirEntry in std.sys.Fs.list("${root}/a")? { std.sys.Stdio.write_out("${e.name}\n")? }
+    std.sys.Fs.remove("${root}/a/y.txt")?
+    sum
+}
+fn expect(root: str, n: u64) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let r: str = try {
+        if n == 0 { let _ = std.sys.Fs.read("${root}/none")? }
+        if n == 1 { std.sys.Fs.create_dir("${root}/a")? }
+        if n == 2 { std.sys.Fs.remove("${root}/none")? }
+        if n == 3 { let _ = std.sys.Fs.list("${root}/none")? }
+        if n == 4 { let _ = std.sys.Fs.read(root)? }
+        "fine"
+    } catch { std.sys.IoError { kind } => name(kind) }
+    std.sys.Stdio.write_out("${n} ${r}\n")?
+}
+pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    let root = "fs_basic_dir"
+    try {
+        let sum = steps(root)?
+        std.sys.Stdio.write_out("${sum}\n")?
+        for n: u64 in 0..5 { expect(root, n)? }
+        std.sys.Fs.remove_tree(root)?
+        if std.sys.Fs.exists(root)? { return 3 }
+        0
+    } catch {
+        std.sys.IoError { kind } => 1
+        _ => 2
+    }
+}

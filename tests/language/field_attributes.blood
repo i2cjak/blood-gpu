@@ -1,0 +1,4 @@
+namespace cli
+// Blood ties an attribute to a derived trait only when something uses the struct.
+struct Options { @cli.Arg(short: "n", help: "a (b)") a: u64, @cli.Arg b: bool }
+pub fn main() -> u8 { 7 }

@@ -33,17 +33,20 @@ constexpr int StageShift=29; // a library and a request have up to 128 MiB each
 // CUDA is little-endian. Reduce (stage,byte,code) as one aligned unsigned key.
 // grid identifies the first failed kernel launch. Only its workers may continue.
 struct alignas(8) Report{
- int error,pos=0x7fffffff,bytes,nt,nf,entry,lead=0;
+ int error,pos=0x7fffffff,bytes,nt,nf,entry;
+ // Namespace placement consumes lead during allot. Only layout and publish use ltStart.
+ union {int lead=0;int ltStart;};
+ int features=0;
  U grid=0;
  Report*shared=nullptr;
  U*own=nullptr; // keeps the error of this worker's item, while the kept part is compiled
  // Request a full pass for special strings or delimiter nesting beyond 127 levels.
  int special=0;
- bool started=false; // main has a core, see headStart
+ bool started=false,quiet=false; // started: main has a core, see headStart; quiet: test body
  int main=0; // the tokens of main
+ int needClone=0; // generated recursive/shared clone functions requested
  // The byte an error is at.
  int where()const{return pos&((1<<StageShift)-1);}
- bool quiet=false; // the worker reads a test body, where a build reports only unknown names
  D static U launch(){U id;asm("mov.u64 %0, %%gridid;":"=l"(id));return id+1;}
  D __noinline__ void reduce(int code,int byte){
  Report*dst=shared?shared:this;

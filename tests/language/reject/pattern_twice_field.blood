@@ -1,0 +1,3 @@
+struct P { x: u64, y: u64 }
+fn f(o: P) -> u64 { match o { P { x, y: x } => x } }
+pub fn main() -> u8 { 3 }

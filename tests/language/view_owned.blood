@@ -1,0 +1,2 @@
+fn save(key: view str) -> str { key.to_owned() }
+pub fn main() -> u8 { if save("ok") == "ok" { 42 } else { 1 } }

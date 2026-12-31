@@ -1,0 +1,4 @@
+// Blood accepts std.dbg(42u8, std.dbg_site()) (--dev prints file:line, --release strips it); GPU refuses dbg/site_here in application code.
+fn main() -> u8 {
+    std.dbg(42u8, std.dbg_site())
+}

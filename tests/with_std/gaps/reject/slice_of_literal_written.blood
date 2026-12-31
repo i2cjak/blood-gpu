@@ -1,0 +1,4 @@
+// Blood only shows a list literal through a local slice; GPU lets it be written.
+pub fn main() -> u8 { let s: [u64] = [1, 2]
+ s[0] = 9
+ s[0].to_u8() }

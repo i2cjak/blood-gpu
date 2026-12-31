@@ -1,0 +1,21 @@
+// want 42
+// What a job stores in a local of its parent outlives the job.
+struct R { a: u64, t: str }
+fn run(p: (u64, u64, u64)) -> u32 { std.rt.rt_job_run_uncounted(p.0, if p.2 == 0 { 0 } else { p.1 }) }
+fn churn(n: u64) -> u64 { let k = 0u64
+    for i in 0..n { let s = "zzzzzzzzzzzz$i"
+        k += s.len }
+    k }
+pub fn main() -> u8 {
+    let n = 7u64
+    let s = "a"
+    let r = R { a: 1, t: "b" }
+    let _ = run(std.rt.rt_job_parts_fn(|| -> () { s = "long text $n"
+        r = R { a: n, t: "made $n" } }))
+    let w = "############################$n"
+    let k = churn(50)
+    if s != "long text 7" { return 1 }
+    if r.a != 7 || r.t != "made 7" { return 2 }
+    if w.len != 29 || k == 0 { return 3 }
+    42
+}

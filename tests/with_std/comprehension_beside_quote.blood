@@ -1,0 +1,5 @@
+// A comprehension in a function that also builds a quote.
+fn q(mut b: std.meta.Builder, x: std.meta.Expr) -> u64 { let v: std.Vec<u64> = [i * 2 for i in 0..3]
+ let e = quote { $x }
+ v.len() }
+pub fn main() -> u8 { 7 }

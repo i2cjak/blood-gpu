@@ -1,0 +1,5 @@
+namespace store.r#test;
+
+pub struct Item { r#type: u64 }
+pub fn make(n: u64) -> Item { Item { r#type: n } }
+pub fn Item.twice(i: Item) -> u64 { i.r#type * 2 }

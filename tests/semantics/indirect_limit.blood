@@ -1,0 +1,37 @@
+// The callee adds the length and first byte of each slice, so every one of the ten stack words counts.
+@repr(C)
+struct Pair { a: i32, b: i32 }
+struct Errno { code: i32 }
+extern service Os {
+    fn pipe(mut ends: Pair) -> i32 fails { Errno } = "pipe";
+    fn write(fd: i32, bytes: [u8]) -> i64 fails { Errno } = "write";
+    fn fill(fd: i32, at: u64, size: u64) -> i64 fails { Errno } = "read";
+    fn mmap(at: u64, size: u64, prot: i32, flags: i32, fd: i32, offset: i64) -> i64 fails { Errno } = "mmap";
+}
+extern service Raw {
+    @indirect fn one(fp: u64, words: u64, r2: u64, r3: u64, r4: u64, r5: u64, r6: u64, b: [u8]) -> u64;
+    @indirect fn five(fp: u64, words: u64, r2: u64, r3: u64, r4: u64, r5: u64, r6: u64, b: [u8], c: [u8], d: [u8], e: [u8], f: [u8]) -> u64;
+}
+fn code() -> u64 needs { Os } fails { Errno } {
+    let ends = Pair { a: 0, b: 0 }
+    Os.pipe(mut ends)?
+    let bytes: [u8; 31] = [49, 192, 72, 141, 76, 36, 8, 72, 139, 17, 15, 182, 18, 72, 1, 208, 72, 3, 65, 8, 72, 131, 193, 16, 72, 131, 239, 2, 117, 233, 195]
+    bytes[0] = 49
+    Os.write(ends.b, bytes)?
+    let page = Os.mmap(0, 4096, 7, 34, -1, 0)?.to_u64()
+    Os.fill(ends.a, page, 31)?
+    page
+}
+fn run() -> u8 needs { Os, Raw } fails { Errno } {
+    let at = code()?
+    let b: [u8; 3] = [39, 0, 0]
+    let c: [u8; 2] = [7, 1]
+    b[1] = 1
+    c[1] = 2
+    if Raw.one(at, 2, 0, 0, 0, 0, 0, b) != 42 { return 1 }
+    if Raw.five(at, 10, 0, 0, 0, 0, 0, b, c, b, c, b) != 144 { return 2 }
+    42
+}
+pub fn main() -> u8 {
+    provide { std.Unsafe } { provide { Os, Raw } { try { run()? } catch { Errno { code } => 99 } } }
+}

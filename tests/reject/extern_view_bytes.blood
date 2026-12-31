@@ -1,0 +1,4 @@
+@repr(C) struct Q { a: i32, b: i32 }
+@repr(C) struct T { s: i64, n: i64 }
+extern service C { fn unlink(p: view [u8]) -> i32 = "unlink" }
+pub fn main() -> u8 { provide { C } { 42 } }

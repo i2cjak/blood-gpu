@@ -1,6 +1,6 @@
 // Writer methods. Each operand occupies one stack word, including raw floats.
  D bool signedInt(int t){return t==I64||(t>=Num::I8&&t<=Num::I32);}
- D bool fp(int t){return t==Num::F32||t==Num::F64;}
+ D bool fp(int t){return t==Num::F16||t==Num::F32||t==Num::F64;}
  D int bits(int t){
  return t==Byte||t==Num::I8?8:t==Num::U16||t==Num::I16?16:t==Num::U32||t==Num::I32?32:64;}
  D void extend(int t){
@@ -19,7 +19,7 @@
  D void unary(int op,int t){
  byte(0x58);
  if(op=='~'){ins(0x48f7d0);extend(t);}
- else if(fp(t)){ins(0x480fbaF8);byte(t==Num::F32?31:63);} // btc
+ else if(fp(t)){ins(0x480fbaF8);byte(t==Num::F16?15:t==Num::F32?31:63);} // btc
  else{ins(0x48f7d8);require(0x71);checkWidth(t);}
  byte(0x50);}
  D void xmmIn(bool single){ins(single?0x660f6ec0:0x66480f6ec0);}
@@ -45,6 +45,12 @@
  byte(0x50);}
  D void binary(int op,int ty){
  ins(0x5958);
+ if(ty==Num::F16){
+  byte(0x51);n=emitF16(*this,F16ToF32);ins(0x4189c058);
+  n=emitF16(*this,F16ToF32);ins(0x89c14489c0);
+  floating(op,true);
+  if(op=='+'||op=='-'||op=='*'||op=='/'||op=='%'){byte(0x58);n=emitF16(*this,F32ToF16);byte(0x50);}
+  return;}
  if(fp(ty)){floating(op,ty==Num::F32);return;}
  bool sign=signedInt(ty);
  switch(op){
@@ -88,8 +94,12 @@
  put(nan,n-nan-1);put(hi,n-hi-1);put(lo,n-lo-1);}
  D void convert(int from,int to){
  byte(0x58);
+ if(from==to){byte(0x50);return;}
+ if(from==Num::F16){n=emitF16(*this,F16ToF32);from=Num::F32;if(to==Num::F32){byte(0x50);return;}}
+ bool to16=to==Num::F16;
  bool single=to==Num::F32;
  if(fp(from)){
+ if(to16){n=emitF16(*this,from==Num::F32?F32ToF16:F64ToF16);byte(0x50);return;}
  xmmIn(from==Num::F32);
  if(!fp(to)){
  if(from==Num::F32)ins(0xf30f5ac0);
@@ -103,6 +113,7 @@
  ins(single?0xf3480f2ac0:0xf2480f2ac0);ins(single?0xf30f58c0:0xf20f58c0);
  ins(0xeb05);put(small,n-small-1);}
  ins(single?0xf3480f2ac0:0xf2480f2ac0);xmmOut(single);
+ if(to16)n=emitF16(*this,F64ToF16);
  }else extend(to);
  byte(0x50);}
 
@@ -143,9 +154,12 @@
  put(end,n-end-1);ins(0x89c8);break;}
  case Num::SwapBytes:
  if(b==64)ins(0x480fc8);else if(b==32)ins(0x0fc8);else if(b==16)ins(0x86c4);break;
- case Num::Abs:ins(0x480fbaf0);byte(t==Num::F32?31:63);break;
+ case Num::Abs:ins(0x480fbaf0);byte(t==Num::F16?15:t==Num::F32?31:63);break;
  case Num::Sqrt:{
- bool single=t==Num::F32;xmmIn(single);
- ins(single?0xf30f51c0:0xf20f51c0);xmmOut(single);break;}
+ if(t==Num::F16)n=emitF16(*this,F16ToF32);
+ bool single=t!=Num::F64;xmmIn(single);
+ ins(single?0xf30f51c0:0xf20f51c0);xmmOut(single);
+ if(t==Num::F16)n=emitF16(*this,F32ToF16);
+ break;}
  }
  extend(t);byte(0x50);}

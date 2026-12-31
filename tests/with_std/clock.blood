@@ -1,0 +1,10 @@
+pub fn main() -> u8 needs { std.sys.Clock } {
+    let a = std.sys.Clock.now()
+    std.sys.Clock.sleep(std.time.Duration { ns: 2000000 })
+    let b = std.sys.Clock.now()
+    if b - a < 2000000 { return 1 }
+    if std.sys.Clock.wall().ns < 1700000000000000000 { return 2 }
+    let z: i64 = try { std.sys.Clock.zone_offset(std.sys.Clock.wall())? } catch { _ => 5 }
+    if z % 900 != 0 { return 3 }
+    0
+}

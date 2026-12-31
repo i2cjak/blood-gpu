@@ -219,18 +219,47 @@ Programs in `tests/gaps/` that Blood and `blood-gpu` judge differently. `verify.
 
 | Program | Blood | `blood-gpu` | Gap |
 |---|---|---|---|
-| `break_temporary_element` | rejects | accepts | struct Box { v: u64, name: str } |
-| `const_overflow` | rejects | accepts | Blood evaluates a used const while compiling; here it traps when read |
+| `attribute_label` | rejects | accepts | the arguments of an attribute are not parsed, so a label that is no name is accepted. |
+| `derive_unknown` | rejects | accepts | a @derive of a name that nothing declares; blood-gpu ignores derives it does not know |
+| `enum_default_range` | rejects | accepts | the default of a payload field is out of range, and nothing reads it |
+| `extern_list_of_views` | rejects | accepts | deliberate extension: an extern service takes a list of borrowed byte slices ([[u8]], as std.os.Libc.writev declares); Blood calls this unsupported so far |
 | `intrinsic_in_application` | rejects | accepts | Blood allows @intrinsic only in its own library; blood-gpu accepts it anywhere |
-| `requires_static` | rejects | accepts | arguments that always break a requires are a compile error in Blood and a trap here |
-| `break_element` | accepts | rejects | struct Box { v: u64, name: str } |
-| `break_element_loop` | accepts | rejects | struct Box { v: u64, name: str } |
-| `comprehension` | accepts | rejects | list comprehensions are not parsed |
+| `linear_enum_match_move` | rejects | accepts | a linear enum is matched with match move |
+| `loop_item_of_temporary_named` | rejects | accepts | an element of a temporary list is moved out of the loop through a second name |
+| `struct_default_type` | rejects | accepts | the default of a struct field has the wrong type, and nothing reads it |
+| `trait_default_discard` | rejects | accepts | a trait default gives Self, which may be linear, to a type parameter that needs Discard |
+| `tuple_literal_spelling` | rejects | accepts | Tuple coverage compares integer spellings, so 1 and 0x1 count as distinct patterns. |
+| `break_element` | accepts | rejects | break takes an element of a list out of the loop, which Blood allows |
+| `break_element_loop` | accepts | rejects | break takes a text field of an indexed element out of the loop |
+| `clone_generic_branching` | accepts | rejects | a branching chain of generic structs holding buf<T> is unrolled inline and hits the arena limit |
+| `clone_generic_recursive` | accepts | rejects | a generic recursive type holding buf<Self> has no generated clone function |
 | `const_unused_error` | accepts | rejects | Blood never looks at the type of an unused const |
-| `deeper_nesting` | accepts | rejects | struct S { v: u64 } |
-| `refined_guarded` | accepts | rejects | Blood uses an enclosing `if` as the proof that a value meets a refined type; here only literals, N(x) and N.check(x) do |
-| `refined_implied` | accepts | rejects | type Percent = u64 where self <= 100 |
-| `trait_default_method` | accepts | rejects | an operation of a trait cannot have a body, so there are no default methods |
+| `deeper_nesting` | accepts | rejects | literals, calls and matches nested deeper than our stack allows |
+| `defer_if_call` | accepts | rejects | a deferred block that ends in an `if` without `else` is refused as a type mismatch |
+| `defer_refills` | accepts | rejects | a deferred action may read what a later `defer`, which runs first, has filled again |
+| `extern_move_record` | accepts | rejects | Blood passes a moved record to C by value: this closes descriptor 1. |
+| `extern_unused_str` | accepts | rejects | Blood checks an extern service only when reachable code calls it. We check every one. |
+| `field_default_namespace` | accepts | rejects | the default of a struct field is read in the namespace of the literal, not in that of the struct |
+| `layer_defer` | accepts | rejects | a defer in the state of a layer is not supported |
+| `layer_rest` | accepts | rejects | `..` at the end of a layer does not yet hand the missing operations to the outer layer |
+| `nested_catches` | accepts | rejects | 40 nested catches go beyond our stack; 28 fit |
+| `nested_literals` | accepts | rejects | 40 nested literals of a struct with 20 fields go beyond our stack; 34 fit |
+| `refined_and_left` | accepts | rejects | a check in the surrounding code proves the rule of a refined type, in a form we do not follow |
+| `refined_and_right` | accepts | rejects | a check in the surrounding code proves the rule of a refined type, in a form we do not follow |
+| `refined_else` | accepts | rejects | a check in the surrounding code proves the rule of a refined type, in a form we do not follow |
+| `refined_implied` | accepts | rejects | a value of a type whose rule is stricter is not taken for the wider one |
+| `refined_known_local` | accepts | rejects | a check in the surrounding code proves the rule of a refined type, in a form we do not follow |
+| `slice_from_moved_array` | accepts | rejects | a slice cannot take over an array that is moved into it |
+| `trait_default_field` | accepts | rejects | Blood checks a default body for each impl, so this one may read a field; here Self is abstract |
+
+With `--std`, these parts of std's runtime answer differently from Blood's build:
+
+| Part | Difference |
+|---|---|
+| Allocation profile | `BLOOD_PROFILE_STATS_FD` and the other `BLOOD_PROFILE_*` variables have no effect: std's profiler counts its own allocator, and `blood-gpu` has another |
+| Room in a string | `std.text.with_capacity` and `reserve` keep no room, so a push makes a new string; what a program reads is the same |
+| Dynamic symbols | std's optional `dlopen` and `dlsym` lookups find nothing, because a program has no dynamic linker |
+| Lock diagnostics | std's own lock checker gets no hook at the exit of a thread or in a forked child |
 
 ---
 Reproduce: `python3 tests/parity.py` (supports `--gpu PATH`, `--suite ...`, `--llvm`, `--diff docs/parity.json`).

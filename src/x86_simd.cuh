@@ -4,10 +4,11 @@
 // Resolve destination pointer in r8: if r8 == 0, bump-allocate nbytes on r15 into r8.
 // Preserves rax, rcx, rdx, rsi, rdi, r9, r10. Leaves final dst pointer in r8 and pushed on stack.
 template<class W> D __forceinline__ void simdResolveDst(W&w,int nbytes){
+ int alloc=nbytes<8?8:nbytes;
  w.ins(0x4d85c0);               // test r8, r8
  w.byte(0x75);int have=w.n;w.byte(0); // jnz have
  w.ins(0x4d89f8);               // mov r8, r15
- w.ins(0x4983c7);w.byte(nbytes);// add r15, nbytes
+ w.ins(0x4983c7);w.byte(alloc); // add r15, alloc
  w.bump();
  w.put(have,w.n-have-1);
  w.ins(0x4150);                 // push r8 (result ptr)
@@ -34,7 +35,7 @@ template<class W> D __noinline__ int emitSimd(W w,int kind,U meta){
  int eb=(int)((meta>>8)&0xf);if(!eb)eb=1;
  bool sign=((meta>>12)&1)!=0;
  bool flt=((meta>>13)&1)!=0;
- if(nbytes!=8&&nbytes!=16&&nbytes!=32&&nbytes!=64)nbytes=16;
+ if(nbytes!=4&&nbytes!=8&&nbytes!=16&&nbytes!=32&&nbytes!=64)nbytes=16;
  int lanes=nbytes/eb;
  switch(kind){
  case SimdSplat:{
@@ -109,6 +110,18 @@ template<class W> D __noinline__ int emitSimd(W w,int kind,U meta){
     w.ins(0x660f74c1);w.ins(0x660fd7d0);
     w.ins(0xc1e210);w.ins(0x09d0);
    }
+  }else if(flt&&eb==2){
+   w.ins(0x4531c04531c9ull);     // xor r8d, r8d; xor r9d, r9d
+   int loop=w.n;
+   w.ins(0x0fb706);w.n=emitF16(w,F16ToF32);w.ins(0x660f6ec0); // movd xmm0, eax
+   w.ins(0x0fb707);w.n=emitF16(w,F16ToF32);w.ins(0x660f6ec8); // movd xmm1, eax
+   w.ins(0x0f2ec1);              // ucomiss xmm0, xmm1
+   w.byte(0x7a);w.byte(6);w.byte(0x75);w.byte(4);
+   w.ins(0x4d0fabc8);            // bts r8, r9
+   w.ins(0x4883c6024883c702ull);
+   w.ins(0x49ffc14983f9);w.byte(lanes);
+   w.ins(0x0f82);w.word(loop-(w.n+4));
+   w.ins(0x4c89c0);
   }else if(flt){
    w.ins(0x4531c0);              // xor r8d, r8d
    w.ins(0x31c9);                // xor ecx, ecx
@@ -154,6 +167,18 @@ template<class W> D __noinline__ int emitSimd(W w,int kind,U meta){
     w.ins(0x660f64c8);w.ins(0x660fd7d1);
     w.ins(0xc1e210);w.ins(0x09d0);
    }
+  }else if(flt&&eb==2){
+   w.ins(0x4531c04531c9ull);     // xor r8d, r8d; xor r9d, r9d
+   int loop=w.n;
+   w.ins(0x0fb706);w.n=emitF16(w,F16ToF32);w.ins(0x660f6ec0);
+   w.ins(0x0fb707);w.n=emitF16(w,F16ToF32);w.ins(0x660f6ec8);
+   w.ins(0x0f2ec8);              // ucomiss xmm1, xmm0 (b > a)
+   w.byte(0x76);w.byte(4);
+   w.ins(0x4d0fabc8);            // bts r8, r9
+   w.ins(0x4883c6024883c702ull);
+   w.ins(0x49ffc14983f9);w.byte(lanes);
+   w.ins(0x0f82);w.word(loop-(w.n+4));
+   w.ins(0x4c89c0);
   }else if(flt){
    w.ins(0x4531c0);w.ins(0x31c9);
    int loop=w.n;
@@ -191,13 +216,27 @@ template<class W> D __noinline__ int emitSimd(W w,int kind,U meta){
  case SimdSatAdd:
  case SimdSatSub:{
   if(flt&&(kind==SimdAddU8||kind==SimdSub||kind==SimdMul||kind==SimdDiv)){
+   unsigned fpOp=kind==SimdAddU8?0x58:kind==SimdSub?0x5c:kind==SimdMul?0x59:0x5e;
+   if(eb==2){
+    w.ins(0x4158415b5eull);      // pop r8 (dst), pop r11 (b), pop rsi (a)
+    simdResolveDst(w,nbytes);
+    w.ins(0x4c89c7);             // mov rdi, r8
+    w.ins(0x41b9);w.word(lanes); // mov r9d, lanes
+    int loop=w.n;
+    w.ins(0x0fb706);w.n=emitF16(w,F16ToF32);w.ins(0x660f6ec0);
+    w.ins(0x410fb703);w.n=emitF16(w,F16ToF32);w.ins(0x660f6ec8);
+    w.ins(0xf30f);w.byte(fpOp);w.byte(0xc1);
+    w.ins(0x660f7ec0);w.n=emitF16(w,F32ToF16);w.ins(0x668907);
+    w.ins(0x4883c6024983c302ull);w.ins(0x4883c702);
+    w.ins(0x41ffc9);w.ins(0x0f85);w.word(loop-(w.n+4));
+    break;
+   }
    w.ins(0x4158);                // pop r8 (dst)
    w.ins(0x5a5e);                // pop rdx (b), pop rsi (a)
    simdResolveDst(w,nbytes);
    w.ins(0x4c89c7);              // mov rdi, r8
    w.byte(0xb9);w.word(lanes);
    int loop=w.n;
-   unsigned fpOp=kind==SimdAddU8?0x58:kind==SimdSub?0x5c:kind==SimdMul?0x59:0x5e;
    if(eb==4){
     w.ins(0xf30f1006);w.ins(0xf30f100a); // movss xmm0,[rsi]; movss xmm1,[rdx]
     w.ins(0xf30f);w.byte(fpOp);w.byte(0xc1);
@@ -377,7 +416,18 @@ template<class W> D __noinline__ int emitSimd(W w,int kind,U meta){
  case SimdReduceAdd:{
   w.byte(0x5e);                  // pop rsi (v)
   w.byte(0xb9);w.word(lanes);
-  if(flt){
+  if(flt&&eb==2){
+   w.ins(0x0fb706);              // movzx eax, word [rsi] (acc = lane[0])
+   w.ins(0x41b9);w.word(lanes-1);// mov r9d, lanes-1
+   w.ins(0x4883c602);            // add rsi, 2
+   int loop=w.n;
+   w.n=emitF16(w,F16ToF32);w.ins(0x660f6ec0);
+   w.ins(0x0fb706);w.n=emitF16(w,F16ToF32);w.ins(0x660f6ec8);
+   w.ins(0xf30f58c1660f7ec0ull);
+   w.n=emitF16(w,F32ToF16);
+   w.ins(0x4883c60241ffc9ull);
+   w.ins(0x0f85);w.word(loop-(w.n+4));
+  }else if(flt){
    w.ins(0x0f57c0);              // xorps xmm0, xmm0
    int loop=w.n;
    w.ins(eb==4?0xf30f5806:0xf20f5806); // addss/addsd xmm0, [rsi]
@@ -446,6 +496,49 @@ template<class W> D __noinline__ int emitSimd(W w,int kind,U meta){
   w.ins(0x41890488);             // mov [r8+rcx*4], eax
   w.ins(0xffc183f904ull);        // inc ecx; cmp ecx, 4
   w.byte(0x72);w.byte((lp-(w.n+1))&0xff); // jb lp
+  break;}
+
+ case SimdNeg:{
+  w.ins(0x41585e);               // pop r8 (dst), pop rsi (v)
+  simdResolveDst(w,nbytes);
+  if(flt){
+   if(nbytes==4){
+    w.ins(0x8b06);w.byte(0x35);w.word(0x80008000u);w.ins(0x418900);
+   }else{
+    w.ins(0x48b9);w.quad(eb==2?0x8000800080008000ull:eb==4?0x8000000080000000ull:0x8000000000000000ull);
+    for(int off=0;off<nbytes;off+=8){
+     if(!off)w.ins(0x488b06);else{w.ins(0x488b46);w.byte(off);}
+     w.ins(0x4831c8);
+     if(!off)w.ins(0x498900);else{w.ins(0x498940);w.byte(off);}
+    }
+   }
+  }else{
+   w.ins(0x4c89c7);              // mov rdi, r8
+   w.byte(0xb9);w.word(lanes);   // mov ecx, lanes
+   int lp=w.n;
+   simdLoadElem(w,eb,true);
+   w.ins(0x48f7d8);              // neg rax
+   simdStoreElem(w,eb);
+   w.ins(0x4883c6);w.byte(eb);   // add rsi, eb
+   w.ins(0x4883c7);w.byte(eb);   // add rdi, eb
+   w.ins(0xffc9);                // dec ecx
+   w.byte(0x75);w.byte((lp-(w.n+1))&0xff); // jnz lp
+  }
+  break;}
+
+ case SimdFma:{
+  w.ins(0x4158415b41595eull);    // pop r8(dst), r11(c), r9(b), rsi(a)
+  simdResolveDst(w,nbytes);
+  w.ins(0x4c89c7);               // mov rdi, r8
+  w.ins(0x41b8);w.word(lanes);   // mov r8d, lanes
+  int loop=w.n;
+  w.ins(0x0fb706);w.n=emitF16(w,F16ToF32);w.ins(0x660f6ec0f30f5ac0ull);
+  w.ins(0x410fb701);w.n=emitF16(w,F16ToF32);w.ins(0x660f6ec8f30f5ac9ull);
+  w.ins(0x410fb703);w.n=emitF16(w,F16ToF32);w.ins(0x660f6ed0f30f5ad2ull);
+  w.ins(0xf20f59c1f20f58c2ull);  // mulsd xmm0, xmm1; addsd xmm0, xmm2
+  w.ins(0x66480f7ec0);w.n=emitF16(w,F64ToF16);w.ins(0x668907);
+  w.ins(0x4883c6024983c102ull);w.ins(0x4983c3024883c702ull);
+  w.ins(0x41ffc8);w.ins(0x0f85);w.word(loop-(w.n+4));
   break;}
 
  default:

@@ -1,0 +1,7 @@
+test "seeded" (seed: u64) { assert seed == seed }
+prop "sum" (a: u64, b: bool) { assert a == a }
+prop "plain" { assert true }
+pub fn main() -> u8 {
+    let prop = 6
+    prop + 1
+}

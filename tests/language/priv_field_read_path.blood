@@ -1,0 +1,3 @@
+struct S { priv x: u64 }
+fn a.get(s: S) -> u64 { s.x }
+pub fn main() -> u8 { a.get(S { x: 7 }).to_u8() }

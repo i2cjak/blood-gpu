@@ -1,0 +1,62 @@
+// Generic T: Copy mutation isolation for records, tuples, field stores, nested structs, and forwarding.
+@derive(Copy)
+struct P { x: u64, y: u64 }
+
+@derive(Copy)
+struct Outer { inner: P, arr: [u64; 2] }
+
+struct Box2<T> { a: T, b: T }
+
+fn id<T: std.Copy>(a: T) -> T { a }
+
+fn local_copy<T: std.Copy>(a: T) -> T {
+    let b: T = a;
+    b
+}
+
+fn two<T: std.Copy>(a: T) -> (T, T) { (a, a) }
+
+fn forward_two<T: std.Copy>(a: T) -> (T, T) { two(a) }
+
+fn same<T: std.Copy>(mut s: Box2<T>) { s.b = s.a }
+
+pub fn main() -> u8 {
+    // 1. id<T: Copy>
+    let p: P = P { x: 3, y: 4 };
+    let q: P = id(p);
+    q.x = 60;
+    if p.x != 3 || q.x != 60 || p.y != 4 { return 1 }
+
+    // 2. local copy inside generic
+    let p2: P = P { x: 7, y: 8 };
+    let q2: P = local_copy(p2);
+    q2.y = 99;
+    if p2.y != 8 || q2.y != 99 { return 2 }
+
+    // 3. tuple duplication (a, a)
+    let p3: P = P { x: 11, y: 12 };
+    let t: (P, P) = two(p3);
+    t.0.x = 77;
+    if p3.x != 11 || t.1.x != 11 || t.0.x != 77 { return 3 }
+
+    // 4. generic forwarding
+    let p4: P = P { x: 13, y: 14 };
+    let t2: (P, P) = forward_two(p4);
+    t2.1.y = 88;
+    if p4.y != 14 || t2.0.y != 14 || t2.1.y != 88 { return 4 }
+
+    // 5. field-to-field store
+    let s: Box2<P> = Box2<P> { a: P { x: 21, y: 22 }, b: P { x: 31, y: 32 } };
+    same(mut s);
+    s.b.x = 90;
+    if s.a.x != 21 || s.b.x != 90 || s.b.y != 22 { return 5 }
+
+    // 6. nested @derive(Copy) struct containing struct + fixed array
+    let o: Outer = Outer { inner: P { x: 5, y: 6 }, arr: [10, 20] };
+    let o2: Outer = id(o);
+    o2.inner.x = 50;
+    o2.arr[0] = 100;
+    if o.inner.x != 5 || o.arr[0] != 10 || o2.inner.x != 50 || o2.arr[0] != 100 { return 6 }
+
+    42
+}

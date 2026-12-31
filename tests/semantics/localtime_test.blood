@@ -1,0 +1,31 @@
+// Differential test for extern service localtime_r (std/sys.blood:35,103)
+// Also exercises float formatting in the same binary to confirm FloatFmtBlob + LocaltimeBlob coexist.
+@derive(Copy)
+@repr(C)
+struct CTm {
+    words: [i64; 7],
+}
+
+extern service ZoneSys {
+    fn localtime_r(mut t: i64, mut tm: CTm) -> i64 = "localtime_r";
+}
+
+fn check_ts(ts: i64) -> i64 needs { ZoneSys } {
+    let secs: i64 = ts;
+    let tm: CTm = CTm { words: [0; 7] };
+    let ok: i64 = ZoneSys.localtime_r(mut secs, mut tm);
+    if ok == 0 { -999999 } else { tm.words[5] }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    provide { ZoneSys } {
+        let g0 = check_ts(0);
+        let g1 = check_ts(1704067200);   // 2024-01-01 00:00:00 UTC
+        let g2 = check_ts(1719792000);   // 2024-07-01 00:00:00 UTC (DST in Northern Hemisphere)
+        let g3 = check_ts(253402300799); // 9999-12-31 23:59:59 UTC (TZif v2/v3 POSIX footer)
+        let g4 = check_ts(4611686018427387904); // overflow -> must return 0 (-999999)
+        let f: f64 = 1.5;
+        let _ = try std.sys.Stdio.write_out("$g0 $g1 $g2 $g3 $g4 $f\n");
+        0
+    }
+}

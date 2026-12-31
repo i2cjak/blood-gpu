@@ -1,0 +1,42 @@
+// A type written for the variable of a for loop is the type of its elements.
+struct Item { n: u64, s: str }
+struct Bad { why: u64 }
+const NAMES: [str; 2] = ["ab", "c"]
+fn list(k: u64) -> [Item; 2] fails { Bad } {
+    if k > 5 { fail Bad { why: k } }
+    [Item { n: k, s: "a" }, Item { n: k + 1, s: "bc" }]
+}
+fn sum(k: u64) -> u64 fails { Bad } {
+    let t = 0u64
+    for e: Item in list(k)? { t += e.n * 10 + e.s.len() }
+    t
+}
+fn many<T>(xs: [T]) -> u64 {
+    let n = 0u64
+    for x: T in xs { let _ = x
+        n += 1 }
+    n
+}
+fn show(t: u64) needs { std.sys.Stdio } { try { std.sys.Stdio.write_out("${t}\n")? } catch { _ => {} } }
+pub fn main() needs { std.sys.Stdio } {
+    show(try { sum(1)? } catch { b => b.why })
+    show(try { sum(7)? } catch { b => b.why })
+    let t = 0u64
+    for k: str in NAMES { t = t * 10 + k.len() }
+    show(t)
+    let a = [1u64, 2, 3]
+    for x: u64 in mut a { x += 1 }
+    for x: u64 in a { t = t * 10 + x }
+    show(t)
+    for (i, s): (u64, str) in [(1u64, "a"), (2u64, "bcd")] { t += i * s.len() }
+    show(t)
+    for _: u64 in a { t += 1 }
+    show(t)
+    show(for x: u64 in a { if x == 3 { break x } } else { 9 })
+    show(for x: u64 in a { if x == 7 { break x } } else { 9 })
+    let r = 2..5
+    for i: u64 in r { t += i }
+    show(t)
+    show(many([1u8, 2]))
+    show(many(["a", "b", "c"]))
+}

@@ -1,0 +1,7 @@
+// GAP: the default of a struct field is read in the namespace of the literal, not in that of the struct
+namespace a;
+pub struct S { priv x: u64 }
+pub struct T { s: S = S { x: 7 } }
+namespace m;
+pub fn main() -> u8 { let t = a.T {}
+ 7 }

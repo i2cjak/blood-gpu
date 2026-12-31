@@ -1,0 +1,7 @@
+trait X { fn v(a: Self) -> u64 }
+trait Y { fn v(a: Self) -> u64 }
+fn g<T: X + Y>(a: T) -> u64 { a.v() }
+struct A { x: u64 }
+impl X for A { fn v(a: A) -> u64 { 5 } }
+impl Y for A { fn v(a: A) -> u64 { 5 } }
+pub fn main() -> u8 { g(A { x: 1 }).to_u8() }

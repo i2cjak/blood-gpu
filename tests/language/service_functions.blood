@@ -1,0 +1,14 @@
+// Functions and services may be named after a service.
+namespace n
+service n.a.S { fn go() -> u8; }
+service n.a.S.Control { fn set(x: u8); fn get() -> u8; }
+fn n.a.S.times(k: u8) -> u8 needs { n.a.S } { n.a.S.go() * k }
+layer n.a.S.Test: n.a.S, n.a.S.Control {
+    let v: u8 = 1
+    fn go() -> u8 { v + 1 }
+    fn set(x: u8) { }
+    fn get() -> u8 { v }
+}
+pub fn drive() -> u8 needs { n.a.S, n.a.S.Control } { n.a.S.Control.set(5); n.a.S.times(3) * 10 + n.a.S.Control.get() }
+namespace m
+pub fn main() -> u8 { provide { n.a.S.Test } { n.drive() } }

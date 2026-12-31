@@ -1,0 +1,2 @@
+namespace a.b;
+priv fn a.f() -> u8 { 3 }

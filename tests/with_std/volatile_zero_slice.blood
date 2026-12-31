@@ -1,0 +1,19 @@
+pub fn main() -> u8 {
+    let a: [u64; 4] = [11u64, 22u64, 33u64, 44u64]
+    std.mem.volatile_zero_slice(mut a)
+    for i in 0u64..4u64 {
+        if a[i] != 0u64 { return (i + 1u64).to_u8() }
+    }
+
+    let b: [u8; 8] = [1u8, 2u8, 3u8, 4u8, 5u8, 6u8, 7u8, 8u8]
+    std.mem.volatile_zero_slice(mut b)
+    for i in 0u64..8u64 {
+        if b[i] != 0u8 { return (i + 10u64).to_u8() }
+    }
+
+    let c: [i32; 3] = [-1i32, 42i32, 99i32]
+    std.mem.volatile_zero_slice(mut c)
+    if c[0] != 0i32 || c[1] != 0i32 || c[2] != 0i32 { return 20u8 }
+
+    42u8
+}

@@ -1,0 +1,7 @@
+fn update(mut x: simd<u32, 4>, n1: u32, n2: u32, n3: u32, n4: u32, n5: u32, n6: u32, n7: u32, n8: u32, n9: u32, n10: u32, n11: u32, n12: u32, n13: u32, n14: u32, n15: u32, n16: u32, n17: u32, n18: u32, n19: u32) { x = x + 2u32 }
+fn check(a: simd<u32, 4>) -> u8 {
+ let b = a
+ update(mut b, 1u32, 1u32, 1u32, 1u32, 1u32, 1u32, 1u32, 1u32, 1u32, 1u32, 1u32, 1u32, 1u32, 1u32, 1u32, 1u32, 1u32, 1u32, 1u32)
+ (std.simd.u32x4.lane(a,0)+std.simd.u32x4.lane(b,0)).to_u8()
+}
+pub fn main() -> u8 { check(std.simd.u32x4.splat(20u32)) }

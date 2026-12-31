@@ -1,0 +1,19 @@
+fn fill(mut s: str) {
+    std.text.reserve(mut s, 100)
+    s.push("xyz")
+}
+pub fn main() -> u8 {
+    let s = std.text.with_capacity(20)
+    let n = s.len()
+    s.push("/usr")
+    s.push("/lib")
+    fill(mut s)
+    let t = s.clone()
+    n = n * 10 + s.len()
+    std.text.clear(mut s)
+    n = n * 10 + s.len()
+    s.push("ab")
+    std.text.reserve(mut s, 0)
+    if s == "ab" && t == "/usr/libxyz" { n += 1 }
+    n.to_u8()
+}

@@ -1,0 +1,10 @@
+// priv reaches the whole file, whatever its namespaces.
+namespace a.b
+priv fn a.f() -> u8 { 3 }
+priv fn g() -> u8 { 4 }
+pub struct S { x: u8 }
+priv fn S.get(s: S) -> u8 { s.x }
+namespace c
+pub fn h() -> u8 { a.f() + a.b.g() + (a.b.S { x: 5 }).get() }
+namespace m
+pub fn main() -> u8 { c.h() }

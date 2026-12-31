@@ -1,0 +1,5 @@
+struct S { priv x: u64 = 7 }
+service Q { fn q() -> S }
+layer L: Q { fn q() -> S { S { x: 7 } } }
+pub fn main() -> u8 { let s = provide { L } { Q.q() }
+ 7 }

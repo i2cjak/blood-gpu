@@ -1,0 +1,12 @@
+struct Cell { n: u8 }
+fn duplicate<T: Clone>(items: Vec<T>) -> Vec<T> { items.clone() }
+fn copy_buf<T: Clone>(items: buf<T>) -> buf<T> { items.clone() }
+pub fn main() -> u8 {
+    let a: Vec<Cell> = [Cell { n: 40 }]
+    let b = duplicate(a)
+    b[0].n = 7
+    let c = std.buf.filled<u8>(1, 2)
+    let d = copy_buf(c)
+    std.buf.set(mut d, 0, 9)
+    a[0].n + std.buf.get(c, 0)
+}

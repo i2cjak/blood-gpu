@@ -1,0 +1,11 @@
+// Every operation of std.sys.Env that reads the process, with no arguments given.
+pub fn main() -> u8 needs { std.sys.Env } fails { std.sys.IoError } {
+    let program = std.sys.Env.arg0_bytes() ?? return 1
+    if program.len() == 0 { return 2 }
+    if std.sys.Env.arg_bytes(0) is .Some(_) { return 3 }
+    if std.sys.Env.hostname()? == "" { return 4 }
+    let entries: u64 = 0
+    for e in std.sys.Env.vars_bytes() { entries += 1 }
+    if entries == 0 { return 5 }
+    42
+}

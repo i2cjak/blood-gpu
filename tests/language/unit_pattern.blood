@@ -1,0 +1,4 @@
+fn ok(r: Result<(), u8>) -> u8 { match r { Result.Err(e) => e, Result.Ok(()) => 7 } }
+fn some(o: Option<()>) -> u8 { if o is .Some(()) { 2 } else { 1 } }
+fn part(t: (u8, ())) -> u8 { let (a, ()) = t; a }
+pub fn main() -> u8 { ok(.Ok(())) + ok(.Err(1)) + some(.Some(())) * 10 + some(.None) + part((4, ())) }

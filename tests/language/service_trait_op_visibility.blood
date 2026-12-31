@@ -1,0 +1,9 @@
+service C { priv fn get() -> u64
+ pub fn two() -> u64 }
+layer L: C { pub fn get() -> u64 { 3 }
+ fn two() -> u64 { 4 } }
+trait T { priv fn one(a: Self) -> u64
+ pub fn more(a: Self) -> u64 }
+impl T for u64 { pub fn one(a: Self) -> u64 { a }
+ fn more(a: Self) -> u64 { a + 1 } }
+pub fn main() -> u8 { provide { L } { (C.get() * 10 + C.two() + 3u64.one() + 5u64.more()).to_u8() } }

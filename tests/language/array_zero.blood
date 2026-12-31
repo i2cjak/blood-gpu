@@ -1,0 +1,8 @@
+const EMPTY: [u8; 0] = []
+fn empty<T>() -> [T; 0] { [] }
+fn count(data: [u8]) -> u8 { data.len().to_u8() }
+pub fn main() -> u8 {
+    let a: [u8; 0] = []
+    let b = empty<str>()
+    9 + count(a) + count(EMPTY) + b.len().to_u8()
+}

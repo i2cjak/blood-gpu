@@ -1,0 +1,5 @@
+namespace a
+pub enum C { priv Hid, Open }
+pub fn C.mk() -> C { .Hid }
+namespace m
+pub fn main() -> u8 { if a.C.mk() == a.C.Hid { 1 } else { 2 } }

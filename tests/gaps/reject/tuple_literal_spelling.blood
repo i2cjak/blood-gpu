@@ -1,0 +1,8 @@
+// GAP: Tuple coverage compares integer spellings, so 1 and 0x1 count as distinct patterns.
+pub fn main() -> u8 {
+    match (1u64, 2u64) {
+        (1, x) => 1,
+        (0x1, y) => 2,
+        _ => 3,
+    }
+}

@@ -1,0 +1,3 @@
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    try { std.sys.Stdio.write_out("x")? } catch { std.sys.IoError { .. } => return 2 }
+    1 }

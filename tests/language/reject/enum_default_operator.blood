@@ -1,0 +1,2 @@
+enum S { G { n: u8 = 1 + 2 } }
+pub fn main() -> u8 { let s: S = S.G {}; match s { .G { n } => n } }

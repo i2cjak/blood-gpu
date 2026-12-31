@@ -1,0 +1,2 @@
+pub linear struct Fd { raw: i32 }
+pub fn main() -> u8 { let f = (Fd { raw: 7 }, 3u8); let (_, b) = f; b }

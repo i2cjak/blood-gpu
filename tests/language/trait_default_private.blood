@@ -1,0 +1,9 @@
+trait Codec {
+    fn pack(x: Self) -> u8;
+    priv fn bulk(x: Self) -> bool { false }
+}
+enum Op { Gt, Ge }
+impl Codec for Op {
+    fn pack(x: Self) -> u8 { 42 }
+}
+pub fn main() -> u8 { Codec.pack(Op.Gt) }

@@ -1,0 +1,5 @@
+namespace a.b;
+pub linear struct F { r: u8 }
+pub fn mk() -> F { F { r: 4 } }
+namespace m;
+pub fn main() -> u8 { let a.b.F { r } = a.b.mk(); r }

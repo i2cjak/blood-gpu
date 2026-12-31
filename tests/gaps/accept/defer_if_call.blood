@@ -1,0 +1,6 @@
+// GAP: a deferred block that ends in an `if` without `else` is refused as a type mismatch
+fn look(n: u64) -> u64 { n }
+fn f(c: u64) -> u64 { let t = 7u64
+ defer { if c > 1u64 { look(t); } }
+ t }
+pub fn main() -> u8 { f(2u64).to_u8() }

@@ -1,0 +1,2 @@
+enum E { A { x: u64, x: u64 }, B }
+pub fn main() -> u8 { 3 }

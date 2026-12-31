@@ -1,0 +1,2 @@
+service S { fn g(a: u64, a: u64) -> u64 }
+pub fn main() -> u8 { 3 }

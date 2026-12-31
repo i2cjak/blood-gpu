@@ -1,0 +1,7 @@
+// GAP: a defer in the state of a layer is not supported
+service C { fn get() -> u64 }
+layer L: C { let a: u64 = 3
+ defer x()
+ fn get() -> u64 { a } }
+fn x() {}
+pub fn main() -> u8 { provide { L } { C.get().to_u8() } }

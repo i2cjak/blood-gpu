@@ -1,0 +1,10 @@
+// Lower::mark gives b and pair4 bit 17, c and take0 bit 25.
+// Only b is called. Neither local shadows the global with the same bit.
+fn pair4(x: u64) -> u64 { x + 1 }
+fn take0(x: u64) -> u64 { x + 2 }
+
+pub fn main() -> u8 {
+    let b: fn(u64) -> u64 = |x: u64| -> u64 { x + 4 }
+    let c: fn(u64) -> u64 = |x: u64| -> u64 { x + 8 }
+    (pair4(10) + 2 * take0(20) + 4 * b(30)).to_u8()
+}

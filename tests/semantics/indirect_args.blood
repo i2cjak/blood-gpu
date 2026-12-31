@@ -1,0 +1,53 @@
+// SysV probe. Return zero unless rsp mod 16 is 8 at entry. Otherwise start
+// with rdi (word count), then shift left four and add each subsequent word
+// in ABI order. Read only the low byte of each stack argument.
+// At offset 74 a second probe returns *arg7 + arg8 for slice checks.
+@repr(C)
+struct Pair { a: i32, b: i32 }
+struct Errno { code: i32 }
+extern service Os {
+    fn pipe(mut ends: Pair) -> i32 fails { Errno } = "pipe";
+    fn write(fd: i32, bytes: [u8]) -> i64 fails { Errno } = "write";
+    fn fill(fd: i32, at: u64, size: u64) -> i64 fails { Errno } = "read";
+    fn mmap(at: u64, size: u64, prot: i32, flags: i32, fd: i32, offset: i64) -> i64 fails { Errno } = "mmap";
+}
+extern service Raw {
+    @indirect fn seven(fp: u64, a1: u64, a2: u64, a3: u64, a4: u64, a5: u64, a6: u64, a7: i32) -> u64;
+    @indirect fn eight(fp: u64, a1: u64, a2: u64, a3: u64, a4: u64, a5: u64, a6: u64, a7: i32, a8: u8) -> u64;
+    @indirect fn twelve(fp: u64, a1: u64, a2: u64, a3: u64, a4: u64, a5: u64, a6: u64, a7: i32, a8: u8, a9: u64, a10: u64, a11: u64, a12: u64) -> u64;
+    @indirect fn pair(fp: u64, a1: u64, a2: u64, a3: u64, a4: u64, a5: u64, a6: u64, b: [u8]) -> u64;
+    @indirect fn pointer(fp: u64, a1: u64, a2: u64, a3: u64, a4: u64, a5: u64, a6: u64, @ptr b: [u8], len: u64) -> u64;
+    @indirect fn limit(fp: u64, a1: u64, a2: u64, a3: u64, a4: u64, a5: u64, a6: u64, b: [u8], c: [u8], d: [u8], e: [u8], f: [u8]) -> u64;
+}
+fn code() -> u64 needs { Os } fails { Errno } {
+    let ends = Pair { a: 0, b: 0 }
+    Os.pipe(mut ends)?
+    let bytes: [u8; 88] = [
+        137, 224, 131, 224, 15, 131, 248, 8, 117, 61, 137, 248, 72, 193, 224, 4,
+        72, 1, 240, 72, 193, 224, 4, 72, 1, 208, 72, 193, 224, 4, 72, 1,
+        200, 72, 193, 224, 4, 76, 1, 192, 72, 193, 224, 4, 76, 1, 200, 185,
+        6, 0, 0, 0, 72, 193, 224, 4, 15, 182, 84, 204, 216, 72, 1, 208,
+        255, 193, 57, 249, 114, 238, 195, 49, 192, 195, 72, 139, 68, 36, 8, 15,
+        182, 0, 72, 3, 68, 36, 16, 195
+    ]
+    bytes[0] = 137
+    Os.write(ends.b, bytes)?
+    let page = Os.mmap(0, 4096, 7, 34, -1, 0)?.to_u64()
+    Os.fill(ends.a, page, 88)?
+    page
+}
+fn run() -> u8 needs { Os, Raw } fails { Errno } {
+    let at = code()?
+    if Raw.seven(at, 7, 2, 3, 4, 5, 6, 1) != 0x7234561 { return 1 }
+    if Raw.eight(at, 8, 2, 3, 4, 5, 6, 7, 241) != 0x82345761 { return 2 }
+    let nested = 31u64 + 2u64 * Raw.twelve(at, 12, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 1)
+    if nested != 31u64 + 2u64 * 0xc23456789ab1 { return 3 }
+    let b: [u8; 3] = [39, 0, 0]
+    if Raw.pair(at + 74, 1, 2, 3, 4, 5, 6, b) != 42 { return 4 }
+    if Raw.pointer(at + 74, 1, 2, 3, 4, 5, 6, b, 9) != 48 { return 5 }
+    if Raw.limit(at + 74, 1, 2, 3, 4, 5, 6, b, b, b, b, b) != 42 { return 6 }
+    42
+}
+pub fn main() -> u8 {
+    provide { std.Unsafe } { provide { Os, Raw } { try { run()? } catch { Errno { code } => 1 } } }
+}

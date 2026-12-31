@@ -1,0 +1,4 @@
+// One branch is a Vec and the other an array; Blood reports a type mismatch, GPU takes both as a slice.
+pub fn main() -> u8 { let v: Vec<u64> = [1, 2]
+ let r = if v.len() > 1 { v } else { [5u64, 6] }
+ r[0].to_u8() }

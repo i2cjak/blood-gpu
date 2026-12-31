@@ -1,0 +1,10 @@
+enum E { A(u64), B(u64), C { x: u64, y: u64 } }
+fn skip(_: u64, b: u64, _: u64) -> u64 { b }
+fn either(e: E) -> u64 { match e { .A(a) | .B(a) => a, .C { x, y } => x * 10 + y } }
+fn both(o: Option<u64>, p: Option<u64>) -> u64 { if o is .Some(a) && p is .Some(a) { a } else { 1 } }
+fn pair(o: (E, u64)) -> u64 { match o { (.A(a) | .B(a), b) => a + b, (_, b) => b } }
+pub fn main() -> u8 {
+    assert skip(1, 2, 3) == 2 && either(.B(4)) == 4 && either(.C { x: 1, y: 2 }) == 12
+    assert both(.Some(5), .Some(6)) == 6 && pair((.B(1), 2)) == 3 && pair((.C { x: 1, y: 1 }, 9)) == 9
+    7
+}

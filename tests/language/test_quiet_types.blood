@@ -1,0 +1,3 @@
+fn take(n: u64) {}
+pub fn main() -> u8 { 7 }
+test "types" (k: u64) { let a: u64 = true; let f: fn(u64) -> u64 = { x => x + a }; for i in 0..3 { take(i) }; match Option.Some(k) { .Some(v) => take(f(v)), .None => take(1) } }

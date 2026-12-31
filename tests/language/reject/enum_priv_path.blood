@@ -1,0 +1,5 @@
+namespace a
+pub enum a.b.C { priv Raw { x: u8 }, Open }
+pub fn mk() -> a.b.C { a.b.C.Raw { x: 3 } }
+namespace m
+pub fn main() -> u8 { match a.mk() { .Open => 9, _ => 4 } }

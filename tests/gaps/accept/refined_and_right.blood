@@ -1,0 +1,9 @@
+type NZ = u64 where self != 0
+fn hide(x: u64) -> u64 { x }
+fn take(n: NZ) -> u64 { 7 }
+pub fn main() -> u8 {
+    let x: u64 = hide(2)
+    let s: u64 = hide(0)
+    if s == 0 && x != 0 { s = take(x) }
+    s.to_u8()
+}

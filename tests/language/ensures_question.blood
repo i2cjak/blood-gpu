@@ -1,0 +1,7 @@
+struct E {}
+fn g(n: u64) -> u64 fails { E } { if n == 0 { fail E {} }
+ n }
+fn f(p: u64) -> u64 fails { E } ensures { x => x > p } { let q = g(p)?
+ let p = 100u64
+ return q + p }
+pub fn main() -> u8 { (f(5) catch { _ => 0u64 }).to_u8() }

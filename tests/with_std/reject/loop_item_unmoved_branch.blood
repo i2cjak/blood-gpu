@@ -1,0 +1,8 @@
+struct P { a: str }
+struct Q { p: P, n: u64 }
+fn eat(move p: P) -> u64 { p.a.len() }
+fn mk() -> P { P { a: "ab" } }
+pub fn main() -> u8 { let v = [mk()]
+ let n: u64 = 0
+ for p in move v { n += eat(if n == 0 { p } else { mk() }) }
+ n.to_u8() }

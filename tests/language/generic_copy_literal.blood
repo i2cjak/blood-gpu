@@ -1,0 +1,12 @@
+// An untyped literal passed to `T: Copy` still takes its type from a later use.
+fn id<T: Copy>(x: T) -> T { x }
+struct P { a: u16 }
+
+pub fn main() -> u8 {
+    let k = id(4)
+    let p = P { a: k }
+    if p.a != 4 { return 1 }
+    let z = 38
+    let w = id(z)
+    w + id(4)
+}

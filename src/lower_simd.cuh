@@ -7,7 +7,7 @@
 template<class L> D __noinline__ bool lowerSimd(L&l,Decl&d,int token){
  if(l.k(token)!=Text||l.t[token].len<6)return false;
  auto&t=l.types;
- int n=d.count,*p=d.types,r=d.ret;
+ int n=d.count,*p=d.types.near,r=d.ret;
  const char*z=l.s+l.t[token].pos;
  bool isSimdPrefix=(z[0]=='s'&&z[1]=='i'&&z[2]=='m'&&z[3]=='d'&&z[4]=='_');
  bool isSimdRot=!isSimdPrefix&&n==2&&t.kind(p[0])==SimdOf&&(l.eq(token,"rotate_left")||l.eq(token,"rotate_right"));
@@ -17,9 +17,44 @@ template<class L> D __noinline__ bool lowerSimd(L&l,Decl&d,int token){
  int elem=vty?t.a(vty):0,lanes=vty?t.b(vty):0;
  int eb=elem==Bool?1:number(elem)?widthOf(elem):0;
  int nbytes=eb*lanes;
- if(!vty||!eb||(nbytes!=8&&nbytes!=16&&nbytes!=32&&nbytes!=64)){l.fail(5,token);return true;}
+ if(!vty||!eb||(nbytes!=4&&nbytes!=8&&nbytes!=16&&nbytes!=32&&nbytes!=64)){l.fail(5,token);return true;}
  if(d.needs||d.fallible){l.fail(4,token);return true;}
  U meta=simdMeta(nbytes,eb,isSigned(elem),floating(elem));
+
+ // simd<bool, N> is held as an immediate bitmask in the low N bits of a u64.
+ if(elem==Bool){
+  U full=lanes==64?~0ull:((1ull<<lanes)-1ull);
+  if(l.eq(token,"simd_bitmask")||l.eq(token,"simd_movemask")){
+   if(n!=1||(r!=U32&&r!=U64)||d.muts){l.fail(4,token);return true;}
+   return true;
+  }
+  if(l.eq(token,"simd_splat")){
+   if(n!=1||p[0]!=Bool||r!=vty||d.muts){l.fail(4,token);return true;}
+   l.emit(Push,0,full);l.emit(Num::Intrinsic,U64,Num::WrapMul);return true;
+  }
+  if(l.eq(token,"simd_from_array")){
+   if(n!=1||!t.isArray(p[0])||t.a(p[0])!=Bool||t.b(p[0])!=lanes||r!=vty||d.muts){l.fail(4,token);return true;}
+   l.emit(Push,0,0);l.emit(SimdOp,SimdFromArray,meta);
+   l.emit(Push,0,0);l.emit(Push,0,0);l.emit(SimdOp,SimdSplat,meta);
+   l.emit(SimdOp,SimdEq,meta);l.emit(Push,0,full);l.emit('^',U64);return true;
+  }
+  if(l.eq(token,"simd_to_array")){
+   if(n!=1||p[0]!=vty||!t.isArray(r)||t.a(r)!=Bool||t.b(r)!=lanes||d.muts){l.fail(4,token);return true;}
+   l.emit(Push,0,1);l.emit(Push,0,0);l.emit(SimdOp,SimdSplat,meta);
+   l.emit(Push,0,0);l.emit(Push,0,0);l.emit(SimdOp,SimdSplat,meta);
+   l.emit(Push,0,0);l.emit(SimdOp,SimdSelect,meta);
+   l.emit(SimdOp,SimdToArray,meta);return true;
+  }
+  if(l.eq(token,"simd_lane")){
+   if(n!=2||p[0]!=vty||p[1]!=U64||r!=Bool||d.muts){l.fail(4,token);return true;}
+   int old=l.live,idx=l.bind(-1,U64);l.emit(Store,idx);
+   l.emit(Push,0,1);l.emit(Push,0,0);l.emit(SimdOp,SimdSplat,meta);
+   l.emit(Push,0,0);l.emit(Push,0,0);l.emit(SimdOp,SimdSplat,meta);
+   l.emit(Push,0,0);l.emit(SimdOp,SimdSelect,meta);
+   l.emit(Load,idx);l.emit(SimdOp,SimdLane,meta);l.live=old;return true;
+  }
+  l.fail(5,token);return true;
+ }
 
  if(isSimdRot){
   if((eb!=4&&eb!=8)||floating(elem)||(p[1]!=U32&&p[1]!=U64)||r!=vty||d.muts){l.fail(4,token);return true;}
@@ -95,6 +130,7 @@ template<class L> D __noinline__ bool lowerSimd(L&l,Decl&d,int token){
  }
  if(l.eq(token,"simd_fma")){
   if(n!=3||!floating(elem)||p[0]!=vty||p[1]!=vty||p[2]!=vty||r!=vty||d.muts){l.fail(4,token);return true;}
+  if(elem==F16){l.emit(Push,0,0);l.emit(SimdOp,SimdFma,meta);return true;}
   int old=l.live,rc=l.bind(-1,vty);
   l.emit(Store,rc);l.emit(Push,0,0);l.emit(SimdOp,SimdMul,meta);
   l.emit(Load,rc);l.emit(Push,0,0);l.emit(SimdOp,SimdAddU8,meta);
@@ -126,7 +162,7 @@ template<class L> D __noinline__ int simdMethod(L&l,int ty,int name,int a){
  }
  if(elem!=Bool&&a&&!l.node(a).next){
   int eb=number(elem)?widthOf(elem):0,nbytes=eb*lanes;
-  if(eb&&(nbytes==8||nbytes==16||nbytes==32||nbytes==64)){
+  if(eb&&(nbytes==4||nbytes==8||nbytes==16||nbytes==32||nbytes==64)){
    U meta=simdMeta(nbytes,eb,isSigned(elem),floating(elem));
    if(l.eq(name,"lane")){l.lower(a,U64);l.emit(SimdOp,SimdLane,meta);return elem;}
    if(l.eq(name,"swizzle")&&elem==Byte){l.lower(a,ty);l.emit(Push,0,0);l.emit(SimdOp,SimdSwizzle,meta);return ty;}
@@ -140,6 +176,11 @@ template<class L> D __noinline__ int simdOperation(L&l,int op,int ty,int rhsNode
  int eb=elem==Bool?1:number(elem)?widthOf(elem):0;
  int nbytes=eb*lanes;
  U meta=simdMeta(nbytes,eb,isSigned(elem),floating(elem));
+ if(op==Neg){
+  if(!floating(elem)&&!isSigned(elem)){l.fail(4,x);return Bottom;}
+  if(nbytes!=4&&nbytes!=8&&nbytes!=16&&nbytes!=32&&nbytes!=64){l.fail(5,x);return Bottom;}
+  l.emit(Push,0,0);l.emit(SimdOp,SimdNeg,meta);return ty;
+ }
  int rty=l.under(l.lower(rhsNode,elem!=Bool&&l.bare(rhsNode)?elem:0));
  if(rty!=ty){
   if(elem!=Bool&&rty==elem){l.emit(Push,0,0);l.emit(SimdOp,SimdSplat,meta);}

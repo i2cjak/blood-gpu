@@ -1,0 +1,21 @@
+// Trailing closure parameter after a default parameter, with a trailing comma.
+@derive(Copy)
+struct Boom {}
+
+fn run(x: u64 = 10, f: (u64) -> u64,) -> u64 { f(x) }
+fn call0(x: u64 = 10, f: || -> u64,) -> u64 { x + f() }
+fn with_fail(
+    x: u64 = 5,
+    body: || -> u64 from { body } fails E,
+) -> u64 fails E {
+    x + body()?
+}
+fn fail_it() -> u64 fails { Boom } { fail Boom {} }
+
+pub fn main() -> u8 {
+    let a = run() { v => v + 5 }
+    let b = call0() { => 7 }
+    let c = with_fail() { => 3 }
+    let d: u64 = try { with_fail() { => fail_it()? }? } catch { Boom {} => 4 }
+    (a + b + c + d).to_u8()
+}

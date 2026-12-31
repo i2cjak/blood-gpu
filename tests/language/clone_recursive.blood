@@ -1,0 +1,3 @@
+struct Node { v: u8, kids: buf<Node> }
+fn dup(x: Node) -> Node { x.clone() }
+pub fn main() -> u8 { 3 }

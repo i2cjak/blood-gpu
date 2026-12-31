@@ -1,0 +1,2 @@
+fn f(x: u64, y: u64 = 1) -> u64 { x + y }
+pub fn main() -> u8 { f(); 7 }

@@ -1,0 +1,6 @@
+// The same with a field of the item.
+struct H { v: Vec<u64> }
+pub fn main() -> u8 { let g: Vec<H> = [H { v: [1, 2] }]
+ let r = g[0]
+ r.v[0] = 9
+ g[0].v[0].to_u8() }

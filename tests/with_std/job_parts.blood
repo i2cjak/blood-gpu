@@ -1,0 +1,32 @@
+// want 42
+// A job as (code, environment, size), run on the frame that wrote it. Blood keeps these names to std.
+fn run(p: (u64, u64, u64)) -> u32 { std.rt.rt_job_run_uncounted(p.0, if p.2 == 0 { 0 } else { p.1 }) }
+fn add(to: u64, by: u64) { let _ = std.rt.atomic_fetch_add_at<u64>(to, by, std.sync.Ordering.SeqCst) }
+fn nested(to: u64, n: u64) {
+    let _ = run(std.rt.rt_job_parts_fn({ =>
+        let _ = run(std.rt.rt_job_parts_fn(|| -> () { add(to, n) }))
+        add(to, n * 10)
+    }))
+}
+fn nothing() -> bool {
+    let p = std.rt.rt_job_parts_fn(|| -> () { let _ = 1u64 + 1u64 })
+    p.0 != 0 && p.1 == 0 && p.2 == 0 && run(p) == 0
+}
+pub fn main() -> u8 {
+    let a = std.rt.rt_alloc(16)
+    std.rt.atomic_store_at<u64>(a, 0, std.sync.Ordering.SeqCst)
+    let one = 1u64
+    let p = std.rt.rt_job_parts_fn(|| -> () { add(a, one) })
+    if p.0 == 0 || p.1 == 0 || p.2 == 0 { return 1 }
+    if run(p) != 0 || run(p) != 0 { return 2 }
+    if std.rt.atomic_load_at<u64>(a, std.sync.Ordering.SeqCst) != 2 { return 3 }
+    for i in 0u64..4 {
+        let text = "x$i"
+        if run(std.rt.rt_job_parts_fn({ => add(a, i + text.len) })) != 0 { return 4 }
+    }
+    if std.rt.atomic_load_at<u64>(a, std.sync.Ordering.SeqCst) != 16 { return 5 }
+    nested(a, 2)
+    if std.rt.atomic_load_at<u64>(a, std.sync.Ordering.SeqCst) != 38 { return 6 }
+    if !nothing() { return 7 }
+    42
+}

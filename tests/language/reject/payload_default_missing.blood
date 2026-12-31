@@ -1,0 +1,2 @@
+enum E { A, F { a: u64, b: u64 = 5 } }
+pub fn main() -> u8 { let e: E = .F {}; 7 }

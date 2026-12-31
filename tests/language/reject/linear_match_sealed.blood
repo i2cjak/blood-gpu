@@ -1,0 +1,5 @@
+namespace a.b;
+pub linear struct F { r: u8 }
+pub fn mk() -> F { F { r: 4 } }
+namespace m;
+pub fn main() -> u8 { match a.b.mk() { a.b.F { r } => r } }

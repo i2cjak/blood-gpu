@@ -6,14 +6,14 @@ D __noinline__ bool clonable(Lower&l,int ty){
  int seen[32],n=0;seen[n++]=ty;
  for(int j=0;j<n;j++){
  int q=l.under(seen[j]),k=l.types.kind(q),args[MaxFields]={};
- if(integer(q)||floating(q)||q==Bool||q==Unit||q==Str)continue;
+ if(integer(q)||floating(q)||q==Bool||q==Unit||q==Str||k==SimdOf)continue;
  int parts=0,list=0,decl=-1;
  if(k==ArrayOf||k==OptionOf)parts=1;
  else if(k==ResultOf)parts=2;
  else if(k==TupleOf){list=l.types.a(q);for(int z=list;z>0;z=l.types.b(z))parts++;}
  else{
  if(k&&k!=Instance)return false;
- decl=l.nominal(q,args);if(decl<0||(l.d[decl].tag!=Struct&&l.d[decl].tag!=Enum))return false;
+ decl=l.nominal(q,args);if(decl<0||(l.d[decl].tag!=Struct&&l.d[decl].tag!=Enum)||(l.d[decl].flags&Linear))return false;
  parts=l.d[decl].tag==Struct?l.d[decl].count:l.d[decl].arity;}
  for(int p=0;p<parts;p++){
  int part;
@@ -25,22 +25,181 @@ D __noinline__ bool clonable(Lower&l,int ty){
  if(n==32)return false;
  seen[n++]=part;}}
  return true;}
+// 0 = not clonable, 1 = plain (no buf), 2 = deep (contains buf/Vec).
+D __noinline__ int clonableKind(Lower&l,int ty){
+ int seen[64],n=0;bool hasBuf=false;
+ seen[n++]=l.under(ty);
+ for(int j=0;j<n;j++){
+ int q=seen[j],k=l.types.kind(q),args[MaxFields]={};
+ if(integer(q)||floating(q)||q==Bool||q==Unit||q==Str||k==SimdOf)continue;
+ int parts=0,list=0,decl=-1;
+ if(k==BufOf){hasBuf=true;parts=1;}
+ else if(k==ArrayOf||k==OptionOf)parts=1;
+ else if(k==ResultOf)parts=2;
+ else if(k==TupleOf){list=l.types.a(q);for(int z=list;z>0;z=l.types.b(z))parts++;}
+ else{
+ if(k&&k!=Instance)return 0;
+ decl=l.nominal(q,args);
+ if(decl<0||(l.d[decl].tag!=Struct&&l.d[decl].tag!=Enum)||(l.d[decl].flags&Linear))return 0;
+ parts=l.d[decl].tag==Struct?l.d[decl].count:l.d[decl].arity;}
+ for(int p=0;p<parts;p++){
+ int part;
+ if(decl>=0)part=l.types.subst(l.d[decl].tag==Struct?l.d[decl].types[p]:l.d[decl].params[p],args);
+ else if(list){part=l.types.a(list);list=l.types.b(list);}
+ else part=p?l.types.b(q):l.types.a(q);
+ part=l.under(part);
+ int z=0;while(z<n&&seen[z]!=part)z++;
+ if(z<n)continue;
+ if(n==64)return 0;
+ seen[n++]=part;}}
+ return hasBuf?2:1;}
+// Marks a non-generic Struct/Enum to receive a generated clone function in its unused g.f[decl] slot.
+D bool requestCloneFn(Lower&l,int decl){
+ if(l.d[decl].flags&(HasCloneFn|NeedClone))return true;
+ if(decl<l.base)return false;
+ int old=atomicOr(&l.d[decl].flags,NeedClone);
+ if(!(old&NeedClone)){Report*dst=l.r->shared?l.r->shared:l.r;atomicAdd(&dst->needClone,1);}
+ return true;}
+// Marks all non-generic Struct/Enum descendants containing buf/Vec so emitClones can run in one pass.
+D __noinline__ void markCloneClosure(Lower&l,int rootDecl){
+ int seen[64],n=0;seen[n++]=l.under(Named+rootDecl);
+ for(int j=0;j<n;j++){
+ int q=seen[j],k=l.types.kind(q),args[MaxFields]={};
+ if(integer(q)||floating(q)||q==Bool||q==Unit||q==Str||k==SimdOf)continue;
+ int parts=0,list=0,decl=-1;
+ if(k==BufOf||k==ArrayOf||k==OptionOf)parts=1;
+ else if(k==ResultOf)parts=2;
+ else if(k==TupleOf){list=l.types.a(q);for(int z=list;z>0;z=l.types.b(z))parts++;}
+ else{
+ if(k&&k!=Instance)continue;
+ decl=l.nominal(q,args);
+ if(decl<0||(l.d[decl].tag!=Struct&&l.d[decl].tag!=Enum)||(l.d[decl].flags&Linear))continue;
+ if(j>0&&!l.d[decl].generics&&clonableKind(l,Named+decl)>=2)requestCloneFn(l,decl);
+ parts=l.d[decl].tag==Struct?l.d[decl].count:l.d[decl].arity;}
+ for(int p=0;p<parts;p++){
+ int part;
+ if(decl>=0)part=l.types.subst(l.d[decl].tag==Struct?l.d[decl].types[p]:l.d[decl].params[p],args);
+ else if(list){part=l.types.a(list);list=l.types.b(list);}
+ else part=p?l.types.b(q):l.types.a(q);
+ part=l.under(part);
+ int z=0;while(z<n&&seen[z]!=part)z++;
+ if(z<n||n==64)continue;
+ seen[n++]=part;}}}
+// Deep-clones a value containing buf<T>/Vec<T> on top of the operand stack.
+D __noinline__ void cloneDeep(Lower&l,int ty,int x,int depth){
+ if(l.r->error)return;
+ if(depth>12||stackLow(l.top)){l.fail(8,x);return;}
+ int q=l.under(ty),k=l.types.kind(q);
+ int ck=clonableKind(l,q);
+ if(ck<=1){if(ck==1)l.owned(q,1);return;}
+ if(depth>0&&(!k||k==Instance)){
+ int decl=l.nominal(q);
+ if(decl>=0&&!l.d[decl].generics&&(l.d[decl].tag==Struct||l.d[decl].tag==Enum)){
+ if(l.self->tag==Struct||l.self->tag==Enum){
+ if(!(l.d[decl].flags&(HasCloneFn|NeedClone))){l.fail(8,x);return;}
+ }else if(!requestCloneFn(l,decl)){l.fail(5,x);return;}
+ l.emit(Invoke,decl,1);return;}}
+ if(k==BufOf){
+ l.emit(BufOp,BufClone);
+ int elem=l.types.a(q);
+ if(clonableKind(l,elem)>=2||l.record(elem)){
+ int old=l.live,id=l.bind(-1,U64);
+ l.emit(Push);l.emit(Store,id);
+ int start=l.emit(Dup);l.emit(BufOp,BufLen);l.emit(Load,id);l.emit('>',U64);
+ int end=l.emit(Zero);
+ l.emit(Dup);l.emit(Load,id);l.emit(ViewAddr);
+ l.emit(Dup);l.emit(LoadInd);
+ cloneDeep(l,elem,x,depth+1);
+ l.emit(StoreInd);
+ l.emit(Load,id);l.emit(Push,0,1);l.emit('+',U64);l.emit(Store,id);
+ l.emit(Jump,start);l.patch(end);l.live=old;}
+ return;}
+ if(k==ArrayOf){
+ l.emit(Copy);
+ int elem=l.types.a(q),len=l.types.b(q),old=l.live,id=l.bind(-1,U64);
+ l.emit(Push);l.emit(Store,id);
+ int start=l.emit(Load,id);l.emit(Push,0,len);l.emit('<',U64);
+ int end=l.emit(Zero);
+ l.emit(Dup);l.emit(Load,id);l.emit(IndexAddr);
+ l.emit(Dup);l.emit(LoadInd);
+ cloneDeep(l,elem,x,depth+1);
+ l.emit(StoreInd);
+ l.emit(Load,id);l.emit(Push,0,1);l.emit('+',U64);l.emit(Store,id);
+ l.emit(Jump,start);l.patch(end);l.live=old;return;}
+ if(k==OptionOf){
+ int elem=l.types.a(q);
+ l.emit(Dup);l.emit(Field,0);int skip=l.emit(Zero);
+ l.emit(Copy);l.emit(Dup);l.emit(FieldAddr,1);l.emit(Dup);l.emit(LoadInd);
+ cloneDeep(l,elem,x,depth+1);
+ l.emit(StoreInd);l.patch(skip);return;}
+ if(k==ResultOf){
+ l.emit(Copy);
+ for(int side=0;side<2;side++){
+ int pt=side?l.types.b(q):l.types.a(q);
+ if(clonableKind(l,pt)<2&&!l.whole(pt))continue;
+ l.emit(Dup);l.emit(Field,0);l.emit(Push,0,side);l.emit(Eq,U64);int miss=l.emit(Zero);
+ l.emit(Dup);l.emit(FieldAddr,1);l.emit(Dup);l.emit(LoadInd);
+ cloneDeep(l,pt,x,depth+1);
+ l.emit(StoreInd);l.patch(miss);}
+ return;}
+ if(k==TupleOf){
+ l.emit(Copy);int j=0;
+ for(int z=l.types.a(q);z>0;z=l.types.b(z),j++){
+ int pt=l.types.a(z);
+ if(clonableKind(l,pt)<2&&!l.whole(pt))continue;
+ l.emit(Dup);l.emit(FieldAddr,j);l.emit(Dup);l.emit(LoadInd);
+ cloneDeep(l,pt,x,depth+1);
+ l.emit(StoreInd);}
+ return;}
+ int args[MaxFields]={},decl=l.nominal(q,args);
+ if(decl<0)return;
+ Decl&d=l.d[decl];
+ if(d.tag==Struct){
+ l.emit(Copy);
+ for(int j=0;j<d.count;j++){
+ int pt=l.types.subst(d.types[j],args);
+ if(clonableKind(l,pt)<2&&!l.whole(pt))continue;
+ l.emit(Dup);l.emit(FieldAddr,j);l.emit(Dup);l.emit(LoadInd);
+ cloneDeep(l,pt,x,depth+1);
+ l.emit(StoreInd);}
+ return;}
+ if(d.tag==Enum&&d.arity){
+ l.emit(Copy);
+ for(int v=0;v<d.count;v++){
+ int w=d.width(v);bool need=false;
+ for(int p=0;p<w;p++){
+ int pt=l.types.subst(d.params[d.types[v]+p],args);
+ if(clonableKind(l,pt)>=2||l.whole(pt)){need=true;break;}}
+ if(!need)continue;
+ l.emit(Dup);l.emit(Field,0);l.emit(Push,0,v);l.emit(Eq,U64);int miss=l.emit(Zero);
+ for(int p=0;p<w;p++){
+ int pt=l.types.subst(d.params[d.types[v]+p],args);
+ if(clonableKind(l,pt)<2&&!l.whole(pt))continue;
+ l.emit(Dup);l.emit(FieldAddr,p+1);l.emit(Dup);l.emit(LoadInd);
+ cloneDeep(l,pt,x,depth+1);
+ l.emit(StoreInd);}
+ l.patch(miss);}}
+}
 // Emit one loop for each nested vector, and one for the leaf if it
 // contains writable records. Each loop leaves the destination address on
-// the operand stack until the inner copy is complete.
-D __noinline__ bool cloneVec(Lower&l,int elem,int x){
+// the operand stack until the inner copy is complete. own: a clone function of an item's type counts.
+D __noinline__ bool cloneVec(Lower&l,int elem,int x,bool raw=false,bool own=true){
  int depth=0,leaf=elem;
  while(int inner=vecElement(l,leaf)){
-   if(++depth>=32||l.method(l.nominal(leaf),x)>=0)return false;
+   if(++depth>=32||(own&&l.method(l.nominal(leaf),x)>=0))return false;
    leaf=inner;
  }
- if(!clonable(l,leaf))return false;
+ // Type parameters are opaque words. Clone each through its bound
+ // dictionary so record-backed values do not share writable fields.
+ bool generic=param(leaf);
+ if(!generic&&!clonable(l,leaf))return false;
  struct Loop {int id,start,end;};
  Loop loops[32];
  int old=l.live,n=0;
  for(;;){
-   l.emit(Field,0);l.emit(BufOp,BufClone);
-   if(n==depth&&!l.record(leaf)){l.emit(Pack,1);break;}
+   if(n||!raw)l.emit(Field,0);
+   l.emit(BufOp,BufClone);
+   if(n==depth&&!generic&&!l.record(leaf)){if(n||!raw)l.emit(Pack,1);break;}
    int id=l.bind(-1,U64);
    l.emit(Push);l.emit(Store,id);
    int start=l.emit(Dup);l.emit(BufOp,BufLen);l.emit(Load,id);l.emit('>',U64);
@@ -49,21 +208,35 @@ D __noinline__ bool cloneVec(Lower&l,int elem,int x){
    l.emit(Dup);l.emit(LoadInd);
    if(l.r->error){l.live=old;return true;}
    loops[n++]={id,start,end};
-   if(n>depth){l.duplicate(leaf);break;}
+   if(n>depth){if(generic)l.apply(CloneTrait,0,leaf,1,x);else l.duplicate(leaf);break;}
  }
  while(n&&!l.r->error){
    Loop q=loops[--n];
    l.emit(StoreInd);
    l.emit(Load,q.id);l.emit(Push,0,1);l.emit('+',U64);l.emit(Store,q.id);
    l.emit(Jump,q.start);l.patch(q.end);
-   l.emit(Pack,1);
+   if(n||!raw)l.emit(Pack,1);
  }
  l.live=old;return true;
 }
+// value of type ty -> a value that shares nothing writable with it, also for owners without Clone.
+D __noinline__ void Lower::separate(int ty,int x){
+ if(param(ty)){copyOpen(ty);return;}
+ int raw=types.kind(ty)==BufOf,elem=raw?types.a(ty):vecElement(*this,ty);
+ if(elem){if(!cloneVec(*this,elem,x,raw,false))fail(5,x);}
+ else if(record(ty))duplicate(ty);}
+// Whether separate() can keep its word for ty. A type that is Copy needs no question.
+D __noinline__ bool Lower::separable(int ty){
+ return param(ty)||!record(ty)||vecElement(*this,ty)||clonable(*this,ty);}
 // The receiver is on the stack. Strings and enum payloads are never written in place, so they stay shared.
 D __noinline__ bool cloned(Lower&l,int ty,int x){
  int decl=l.nominal(ty);
- if(decl>=0&&l.method(decl,x)>=0)return false;
- if(int elem=vecElement(l,ty))return cloneVec(l,elem,x);
- if(!clonable(l,ty))return false;
- l.owned(ty,1);return true;}
+ if(decl>=0&&l.dotMethod(decl,x)>=0)return false;
+ if(l.types.kind(ty)==BufOf&&cloneVec(l,l.types.a(ty),x,true))return true;
+ if(int elem=vecElement(l,ty);elem&&cloneVec(l,elem,x))return true;
+ if(clonable(l,ty)){l.owned(ty,1);return true;} // holds no vector, at any depth
+ if(clonableKind(l,ty)<2)return false;
+ if(decl>=0&&!l.d[decl].generics&&(l.d[decl].tag==Struct||l.d[decl].tag==Enum)){
+ if(!requestCloneFn(l,decl))return false;
+ l.emit(Invoke,decl,1);return true;}
+ cloneDeep(l,ty,x,0);return !l.r->error;}

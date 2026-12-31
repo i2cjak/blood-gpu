@@ -1,0 +1,2 @@
+enum O { L(u64), E }
+pub fn main() -> u8 { let o: O = .E(); 7 }

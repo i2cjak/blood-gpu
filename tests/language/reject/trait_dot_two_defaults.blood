@@ -1,0 +1,6 @@
+struct A { n: u64 }
+trait X { fn value(x: Self) -> u8 { 42 } }
+trait Y { fn value(x: Self) -> u8 { 7 } }
+impl X for A {}
+impl Y for A {}
+pub fn main() -> u8 { let a = A { n: 1 }; a.value() }

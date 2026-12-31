@@ -1,0 +1,5 @@
+struct C<T> { x: T }
+trait G<K> { fn get(a: Self) -> K }
+impl<K: Copy> G<K> for C<K> { fn get(a: C<K>) -> K { a.x } }
+pub fn main() -> u8 { let c = C { x: 7u64 }
+ c.get().to_u8() }

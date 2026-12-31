@@ -1,0 +1,6 @@
+namespace a.b;
+pub linear struct F { r: u8 }
+pub fn a.mk() -> F { F { r: 3 } }
+pub fn un(move f: F) -> u8 { match f { F { r } => r } }
+namespace m;
+pub fn main() -> u8 { a.b.un(a.mk()) }

@@ -4,7 +4,7 @@
 D __noinline__ int numericMethod(Lower&l,int ty,int name,int arg){
  int op=-1,arity=0;
  if(floating(ty)){
-   if(l.eq(name,"to_bits")&&!arg)return ty==F32?U32:U64;
+   if(l.eq(name,"to_bits")&&!arg)return ty==F16?U16:ty==F32?U32:U64;
    if(l.eq(name,"sqrt"))op=Num::Sqrt;
    else if(l.eq(name,"abs"))op=Num::Abs;
  }else{

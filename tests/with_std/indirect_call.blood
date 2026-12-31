@@ -1,0 +1,39 @@
+// @indirect calls the C function at an address. The function here is a few bytes of machine code:
+// lea rax, [rdi+2*rsi]; sub rax, rdx; imul rcx, r8; add rax, rcx; ret
+@repr(C)
+struct Pair { a: i32, b: i32 }
+struct Errno { code: i32 }
+extern service Os {
+    fn pipe(mut ends: Pair) -> i32 fails { Errno } = "pipe";
+    fn write(fd: i32, bytes: [u8]) -> i64 fails { Errno } = "write";
+    fn fill(fd: i32, at: u64, size: u64) -> i64 fails { Errno } = "read";
+    fn mmap(at: u64, size: u64, prot: i32, flags: i32, fd: i32, offset: i64) -> i64 fails { Errno } = "mmap";
+}
+extern service Raw {
+    @indirect fn five(fp: u64, a: u64, b: u64, c: u64, d: u64, e: u64) -> u64;
+    @indirect fn signed(fp: u64, a: u64, b: u64, c: u64, d: u64, e: u64) -> i32;
+    @indirect fn unsigned(fp: u64, a: u64, b: u64, c: u64, d: u64, e: u64) -> u32;
+}
+fn code() -> u64 needs { Os } fails { Errno } {
+    let ends = Pair { a: 0, b: 0 }
+    Os.pipe(mut ends)?
+    let bytes: [u8; 19] = [72, 141, 4, 119, 72, 41, 208, 73, 15, 175, 200, 72, 1, 200, 195, 144, 144, 144, 144]
+    bytes[7] = 73
+    Os.write(ends.b, bytes)?
+    let page = Os.mmap(0, 4096, 7, 34, -1, 0)?.to_u64()
+    Os.fill(ends.a, page, 19)?
+    page
+}
+fn run(keep: u64) -> u64 needs { Os, Raw } fails { Errno } {
+    let at = code()?
+    let x = keep * 3
+    let r = Raw.five(at, 10, 20, 5, 6, 7)
+    // Bits above the low 32 are not part of the result.
+    if Raw.signed(at, 0x5_0000_0000, 0, 1, 0, 0) != -1 { return 1 }
+    if Raw.signed(at, 0x5_0000_0007, 0, 0, 0, 0) != 7 { return 2 }
+    if Raw.unsigned(at, 0x5_0000_0000, 0, 1, 0, 0) != 0xFFFF_FFFF { return 3 }
+    r + x + keep
+}
+pub fn main() -> u8 {
+    provide { std.Unsafe } { provide { Os, Raw } { try { run(2)?.to_u8() } catch { Errno { code } => 1 } } }
+}

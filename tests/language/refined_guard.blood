@@ -1,0 +1,11 @@
+type Nonzero = u8 where self != 0
+type Small = u8 where self < 100
+fn nonzero(v: u8) -> Option<Nonzero> { if v >= 1 { .Some(v) } else { .None } }
+fn small(v: u8) -> Option<Small> { if v <= 99 { .Some(v) } else { .None } }
+pub fn main() -> u8 {
+    assert(nonzero(0) is .None)
+    assert(nonzero(1) is .Some)
+    assert(small(99) is .Some)
+    assert(small(100) is .None)
+    42
+}

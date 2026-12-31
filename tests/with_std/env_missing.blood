@@ -1,0 +1,9 @@
+// The process environment, and arguments that were not given.
+pub fn main() -> u8 needs { std.sys.Env } {
+    if std.sys.Env.var("BLOOD_TEST_NOT_SET") is .Some(_) { return 1 }
+    if std.sys.Env.var("") is .Some(_) { return 2 }
+    if std.sys.Env.arg(0) is .Some(_) { return 3 }
+    if std.sys.Env.arg(0xFFFF_FFFF_FFFF_FFFF) is .Some(_) { return 4 }
+    if (std.sys.Env.var("PATH") ?? "") == "" { return 5 }
+    42
+}

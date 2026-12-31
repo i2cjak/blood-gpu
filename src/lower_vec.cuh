@@ -30,3 +30,31 @@ template<class L> D __noinline__ int vecLiteral(L&l,int first,int want,int elem)
  else l.emit(BufOp,BufNew);
  l.emit(Pack,1);return want;
 }
+
+// The Vec of std, or -1. No token of the program has to spell its name.
+template<class L> D __noinline__ int vecItem(L&l){
+ for(int level=0;level<l.names.levels();level++)for(unsigned p=Names::spelled("Vec",3,StdSpace);;p++){
+   int j=l.names.at(level,p);if(j<0)break;
+   auto&v=l.d[j];if(v.owner<0&&v.tag==Struct&&v.space==StdSpace&&!v.member&&l.eq(v.name,"Vec"))return j;
+ }
+ return -1;
+}
+
+// [e for p in xs if c] fills a new Vec. The loop is an ordinary one, and Grow pushes the items.
+template<class L> D __noinline__ int gather(L&l,const Node&v,int want){
+ int old=l.live,elem=vecElement(l,want),slot=l.bind(-1,U64);
+ auto&grow=l.node(v.b);grow.b=slot+1;grow.c=elem?elem:l.types.elem(want);
+ l.emit(BufOp,BufNew);l.emit(Store,slot);
+ l.lower(v.a,Bottom);l.emit(Drop);
+ l.emit(Load,slot);l.emit(Pack,1);l.live=old;
+ if(elem)return want;
+ int made=vecItem(l);
+ elem=grow.c?grow.c:l.node(grow.a).ty;
+ if(made<0||!elem||elem==Bottom){l.fail(4,v.pos);return Bottom;}
+ return l.instance(made,&elem,v.pos);
+}
+template<class L> D __noinline__ int grow(L&l,const Node&v){
+ l.emit(Load,v.b-1);l.pending++;
+ int ty=l.consume(v.a,v.c);l.pending--;
+ l.emit(BufOp,BufPush);return ty==Bottom?Bottom:Unit;
+}

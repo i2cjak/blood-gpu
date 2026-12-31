@@ -1,0 +1,10 @@
+// The slice may show the list that the call only reads.
+fn both(mut a: Vec<i64>, b: Vec<i64>) -> [i64] { if a.len() > 2 { b.view_of() } else { a.slice_mut(0, 1) } }
+fn main() -> u8 {
+    let v: Vec<i64> = [1, 2, 3]
+    let w: Vec<i64> = [4, 5, 6]
+    let s = both(mut v, w)
+    s[0] = 9
+    let total: i64 = v[0] + v[1] * 10 + w[0] * 100
+    (total % 251).to_u8()
+}

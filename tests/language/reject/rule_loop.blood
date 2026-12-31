@@ -1,0 +1,18 @@
+struct Bad {}
+struct P { v: u64 }
+@derive(Copy, Eq)
+enum C { A, B }
+fn pure(x: u64) -> bool { x > 0 }
+fn risky(x: u64) -> bool fails { Bad } { if x == 77 { fail Bad {} }
+ true }
+fn taking(move s: str) -> bool { s.len() > 0 }
+fn change(mut x: u64) -> bool { x = x + 1
+ true }
+fn apply(f: u64 -> bool) -> bool { f(3) }
+fn P.good(p: P) -> bool { p.v > 0 }
+service S { fn ask() -> bool }
+layer L: S { fn ask() -> bool { true } }
+const LIM: u64 = 100
+fn f(p: u64, q: P, s: str, o: Option<u64>, c: C, a: [u64]) -> u64 ensures { res => { while false { }
+ true } } { 7 }
+pub fn main() -> u8 { f(1, P { v: 2 }, "ab", .Some(3), C.A, [5, 6]).to_u8() }

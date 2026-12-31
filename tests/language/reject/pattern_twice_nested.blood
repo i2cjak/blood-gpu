@@ -1,0 +1,2 @@
+fn f(o: Option<(u64, u64)>) -> u64 { match o { .Some((a, (a))) => a, _ => 1 } }
+pub fn main() -> u8 { 3 }

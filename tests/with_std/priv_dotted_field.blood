@@ -1,0 +1,20 @@
+namespace a;
+pub struct a.b.Box { priv v: u64 }
+pub fn a.b.make_box(v: u64) -> a.b.Box { a.b.Box { v: v } }
+
+namespace a.b;
+pub fn set_box(mut b: a.b.Box, v: u64) { b.v = v }
+pub fn read_box(b: a.b.Box) -> u64 { b.v }
+
+namespace z;
+pub fn a.b.bump_box(mut b: a.b.Box, delta: u64) { b.v = b.v + delta }
+
+namespace a;
+fn main() -> u8 {
+    let b: a.b.Box = a.b.make_box(10u64);
+    a.b.set_box(mut b, 30u64);
+    a.b.bump_box(mut b, 5u64);
+    let r: u64 = a.b.read_box(b);
+    let d: u8 = std.num.digit_value('7');
+    (r + d.to_u64()).to_u8()
+}

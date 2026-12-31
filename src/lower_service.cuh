@@ -57,6 +57,8 @@ D void Lower::construct(){
 D int Lower::build(int l,int args,int x){
  Decl&v=d[l];int n=0;
  if(v.io&&!self->io)fail(9,x);
+ // The host provides an extern service. A layer cannot.
+ for(int j=0;j<v.arity;j++)if(int s=v.params[j];d[s].ops&&d[s+1].intrinsic)fail(9,x);
  for(int z=args;z&&!r->error;z=node(z).next){
  if(n>=v.count){fail(4,x);return 0;}
  if(v.muts>>n&1)fail(4,node(z).pos); // a layer cannot hold a mutable borrow
@@ -88,19 +90,20 @@ D __noinline__ int Lower::provideAll(int x,int entries,int body,int want,int own
  if(l<0||d[l].tag!=Layer)fail(9,at);
  else if(n==MaxFields)fail(8,at);
  else use[n++]={l,args,as};};
+ // Nothing to build: a service without operations, or one of C functions.
+ auto bare=[&](int l){
+ if(l<0||d[l].tag!=Service||(d[l].ops&&!d[l+1].intrinsic))return false;
+ emit(Push);emit(Store,bind(-1,Named+l));return true;};
  for(int z=entries;z&&!r->error;z=node(z).next){
  Node e=node(z);int l=e.c,as=e.b?find(e.b):-1;
  if(e.b&&(as<0||d[as].tag!=Service)){fail(9,e.b);break;}
- // Nothing to build: a service without operations, or one of C functions.
- if(l>=0&&d[l].tag==Service&&(!d[l].ops||d[l+1].intrinsic)){
- if(e.a||e.b)fail(9,e.pos);
- emit(Push);emit(Store,bind(-1,Named+l));continue;}
+ if(bare(l)){if(e.a||e.b)fail(9,e.pos);continue;}
  if(l>=0&&d[l].tag==Group){
  if(e.a||e.b)fail(9,e.pos);
- for(int q=0;q<d[l].arity;q++)add(d[l].params[q],0,-1,e.pos);
+ for(int q=0;q<d[l].arity;q++)if(!bare(d[l].params[q]))add(d[l].params[q],0,-1,e.pos);
  }else add(l,e.a,as,e.pos);}
  auto lists=[](const int*v,int count,int s){for(int j=0;j<count;j++)if(v[j]==s)return true;return false;};
- auto gives=[&](Use&u,int s){return u.as>=0?u.as==s:lists(d[u.layer].params,d[u.layer].arity,s);};
+ auto gives=[&](Use&u,int s){return u.as>=0?u.as==s:lists(d[u.layer].params.near,d[u.layer].arity,s);};
  auto wraps=[&](Use&u,int s){return gives(u,s)&&lists(d[u.layer].need,d[u.layer].needs,s);};
  // Build in dependency order. A layer that needs a service it also provides wraps the
  // base, then wrappers stack left to right. The listed position of the base is irrelevant.
@@ -116,7 +119,7 @@ D __noinline__ int Lower::provideAll(int x,int entries,int body,int want,int own
  if(ready)pick=j;}
  if(pick<0){fail(9,x);break;}
  Use u=use[pick];Decl&l=d[u.layer];built|=1u<<pick;
- if(u.as>=0&&!lists(l.params,l.arity,u.as)){fail(9,x);break;}
+ if(u.as>=0&&!lists(l.params.near,l.arity,u.as)){fail(9,x);break;}
  // One service may have only one base here.
  for(int q=0;q<l.arity;q++){
  int s=l.params[q];if(!gives(u,s)||wraps(u,s))continue;

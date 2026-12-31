@@ -1,0 +1,8 @@
+// GAP: an element of a temporary list is moved out of the loop through a second name
+struct P { a: str }
+fn eat(move p: P) -> u64 { p.a.len() }
+fn vs() -> [P; 1] { [P { a: "ab" }] }
+pub fn main() -> u8 { let n: u64 = 0
+ for p in vs() { let q = p
+ n += eat(move q) }
+ n.to_u8() }

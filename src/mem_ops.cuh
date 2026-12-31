@@ -42,4 +42,6 @@ enum {
  MemFutexWait = 29,    // (addr: u64, expected: u32) -> 0 (Linux SYS_futex FUTEX_WAIT_PRIVATE)
  MemFutexWake = 30,    // (addr: u64) -> 0; val = wake count (1 or INT32_MAX)
  MemRecordAddr = 31,   // (record_ptr) -> u64 (pins region floor, returns ptr + 8)
+ MemKeep = 32,         // (word) -> 0 (pins region floor if the word may point to memory above it)
+ MemSettle = 33,       // (record of two words) -> 0 (pins region floor if anything was allocated after the record)
 };

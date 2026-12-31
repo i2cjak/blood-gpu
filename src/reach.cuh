@@ -37,7 +37,7 @@ struct ReachChecks {
 D bool externalRef(int op){return op==Invoke||op==Address||op==ImplTable;}
 KERNEL void cacheReferences(Job g,int base,ReachGraph graph,ReachChecks checks={}){
  int i=blockIdx.x,lane=threadIdx.x;if(i>=base)return;
- if(!g.d[i].code()||(checks.errors&&checks.errors[i])){
+ if(!g.d[i].hasBody()||(checks.errors&&checks.errors[i])){
    if(!lane)graph.spans[i]={0,0};
    return;
  }
@@ -177,7 +177,7 @@ KERNEL void seedReferences(Job g,int base,ReachList list,ReachChecks checks={}){
  // An actual source use has priority over the enclosing declaration's
  // fallback position. All lanes finish their checks before testing the flag.
  if(checks.spans&&__syncthreads_or(checks.check(g,base,i,lane,64)))return;
- if(!g.d[i].code())return;
+ if(!g.d[i].hasBody())return;
  if(!lane)list.mark(i,false);
  Function&f=g.f[i];
  for(int j=lane;j<f.no;j+=64){
@@ -205,7 +205,7 @@ KERNEL void followReferences(Job g,int base,ReachGraph graph,ReachList list,Reac
    for(int j=first+lane;j<limit;j+=256){
      int id=list.ids[j];
      if(checks.failed(g,id))continue;
-     if(!g.d[id].code()){g.r->reduce(8,0);continue;}
+     if(!g.d[id].hasBody()){if(!(g.d[id].flags&NeedClone))g.r->reduce(8,0);continue;}
      checks.check(g,base,id,0,1);
      if(g.d[id].tag==Layer){
        int ops=g.d[id].ops;

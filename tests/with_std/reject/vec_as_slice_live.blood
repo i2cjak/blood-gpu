@@ -1,0 +1,5 @@
+fn sum(a: [u64]) -> u8 { a.len().to_u8() }
+pub fn main() -> u8 { let v: Vec<u64> = [1, 2]
+ let s: [u64] = v
+ v.push(3)
+ sum(s) }

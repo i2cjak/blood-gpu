@@ -1,0 +1,2 @@
+namespace a.b;
+pub fn h() -> u8 { a.f() }

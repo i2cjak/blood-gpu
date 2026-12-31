@@ -1,0 +1,4 @@
+enum At<T> { Done { value: T }, Again, Err { code: i32 } }
+fn settle<T>(move got: At<T>) -> Option<T> { match got { At.Done { value } => .Some(value), At.Again => .None, At.Err { code } => .None } }
+fn f(got: At<u64>) -> u64 { if settle(got) is .Some(n) { n } else { 0 } }
+pub fn main() -> u8 { f(At.Done { value: 5 }).to_u8() }

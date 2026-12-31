@@ -1,0 +1,4 @@
+struct S { priv x: u64 }
+fn a.mk() -> S { S { x: 7 } }
+pub fn main() -> u8 { let e = a.mk()
+ 7 }

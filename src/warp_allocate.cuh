@@ -63,7 +63,7 @@ struct WarpRegions{
 // One warp for function i.
 D __noinline__ void allocateFor(Job&g,int i){
  int lane=threadIdx.x;
- if(!g.d[i].code()||(g.keeps()&&g.d[i].failure))return;
+ if(!g.d[i].hasBody()||(g.keeps()&&g.d[i].failure))return;
  Function&h=g.f[i];
  WarpRegions regions;
  for(int base=0;base<h.no;base+=32){

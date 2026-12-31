@@ -1,0 +1,54 @@
+// Generic T: Copy mutation isolation through Option<T> and Result<T, E>.
+@derive(Copy)
+struct P { x: u64, y: u64 }
+
+fn wrap_opt<T: std.Copy>(a: T) -> Option<T> { .Some(a) }
+
+fn dup_opt<T: std.Copy>(o: Option<T>) -> (Option<T>, Option<T>) { (o, o) }
+
+fn unwrap_or<T: std.Copy>(move o: Option<T>, d: T) -> T {
+    match o {
+        .Some(v) => v,
+        .None => d,
+    }
+}
+
+fn wrap_ok<T: std.Copy, E>(a: T) -> Result<T, E> { .Ok(a) }
+
+fn dup_res<T: std.Copy, E: std.Copy>(r: Result<T, E>) -> (Result<T, E>, Result<T, E>) { (r, r) }
+
+pub fn main() -> u8 {
+    // 1. wrap_opt + unwrap_or
+    let p: P = P { x: 10, y: 20 };
+    let o: Option<P> = wrap_opt(p);
+    let q: P = unwrap_or(o, P { x: 0, y: 0 });
+    q.x = 77;
+    if p.x != 10 || q.x != 77 { return 1 }
+    let q2: P = unwrap_or(o, P { x: 0, y: 0 });
+    if q2.x != 10 { return 2 }
+
+    // 2. dup_opt
+    let pair: (Option<P>, Option<P>) = dup_opt(o);
+    let a: P = unwrap_or(pair.0, P { x: 0, y: 0 });
+    a.y = 88;
+    let b: P = unwrap_or(pair.1, P { x: 0, y: 0 });
+    if b.y != 20 || p.y != 20 { return 3 }
+
+    // 3. unwrap_or fallback
+    let def: P = P { x: 33, y: 44 };
+    let none_opt: Option<P> = .None;
+    let r: P = unwrap_or(none_opt, def);
+    r.x = 99;
+    if def.x != 33 || r.x != 99 { return 4 }
+
+    // 4. Result<P, P> wrap_ok + dup_res
+    let ok_p: P = P { x: 5, y: 6 };
+    let res: Result<P, P> = wrap_ok<P, P>(ok_p);
+    let rp: (Result<P, P>, Result<P, P>) = dup_res(res);
+    let r0: P = match rp.0 { .Ok(v) => v, .Err(e) => e };
+    r0.x = 55;
+    let r1: P = match rp.1 { .Ok(v) => v, .Err(e) => e };
+    if ok_p.x != 5 || r1.x != 5 || r0.x != 55 { return 5 }
+
+    42
+}

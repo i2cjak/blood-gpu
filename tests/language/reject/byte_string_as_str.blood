@@ -1,0 +1,1 @@
+pub fn main() -> u8 { let s: str = b"abc"; 7 }

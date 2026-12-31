@@ -1,4 +1,5 @@
 #pragma once
+constexpr int MaxCWords=16; // SysV integer/pointer arguments after slice expansion, excluding the address
 // Blood stdlib/runtime x86-64 codegen opcode IDs (RtOp = 740).
 enum {
  RtOp = 740,
@@ -30,7 +31,9 @@ enum {
  RtAuxValue = 25,     // (kind: u64) -> u64 from the Linux startup vector, or zero
  RtStrWords = 24,     // (s: str) -> [u8] with a copy of its bytes, a word each
  RtStrCmp = 16,       // (a: str, b: str) -> 0 (less), 1 (equal), 2 (greater); unsigned bytes
+ RtCallC = 26,        // (address, arguments) -> rax. Calls a C function with val words, up to MaxCWords
  RtStrFromChar = 23,  // (c: u32) -> str (1..4 UTF-8 bytes; surrogate/>0x10FFFF -> U+FFFD)
+ RtLocaltime = 27,    // (t_ptr, tm_ptr) -> tm_ptr or 0 (Linux TZif/POSIX localtime_r)
 };
 
 // count words from word `word` of a record on, each 1<<log bytes from byte `at` of the C struct on. With

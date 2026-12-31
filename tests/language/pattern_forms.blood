@@ -1,0 +1,30 @@
+enum Colour { Red, Green(u64), Blue }
+struct Slot { gen: u64, role: u64, open: bool }
+fn find(k: u64) -> Option<Slot> { if k == 0 { .None } else { .Some(Slot { gen: k, role: 2, open: true }) } }
+// The dot of a variant is optional.
+fn value(o: Option<u64>) -> u64 { match o { Some(t) => t, None => 3 } }
+fn colour(c: Colour) -> u64 { match c { Red => 1, Green(n) => n, Blue => 5 } }
+fn first(o: Option<u64>) -> u64 { if o is Some(x) { x } else { 0 } }
+fn empty(o: Option<u64>) -> bool { o is None }
+fn other(o: Option<u64>) -> u64 {
+    let Some(x) = o else { return 2 }
+    x
+}
+// A struct pattern inside another pattern, also in a header.
+fn header(k: u64) -> u64 {
+    let slot = find(k)
+    if slot is .Some(Slot { gen, role, open }) { if open { gen + role } else { 1 } } else { 0 }
+}
+fn otherwise(k: u64) -> u64 {
+    let .Some(Slot { gen, role, .. }) = find(k) else { return 9 }
+    gen * role
+}
+
+pub fn main() -> u8 {
+    assert value(.Some(4)) == 4 && value(.None) == 3
+    assert colour(.Red) == 1 && colour(.Green(8)) == 8 && colour(.Blue) == 5
+    assert first(.Some(4)) == 4 && empty(.None) && !empty(.Some(1))
+    assert other(.None) == 2 && other(.Some(6)) == 6
+    assert header(0) == 0 && header(3) == 5 && otherwise(0) == 9 && otherwise(3) == 6
+    7
+}

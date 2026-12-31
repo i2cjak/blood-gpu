@@ -1,0 +1,4 @@
+struct N { x: u64 }
+fn settle(move got: Option<N>) -> u64 { if got is .Some(n) { n.x } else { 0 } }
+fn f(got: Option<N>) -> u64 { settle(got) }
+pub fn main() -> u8 { f(.Some(N { x: 5 })).to_u8() }

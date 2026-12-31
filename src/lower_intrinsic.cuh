@@ -1,5 +1,6 @@
 #pragma once
 #include "lower_buf.cuh"
+#include "lower_size.cuh"
 #include "byte_ops.cuh"
 #include "lower_simd.cuh"
 #include "mem_ops.cuh"
@@ -10,8 +11,18 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
  if(lowerBuf(l,d,x,bufferKind,bound))return;
  if(lowerBytes(l,d,x,bufferKind))return;
  if(lowerSimd(l,d,x))return;
- int n=d.count,*p=d.types,a=n?p[0]:0,b=n>1?p[1]:0,r=d.ret;
+ int n=d.count,*p=d.types.near,a=n?p[0]:0,b=n>1?p[1]:0,r=d.ret;
  auto&t=l.types;
+ // std.cell keeps the address of a Cell to itself, so what lies there is always a whole word.
+ if(l.home==StdCellSpace&&l.keeps()&&!d.needs&&!d.fallible&&!d.muts){
+   if(l.eq(x,"atomic_addr")&&n==1&&r==U64){l.emit(FieldAddr,0);return;}
+   if(l.eq(x,"cell_store_at")&&n==2&&a==U64&&r==Unit){
+     // Only a mut parameter may take memory out of a call, says region.cuh. This is another way.
+     int old=l.live,word=l.bind(-1,U64);
+     l.emit(Store,word);l.emit(Load,word);l.emit(StoreInd);
+     l.emit(Load,word);l.emit(MemOp,MemKeep);l.live=old;return;}
+   if(l.eq(x,"cell_load_at")&&n==1&&a==U64){l.emit(LoadInd);l.separate(bound?t.subst(r,bound):r,x);return;}
+ }
  if(l.eq(x,"str_push")&&n==2&&a==Str&&b==Str&&r==Unit&&d.muts==1&&!d.needs&&!d.fallible&&!d.moves){
    int old=l.live,rx=l.bind(-1,Str),ra=l.bind(-1,U64);
    l.emit(Store,rx);l.emit(Store,ra);
@@ -22,6 +33,7 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
  if(l.eq(x,"volatile_zero_slice")&&n==1&&t.isSlice(a)&&r==Unit&&d.muts==1&&!d.needs&&!d.fallible&&!d.moves){
    int elem=bound?t.subst(t.a(a),bound):t.a(a);
    if(elem!=Bool&&!number(elem)){l.fail(5,x);return;}
+   for(int j=0;j<d.bounds;j++)l.emit(Drop);
    l.emit(ByteOp,ByteZero,0);return;
  }
  // Only plain values: in a generic body the size of T is not known, and a pointer stored at a raw
@@ -32,26 +44,42 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
    int wb=elem==Bool?1:widthOf(elem);
    l.emit(Push,0,0);l.emit(AtomicOp,AtomicStore,atomicMeta(wb,false,true));return;
  }
+ // std.slice.new: len copies of a plain value. The caller's arena is our heap, so its provider,
+ // which lies above the arguments, is not needed.
+ if(l.eq(x,"region_slice_new")&&n==2&&a==U64&&t.isSlice(r)&&t.a(r)==b&&d.needs==1&&!d.fallible&&!d.muts&&!d.moves){
+   int elem=bound?t.subst(b,bound):b;
+   if((elem!=Bool&&!number(elem))||l.d[d.need[0]].space!=StdMemSpace||!l.eq(l.d[d.need[0]].name,"Arena")){l.fail(5,x);return;}
+   l.emit(Drop);l.emit(BufOp,BufFilled);return;
+ }
+ // rt/io.blood:36 borrows raw bytes for one write to a descriptor and never writes through the
+ // slice, so a copy in words says the same. The spare room of a string is always empty here, see
+ // runtimeBody. Other uses of rt_slice_from_parts may write.
+ if(l.eq(x,"rt_slice_from_parts")&&l.keeps()&&(l.eq(d.name,"diag_slice")||l.eq(d.name,"str_spare_pin_slice"))&&d.space==StdRuntimeSpace&&n==3&&b==U64&&p[2]==U64&&
+    t.isSlice(r)&&t.a(r)==Byte&&!d.needs&&!d.fallible&&!d.muts&&!d.moves){
+   int old=l.live,len=l.bind(-1,U64),at=l.bind(-1,U64);
+   l.emit(Store,len);l.emit(Store,at);l.emit(Drop);
+   l.emit(Load,at);l.emit(Load,len);l.emit(Push);l.emit(MemOp,MemStrFromParts);l.emit(RtOp,RtStrWords);
+   l.live=old;return;
+ }
+ // The words of a mut [u64] are the array itself, so what the kernel writes there is seen.
+ if(d.muts==1&&n==1&&r==U64&&t.isSlice(a)&&(t.a(a)==U64||t.a(a)==I64)&&!d.needs&&!d.fallible&&!d.moves&&l.eq(x,"rt_slice_ptr")){
+   l.emit(LoadInd);l.emit(MemOp,MemBufDataPtr);return;}
+ // std passes the address of a record that holds a slice, and reads the slice back from there. A slice is
+ // one word here.
+ if(l.eq(x,"rt_slice_mut_at")&&l.keeps()&&n==1&&a==U64&&t.isSlice(r)&&!d.needs&&!d.fallible&&!d.muts&&!d.moves){
+   l.emit(LoadInd);return;}
  bool unwrap=l.eq(x,"atomic_into_inner"); // the one that takes over its argument
  if(d.needs||d.fallible||d.muts||(unwrap?d.moves>1:d.moves)){l.fail(4,x);return;}
  if(!n){
+   if(l.eq(x,"steps")&&r==U64){l.emit(Push);return;} // only an interpreter counts them
    if(l.eq(x,"current_tid")&&r==U64){l.emit(MemOp,MemGetTid);return;}
    if(l.eq(x,"rt_tls_addr")&&r==U64){l.emit(MemOp,MemTlsAddr);return;}
    if(l.eq(x,"rt_root_addr")&&r==U64){l.emit(MemOp,MemRootAddr);return;}
+   // Unlocated site sentinel (0) in library code only (Mutex/lockdep; locations not reported).
+   // Application calls stay refused until std.dbg and its diagnostic-callee rule are implemented.
+   if(l.eq(x,"site_here")&&r==U64&&l.keeps()){l.emit(Push,0,0);return;}
    if((l.eq(x,"size_of")||l.eq(x,"align_of"))&&r==U64&&d.generics==1&&bound&&bound[0]){
-     int ty=bound[0],sz=-1,al=-1;
-     if(ty==Unit){sz=0;al=1;}
-     else if(ty==Bool){sz=1;al=1;}
-     else if(number(ty)){sz=al=widthOf(ty);}
-     else if(t.kind(ty)==Instance){
-       int decl=l.nominal(ty);
-       if(decl>=0&&l.eq(l.d[decl].name,"Atomic")){
-         int inner=t.a(t.b(ty));
-         if(inner==Bool){sz=al=1;}
-         else if(number(inner)){sz=al=widthOf(inner);}
-       }
-     }
-     if(sz>=0){l.emit(Push,0,(U)(l.eq(x,"size_of")?sz:al));return;}
+     emitLayout(l,bound[0],x,l.eq(x,"size_of")?LayoutSize:LayoutAlign);return;
    }
    l.fail(5,x);return;
  }
@@ -78,6 +106,17 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
     l.s[l.t[x].pos+3]=='m'&&l.s[l.t[x].pos+4]=='i'&&l.s[l.t[x].pos+5]=='c'&&l.s[l.t[x].pos+6]=='_'){
    if(l.eq(x,"atomic_addr")&&n==1&&r==U64){
      int ty=bound?t.subst(a,bound):a;
+     // ref/blood/std/os/fd/cpath.blood reads a finished C path through these and never writes it, so
+     // a packed copy says the same. It stays until the caller returns, see regionOf.
+     if(l.keeps()&&d.space==StdSpace){
+       // The header of a Vec is that of its buffer here: address, length and capacity.
+       if(l.eq(d.name,"vec_hdr_addr")||l.eq(d.name,"bytes_vec_addr")){l.emit(Field,0);return;}
+       bool stack=l.eq(d.name,"fd_stack_cpath_addr"),bytes=l.eq(d.name,"fd_bytes_hdr_addr");
+       if(stack||bytes){
+         l.emit(Field,0);if(stack)l.emit(ViewArray);
+         l.emit(Dup);l.emit(BufOp,BufLen);l.emit(BufOp,BufIntoStr);l.emit(Push,0,8);l.emit('+',U64);
+         if(bytes){l.emit(Pack,1);l.emit(Push,0,8);l.emit('+',U64);} // the first word of the header is the address
+         return;}}
      bool ok=false;
      if(t.kind(ty)==ArrayOf){
        int el=t.a(ty);
@@ -89,6 +128,7 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
          if(t.kind(ty)==Instance&&l.eq(e.name,"Atomic")&&e.count==1){
            int inner=t.a(t.b(ty));
            ok=(inner==Bool||integer(inner)||t.kind(inner)==Param);
+         }else if(e.count==1&&l.keeps()&&t.isSlice(e.types[0])){ok=true; // for rt_slice_mut_at
          }else if(!e.generics&&e.count==1){
            int f0=e.types[0];
            ok=(f0==Bool||number(f0));
@@ -128,6 +168,19 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
  // A word-strided [u8] cannot be substituted for a packed byte span.
  if(l.t[x].len>=3&&l.s[l.t[x].pos]=='r'&&l.s[l.t[x].pos+1]=='t'&&l.s[l.t[x].pos+2]=='_'){
    int mem=-1,arity=0,result=Unit,last=U64;
+   // A job as (code, environment, its size), and (code, 0, 0) if it captures nothing. The closure
+   // must be written right here: it works on the frame of its parent, which one that was passed on
+   // may outlive. Blood copies what a job captures, so there a pool or a thread can keep it.
+   if(l.eq(x,"rt_job_parts")){
+     Function&h=*l.h;int q=t.a(r);bool triple=t.kind(r)==TupleOf;
+     for(int j=0;j<3;j++){triple&=t.kind(q)==Cons&&t.a(q)==U64;q=t.b(q);}
+     bool written=h.no>2&&h.ir[h.no-1].op==Pack&&h.ir[h.no-1].a==2&&h.ir[h.no-2].op==FramePtr&&h.ir[h.no-3].op==CodeAddr;
+     if(!triple||q||n!=1||t.kind(a)!=FnOf||t.b(a)!=Unit||d.muts||d.moves||d.needs||d.fallible){l.fail(4,x);return;}
+     if(!written){l.fail(5,x);return;}
+     int old=l.live,job=l.bind(-1,a);l.emit(Store,job);l.emit(Load,job);l.emit(Field,0);
+     if(l.captures){l.emit(Load,job);l.emit(Push,0,24);}else{l.emit(Push);l.emit(Push);}
+     l.emit(Pack,3);l.live=old;return;
+   }
    if(l.eq(x,"rt_alloc")){mem=MemAlloc;arity=1;result=U64;}
    else if(l.eq(x,"rt_free")){mem=MemFree;arity=1;}
    else if(l.eq(x,"rt_load_u8")){mem=MemLoadU8;arity=2;result=Byte;}
@@ -151,6 +204,16 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
    else if(l.eq(x,"rt_state_set")&&n==2&&a==Byte&&b==U64&&r==Unit){l.emit(MemOp,MemStateSet);return;}
    else if(l.eq(x,"rt_slice_ptr")&&n==1&&t.isSlice(a)&&r==U64){
      int elem=bound?t.subst(t.a(a),bound):t.a(a);
+     // ref/blood/std/os.blood:476,493 finish writing a zero-padded key
+     // before this call. Only getenv reads it, within the same frame.
+     // Other byte slices may be written through the pointer or alias.
+     if(elem==Byte&&l.keeps()&&!d.muts&&!d.moves&&!d.needs&&!d.fallible&&
+        d.space==StdSpace&&l.self->space==StdSpace&&d.file==l.self->file&&
+        l.eq(d.name,"env_u8_slice_ptr")&&
+        (l.eq(l.self->name,"getenv_posix_str")||l.eq(l.self->name,"getenv_posix_bytes"))){
+       l.emit(Dup);l.emit(BufOp,BufLen);l.emit(BufOp,BufIntoStr);
+       l.emit(Push,0,8);l.emit('+',U64);return;
+     }
      if(elem==U64||elem==I64||elem==F64){l.emit(MemOp,MemBufDataPtr);return;}
      l.fail(5,x);return;
    }
@@ -182,6 +245,7 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
  }
  int op=-1,count=2;
  if(floating(a)){
+   if(a==F16){l.fail(5,x);return;}
    count=1;
    int mode=l.eq(x,a==F32?"f32_floor":"f64_floor")?0:
             l.eq(x,a==F32?"f32_ceil":"f64_ceil")?1:

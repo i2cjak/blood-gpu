@@ -1,0 +1,22 @@
+// The encoders of std write into the spare room of a string, or push a buffer when it has none.
+fn show(s: str) needs { std.sys.Stdio } { try { std.sys.Stdio.write_out("${s}\n")? } catch { _ => {} } }
+fn all(data: [u8], start: str) needs { std.sys.Stdio } {
+    show(std.enc.hex_str(data))
+    let s = start.clone()
+    std.enc.push_hex(mut s, data, data.len)
+    show(s)
+    let back = try { std.enc.hex_decode_vec(std.enc.hex_str(data))?.len() } catch { std.Malformed { at } => 1000 + at }
+    show("${back}")
+}
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let data = Vec.new<u8>()
+    all(data.view_of(), "x")
+    for i: u64 in 0..70 {
+        data.push((i * 7 % 256).to_u8())
+        if i == 0 || i == 2 || i == 30 { all(data.view_of(), "") }
+    }
+    all(data.view_of(), "a string of more than 23 bytes: ")
+    let own = std.text.into_bytes("moved out of a string that is long enough")
+    show("${own.len()} ${own.byte(4)}")
+    0
+}

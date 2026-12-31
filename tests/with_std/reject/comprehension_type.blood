@@ -1,0 +1,2 @@
+pub fn main() -> u8 { let xs: u64 = [x for x in 0..4]
+ xs.to_u8() }

@@ -1,0 +1,15 @@
+@repr(C)
+struct Key { rank: u64, seq: u64 }
+impl Ord for Key {
+    fn cmp(a: Self, b: Self) -> Ordering { std.Ord.cmp(a.rank, b.rank) }
+    fn unordered(a: Self) -> bool { false }
+}
+pub fn main() -> u8 {
+    let v = std.Vec.new<Key>()
+    for i in 0..561u64 { v.push(Key { rank: i % 17, seq: i }) }
+    v.sort()
+    for i in 0..561u64 {
+        if v[i].rank != i / 33 || v[i].seq != (i % 33) * 17 + i / 33 { return 3 }
+    }
+    42
+}

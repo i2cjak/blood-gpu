@@ -1,0 +1,5 @@
+struct T0 { v: u64 }
+struct T1 { f0: buf<T0>, f1: buf<T0>, f2: buf<T0>, f3: buf<T0> }
+struct T2 { f0: buf<T1>, f1: buf<T1>, f2: buf<T1>, f3: buf<T1> }
+fn dup(x: T2) -> T2 { x.clone() }
+pub fn main() -> u8 { 3 }

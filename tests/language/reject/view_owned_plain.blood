@@ -1,0 +1,2 @@
+fn copy(s: str) -> str { s.to_owned() }
+pub fn main() -> u8 { if copy("hi") == "hi" {42} else {1} }

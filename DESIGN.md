@@ -2,6 +2,21 @@
 
 Reference snapshots in ref/ are [Blood 1147dfd9](https://github.com/anomalyco/blood/tree/1147dfd94b430f32570260d816b2a4e47ca49df1) and [gpucc 15c7fcf6](https://github.com/kklemon/gpucc/tree/15c7fcf6ddff818b627531815f4acb3fce88c94c). Differential oracle is the released Linux Blood 0.0.26 (#9278c48e), distinct from that source snapshot.
 
+## Checking a package
+
+Run `build/blood-gpu --check INPUT.blood [...]` with the source files of one package.
+In a tab-separated server request, put `--check` in the output column.
+Checking needs no entry point and produces no executable. It returns 0 on success,
+1 for a diagnostic and 2 for a usage or system error. `--profile` goes before
+`--check` or `--server`.
+
+After symbol indexing, the GPU checks each test or property as a function
+returning unit, with its declared parameters in scope. This runs type checking and ownership analysis on tests without
+exposing their names as callable symbols. The pipeline stops after ownership. With `--std DIR`, the GPU also checks
+references to library declarations and their dependencies before returning.
+In an executable build, tests are still parsed and checked for unknown names,
+but a type mismatch inside a test does not prevent building the program.
+
 ## Language boundary
 
 Blood is self-hosted. See docs/guide/{language,ownership,effects,traps}.md and compiler/README.md. Its syntax/parse/lex.blood tracks number context and produces half-open byte spans (parse_lex_tests.blood). It has // comments, dotted names, optional semicolons and newlines, interpolation inside strings and contextual numeric types. syntax/parse/expr.blood distinguishes ranges and operators. syntax/{surface,ast}.blood and ingest/resolve feed checked expressions and signatures (check/call.blood). This compiler uses its own smaller syntax tree and typed operations in place of importing those representations. No Rust HIR stage is assumed.
@@ -62,3 +77,11 @@ To keep the frontend (lexer, parser, modules, types, ownership) and the backend 
 6. **Test and timing results at `3747e35`, a revision from before the public history**
    - Oracle & differential suites: `verify.py --llvm` 178/178, oracle comparison 228/228, ownership 574/579, `tests/forms` 49/50 (50/50 `.local/blood 0.0.26` oracle-verified; only build-skipped `test_bad_type` excluded), `tests/run_frontend.py` 95/97, `tests/lex.py` 68/68, `tests/diagnostics.py` 200/200, guarded buffers 285/285.
    - RTX 5080 paired gate vs `bf0b9e5`: PASS (`tree-8192` 0.987x, `tree-32768` 1.020x, `tree-1024` 1.036x, `rich-1024` 0.967x, `rich-256` 1.030x, `large-1fn` 0.992x; highest feature row 1.039x).
+
+7. **Package checks (`89ccd51`)**
+
+   The forms suite passed 50/50 and the frontend runner passed 97/97.
+   Both now check test-body type errors with `--check`. The oracle cases
+   in `tests/check_mode.py` also exercise libraries, test return types,
+   ownership, multiple files, and switching between checking and building
+   in one resident process.

@@ -1,0 +1,4 @@
+fn set(mut a: [u64], b: [u64]) { a[0] = b[1] }
+pub fn main() -> u8 { let v: Vec<u64> = [1, 2]
+ set(mut v, v)
+ v[0].to_u8() }

@@ -1,0 +1,3 @@
+// The slice shows a literal that ends with the function; GPU keeps it alive and accepts it.
+fn mk() -> [u64] { [1, 2] }
+pub fn main() -> u8 { mk()[1].to_u8() }

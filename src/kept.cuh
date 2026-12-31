@@ -11,7 +11,7 @@ struct Library{
 };
 inline Library library;
 KERNEL void countReferences(Job g,int*total){
- INDEX;if(i>=g.r->nf||!g.d[i].code()||g.d[i].failure)return;
+ INDEX;if(i>=g.r->nf||!g.d[i].hasBody()||g.d[i].failure)return;
  int n=0;for(int j=0;j<g.f[i].no;j++)n+=externalRef(g.f[i].ir[j].op);
  if(n)atomicAdd(total,n);}
 KERNEL void takeErrors(Job g,U*errors){INDEX;if(i<g.r->nf)errors[i]=g.d[i].failure;}
@@ -38,7 +38,7 @@ inline void linkLibrary(Job g,int nt,int nf){
  for(Buffer*b:{&uses,&refs,&places})GPU(cudaFree(b->data));
  library.items=nf;}
 // Marks what the count items of a request use, and writes the program from that.
-inline void publishUsed(Job g,int count,int tokens){
+inline void publishUsed(Job g,int count,int tokens,bool checking=false){
  static Buffer spans,refs,places,ids,seen,used;
  int base=library.items,nf=base+count,words=(nf+31)/32;
  int*zero=used.get<int>(2);unsigned*bits=seen.get<unsigned>(words);
@@ -50,6 +50,7 @@ inline void publishUsed(Job g,int count,int tokens){
  seedReferences<<<count,64>>>(g,base,list,checks);
  followReferences<<<1,256>>>(g,base,library.graph,list,checks);
  profile.mark("reach");
+ if(checking)return; // Include transitive library errors even without emitting an executable.
  generateReached<<<1024,64>>>(g,list.ids,list.count);
  profile.mark("generate");
  layoutReached<<<1,256>>>(g,list.ids,list.count);

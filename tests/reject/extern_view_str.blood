@@ -1,0 +1,2 @@
+extern service C { fn unlink(p: view str) -> i32 = "unlink"; fn getpid() -> i32 = "getpid" }
+pub fn main() -> u8 { provide { C } { if C.getpid() > 0 { 42 } else { 1 } } }

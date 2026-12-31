@@ -1,0 +1,3 @@
+service C { fn get() -> u64; fn b() -> u64 }
+layer L: C { fn get() -> u64 { 3 }; fn b() -> u64 { 1 } }
+pub fn main() -> u8 { provide { L } { C.get().to_u8() } }

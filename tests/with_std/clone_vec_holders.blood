@@ -1,0 +1,37 @@
+// Deep .clone() on structs, enums, Options, and Vecs that own Vec<T> fields.
+struct Bag { tag: u64, xs: std.Vec<u64> }
+enum Node { List(std.Vec<u64>), Num(u64) }
+
+pub fn main() -> u8 {
+    let a = Bag { tag: 10u64, xs: std.Vec.filled(2u64, 3u64) }
+    let b = a.clone()
+    b.xs.push(99u64)
+    b.xs[0u64] = 50u64
+    // a must remain [3, 3] (len 2), b is [50, 3, 99] (len 3)
+    if a.xs.len() != 2u64 || a.xs[0u64] != 3u64 || b.xs.len() != 3u64 || b.xs[0u64] != 50u64 { return 1 }
+
+    let n1 = Node.List(std.Vec.filled(1u64, 7u64))
+    let n2 = n1.clone()
+    let ok_enum: u64 = match n2 {
+        .List(v) => { let w = v.clone(); w.push(8u64); w.len() },
+        .Num(_) => 0u64,
+    }
+    let orig_len: u64 = match n1 { .List(v) => v.len(), .Num(_) => 0u64 }
+    if ok_enum != 2u64 || orig_len != 1u64 { return 2 }
+
+    let opt1: Option<Bag> = .Some(a.clone())
+    let opt2 = opt1.clone()
+    let opt_ok: u64 = match opt2 {
+        .Some(bg) => { let bg2 = bg.clone(); bg2.xs.push(1u64); bg2.xs.len() },
+        .None => 0u64,
+    }
+    if opt_ok != 3u64 || a.xs.len() != 2u64 { return 3 }
+
+    let vs: std.Vec<Bag> = std.Vec.new()
+    vs.push(a.clone())
+    let vs2 = vs.clone()
+    vs2[0u64].xs.push(77u64)
+    if vs[0u64].xs.len() != 2u64 || vs2[0u64].xs.len() != 3u64 { return 4 }
+
+    42
+}

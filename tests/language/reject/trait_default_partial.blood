@@ -1,0 +1,6 @@
+struct W { x: u64 }
+trait Q { fn q(a: Self) -> u64
+ fn t(a: Self) -> u64 { 4 } }
+impl Q for W {}
+pub fn main() -> u8 { let v = W { x: 1 }
+ v.t().to_u8() }

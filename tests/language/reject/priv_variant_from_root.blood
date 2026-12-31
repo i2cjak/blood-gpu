@@ -1,0 +1,4 @@
+enum a.E { A, priv Raw { n: u64 } }
+fn mk() -> a.E { a.E.Raw { n: 7 } }
+pub fn main() -> u8 { let e = mk()
+ 7 }

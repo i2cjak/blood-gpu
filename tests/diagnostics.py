@@ -13,6 +13,19 @@ def cases():
     yield b"pub fn main() { (] }\n" * 256, b"(]", "unbalanced delimiter"
     yield b"pub fn main() {}\nfn first()\n" + b"fn bad()\n" * 256, b"fn bad()", "unbalanced delimiter"
     delay = "".join(f"let a{i}: u8 = 1; " for i in range(100))
+    # Large builds can schedule main separately. Vary which launch contains
+    # the earlier function. Within a pass, the slower first function wins.
+    # Across passes, syntax must beat an earlier unknown name.
+    padding = "".join(f"fn pad{i}() {{}}\n" for i in range(1536))
+    for first, last in [("pub fn main", "fn other"), ("fn other", "pub fn main")]:
+        for early, late, marker, error in [
+            ("let = 2u8", "let = 3u8", "= 2u8", "syntax"),
+            ("missing", "absent", "missing", "unknown name"),
+            ("missing", "let = 3u8", "= 3u8", "syntax"),
+        ]:
+            source = f"{first}() -> u8 {{ {delay}{early} }}\n{padding}{last}() -> u8 {{ {late} }}\n"
+            yield source.encode(), marker.encode(), error
+
     for workers in (64, 1536):
         # Blood only checks moves in reachable functions in build mode.
         # The first violation is delayed by local declarations. Later ones

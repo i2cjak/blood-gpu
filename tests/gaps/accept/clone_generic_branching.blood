@@ -1,0 +1,6 @@
+// GAP: a branching chain of generic structs holding buf<T> is unrolled inline and hits the arena limit
+struct G0<T> { v: T }
+struct G1<T> { f0: buf<G0<T>>, f1: buf<G0<T>>, f2: buf<G0<T>>, f3: buf<G0<T>> }
+struct G2<T> { f0: buf<G1<T>>, f1: buf<G1<T>>, f2: buf<G1<T>>, f3: buf<G1<T>> }
+fn dup(x: G2<u64>) -> G2<u64> { x.clone() }
+pub fn main() -> u8 { 3 }

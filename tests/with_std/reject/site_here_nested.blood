@@ -1,0 +1,3 @@
+fn main() -> u8 {
+    std.dbg(42u8, std.dbg_site() + 0u64)
+}

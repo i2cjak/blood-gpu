@@ -1,0 +1,86 @@
+pub fn main() -> u8 {
+    // 1. boolx8: irregular mask 0b10110101 = 0xb5
+    let a8: [bool; 8] = [true, false, true, false, true, true, false, true]
+    let m8 = std.simd.boolx8.from_array(a8)
+    if m8.bitmask() != 0xb5u32 { return 1u8 }
+    if !m8.any() || m8.all() { return 2u8 }
+    let r8 = std.simd.boolx8.to_array(m8)
+    for i in 0u64..8u64 {
+        if r8[i] != a8[i] { return 3u8 }
+        if std.simd.boolx8.lane(m8, i) != a8[i] { return 4u8 }
+    }
+    let s8 = std.simd.i16x8.select(m8, std.simd.i16x8.splat(10i16), std.simd.i16x8.splat(20i16))
+    for i in 0u64..8u64 {
+        let want: i16 = if a8[i] { 10i16 } else { 20i16 }
+        if s8.lane(i) != want { return 5u8 }
+    }
+    let sp8t = std.simd.boolx8.splat(true)
+    let sp8f = std.simd.boolx8.splat(false)
+    if sp8t.bitmask() != 0xffu32 || !sp8t.all() { return 6u8 }
+    if sp8f.bitmask() != 0u32 || sp8f.any() { return 7u8 }
+
+    // 2. boolx16: irregular mask + alternating odd-lane select case
+    let a16: [bool; 16] = [
+        false, true, true, false, false, false, true, false,
+        true, true, false, true, false, false, true, true
+    ]
+    // low byte: 0b01000110 = 0x46, high byte: 0b11001011 = 0xcb -> 0xcb46
+    let m16 = std.simd.boolx16.from_array(a16)
+    if m16.bitmask() != 0xcb46u32 { return 10u8 }
+    let r16 = std.simd.boolx16.to_array(m16)
+    let s16 = std.simd.u16x16.select(m16, std.simd.u16x16.splat(1u16), std.simd.u16x16.splat(2u16))
+    for i in 0u64..16u64 {
+        if r16[i] != a16[i] { return 11u8 }
+        if std.simd.boolx16.lane(m16, i) != a16[i] { return 12u8 }
+        let want: u16 = if a16[i] { 1u16 } else { 2u16 }
+        if s16.lane(i) != want { return 13u8 }
+    }
+    if std.simd.boolx16.splat(true).bitmask() != 0xffffu32 { return 14u8 }
+    if std.simd.boolx16.splat(false).bitmask() != 0u32 { return 15u8 }
+
+    // 3. boolx32: irregular mask across all 32 lanes
+    let a32: [bool; 32] = [false; 32]
+    let want32: u32 = 0u32
+    for i in 0u64..32u64 {
+        let bit = ((i * 7u64 + 3u64) % 5u64) < 2u64
+        a32[i] = bit
+        if bit { want32 = want32 | (1u32 << i.to_u32()) }
+    }
+    let m32 = std.simd.boolx32.from_array(a32)
+    if m32.bitmask() != want32 { return 20u8 }
+    let r32 = std.simd.boolx32.to_array(m32)
+    let s32 = std.simd.u8x32.select(m32, std.simd.u8x32.splat(77u8), std.simd.u8x32.splat(33u8))
+    for i in 0u64..32u64 {
+        if r32[i] != a32[i] { return 21u8 }
+        if std.simd.boolx32.lane(m32, i) != a32[i] { return 22u8 }
+        let want: u8 = if a32[i] { 77u8 } else { 33u8 }
+        if s32.lane(i) != want { return 23u8 }
+    }
+    if std.simd.boolx32.splat(true).bitmask() != 0xffffffffu32 { return 24u8 }
+    if std.simd.boolx32.splat(false).bitmask() != 0u32 { return 25u8 }
+
+    // 4. boolx64: irregular mask across all 64 lanes (including bit 63)
+    let a64: [bool; 64] = [false; 64]
+    let want64: u64 = 0u64
+    for i in 0u64..64u64 {
+        let bit = (i == 0u64) || (i == 63u64) || (((i * 11u64 + 5u64) % 7u64) < 3u64)
+        a64[i] = bit
+        if bit { want64 = want64 | (1u64 << i) }
+    }
+    let m64 = std.simd.boolx64.from_array(a64)
+    if m64.bitmask() != want64 { return 30u8 }
+    let r64 = std.simd.boolx64.to_array(m64)
+    let s64 = std.simd.u8x64.select(m64, std.simd.u8x64.splat(99u8), std.simd.u8x64.splat(11u8))
+    for i in 0u64..64u64 {
+        if r64[i] != a64[i] { return 31u8 }
+        if std.simd.boolx64.lane(m64, i) != a64[i] { return 32u8 }
+        let want: u8 = if a64[i] { 99u8 } else { 11u8 }
+        if s64.lane(i) != want { return 33u8 }
+    }
+    let sp64t = std.simd.boolx64.splat(true)
+    let sp64f = std.simd.boolx64.splat(false)
+    if sp64t.bitmask() != 0xffffffffffffffffu64 || !sp64t.all() { return 34u8 }
+    if sp64f.bitmask() != 0u64 || sp64f.any() { return 35u8 }
+
+    42u8
+}

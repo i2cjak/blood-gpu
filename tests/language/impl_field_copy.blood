@@ -1,0 +1,19 @@
+struct Cell<K> { value: K }
+fn plain<K: Copy>(x: Cell<K>) -> K { x.value }
+fn Cell.direct<K: Copy>(x: Cell<K>) -> K { x.value }
+trait Read<K> { fn read(c: Self) -> K from { c } }
+impl<K: Copy> Read<K> for Cell<K> { fn read(x: Cell<K>) -> K { x.value } }
+trait Pick { fn pick(c: Self) -> u64 }
+impl Pick for Cell<u64> { fn pick(x: Cell<u64>) -> u64 { x.value } }
+trait Take<K> { fn take(move c: Self) -> K from { c } }
+impl<K: Copy> Take<K> for Cell<K> { fn take(move x: Cell<K>) -> K { x.value } }
+trait Change<K> { fn change(mut c: Self) -> K from { c } }
+impl<K: Copy> Change<K> for Cell<K> { fn change(mut x: Cell<K>) -> K { x.value } }
+pub fn main() -> u8 {
+    let a = Cell { value: 7u64 }
+    assert plain(a) == 7 && a.direct() == 7
+    assert a.read() == 7 && a.pick() == 7
+    assert a.change() == 7
+    assert a.take() == 7
+    0
+}

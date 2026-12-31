@@ -1,0 +1,3 @@
+// GAP: the default of a struct field has the wrong type, and nothing reads it
+struct S { n: u8 = "x" }
+pub fn main() -> u8 { let s = S { n: 1 }; s.n }

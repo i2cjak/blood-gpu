@@ -3,10 +3,12 @@
 // struct or enum is Named+index, everything built from other types is an entry
 // of a hash-consed table. Equal types always have equal ids, so compare with ==.
 // Ids above Composite depend on scheduling: never order, print or store them.
-constexpr int MaxFields=16;
+constexpr int MaxFields=16; // type parameters, words of one payload, parameters of a layer or intrinsic
+constexpr int MaxParams=60; // of a function: a bit each in a U, below those views keeps for the result
+constexpr int MaxMembers=64; // fields of a struct, variants of an enum: a bit each in a U
 enum {Unit=1,Bool,Byte,U64,I64,Str,Bottom,
  Param=8, // through Param+MaxFields-1: the enclosing declaration's type parameters
- U16=24,U32,I8,I16,I32,F32,F64,RowE,Named=32,Open=1<<25,Composite=1<<26};
+ U16=24,U32,I8,I16,I32,F32,F64,RowE,F16=32,Named=33,Open=1<<25,Composite=1<<26};
 // RowE appears only inside an error list. It stands for the failures of callback arguments.
 // Open + j is the type still to be found of the untyped literal at operation j: see Lower::settle.
 D constexpr bool loose(int t){return t>=Open&&t<Composite;}
@@ -27,17 +29,17 @@ enum TypeKind{
  BufOf,     // a=element. buf<T>, the growable buffer under Vec
  SimdOf};   // a=element, b=lanes (16 or 32)
 D constexpr bool integer(int t){return t==Byte||t==U64||t==I64||(t>=U16&&t<=I32);}
-D constexpr bool floating(int t){return t==F32||t==F64;}
+D constexpr bool floating(int t){return t==F16||t==F32||t==F64;}
 D constexpr bool isSigned(int t){return t==I64||(t>=I8&&t<=I32);}
 D constexpr int widthOf(int t){ // bytes of a numeric type
- return t==Byte||t==I8?1:t==U16||t==I16?2:t==U32||t==I32||t==F32?4:8;}
+ return t==Byte||t==I8?1:t==U16||t==I16||t==F16?2:t==U32||t==I32||t==F32?4:8;}
 // The numeric type spelled by len characters, or 0. str is one too, for convenience.
 D int scalarName(const char*z,int len){
  if(len==2&&z[1]=='8')return z[0]=='u'?Byte:z[0]=='i'?I8:0;
  if(len!=3)return 0;
  char c=z[0];int v=(z[1]-'0')*10+z[2]-'0';
  switch(v){
- case 16:return c=='u'?U16:c=='i'?I16:0;
+ case 16:return c=='u'?U16:c=='i'?I16:c=='f'?F16:0;
  case 32:return c=='u'?U32:c=='i'?I32:c=='f'?F32:0;
  case 64:return c=='u'?U64:c=='i'?I64:c=='f'?F64:0;}
  return c=='s'&&z[1]=='t'&&z[2]=='r'?Str:0;}

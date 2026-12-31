@@ -1,0 +1,11 @@
+struct A<T> { x: T }
+struct B<T> { x: T }
+
+pub fn main() -> u8 {
+    let a: B<u64>=B<u64> { x: 28 }
+    let b: A<B<u64>>=A<B<u64>> { x: a }
+    let c: A<A<B<u64>>>=A<A<B<u64>>> { x: b }
+    let n = c.x.x.x >> 1
+    n >>= 1
+    if n>=7 && 7u64>=n { n.to_u8() } else { 1 }
+}

@@ -1,0 +1,7 @@
+struct R { s: str, n: u64 }
+pub fn main() -> u8 { let t = 0u64
+ for i in 0u64..2u64 { let a = R { s: "x", n: i }
+  let v: view R = a
+  let b = a
+  t = t + v.n }
+ t.to_u8() }

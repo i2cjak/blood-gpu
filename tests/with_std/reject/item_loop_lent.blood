@@ -1,0 +1,11 @@
+// The same through a function that takes the item as mut.
+struct T { l: std.Vec<u64>, n: u64 }
+fn one(v: u64) -> std.Vec<u64> { let a: std.Vec<u64> = std.Vec.new()
+ a.push(v)
+ a }
+fn set(mut l: std.Vec<u64>) { l[0] = 9u64 }
+fn app(mut l: std.Vec<u64>) { l.push(5u64) }
+pub fn main() -> u8 { let g: std.Vec<std.Vec<u64>> = std.Vec.new()
+ g.push(one(1u64))
+ for r in g { set(mut r) }
+ g[0][0].to_u8() }

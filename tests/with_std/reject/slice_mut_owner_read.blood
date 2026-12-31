@@ -1,0 +1,8 @@
+// A slice that may be written is the only way to its list while it is live.
+fn main() -> u8 {
+    let v: Vec<i64> = [1, 2, 3]
+    let s = v.slice_mut(0, 2)
+    let a = v[0]
+    s[0] = 9
+    a.to_u8()
+}

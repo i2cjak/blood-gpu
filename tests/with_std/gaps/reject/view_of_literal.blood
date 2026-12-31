@@ -1,0 +1,3 @@
+// `view [T]` takes a slice; GPU takes a list literal there too.
+fn f(a: view [u64]) -> u8 { a.len().to_u8() }
+pub fn main() -> u8 { f([1u64, 2]) }

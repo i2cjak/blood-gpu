@@ -6,6 +6,7 @@
 #include "lower_fail.cuh"
 #include "lower_trait.cuh"
 #include "own.cuh"
+#include "totality.cuh"
 #include "x86.cuh"
 #include "kept.cuh"
 #include <iostream>
@@ -19,7 +20,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 using std::string;
-static const char* errors[]={"ok","unterminated literal or invalid byte","unbalanced delimiter","syntax","type mismatch","unsupported item or item limit","invalid or missing main","duplicate item","arena or nesting limit","service or failure mismatch","unknown name","use of a moved value","cannot move out of a read parameter","value changed while a view of it is live","borrowed view escapes","argument aliases a place the call changes","mut parameter left moved-out at exit","linear value not consumed","internal error: inconsistent machine code offsets"};
+static const char* errors[]={"ok","unterminated literal or invalid byte","unbalanced delimiter","syntax","type mismatch","unsupported item or item limit","invalid or missing main","duplicate item","arena or nesting limit","service or failure mismatch","unknown name","use of a moved value","cannot move out of a read parameter","value changed while a view of it is live","borrowed view escapes","argument aliases a place the call changes","mut parameter left moved-out at exit","linear value not consumed","internal error: inconsistent machine code offsets","totality violation"};
 // Page-locked, so transfers skip the driver's bounce buffer.
 struct Staging{
  char*data=nullptr;size_t cap=0;
@@ -64,10 +65,10 @@ size_t load(const std::vector<string>&args){
 D inline U nanoseconds(){U t;asm volatile("mov.u64 %0,%%globaltimer;":"=l"(t));return t;}
 KERNEL void headStart(const volatile bool*started){U t=nanoseconds();while(!*started&&nanoseconds()-t<50000);}
 // Brings the first n bytes of source.data, which hold the files in starts, up to allocated IR, and
-// if `measured` up to the length of their code. Function bodies go to `bodies`. Leaves the number
+// if `measured` up to the length of their code. `checking` stops after the ownership check. Function bodies go to `bodies`. Leaves the number
 // of items in count. False with an error in r.
-bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured){
- static Buffer input,tokens,report,decl,func,output,heads,table;
+bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured,bool checking=false){
+ static Buffer input,tokens,members,report,decl,func,output,heads,table;
  // The text of a request starts at a multiple of 8, so words of it can be read at once.
  int P=kept.bytes,T=kept.tokens,I=kept.items;
  int cap=n/8+1,files=(n+4)&~3,total=kept.files.size()+starts.size(),bytes=files+total*sizeof(int);
@@ -82,7 +83,7 @@ bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured){
  Source text{s,t,report.get<Report>(1),heads.get<int>(cap)-I,(int*)(s+P+files),P+n,cap,total,I,T,P};
  Source part=text;part.s+=P;part.t+=T;part.n=n; // what the frontend reads
  GPU(cudaMemcpy(part.s,source.data,bytes,cudaMemcpyHostToDevice));
- auto reset=[&]{r={};r.entry=-1;GPU(cudaMemcpy(text.r,&r,sizeof r,cudaMemcpyHostToDevice));};
+ auto reset=[&]{r={};r.entry=checking?CheckPackage:-1;GPU(cudaMemcpy(text.r,&r,sizeof r,cudaMemcpyHostToDevice));};
  reset(); // a blocking copy, so before the device timer starts
  profile.host("upload");profile.mark("begin");
  // Waiting for the exact item count idles the device, so only sources too large for buffers
@@ -98,9 +99,14 @@ bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured){
  if(!r.error)text.cap=cap=std::max(1,r.nf-I);}
  if(!exact||!r.error){
  names=tableSize(cap);int*slot=table.grow<int>(kept.names+names,kept.names);
- g=Job{text,decl.grow<Decl>(I+cap,I),func.grow<Function>(I+cap,I),output.get<unsigned char>(room),room,{slot+kept.names,names-1},reserveTypes(n,kept.types)};
+ g=Job{text,decl.grow<Decl>(I+cap,I),func.grow<Function>(I+cap,I),checking?nullptr:output.get<unsigned char>(room),room,{slot+kept.names,names-1},reserveTypes(n,kept.types)};
+ // See place() in tree.cuh.
+ static int*home=nullptr;
+ int*pool=members.grow<int>(4*size_t(T+n+After),4*size_t(T));
+ if(I&&pool!=home)rebase<<<(I+63)/64,64>>>(g.d,pool-home,I);
+ home=pool;
  if(I)g.names.kept=kept.names|(library.items>0);
- items<<<(cap+63)/64,64>>>(g);
+ items<<<(cap+63)/64,64>>>(g,pool);
  profile.mark("items");
  count=allot(g,exact?r.nt:-1,r,bodies);}
  if(special||!r.special)break;
@@ -111,6 +117,7 @@ bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured){
  // alone is slower: the stack is laid out for 32 lanes, so each word it saves fills a cache line.
  // Past the warps the card can hold at once, dense packing wins. Measured crossover: between 1060
  // and 2048 functions.
+ bool laws=(r.features&1)||!g.base;
  bool small=count<=1280;
  int lanes=small?2:64,blocks=(count+lanes-1)/lanes;
  profile.mark("allot");
@@ -120,9 +127,11 @@ bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured){
  parse<<<blocks,lanes>>>(g,Everyone);
  profile.mark("parse");
  resolve<<<blocks,lanes>>>(g,Everyone);
+ if(laws)checkLaws(g,count);
  profile.mark("resolve");
  own<<<blocks,lanes>>>(g,Everyone);
  profile.mark("own");
+ if(checking)return true;
  allocateWarp<<<count,32>>>(g,Everyone);
  profile.mark("allocate");
  if(measured){
@@ -135,7 +144,7 @@ bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured){
  // The one lane that reads it comes with idle ones that fill the registers of a whole core. Other
  // blocks there would push its stack out of the cache.
  constexpr int Crowd=1024,Long=128;
- const bool beside=r.main>=Long;const int most=beside?Others:Everyone;
+ const bool beside=r.main>=Long&&!checking;const int most=beside?Others:Everyone;
  static cudaStream_t side=nullptr;static cudaEvent_t ready,open,parsed,done;
  if(beside){
  if(!side){
@@ -151,14 +160,23 @@ bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured){
  if(beside){
  GPU(cudaEventRecord(parsed));GPU(cudaStreamWaitEvent(side,parsed));
  resolve<<<1,Crowd,0,side>>>(g,Main);
+ if(laws)GPU(cudaEventRecord(done,side));}
+ if(laws)resolve<<<blocks,lanes>>>(g,most);
+ if(laws){
+ // The proof pass borrows pc between resolve and own on both streams.
+ if(beside)GPU(cudaStreamWaitEvent(nullptr,done));
+ checkLaws(g,count);
+ if(beside){GPU(cudaEventRecord(parsed));GPU(cudaStreamWaitEvent(side,parsed));}}
+ if(beside){
  own<<<1,1,0,side>>>(g,Main);
  allocateWarp<<<1,32,0,side>>>(g,Main);
  if(measured)generateWarp<<<1,32,0,side>>>(g,Main);
  GPU(cudaEventRecord(done,side));}
- resolve<<<blocks,lanes>>>(g,most);
+ if(!laws)resolve<<<blocks,lanes>>>(g,most);
  profile.mark("resolve");
  own<<<blocks,lanes>>>(g,most);
  profile.mark("own");
+ if(checking)return true;
  allocate<<<blocks,lanes>>>(g,most);
  profile.mark("allocate");
  if(measured){
@@ -168,10 +186,68 @@ bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured){
  GPU(cudaStreamWaitEvent(nullptr,done));
  profile.mark("main");}}
  return true;}
+// Synthesizes shared/recursive clone functions into each requested Struct/Enum's unused g.f[decl] slot.
+// Launched only when Report.needClone > 0 (zero launches and zero memory on ordinary programs).
+KERNEL void markClones(Job g){
+ INDEX+g.base;if(g.r->error||i>=g.r->nf)return;
+ Decl&d=g.d[i];if(!(d.flags&NeedClone)||(d.flags&HasCloneFn))return;
+ Report localReport;Lower l{g,nullptr,&d,0,nullptr,0,0};
+ if(!l.worker(localReport,true,Alone))return;
+ l.enter(i);markCloneClosure(l,i);}
+KERNEL void markLibraryClones(Job g){
+ INDEX+g.base;if(g.r->error||i>=g.r->nf)return;
+ Decl&d=g.d[i];
+ if(d.generics||(d.tag!=Struct&&d.tag!=Enum)||(d.flags&(Linear|NeedClone|HasCloneFn))||d.failure)return;
+ Report localReport;Lower l{g,nullptr,&d,0,nullptr,0,0};
+ if(!l.worker(localReport,true,Alone))return;
+ l.enter(i);
+ if(clonableKind(l,Named+i)==2)requestCloneFn(l,i);}
+KERNEL void emitClones(Job g,char*base,int stride,int maxSlots,int*cursor){
+ INDEX+g.base;if(g.r->error||i>=g.r->nf)return;
+ Decl&d=g.d[i];if(!(d.flags&NeedClone)||(d.flags&HasCloneFn))return;
+ int slot=atomicAdd(cursor,1);
+ if(slot>=maxSlots){g.fail(8,d.name);return;}
+ char*p=base+U(slot)*U(stride);
+ int maxOps=(stride-64*int(sizeof(Local))-64*int(sizeof(int)))/int(sizeof(Op)+sizeof(int));
+ Function own{};own.ops=maxOps;own.names=64;
+ own.ir=(Op*)p;p+=U(maxOps)*sizeof(Op);
+ own.locals=(Local*)p;p+=64*sizeof(Local);
+ own.pc=(int*)p;p+=U(maxOps+1)*sizeof(int);
+ own.scope=(int*)p;
+ Report localReport;Lower l{g,&own,&d,0,own.scope,0,0};
+ if(!l.worker(localReport,true,Alone))return;
+ if(g.keeps())localReport.own=&d.failure;
+ l.enter(i);
+ int paramId=l.bind(-1,Named+i);
+ l.emit(Load,paramId);
+ cloneDeep(l,Named+i,d.name,0);
+ l.emit(Ret);
+ if(localReport.error)own.no=0;
+ g.f[i]=own;}
+KERNEL void allocateClones(Job g){
+ int i=g.base+blockIdx.x;
+ if(g.r->error||i>=g.r->nf||!(g.d[i].flags&NeedClone)||(g.d[i].flags&HasCloneFn)||!g.f[i].no)return;
+ __syncwarp();
+ if(!threadIdx.x)g.d[i].flags|=HasCloneFn;
+ __syncwarp();
+ allocateFor(g,i);}
+inline void buildClones(Job g,int count,Buffer&bodies,Report&r){
+ static Buffer cur;
+ constexpr int Stride=32768;
+ int blocks=(count+63)/64;
+ markClones<<<blocks,64>>>(g);
+ GPU(cudaMemcpy(&r,g.r,sizeof r,cudaMemcpyDeviceToHost));
+ if(r.error||!r.needClone)return;
+ int*cursor=cur.get<int>(1);
+ GPU(cudaMemset(cursor,0,sizeof(int)));
+ char*base=bodies.get<char>(size_t(r.needClone)*Stride);
+ emitClones<<<blocks,64>>>(g,base,Stride,r.needClone,cursor);
+ allocateClones<<<count,32>>>(g);
+ GPU(cudaMemcpy(&r,g.r,sizeof r,cudaMemcpyDeviceToHost));}
 // Compiles the prelude and the files of a library, and keeps them for all later requests. A file the
 // frontend cannot read is left out. BLOOD_LIBRARY_LOG names a file for everything that failed.
 void keep(std::vector<string> files){
- static Buffer bodies;
+ static Buffer bodies,cloneBodies;
  std::ofstream log;if(const char*to=getenv("BLOOD_LIBRARY_LOG"))log.open(to);
  for(;;){
  std::vector<string>args{""};args.insert(args.end(),files.begin(),files.end());
@@ -190,6 +266,10 @@ void keep(std::vector<string> files){
  if(at<1||fine){std::cerr<<"the library does not load: "<<errors[r.error]<<" at byte "<<r.where()<<"\n";exit(2);}
  if(log)log<<files[at-1]<<":"<<std::count(source.data+starts[at],source.data+r.where(),'\n')+1<<": left out: "<<errors[r.error]<<"\n";
  files.erase(files.begin()+at-1);continue;}
+ if(!files.empty()){
+ markLibraryClones<<<(count+63)/64,64>>>(g);
+ GPU(cudaMemcpy(&r,g.r,sizeof r,cudaMemcpyDeviceToHost));}
+ if(r.needClone)buildClones(g,count,cloneBodies,r);
  // The prelude alone names nothing that a request would have to follow.
  if(!files.empty())linkLibrary(g,r.nt,r.nf);
  std::vector<U>failed(r.nf);std::vector<Decl>items;
@@ -205,26 +285,62 @@ void keep(std::vector<string> files){
  if(!log||at<0)continue;
  const char*a=source.data+pos,*b=a;while(b<source.data+n&&*b!='\n'&&b-a<60)b++;
  log<<(at?files[at-1]:"prelude")<<":"<<std::count((const char*)source.data+starts[at],a,'\n')+1<<": "<<errors[unsigned(failed[j])]<<": "<<string(a,b)<<"\n";}
+ // What each other unusable item is waiting for.
+ if(log){
+ auto line=[&](std::ostream&to,int pos){
+ int at=std::upper_bound(starts.begin(),starts.end(),pos)-starts.begin()-1;
+ to<<(at?files[at-1]:"prelude")<<":"<<std::count((const char*)source.data+starts[at],(const char*)source.data+pos,'\n')+1;};
+ std::vector<Token>tokens(r.nt);items.resize(r.nf);
+ GPU(cudaMemcpy(tokens.data(),g.t,r.nt*sizeof(Token),cudaMemcpyDeviceToHost));
+ GPU(cudaMemcpy(items.data(),g.d,r.nf*sizeof(Decl),cudaMemcpyDeviceToHost));
+ for(int j=0;j<r.nf;j++)if(blocked[j]&&!failed[j]){
+ line(log,tokens[items[j].name].pos);log<<": waits for ";line(log,blocked[j]>>32);log<<"\n";}}
  if(log)log<<files.size()<<" files, "<<r.nf<<" items, "<<own<<" failed, "<<all<<" unusable\n";}
  kept.files=starts;kept.bytes=n;kept.tokens=r.nt+After;kept.items=r.nf;kept.names=g.names.mask+1;kept.types=g.types.mask+1;
  return;}}
 int compile(const std::vector<string>&args){
- if(args.size()<2){std::cerr<<"usage: blood-gpu [--profile] [--std DIR] OUTPUT INPUT.blood [...] or --server (tab-separated requests)\n";return 2;}
+ if(args.size()<2){std::cerr<<"usage: blood-gpu [--profile] [--std DIR] (OUTPUT | --check) INPUT.blood [...] or --server (tab-separated requests)\n";return 2;}
+ const bool checking=args[0]=="--check";
  profile.start();
  int n=load(args);if(!n)return 2;
  profile.host("read");
  Job g;int count;Report r;
- if(!analyse(n,g,count,scratch,r,!library.items)){std::cerr<<errors[r.error]<<" at byte "<<r.where()-kept.bytes<<"\n";return 1;}
- if(library.items)publishUsed(g,count,r.nt-kept.tokens+1);
+ if(!analyse(n,g,count,scratch,r,!library.items&&!checking,checking)){std::cerr<<errors[r.error]<<" at byte "<<r.where()-kept.bytes<<"\n";return 1;}
+ static Buffer cloneScratch;
+ if(library.items){
+ // Retained clone bodies already exist. With no local target, allot supplied
+ // everything publishUsed needs, so enqueue reach without a host round trip.
+ if(r.features&LocalCloneTarget)GPU(cudaMemcpy(&r,g.r,sizeof(r),cudaMemcpyDeviceToHost));
+ if(r.needClone&&!r.error){
+ buildClones(g,count,cloneScratch,r);
+ profile.mark("clones");}
+ if(!r.error)publishUsed(g,count,r.nt-kept.tokens+1,checking);
+ GPU(cudaGetLastError());
+ GPU(cudaMemcpy(&r,g.r,sizeof(r),cudaMemcpyDeviceToHost));}
  else{
+ if(!checking){
  layout<<<1,256>>>(g);
  profile.mark("layout");
  publish<<<count,count<=1280?64:32>>>(g);
  profile.mark("publish");}
  GPU(cudaGetLastError());
  GPU(cudaMemcpy(&r,g.r,sizeof(r),cudaMemcpyDeviceToHost));
+ if(r.needClone&&!r.error){
+ // A second publication must not overwrite the first pass in profile JSON.
+ buildClones(g,count,cloneScratch,r);
+ profile.mark("clones");
+ if(!r.error&&!checking){
+ generateWarp<<<count,32>>>(g,Everyone);
+ profile.mark("generate2");
+ layout<<<1,256>>>(g);
+ profile.mark("layout2");
+ publish<<<count,count<=1280?64:32>>>(g);
+ profile.mark("publish2");}
+ GPU(cudaGetLastError());
+ GPU(cudaMemcpy(&r,g.r,sizeof(r),cudaMemcpyDeviceToHost));}}
  profile.host("compile");
  if(r.error){std::cerr<<errors[r.error]<<" at byte "<<r.where()-kept.bytes<<"\n";return 1;}
+ if(checking){profile.print();return 0;}
  char*bin=binary.reserve(r.bytes);GPU(cudaMemcpy(bin,g.out,r.bytes,cudaMemcpyDeviceToHost));
  profile.host("download");
  string temp=args[0]+".XXXXXX";int fd=mkstemp(temp.data());
@@ -244,9 +360,10 @@ int main(int argc,char**argv){
  // --std DIR: every program may use the library below DIR.
  std::vector<string> files;
  if(argc>2&&string(argv[1])=="--std"){
- for(auto&e:std::filesystem::recursive_directory_iterator(argv[2],std::filesystem::directory_options::follow_directory_symlink)){
- string f=e.path();
- if(f.size()>6&&f.substr(f.size()-6)==".blood"&&f.find("_tests.blood")==string::npos&&f.find("_fixture")==string::npos)files.push_back(f);}
+ std::filesystem::path root(argv[2]);
+ for(auto&e:std::filesystem::recursive_directory_iterator(root,std::filesystem::directory_options::follow_directory_symlink)){
+ string f=e.path();auto rel=e.path().lexically_relative(root);
+ if(f.size()>6&&f.substr(f.size()-6)==".blood"&&rel!="package.blood"&&rel!="workspace.blood"&&f.find("_tests.blood")==string::npos&&f.find("_fixture")==string::npos)files.push_back(f);}
  std::sort(files.begin(),files.end());argc-=2;argv+=2;}
  keep(files);profile.on=timed;
  if(argc!=2||string(argv[1])!="--server")return attempt({argv+1,argv+argc});

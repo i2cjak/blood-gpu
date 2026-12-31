@@ -1,0 +1,4 @@
+service Log { fn put(x: u64, y: u64 = 3) -> u64 }
+layer L(): Log { fn put(x, y) { x + y } }
+fn go() -> u64 needs { Log } { Log.put(1) }
+pub fn main() -> u8 { let r = provide { L() } { go() }; if r == 4 { 7 } else { 1 } }

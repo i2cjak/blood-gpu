@@ -1,0 +1,18 @@
+struct P { name: str, n: u64 }
+fn eat(v: P) -> u64 { v.n }
+
+// The names in a string are uses. The indentation of a block string is not one.
+pub fn main() -> u8 {
+    let v = P { name: "a", n: 2 }
+    let w = move v
+    let n = eat(w)
+    let old = "b"
+    let kept = move old
+    let s = """
+      abc
+      def
+      """
+    let t = "$n $kept $n"
+    assert s == "abc\ndef" && t == "2 b 2"
+    7
+}

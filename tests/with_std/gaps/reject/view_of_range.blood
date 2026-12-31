@@ -1,0 +1,4 @@
+// Blood checks this range as `view [T]` but cannot lower it; GPU runs it.
+fn f(a: view [u64]) -> u8 { a.len().to_u8() }
+pub fn main() -> u8 { let v: [u64; 2] = [1, 2]
+ f(v[0..1]) }

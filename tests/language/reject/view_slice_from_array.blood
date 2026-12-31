@@ -1,0 +1,4 @@
+// `view [T]` takes a slice. An array does not become one there.
+fn f(v: view [u64]) -> u8 { v.len().to_u8() }
+pub fn main() -> u8 { let v: [u64; 2] = [1, 2]
+ f(v) }

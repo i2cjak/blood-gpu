@@ -1,0 +1,10 @@
+// GAP: a deferred action may read what a later `defer`, which runs first, has filled again
+struct R { s: str, n: u64 }
+fn eat(move r: R) -> u64 { r.n }
+fn look(r: R) -> u64 { r.n }
+fn f(c: u64) -> u64 { let a = R { s: "x", n: c }
+ let t = eat(move a)
+ defer { look(a); }
+ defer { a = R { s: "y", n: 1u64 } }
+ t }
+pub fn main() -> u8 { f(2u64).to_u8() }

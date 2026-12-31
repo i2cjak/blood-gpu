@@ -1,0 +1,13 @@
+layer Quiet: std.sys.Stdio {
+    fn read_in(mut into: std.bytes.Bytes) -> u64 fails { std.sys.IoError } { 0 }
+    fn write_out(bytes: [u8]) fails { std.sys.IoError } { if bytes.len() > 3 { fail std.sys.io(std.sys.IoKind.BrokenPipe, "quiet") } }
+    fn write_err_bytes(bytes: [u8]) fails { std.sys.IoError } { }
+    fn eprintln(s: str) { }
+    fn is_tty(fd: i32) -> bool { fd == 1 }
+}
+fn say(s: str) needs { std.sys.Stdio } fails { std.sys.IoError } { std.sys.Stdio.write_out(s)? }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let r: u8 = provide { Quiet } { try { say("abcd")?; 1 } catch { std.sys.IoError { kind, path } => if kind == .BrokenPipe && path == "quiet" { 7 } else { 2 } } }
+    say("real\n")?
+    r
+}

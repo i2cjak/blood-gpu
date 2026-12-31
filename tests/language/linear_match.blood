@@ -1,0 +1,16 @@
+// A match that takes a linear struct apart in every arm consumes it, unless it shows a parameter.
+linear struct Fd { raw: i32 }
+linear struct Pair { a: Fd, b: i32 }
+struct Bad { x: i32 }
+fn raw(move fd: Fd) -> i32 { match fd { Fd { raw } => raw } }
+fn peek(fd: Fd) -> i32 { match fd { Fd { raw } => raw } }
+fn close(move fd: Fd) fails { Bad } { let r = match fd { Fd { raw } => raw }; if r > 9 { fail Bad { x: r } } }
+fn guarded(move fd: Fd) -> i32 { match fd { Fd { raw: 7 } => 1, Fd { raw } if raw > 3 => raw, Fd { raw } => raw + 1 } }
+fn both(move p: Pair) -> i32 { match p { Pair { a, b } => raw(move a) + b } }
+pub fn main() -> u8 {
+    let f = Fd { raw: 7 }
+    let seen = peek(f)
+    let n = seen + raw(move f) + both(move Pair { a: Fd { raw: 5 }, b: 2 }) + guarded(move Fd { raw: 2 })
+    let late = try { close(move Fd { raw: 12 })?; 0 } catch { Bad { x } => x }
+    (n + late).to_u8()
+}

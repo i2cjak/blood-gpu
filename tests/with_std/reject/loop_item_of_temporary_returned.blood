@@ -1,0 +1,5 @@
+struct P { a: str }
+fn vs() -> Vec<P> { [P { a: "ab" }] }
+fn g() -> P { for p in vs() { return p }
+ P { a: "z" } }
+pub fn main() -> u8 { g().a.len().to_u8() }

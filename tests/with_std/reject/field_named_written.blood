@@ -1,0 +1,8 @@
+// Naming a list field moves it out of its struct, which is used afterwards.
+struct B { v: std.Vec<u64> }
+pub fn main() -> u8 { let a: std.Vec<u64> = std.Vec.new()
+ a.push(1u64)
+ let b = B { v: move a }
+ let r = b.v
+ r[0] = 9u64
+ b.v[0].to_u8() }

@@ -1,0 +1,4 @@
+struct S { priv x: u64 }
+fn mk() -> S { S { x: 7 } }
+fn b.get(s: S) -> u64 { match s { S { x } => x } }
+pub fn main() -> u8 { b.get(mk()).to_u8() }

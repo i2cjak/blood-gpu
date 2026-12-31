@@ -1,0 +1,31 @@
+struct Head { magic: [u8], n: u64 }
+const MAGIC: [u8] = b"PK\x03\x04"
+
+fn len(x: [u8]) -> u64 { x.len() }
+fn at(x: [u8], i: u64) -> u8 { x[i] }
+fn sum(x: [u8]) -> u64 {
+    let n = 0u64
+    for c in x { n = n + c.to_u64() }
+    n
+}
+fn pick(k: bool) -> [u8] { if k { b"yes" } else { b"no" } }
+fn pre(x: [u8] = b"abc") -> u64 { x.len() }
+
+pub fn main() -> u8 {
+    let name = "x"
+    let k = b"abc"
+    let exact: [u8; 3] = b"xyz"
+    let view: [u8] = k
+    assert k.len() == 3 && k == b"abc" && k[0] == 97 && exact[2] == 'z' && view.len() == 3
+    // An escape is one byte, also above 0x7f. A dollar and a brace are plain bytes.
+    assert len(b"\xff\x80") == 2 && at(b"\xff\x80", 0) == 255 && at(b"\xff\x80", 1) == 128
+    assert at(b"a\n\x00z", 1) == 10 && at(b"a\n\x00z", 2) == 0 && at(b"a\n\x00z", 3) == 'z'
+    assert len(b"$name") == 5 && len(b"$$") == 2 && len(b"{x}${y}") == 7 && at(b"$", 0) == '$'
+    assert len(b"a\"b\\") == 4 && at(b"a\"b\\", 3) == 92
+    assert len(b"") == 0 && pick(true).len() == 3 && pick(false).len() == 2
+    assert MAGIC.len() == 4 && at(MAGIC, 3) == 4 && pre() == 3 && pre(b"") == 0
+    let h = Head { magic: b"\x7fELF", n: 1 }
+    assert h.magic.len() == 4 && h.magic[0] == 127 && sum(b"\x01\x02\x80") == 131
+    assert name.len() == 1
+    7
+}

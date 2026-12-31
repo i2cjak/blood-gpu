@@ -1,0 +1,43 @@
+// A type parameter bound by Copy: copies made for generic structs, through other generic
+// functions, by clone() and in the operations of an impl share nothing with the original.
+@derive(Copy)
+struct P { x: u64, y: u64 }
+@derive(Copy)
+struct B<T> { v: T, n: u64 }
+trait Get { fn get(a: Self) -> u64 }
+impl<T: std.Copy> Get for B<T> { fn get(a: Self) -> u64 { let c: T = a.v
+  let d: T = c
+  a.n } }
+
+fn id<T: std.Copy>(a: T) -> T { a }
+fn wrap<T: std.Copy>(b: B<T>) -> B<T> { id(b) }
+fn hold<T: std.Copy>(b: B<T>) -> B<T> { let c: B<T> = b
+  c }
+fn own<T: std.Copy>(a: T) -> T { a.clone() }
+fn cloned<T: std.Clone>(a: T) -> T { a.clone() }
+fn through<T: std.Copy>(a: T) -> T { cloned(a) }
+fn swap<A: std.Copy, C: std.Copy>(a: A, c: C) -> (C, A) { (c, a) }
+fn deep<T: std.Copy>(a: T, n: u64) -> T { if n == 0 { a } else { deep(a, n - 1) } }
+
+pub fn main() -> u8 {
+  let b: B<P> = B<P> { v: P { x: 3, y: 4 }, n: 1 }
+  let q: B<P> = wrap(b)
+  q.v.x = 60
+  let r: B<P> = hold(b)
+  r.v.y = 61
+  if b.v.x != 3 || b.v.y != 4 || q.v.y != 4 || r.v.x != 3 || b.get() != 1 { return 1 }
+  let p: P = P { x: 5, y: 6 }
+  let s: P = own(p)
+  s.x = 62
+  let t: P = through(p)
+  t.x = 63
+  let u: P = deep(p, 50)
+  u.x = 64
+  if p.x != 5 || own(7u64) != 7 || through(8u64) != 8 { return 2 }
+  let w: (P, u64) = swap(9u64, p)
+  w.0.x = 65
+  let z: ([u64; 1], P) = swap(p, [8u64])
+  z.1.y = 66
+  if p.x != 5 || p.y != 6 || w.1 != 9 || z.0[0] != 8 { return 3 }
+  42
+}

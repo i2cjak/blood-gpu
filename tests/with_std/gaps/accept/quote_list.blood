@@ -1,0 +1,3 @@
+// GAP: a list inside quote is unsupported, see quoteWalk in lower_quote.cuh
+fn q(mut b: std.meta.Builder, x: std.meta.Expr) -> std.meta.Expr { quote { [$x, $x] } }
+pub fn main() -> u8 { 7 }

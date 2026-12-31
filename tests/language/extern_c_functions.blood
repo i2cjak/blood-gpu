@@ -1,0 +1,67 @@
+// C functions that need more than a system call number, and an optional pointer.
+@derive(Copy)
+pub struct Errno { code: i32 }
+@derive(Copy)
+@repr(C)
+struct Time { sec: i64, part: i64 }
+@derive(Copy)
+@repr(C)
+struct Info { words: [i64; 16] }
+@derive(Copy)
+@repr(C)
+struct Set { words: [u64; 16] }
+@derive(Copy)
+@repr(transparent)
+struct Bits { priv addr: u64 }
+@derive(Copy)
+@repr(C)
+struct Files { words: [u64; 16] }
+shareable extern service C {
+    fn nanosleep(mut want: Time, mut left: Time) -> i32 = "nanosleep";
+    fn select(n: i32, r: Option<Bits>, w: Option<Files>, e: Option<Files>, mut t: Time) -> i32 fails { Errno } = "select";
+    fn getentropy(mut buf: [u8]) -> i32 fails { Errno } = "getentropy";
+    fn getpagesize() -> i32 = "getpagesize";
+    fn posix_memalign(mut at: u64, align: u64, bytes: u64) -> i32 = "posix_memalign";
+    fn waitid(kind: i32, id: u32, mut info: Info, options: i32) -> i32 fails { Errno } = "waitid";
+    fn sigprocmask(how: i32, mut set: Set, mut old: Set) -> i32 = "sigprocmask";
+}
+fn code(r: Result<i32, Errno>) -> i32 { match r { .Ok(n) => n, .Err(e) => 0 - e.code } }
+fn run() -> u8 needs { C } {
+    let t = Time { sec: 0, part: 1000 }
+    let left = Time { sec: 0, part: 0 }
+    if C.nanosleep(mut t, mut left) != 0 { return 1 }
+    let bad = Time { sec: 0, part: -1 }
+    if C.nanosleep(mut bad, mut left) != -1 { return 2 }
+    let short = Time { sec: 0, part: 10 }
+    if code(try C.select(0, .None, .None, .None, mut short)) != 0 { return 3 }
+    let short2 = Time { sec: 0, part: 10 }
+    if code(try C.select(1, .Some(Bits { addr: 8 }), .None, .None, mut short2)) != -14 { return 4 }
+    // Descriptor 1 is open and 50 is not. A record goes by address.
+    let files = Files { words: [0; 16] }
+    let short3 = Time { sec: 0, part: 10 }
+    if code(try C.select(64, .None, .Some(files), .None, mut short3)) != 0 { return 15 }
+    files.words[0] = 1 << 50
+    if code(try C.select(64, .None, .Some(files), .None, mut short3)) != -9 { return 16 }
+    let bytes: [u8; 32] = [0; 32]
+    if code(try C.getentropy(mut bytes)) != 0 { return 5 }
+    let sum: u64 = 0
+    for b in bytes { sum += b.to_u64() }
+    if sum == 0 { return 6 }
+    let many: [u8; 257] = [0; 257]
+    if code(try C.getentropy(mut many)) != -5 { return 7 }
+    if C.getpagesize() != 4096 { return 8 }
+    let at: u64 = 0
+    if C.posix_memalign(mut at, 64, 100) != 0 || at == 0 || at % 64 != 0 { return 9 }
+    let first = at
+    if C.posix_memalign(mut at, 4096, 1) != 0 || at % 4096 != 0 || at == first { return 10 }
+    if C.posix_memalign(mut at, 24, 8) != 22 || C.posix_memalign(mut at, 4, 8) != 22 { return 11 }
+    let info = Info { words: [0; 16] }
+    if code(try C.waitid(0, 0, mut info, 4)) != -10 { return 12 }
+    let set = Set { words: [0; 16] }
+    let old = Set { words: [0; 16] }
+    set.words[0] = 512
+    if C.sigprocmask(0, mut set, mut old) != 0 || C.sigprocmask(2, mut set, mut old) != 0 { return 13 }
+    if old.words[0] & 512 != 512 { return 14 }
+    42
+}
+pub fn main() -> u8 { provide { C } { run() } }

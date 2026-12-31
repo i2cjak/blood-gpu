@@ -1,0 +1,5 @@
+@derive(Copy)
+struct P<T> { a: T, b: u8 }
+fn settle<T: Copy>(move got: P<T>) -> T { got.a }
+fn f<T: Copy>(got: P<T>) -> T { settle(got) }
+pub fn main() -> u8 { f(P { a: 5u64, b: 1 }).to_u8() }

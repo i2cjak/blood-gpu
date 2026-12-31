@@ -1,0 +1,2 @@
+enum O { L { x: u64 }, E }
+pub fn main() -> u8 { let o: O = .L {}; 7 }

@@ -1,5 +1,9 @@
 #pragma once
 #include "symbols.cuh"
+#include "literals.cuh"
+// The check-mode signatures pass can turn a Test into a Fn. Its name still
+// reserves a symbol but never becomes a callable declaration.
+constexpr int TestName=1<<28;
 #include "types.cuh"
 #include "numeric.cuh"
 constexpr int MaxNeeds=8,MaxOps=64;
@@ -11,7 +15,7 @@ constexpr int MaxNeeds=8,MaxOps=64;
 enum {Fn,Struct,Enum,Service,Layer,Sig,Group,Trait,Impl,Test,Const,Refined}; // Trait and Impl: traits.cuh
 // Everywhere: marked @prelude, so found without its namespace. LikeC: @repr(C), and not a union.
 // Bare: @repr(transparent).
-enum {Pub=1,Priv=2,Linear=4,Copied=8,DeriveEq=16,DeriveOrd=32,DeriveShow=64,Everywhere=128,InlineHint=256,LikeC=512,Bare=1024,Wraps=2048}; // Decl.flags
+enum {Pub=1,Priv=2,Linear=4,Copied=8,DeriveEq=16,DeriveOrd=32,DeriveShow=64,Everywhere=128,InlineHint=256,LikeC=512,Bare=1024,Wraps=2048,NeedClone=4096,HasCloneFn=8192}; // Decl.flags
 // Match the same dotted namespace state as Names::extend. Keep this constant
 // so recognition never needs to rescan a namespace.
 constexpr U spaceOf(const char*name){
@@ -19,7 +23,7 @@ constexpr U spaceOf(const char*name){
  while(*name)h=(h^(unsigned char)*name++)*1099511628211ull;
  return h;
 }
-constexpr U StdSpace=spaceOf("std"),StdSyncSpace=spaceOf("std.sync"),StdMemSpace=spaceOf("std.mem");
+constexpr U StdSpace=spaceOf("std"),StdSliceSpace=spaceOf("std.slice"),StdSyncSpace=spaceOf("std.sync"),StdMemSpace=spaceOf("std.mem"),StdSysSpace=spaceOf("std.sys"),StdRuntimeSpace=spaceOf("std.rt"),StdCellSpace=spaceOf("std.cell");
 // The scalars come first: a worker that only looks an item up touches no more than them, and
 // only they start at zero. Aligned, so that a whole header moves in 16-byte loads and stores.
 struct alignas(16) Head{
@@ -44,35 +48,54 @@ struct alignas(16) Head{
  int rules;         // token of the first requires or ensures clause, or 0
  int intrinsic;     // text token of `fn f() = @intrinsic("text")`, or 0. Expanded where it is called.
                     // For an operation of an extern service, the C symbol it binds
- unsigned privs;    // bit i: struct field i is priv
- unsigned views;    // bit i: field or parameter i is a view. Bit 31: the result
+ U privs;           // bit i: field or variant i is priv
+ // Bit i: the type of field, parameter or payload i names a view, at any depth. See ViewResult.
+ U views;
  int fails,services; // type lists (Cons): error types of the fails row, services of the needs row
- unsigned muts,moves; // bit i: parameter i is declared mut or move
+ U muts,moves; // bit i: parameter i is declared mut or move
+ U optional;        // bit i: parameter i has a default, whose first token is in params. For an enum
+                      // 1 if any payload word has one, see checkDefaults
+ unsigned short directLayouts; // immutable once signatures have been read
  U failure;         // of an item of the kept part: byte<<32|code of its error, or 0. Set for no other
+ static_assert(MaxFields<=16);
  unsigned copied;     // bit i: type parameter i is bound by Copy, see bounds
  bool forwardRow; // a callback parameter binds the open failure row E
  bool fallible; // returns an error word. An operation follows its service, whatever its own row
+ unsigned short layouts; // bit i: one hidden layout word for generic parameter i
  // An operation of an extern service is a function too, see lower_extern.cuh. So is one with a
  // default body, which layers without their own version use.
  D bool standard()const{return tag==Sig&&body&&!intrinsic;}
  D bool code()const{return (tag==Fn&&!intrinsic)||tag==Layer||tag==Const||tag==Refined||(tag==Sig&&(intrinsic||body));}
+ D bool hasBody()const{return code()||(flags&HasCloneFn);}
 };
 // Entries past count, arity, needs or bounds are undefined.
+// One word for each member of a declaration. Most have few. Only a struct, an enum or a
+// function has more than MaxFields, and those behind lie in the member pool, see place().
+struct Members{
+ int near[MaxFields];int*far;
+ D int&operator[](int j){return j<MaxFields?near[j]:far[j];}
+ D int operator[](int j)const{return j<MaxFields?near[j]:far[j];}
+};
+// Bits of Decl::views for the result of a function: it is a view, its type names one at any depth,
+// or it can hold a view or slice at all (see region.cuh). In a struct or enum they are members.
+constexpr int ViewResult=63,ViewNamed=62,ViewHeld=61;
+D U members(int count){return count?~0ull>>(64-count):0;} // a bit for each
 struct Decl:Head{
- int fields[MaxFields],types[MaxFields];
+ Members fields,types;
  // For structs, params[i] is the token of field i's default value, or 0.
  // For enums, types[i] begins variant i's payload in params; arity is
- // the total number of payload words across variants.
+ // the total number of payload words across variants. If optional, types[count+w] is where the
+ // default of word w ends, or 0.
  // A layer lists the services it provides here, a group its member layers, and a service its
  // default layer.
- int params[MaxFields];
- int labels[MaxFields]; // enum payload word i: its field name, or 0
+ Members params;
+ Members labels; // enum payload word i: its field name, or 0
  int need[MaxNeeds];
  int bound[MaxNeeds]; // trait bounds, see boundType. An impl passes its own to its operations
  D int width(int i)const{return (i+1<count?types[i+1]:arity)-types[i];}
- // Arguments, one dictionary per bound, one provider per needed service, then an operation's
+ // Arguments, one dictionary per bound, one provider per needed service, layout words, then an operation's
  // own provider record or dictionary.
- D int inputs()const{return count+bounds+needs+(owner>=0);}
+ D int inputs()const{return count+bounds+needs+__popc(layouts)+(owner>=0);}
 };
 enum NodeKind{Block=300,Let,Assign,While,If,Return,Call,Var,Member,Literal,Part,Cat,Show,Build,Vector,Index,Neg,Not,Empty,Provide,For,Is,Match,Arm,Break,Continue,Variant,
  // Reserved for the full language. Fields not named are 0. Lists chain through next.
@@ -96,7 +119,7 @@ enum NodeKind{Block=300,Let,Assign,While,If,Return,Call,Var,Member,Literal,Part,
  PatStruct, // pos=type name, a=PatField list, c=1 with ..
  PatField,  // pos=field, a=pattern or 0
  LetPat,    // a=pattern, b=value, c=else block
- ForIn,     // a=pattern, b=iterable (maybe Mut or Move), c=body
+ ForIn,     // a=pattern, b=iterable (maybe Mut or Move), c=body. next of the pattern is its written type
  ForElse,   // a=For or ForIn, b=else block, run when nothing broke out. Break carries a value
  Upto,      // a=inclusive end of a range or slice. Its value is a+1
  Span,      // a..b as a value, c=1 when b is included
@@ -105,7 +128,16 @@ enum NodeKind{Block=300,Let,Assign,While,If,Return,Call,Var,Member,Literal,Part,
  Repeat,    // [a; b], b=number token
  TypeName,  // pos=name, a=type. Stands before .Variant or .function
  CallOf,    // a=callee value, b=argument list. Call has a plain name or a method
- Using};    // an entry of Provide. pos=layer, a=arguments, b=service token of S = L
+ Elsewhere, // a=default of a parameter of function b, whose names are those of its declaration
+ Using,     // an entry of Provide. pos=layer, a=arguments, b=service token of S = L
+ Gather,    // [e for p in xs if c]: a=For or ForIn, whose body is Grow or an If around it, b=Grow
+ Grow,      // a=e. Resolve puts the local with the buffer in b, +1, and the type wanted for the items, or 0, in c
+ Quote,     // a=body block of `quote { ... }`
+ Splice,    // a=expression of `$ident` or `$(expr)` inside quote
+ SpliceList,// a=expression of `..$ident` or `..$(expr)` inside quote
+ SpliceField,// a=base, b=name expression of `$base.$name` inside quote
+ QuoteRecord,// a=head, b=field list (Member / SpliceList) inside quote
+ QuoteLet}; // pos=name (or 0 if spliced), a=value, b=spliced type expr, c=spliced name expr (if pos==0)
 // Shapes the comments above leave open:
 // Call f<T>(..) has b=-1-l for its list l of types, as Empty nodes with a=type. In x.f<T>(..) it is next of x.
 // Propagate with a=0 is the body of the catch arm _ => ?
@@ -138,7 +170,13 @@ struct Job:Source{Decl*d;Function*f;unsigned char*out;int room;Names names;Types
  if(!k(j))return true;
  for(int z=t[j-1].pos+t[j-1].len;z<t[j].pos;z++)if(s[z]=='\n')return true;
  return false;}
- U home=0;int file=0; // namespace and file of the declaration this worker is reading
+ U home=0; // namespace of the declaration this worker is reading
+ // Its index, as ~index when its own path is not home: fn std.buf.new sees std.buf from any
+ // namespace, and a method T.f sees the other functions of T.
+ int reads=0;
+ D void enter(int i){
+ const Decl&e=d[i],&o=e.owner<0?e:d[e.owner];
+ home=e.inside;reads=o.member||o.space!=home?~i:i;}
  // Out of line: inlined into Lower::visit, a lookup loop slows resolve tenfold.
  D __noinline__ int entry(int name,int member,U space){
  for(int level=0;level<names.levels();level++)for(unsigned p=Names::hash(*this,name,member,space);;p++){
@@ -146,10 +184,19 @@ struct Job:Source{Decl*d;Function*f;unsigned char*out;int room;Names names;Types
  if(named(j,name,member,space))return visible(j)?j:-1;}
  return -1;}
  D bool upper(int x){char c=s[t[x].pos];return c>='A'&&c<='Z';}
- // A bare name belongs to the current namespace, or else to the root, or else to the prelude of std.
+ // Below the path of the item itself. x is the last token of a dotted name, or its only one.
+ D __noinline__ int beside(int x,int member){
+ const Decl&e=d[~reads],&o=e.owner<0?e:d[e.owner];
+ if(o.member)return member||k(x-1)=='.'?-1:entry(o.name,x,o.space);
+ int q=x;U space=o.space;while(k(q-1)=='.'&&k(q-2)=='a')q-=2;
+ for(;q<x;q+=2)space=Names::extend(*this,space,q);
+ return entry(x,member,space);}
+ // A bare name belongs to the current namespace, or else to the path of the item, or else to the
+ // root, or else to the prelude of std.
  D int find(int name,int member=0){
  if(!k(name))return -1;
  int j=entry(name,member,home);
+ if(j<0&&reads<0)j=beside(name,member);
  if(j<0&&home)j=entry(name,member,0);
  return j<0?shared(name,member):j;}
  // What std marks @prelude. It is in std itself, or in the std.sync or std.mem of a library.
@@ -160,20 +207,30 @@ struct Job:Source{Decl*d;Function*f;unsigned char*out;int room;Names names;Types
  return -1;}
  D bool named(int j,int name,int member,U space){
  return d[j].owner<0&&d[j].tag!=Impl&&d[j].space==space&&same(d[j].name,name)&&(!member==!d[j].member)&&(!member||same(d[j].member,member));}
- // priv: the same namespace. A priv method: the same file.
- D bool visible(int j){return !(d[j].flags&Priv)||(d[j].inside==home&&(!d[j].member||d[j].file==file));}
+ // priv: the same file or the namespace that has the name. A priv method: the same file.
+ D bool visible(int j){return !(d[j].flags&TestName)&&(!foreign(j)||(d[j].space==home&&!d[j].member));}
+ // priv in another file. The namespace may use its short name, but no path to it and no x.method() of the type.
+ D bool foreign(int j){return d[j].flags&Priv&&d[j].file!=d[reads<0?~reads:reads].file;}
  D int fileOf(int byte){int a=0,b=nfiles;while(b-a>1){int m=(a+b)/2;if(files[m]<=byte)a=m;else b=m;}return a;}
 };
 // A dotted prefix, read below the current namespace and from the root.
 struct Path{
  U below=0,root=0;
+ U belowType=0,rootType=0;int type=-1; // the path before its last name, when that is a type
  D void add(Job&g,int name){
+ type=g.upper(name)?name:-1;belowType=root?below:g.home;rootType=root;
  if(root){below=below?Names::extend(g,below,name):0;root=Names::extend(g,root,name);}
  else{below=g.home?Names::extend(g,g.home,name):0;root=Names::extend(g,0,name);}}
  D int find(Job&g,int name,int member=0){
  if(!root)return g.find(name,member);
  int j=below?g.entry(name,member,below):-1;
- return j<0?g.entry(name,member,root):j;}
+ if(j<0&&g.reads<0)j=g.beside(name,member);
+ if(j<0)j=g.entry(name,member,root);
+ // A.b may be declared without an item A.
+ if(j<0&&!member&&type>=0){
+ if(belowType)j=g.entry(type,name,belowType);
+ if(j<0)j=g.entry(type,name,rootType);}
+ return j>=0&&g.foreign(j)?-1:j;}
 };
 struct Cursor:Job{
  int p;Head*owner=nullptr;int nest=0;
@@ -195,7 +252,24 @@ struct Cursor:Job{
  D void skip(){if(!k(p)||t[p].mate<=p){fail(2,p);return;}p=t[p].mate+1;}
  D bool sys(const char*w){
  if(eq(p,W("std"))&&k(p+1)=='.'&&eq(p+2,"sys")&&k(p+3)=='.'&&eq(p+4,w)){p+=5;return true;}return false;}
- bool view=false; // the last type() had view in front
+ // With std loaded, Stdio, Env, Fs and Clock are services std declares, which a program may provide itself. x is the last token
+ // that sys took. Asked where they can stand, not in sys: that would put a call at each of its uses.
+ D __noinline__ bool declared(int x){
+ int j=entry(x,0,StdSysSpace);return j>=0&&(d[j].tag==Service||d[j].tag==Fn);}
+ bool view=false,inner=false; // the last type() had view in front, or anywhere since inner was cleared
+ // A comma inside a generic argument list does not end a field default.
+ // Share the expression parser's bounded lookahead so comparisons keep
+ // their usual meaning. Return either the next token kind or its index.
+ template<bool index> D int afterTypes(bool cons){
+ if(!at('<'))return 0;
+ int angle=0;
+ for(int n=0,q=p;n<64;n++,q++){
+ int c=k(q);
+ if(c=='<')angle++;
+ else if(c=='>'){if(!--angle){c=k(q+1);return c=='('||c=='.'||(c=='{'&&cons)?(index?q+1:c):0;}}
+ else if(c=='['||c=='('){if(t[q].mate<q)return 0;q=t[q].mate;}
+ else if(c!='a'&&c!='.'&&c!=','&&c!=Arrow)return 0;}
+ return 0;}
  // Finds type parameter names without copying them. q is one name, the result the next, or 0.
  D int nextGeneric(int q){
  for(int angle=0;k(q);q++){
@@ -232,7 +306,7 @@ struct Cursor:Job{
  D __noinline__ int compound(){
  if(++nest>40||stackLow(top)){fail(8,p);return 0;}
  bool borrowed=false,closed=false;int ty=0,x=p;
- while(eq(p,W("view"))&&!line(p+1)&&(k(p+1)=='a'||k(p+1)=='('||k(p+1)=='[')){p++;borrowed=true;}
+ while(eq(p,W("view"))&&!line(p+1)&&(k(p+1)=='a'||k(p+1)=='('||k(p+1)=='[')){p++;borrowed=inner=true;}
  if(take('(')){
  int l=types_(')',true);
  if(at(Arrow)){p++;ty=arrow(l);closed=true;}
@@ -245,7 +319,7 @@ struct Cursor:Job{
  if(take(';')){
  int y=expect('0'),len=0;if(!k(y))return 0;
  for(int j=0;j<t[y].len;j++){char z=s[t[y].pos+j];if(z=='_')continue;if(z<'0'||z>'9'||len>50000000){fail(4,y);return 0;}len=len*10+z-'0';}
- if(!len)fail(4,y);ty=made(ArrayOf,e,len);
+ ty=made(ArrayOf,e,len);
  }else ty=made(SliceOf,e);
  expect(']');}
  else if(at('|')||at(Or)){
@@ -282,6 +356,22 @@ struct Cursor:Job{
 };
 D int operation(Job&g,int owner,int name);
 #include "traits.cuh"
+// @a.b(..) any number of times.
+D __noinline__ void attributes(Cursor&c){
+ while(c.take('@')&&!c.r->error){c.expect('a');while(c.take('.'))c.expect('a');if(c.at('(')&&!c.line(c.p))c.skip();}}
+// A value that some other worker parses. It ends at a comma, the closing bracket, or a line that
+// starts the next field.
+D int skipValue(Cursor&c){
+ int x=c.p;
+ while(c.k(c.p)&&!c.at(',')&&!c.at('}')&&!c.at(')')&&!(c.line(c.p)&&(c.at('@')||(c.at('a')&&(c.k(c.p+1)==':'||c.eq(c.p,W("pub"))||c.eq(c.p,W("priv"))))))){
+ if(c.at('<')){
+ int end=c.afterTypes<true>(true);
+ // Blood requires closed defaults. A bare comparison is not one.
+ if(!end){c.fail(5,c.p);return x;}
+ c.p=end;continue;}
+ if(c.t[c.p].mate>c.p&&!c.at('0'))c.skip();else c.p++;}
+ if(c.p==x)c.fail(3,x);
+ return x;}
 // Everything between two declarations: namespaces, tests and visibility.
 D void between(Cursor&c,int stop){
  while(c.p<stop&&!c.r->error){
@@ -289,10 +379,16 @@ D void between(Cursor&c,int stop){
  if(!c.take(';')&&c.p<c.r->nt&&!c.line(c.p))c.fail(3,c.p);continue;}
  if(c.take('@')){c.expect('a');while(c.take('.'))c.expect('a');if(c.at('(')&&!c.line(c.p))c.skip();continue;}
  if(c.p<stop&&stop<c.r->nt&&c.p>=stop-3&&!c.line(c.p+1)&&(c.eat(W("pub"))||c.eat(W("priv"))||c.eat(W("linear"))||(c.k(stop)&&c.eq(stop,W("service"))&&(c.eq(c.p,"shareable")||c.eq(c.p,"extern"))&&++c.p)))continue;
- c.fail(5,c.p);return;}
+ c.fail(5,c.p);
+ while(c.p<stop){
+  if(c.at('(')||c.at('[')||c.at('{')){c.skip();continue;}
+  if(c.eat(W("namespace"))&&c.at('a')){c.spaces=c.p++;while(c.take('.')&&c.at('a'))c.p++;continue;}
+  c.p++;}
+ return;}
  if(c.p!=stop)c.fail(5,stop);}
 // Attributes and visibility before an operation.
 D void marks(Cursor&c){
+ // Not attributes(): the address of the cursor would put the item worker's state on the stack.
  while(c.take('@')&&!c.r->error){c.expect('a');while(c.take('.'))c.expect('a');if(c.at('(')&&!c.line(c.p))c.skip();}
  if(c.k(c.p)&&c.word(c.p+1)==W("fn")&&!c.eat(W("pub")))c.eat(W("priv"));}
 // Whether the operation whose fn is at j, or the attributes and visibility before it, starts a line.
@@ -307,19 +403,36 @@ D __noinline__ bool parted(Job&g,int j,int first){
 // Whether this service of the part being compiled is declared `extern service`.
 D bool isExtern(Job&g,int service){
  int j=g.heads[service]-1;return g.eq(j,"extern")||(g.eq(j,"shareable")&&g.eq(j-1,"extern"));}
+// Where the attributes before the keyword at j start.
+D __noinline__ int attributesFrom(Job&g,int j){
+ for(;;){
+ int at=(g.k(j-1)==')'?g.t[j-1].mate:j)-2;
+ while(at>1&&g.k(at)=='.')at-=2;
+ if(at<0||g.k(at)!='@')return j;
+ j=at;}}
 // Reads visibility, linear and attributes backwards from a declaration keyword.
 D int modifiers(Job&g,int j){
- int flags=0;
+ int flags=0;bool listed=false,marked=false;
  for(j--;j>=0;){
  int bit=g.eq(j,W("pub"))?Pub:g.eq(j,W("priv"))?Priv:g.eq(j,W("linear"))?Linear:0;
- if(bit){flags|=bit;j--;continue;}
+ if(bit){if(marked)g.fail(3,j);flags|=bit;j--;continue;} // attributes come first
  if(g.k(j)=='a'&&(g.eq(j,"extern")||g.eq(j,"shareable"))){j--;continue;}
  int m=g.k(j)==')'?g.t[j].mate:j+1;
  if(m<2||g.k(m-1)!='a')break;
  int at=m-2;while(at>1&&g.k(at)=='.')at-=2;
  if(g.k(at)!='@')break;
- if(g.eq(m-1,W("derive")))for(int q=m+1;q<j;q++)
- flags|=g.eq(q,"Copy")?Copied:g.eq(q,"Eq")?DeriveEq:g.eq(q,"Ord")?DeriveOrd:g.eq(q,"Show")?DeriveShow:0;
+ marked=true;
+ if(g.eq(m-1,W("derive"))){
+ // One list of paths, with a comma or a new line between two of them.
+ bool next=true;if(m>=j-1||listed)g.fail(m>=j-1?3:7,m-1);
+ listed=true;
+ for(int q=m+1;q<j;q++){
+ if(!next&&g.k(q)==','){next=true;continue;}
+ if(g.k(q)!='a'||!(next||g.line(q))){g.fail(3,q);break;}
+ while(g.k(q+1)=='.'&&g.k(q+2)=='a')q+=2;
+ int trait=g.eq(q,"Copy")?Copied:g.eq(q,"Eq")?DeriveEq:g.eq(q,"Ord")?DeriveOrd:g.eq(q,"Show")?DeriveShow:0;
+ if(flags&trait)g.fail(7,q);
+ flags|=trait;next=false;}}
  if(at==m-2&&g.eq(m-1,"prelude"))flags|=Everywhere;
  if(at==m-2&&g.eq(m-1,"repr")){
  bool joined=false;for(int q=m+1;q<j;q++)joined|=g.eq(q,"union");
@@ -336,6 +449,47 @@ D __noinline__ void declaredPath(Cursor&c,Head&d){
  int last=d.name,before=0;
  while(c.take('.')){before=last;last=c.expect('a');if(c.r->error)return;}
  if(c.upper(before)){d.name=before;d.member=last;}else d.name=last;}
+// Discover direct layout queries in signatures, before any caller is parsed.
+D __noinline__ unsigned layoutMask(Cursor&c,const Head&h){
+ unsigned mask=0;
+ for(int p=h.body+1;p+3<h.end;p++){
+ if(c.k(p)!='<'||c.k(p-1)!='a'||c.k(p+1)!='a'||c.k(p+2)!='>')continue;
+ if(!c.eq(p-1,"size_of")&&!c.eq(p-1,"align_of"))continue;
+ int j=0;
+ for(int q=h.generic;q&&j<MaxFields;q=c.nextGeneric(q),j++)
+ if(c.same(q,p+1)){mask|=1u<<j;break;}}
+ return mask;}
+// Test titles share the namespace of ordinary declarations. Only the item worker
+// consumes this title, so compact its decoded bytes into its own GPU source span.
+// The opening token becomes the name. Body offsets and host input stay intact.
+// Return the closing quote index. Passing the cursor by address would spill the
+// whole item worker's parser state on every declaration, including ordinary fns.
+D __noinline__ int testTitle(Token*t,char*s,Report*r,int name,int stop){
+ Token&title=t[name];
+ int start=title.pos+title.len,out=start,p=name+1;
+ while(p<stop&&t[p].k!='"'){
+ Token part=t[p++];
+ bool hole=part.k==Hole;
+ if(hole){
+ if(part.mate<p||part.mate>=stop){r->reduce(2,part.pos);return stop;}
+ p=part.mate+1;}
+ int end=hole?t[p-1].pos+1:part.pos+part.len;
+ for(int j=part.pos;j<end;){
+ int ch=(unsigned char)s[j++];
+ if(!hole&&part.mate!=1){
+ if(ch==92){
+ j=literal::escape(s,j-1,end,ch);
+ if(j<0){r->reduce(1,part.pos);return stop;}
+ if(ch>=128){
+ int more=ch<2048?1:ch<65536?2:3;
+ s[out++]=(more==1?192:more==2?224:240)|(ch>>(6*more));
+ while(more--)s[out++]=128|((ch>>(6*more))&63);
+ continue;}}
+ else if(ch=='$'&&j<end&&s[j]=='$')j++;}
+ s[out++]=char(ch);
+ }}
+ title.pos=start;title.len=out-start;
+ return p;}
 // Each worker owns the tokens from its head to the next one, so together they check the whole file.
 D __forceinline__ void item(Job&g,int i,Head&d){
  int first=g.heads[i],next=i+1;bool nested=first<0;if(nested)first=~first;
@@ -347,7 +501,7 @@ D __forceinline__ void item(Job&g,int i,Head&d){
  switch(g.word(first)){
  case W("fn"):d.tag=Fn;break;case W("struct"):d.tag=Struct;break;case W("enum"):d.tag=Enum;break;
  case W("service"):d.tag=Service;break;case W("trait"):d.tag=Trait;break;case W("impl"):d.tag=Impl;break;
- case W("test"):d.tag=Test;break;case W("const"):d.tag=Const;break;case W("type"):d.tag=Refined;break;
+ case W("test"):case W("prop"):d.tag=Test;break;case W("const"):d.tag=Const;break;case W("type"):d.tag=Refined;break;
  default:d.tag=Layer;}
  c.p=first+1;
  d.flags=nested?0:modifiers(g,first);c.owner=&d;
@@ -358,14 +512,19 @@ D __forceinline__ void item(Job&g,int i,Head&d){
  bool impl=g.eq(head,W("impl"));
  if(g.eq(head,W("service"))||g.eq(head,W("trait")))d.tag=Sig;else if(!impl&&!g.eq(head,W("layer"))){g.fail(5,first);return;}
  if(impl&&g.k(head+1)=='<'){int back=c.p;c.p=head+1;d.generics=c.generics();c.p=back;}
+ // Only the service or trait says who may call its operations.
+ if(d.tag!=Sig&&g.eq(first-1,W("priv"))){g.fail(3,first-1);return;}
+ if(int at=attributesFrom(g,first)-1;at<first-1&&(g.eq(at,W("pub"))||g.eq(at,W("priv")))){g.fail(3,at);return;} // attributes come first
  d.owner=j;d.slot=i-j-1;}
  if(d.tag==Test){
- d.name=first;c.expect('"');while(c.p<stop&&!c.at('"'))c.p++;
- c.expect('"');if(!c.at('{'))c.fail(3,c.p);
+ d.flags|=TestName;d.name=c.expect('"');
+ if(!c.r->error){c.p=testTitle(c.t,c.s,c.r,d.name,stop);c.expect('"');}
+ if(!c.at('{')&&!c.at('('))c.fail(3,c.p);
  }else d.name=d.tag==Impl?first:c.expect('a');
  bool dotted=!nested&&c.at('.');
  if(dotted){Cursor q=c;q.owner=nullptr;Head e=d;declaredPath(q,e);c.p=q.p;d.name=e.name;d.member=e.member;} // a copy, so that c can stay in registers
  d.begin=c.p;if(d.tag!=Service&&d.tag!=Layer&&c.at('<')){if(nested)g.fail(5,c.p);d.generics=c.generics();}
+ if((d.tag==Fn||d.tag==Sig||d.tag==Test)&&c.at('('))c.skip(); // a default may hold a brace
  if(d.tag==Const||d.tag==Refined){
  int self=0; // the first one, in the rule of a refined type
  // The value runs to the next item or its attributes. The parser checks that it ends there.
@@ -375,32 +534,39 @@ D __forceinline__ void item(Job&g,int i,Head&d){
  while(c.p<stop){
  int w=g.word(c.p),open=g.k(c.p);
  if(c.p>d.body&&(open==';'||((open=='@'||w==W("pub")||w==W("priv")||w==W("linear")||w==W("namespace"))&&c.line(c.p))))break;
- if((open=='('||open=='['||open=='{')&&g.t[c.p].mate>c.p)c.p=g.t[c.p].mate;
- if(from&&!self&&g.eq(c.p,"self"))self=c.p;
+ int last=(open=='('||open=='['||open=='{')?max(c.p,g.t[c.p].mate):c.p;
+ // A refined rule can mention self only inside a call or a group.
+ if(from&&!self)for(int j=c.p;j<=last;j++)if(g.k(j)=='a'&&g.eq(j,"self")){self=j;break;}
+ c.p=last;
  c.p++;}
  if(from&&!self)g.fail(4,d.name);
  g.d[i].fields[0]=self;
  if(c.p==d.body){g.fail(3,c.p);return;}
  d.end=c.p;if(!c.take(';')&&c.p<g.r->nt&&!c.line(c.p))g.fail(3,c.p); // the next item needs a line of its own
- }else while(c.p<stop&&!g.r->error){
+ }else for(int inner=0;c.p<stop&&!g.r->error;){ // inner: braces to come of an if or match in a rule
  Token at=g.t[c.p]; // one load for every test below
- if(at.k=='{')break;
+ if(at.k=='{'){
+ if(!inner)break;
+ inner--;c.skip();
+ if(g.eq(c.p,W("else"))){c.p++;inner+=c.at('{');}
+ continue;}
  int word=at.k=='a'&&at.mate<-1?-1-at.mate:0;
- if(!word&&at.k!='='&&at.k!='}'&&at.k!=';'){c.p++;continue;}
+ if(!word&&at.k!='='&&at.k!='}'&&at.k!=';'&&at.k!='@'){if(at.k=='('&&d.rules)c.skip();else c.p++;continue;} // a rule may hold a brace
  if(word==W("requires")||word==W("ensures")){
  if(!d.rules)d.rules=c.p;
  c.p++;if(word==W("ensures")&&c.at('{'))c.skip();
  continue;}
+ if(d.rules&&(word==W("if")||word==W("match")))inner++;
  if(!d.rules&&(word==W("needs")||word==W("fails")||word==W("from"))){c.p++;if(c.at('{'))c.skip();continue;}
  if(d.tag==Fn&&!nested&&at.k=='='&&g.k(c.p+1)=='@'&&g.eq(c.p+2,W("intrinsic"))&&g.k(c.p+3)=='('&&g.k(c.p+5)==Text){
  d.intrinsic=c.p+5;d.body=c.p;c.p+=3;c.skip();d.end=c.p;c.take(';');break;}
- if(d.tag==Sig&&(at.k=='}'||at.k==';'))break;
+ if(d.tag==Sig&&(at.k=='}'||at.k==';'||at.k=='@'||word==W("priv")||word==W("pub")))break; // the next operation's marks end this one
  if(d.tag==Sig&&at.k=='='&&g.k(c.p+1)=='"'&&g.k(c.p+2)==Text){d.intrinsic=c.p+2;c.p+=4;break;}
  c.p++;}
  if(d.tag==Sig){
  // Bound by an attribute instead of a symbol. No call of it is possible yet.
  if(!d.intrinsic&&isExtern(g,d.owner)&&(g.k(first-1)==')'||g.k(first-2)=='@'||g.eq(first-1,W("priv"))))d.intrinsic=d.name;
- if(!d.intrinsic&&c.at('{')&&g.eq(g.heads[d.owner],W("service"))){d.body=c.p;c.skip();}
+ if(!d.intrinsic&&c.at('{')){d.body=c.p;c.skip();}
  d.end=c.p;
  if(!d.body&&!c.take(';')&&!c.at('}')&&!parted(g,c.p,first))g.fail(3,c.p);
  }else if(!d.intrinsic&&d.tag!=Const&&d.tag!=Refined){
@@ -408,9 +574,18 @@ D __forceinline__ void item(Job&g,int i,Head&d){
  d.body=c.p;c.skip();d.end=c.p;}
  if(!nested){between(c,stop);d.spaces=c.spaces;}
  else marks(c);
- if(nested&&!g.r->error&&c.p!=stop&&!(c.at('}')&&g.t[c.p].mate<first)&&!(d.tag==Fn&&g.word(c.p)==W("let")))g.fail(5,c.p);
+ if(nested&&!g.r->error&&c.p!=stop&&!(c.at('}')&&g.t[c.p].mate<first)&&!(d.tag==Fn&&(g.word(c.p)==W("let")||c.at(Range))))g.fail(5,c.p); // see layerState
  if(d.tag==Fn&&!nested&&!dotted&&g.eq(d.name,"main")){atomicMax(&g.r->shared->entry,i);atomicMax(&g.r->shared->main,d.end-d.begin);}}
-KERNEL void items(Job g){
+// Every member is written with a token of its own, so the first token of an item says where
+// its members go, without a count.
+D void place(Decl&d,const Head&h,int*pool,int first){
+ int n=max(h.end-first,0);int*far=pool+4*(size_t)first;
+ for(Members*m:{&d.fields,&d.types,&d.params,&d.labels}){m->far=far;far+=n;}}
+// The pool moved while a library is kept.
+KERNEL void rebase(Decl*d,long long by,int n){
+ INDEX;if(i<n)for(Members*m:{&d[i].fields,&d[i].types,&d[i].params,&d[i].labels})m->far+=by;}
+constexpr int LocalCloneTarget=8; // Report.features: a request type can need a generated clone
+KERNEL void items(Job g,int*pool){
  INDEX+g.base;if(i>=max(g.base+1,g.r->nf))return; // most workers have no item, and leave after one load
  Report localReport;if(!g.worker(localReport,false))return;
  if(g.r->nf==g.base){g.fail(6,g.from);return;}
@@ -418,6 +593,16 @@ KERNEL void items(Job g){
  // Others may read an item of the library even if it fails.
  U*failure=&g.d[i].failure;if(g.keeps()){g.d[i]={};localReport.own=failure;}
  item(g,i,d);
+ if(g.base&&(d.tag==Struct||d.tag==Enum)&&!d.generics)atomicOr(&localReport.shared->features,LocalCloneTarget);
+ // Rules containing neither calls nor equality need no helper certificates.
+ if((d.rules||d.tag==Refined)&&!localReport.error){
+ int end=d.rules?d.body:d.end;
+ for(int j=d.rules?d.rules:d.body;j<end;j++){
+ int k=g.k(j);
+ if(k=='('||k==Eq||k==Ne){atomicOr(&localReport.shared->features,1);break;}}}
+ // A header with more than MaxFields parameters is longer than 64 tokens.
+ int first=g.heads[i];if(first<0)first=~first;
+ if(d.tag==Struct||d.tag==Enum||((d.tag==Fn||d.tag==Sig)&&(d.body?d.body:d.end)-first>64))place(g.d[i],d,pool,first);
  if(g.keeps())d.failure=*failure;
  (Head&)g.d[i]=d;}
 // The operation of a service or layer with this name, or -1.
@@ -428,7 +613,8 @@ D void needs(Cursor&c,Decl&d){
  if(!c.eat(W("needs")))return;
  c.expect('{');
  do{
- int io=c.sys("Stdio")?1:c.sys("Env")?2:c.sys("Fs")?4:c.sys("Clock")?8:c.sys("Host")?15:0; // see lower_sys.cuh
+ int back=c.p,io=c.sys("Stdio")?1:c.sys("Env")?2:c.sys("Fs")?4:c.sys("Clock")?8:c.sys("Host")?15:0; // see lower_sys.cuh
+ if(io&&(c.declared(c.p-1)||c.at('.'))){c.p=back;io=0;} // std.sys.Stdio.Name is a service of its own
  if(io){d.io|=io;continue;}
  int x,s=c.path(x);
  if(s<0||c.d[s].tag!=Service){c.fail(9,x);return;}
@@ -439,12 +625,21 @@ D void needs(Cursor&c,Decl&d){
  c.expect('}');}
 D void fields(Cursor&c,Decl&d){
  c.expect('(');
+ int most=(d.tag==Fn||d.tag==Sig)&&!d.intrinsic?MaxParams:MaxFields;
  while(!c.take(')')&&!c.r->error){
- if(d.count==MaxFields){c.fail(8,c.p);return;}
+ if(d.count==most){c.fail(8,c.p);return;}
+ if(c.at('@')&&!d.intrinsic)attributes(c);
  if(d.tag==Sig&&d.intrinsic){c.take(Dots);if(c.take('@')){if(!c.eq(c.p,"ptr"))c.fail(3,c.p);c.p++;}}
- if(c.eat(W("mut")))d.muts|=1u<<d.count;else if(c.eat(W("move")))d.moves|=1u<<d.count;
- int j=d.count++;d.fields[j]=c.expect('a');c.expect(':');d.types[j]=c.type();if(c.view)d.views|=1u<<j;
- if(d.types[j]>=Composite&&c.types.kind(d.types[j])==Failing)d.forwardRow=true;
+ if(c.eat(W("mut")))d.muts|=1ull<<d.count;else if(c.eat(W("move")))d.moves|=1ull<<d.count;
+ int j=d.count++;d.fields[j]=c.expect('a');
+ for(int q=0;q<j;q++)if(c.same(d.fields[q],d.fields[j])&&c.word(d.fields[j])!=W("_")){c.fail(7,d.fields[j]);return;}
+ c.expect(':');c.inner=false;d.types[j]=c.type();if(c.inner)d.views|=1ull<<j;
+ bool failing=d.types[j]>=Composite&&c.types.kind(d.types[j])==Failing;if(failing)d.forwardRow=true;
+ if(c.take('=')){
+ if(d.owner<0?d.tag!=Fn:c.d[d.owner].tag!=Trait||d.tag!=Sig){c.fail(3,c.p-1);return;}
+ d.optional|=1ull<<j;d.params[j]=skipValue(c);}
+ // Only a closure may follow, as the last one.
+ else if(d.optional&&(!(c.at(')')||(c.at(',')&&c.k(c.p+1)==')'))||(!failing&&c.types.kind(d.types[j])!=FnOf))){c.fail(3,d.fields[j]);return;}
  if(!c.comma()){c.expect(')');break;}}}
 // layer G = { A, B } or layer L(state): S, T needs { U } { operations }
 D void layerHead(Cursor&c,Decl&d){
@@ -461,7 +656,7 @@ D void layerHead(Cursor&c,Decl&d){
  if(group){c.expect('}');return;}
  needs(c,d);d.ret=U64;
  if(c.p!=d.body)c.fail(3,c.p);
- c.expect('{');if(!c.eq(c.p,W("let"))&&(d.ops?!c.eq(c.p,W("fn")):!c.at('}')))c.fail(3,c.p);
+ c.expect('{'); // layerState checks what is in it
  // The lets stand between the operations. resolve evaluates them when the layer is provided.
  while(c.p<d.end-1&&!c.r->error){
  if(!c.eat(W("let"))){int m=c.t[c.p].mate;c.p=m>c.p?m+1:c.p+1;continue;}
@@ -471,11 +666,13 @@ D void layerHead(Cursor&c,Decl&d){
  d.slot++;}
  c.p=d.end;}
 D bool owns(Job&g,int i){
- if(g.d[i].tag==Test)return true;
+ if(g.d[i].tag==Test&&!g.t[g.d[i].name].len)return true;
  for(unsigned p=Names::hash(g,g.d[i].name,g.d[i].member,g.d[i].space);;p++){
  int j=g.names.slot[p&g.names.mask];
  if(j==i)return true; // the usual case, without a look at the text
  if(j<0||g.named(j,g.d[i].name,g.d[i].member,g.d[i].space))return false;}}
+// Above every item index, so items' atomicMax cannot elect an entry during a check.
+constexpr int CheckPackage=0x7fffffff;
 // The types of a fails row. Out of line, for its array and its registers.
 D __noinline__ void failures(Cursor&c,Decl&d){
  if(d.forwardRow&&c.eat("E"))return;
@@ -490,45 +687,54 @@ D __noinline__ void failures(Cursor&c,Decl&d){
  while(n--)d.fails=c.types.make(Cons,q[n],d.fails);}
 KERNEL void signatures(Job g){
  WORK;
- if(d.tag==Fn&&d.owner<0&&!d.member&&d.space==d.inside&&i!=g.r->entry&&g.eq(d.name,"main")){g.fail(6,d.name);return;}
+ if(d.tag==Fn&&d.owner<0&&!d.member&&d.space==d.inside&&i!=g.r->entry&&g.r->entry!=CheckPackage&&g.eq(d.name,"main")){g.fail(6,d.name);return;}
  if(g.base&&i==g.base&&g.r->entry<0)g.fail(6,g.from);
  if(d.tag!=Impl&&(d.owner<0?owns(g,i):operation(g,d.owner,d.name)==i)==false){g.fail(7,d.name);return;}
- Cursor c{g,d.begin,&d};d.arity=0;c.home=d.inside;c.file=d.file;
+ Cursor c{g,d.begin,&d};d.arity=0;c.enter(i);
  implement(c,d,i);if(d.tag==Impl||g.r->error)return;
  // One slot in a trait operation's substitution vector is reserved for Self.
  if(d.tag==Trait){if(d.generics>=MaxFields)g.fail(8,d.name);return;}
  if(d.generics&&d.owner<0){
  if(i==g.r->entry){g.fail(6,d.name);return;}
  for(int q=d.generic;q;q=c.nextGeneric(q))for(int z=d.generic;z!=q;z=c.nextGeneric(z))if(g.same(q,z)){g.fail(7,q);return;}
- bounds(c,d);c.generics();}
+ bounds(c,d);c.generics();
+ if(d.tag==Fn&&!d.intrinsic&&!g.r->error)d.directLayouts=layoutMask(c,d);}
  if(d.tag==Struct||d.tag==Enum){
  c.expect('{');
  while(!c.take('}')&&!g.r->error){
- if(d.count==MaxFields){g.fail(8,c.p);return;}
- if(d.tag==Struct&&g.k(c.p+1)=='a'&&!c.eat(W("pub"))&&c.eat(W("priv")))d.privs|=1u<<d.count;
+ if(d.count==MaxMembers){g.fail(8,c.p);return;}
+ if(c.at('@'))attributes(c);
+ if(g.k(c.p+1)=='a'&&!c.eat(W("pub"))&&c.eat(W("priv")))d.privs|=1ull<<d.count;
  int j=d.count++;d.fields[j]=c.expect('a');
  for(int q=0;q<j;q++)if(g.same(d.fields[q],d.fields[j])){g.fail(7,d.fields[j]);return;}
  if(d.tag==Struct){
- d.params[j]=0;c.expect(':');d.types[j]=c.type();if(c.view)d.views|=1u<<j;
- if(c.take('=')){
- // The value ends at a comma, or at a line that starts the next field.
- d.params[j]=c.p;
- while(g.k(c.p)&&!c.at(',')&&!c.at('}')&&!(c.line(c.p)&&c.at('a')&&(g.k(c.p+1)==':'||g.eq(c.p,W("pub"))||g.eq(c.p,W("priv")))))
- if(g.t[c.p].mate>c.p&&!c.at('0'))c.skip();else c.p++;
- if(c.p==d.params[j])g.fail(3,c.p);}}
+ d.params[j]=0;c.expect(':');c.inner=false;d.types[j]=c.type();if(c.inner)d.views|=1ull<<j;
+ if(c.take('='))d.params[j]=skipValue(c);}
  else{
  d.types[j]=d.arity;
  int end=c.take('(')?')':c.take('{')?'}':0;
  if(end)do{
- if(d.arity==MaxFields){g.fail(8,c.p);return;}
- d.labels[d.arity]=0;
- if(end=='}'||(c.at('a')&&g.k(c.p+1)==':')){d.labels[d.arity]=c.expect('a');c.expect(':');}
- d.params[d.arity]=c.type();if(c.view)d.views|=1u<<d.arity;d.arity++;
+ if(d.arity-d.types[j]==MaxFields){g.fail(8,c.p);return;}
+ d.labels[d.arity]=0;if(c.at('@'))attributes(c);
+ // One private field makes the variant private.
+ if(end=='}'&&g.k(c.p+1)=='a'&&!c.eat(W("pub"))&&c.eat(W("priv")))d.privs|=1ull<<j;
+ if(end=='}'||(c.at('a')&&g.k(c.p+1)==':')){
+ int x=d.labels[d.arity]=c.expect('a');c.expect(':');
+ for(int q=d.types[j];q<d.arity;q++)if(d.labels[q]&&g.same(d.labels[q],x)){g.fail(7,x);return;}}
+ c.inner=false;d.params[d.arity]=c.type();if(c.inner)d.views|=1ull<<min(d.arity,63);
+ if(end=='}'&&c.take('=')){d.optional=1;skipValue(c);}
+ d.arity++;
  }while(!g.r->error&&c.comma()&&!c.at(end));
  if(end)c.expect(end);}
  if(!c.comma()&&!c.at('}'))g.fail(3,c.p);}
+ if(d.tag==Enum&&d.optional)for(int j=0;j<d.arity;j++)d.types[d.count+j]=0;
  return;}
- if(d.tag==Test){d.ret=Unit;return;}
+ if(d.tag==Test){
+ d.ret=Unit;if(c.at('('))fields(c,d);if(c.p!=d.body)g.fail(3,c.p);
+ // Resolve and check ownership like any unit-returning function. TestName keeps
+ // these declarations private to the test runner, including parameterized tests.
+ if(g.r->entry==CheckPackage)d.tag=Fn;
+ return;}
  if(d.tag==Refined){
  c.expect('=');d.types[0]=c.type();d.count=1;d.ret=Bool;if(!c.eat(W("where"))||c.p!=d.body)g.fail(3,c.p);
  return;}
@@ -540,7 +746,7 @@ KERNEL void signatures(Job g){
  if(g.eq(c.p,"default")){int x;c.p++;d.params[0]=c.path(x);d.arity=1;if(d.params[0]<0)g.fail(9,x);}
  c.expect('{');if(d.ops)marks(c);if(d.ops?!g.eq(c.p,W("fn")):!c.at('}'))g.fail(3,c.p);return;}
  fields(c,d);
- d.ret=c.take(Arrow)?c.type():Unit;if(c.view)d.views|=1u<<31;
+ c.view=c.inner=false;d.ret=c.take(Arrow)?c.type():Unit;d.views|=U(c.view)<<ViewResult|U(c.inner)<<ViewNamed;
  if(g.eq(c.p,W("from"))){c.p++;c.skip();}
  needs(c,d);
  if(c.eat(W("fails"))){failures(c,d);if(g.r->error)return;}

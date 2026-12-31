@@ -1,0 +1,4 @@
+struct N { x: u64 }
+fn settle(move got: (N, u8)) -> u64 { let (a, b) = got; a.x }
+fn f(got: (N, u8)) -> u64 { settle(got) }
+pub fn main() -> u8 { f((N { x: 5 }, 1)).to_u8() }

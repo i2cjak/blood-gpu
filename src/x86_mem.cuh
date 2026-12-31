@@ -188,6 +188,17 @@ template<class W> D int emitMem(W w,int sub,U val){
   // Raw u64 address of a heap record's payload (ptr + 8); pin region floor so no release frees it.
   regionPin(w);
   w.ins(0x584883c00850);break;             // pop rax; add rax, 8; push rax
+ case MemKeep:
+  // The heap has at most 16 GiB and ends at the limit in its second word. A number that looks
+  // like an address there only keeps memory for longer.
+  w.ins(0x584c39f87319);                   // pop rax; cmp rax, r15; jae done
+  w.ins(0x488b0c25);w.word(Floor-8);       // mov rcx, [limit]
+  w.ins(0x4829c1);w.ins(0x48c1e922);       // rcx = (limit - rax) >> 34
+  w.ins(0x7508);regionPin(w);              // jne done
+  w.ins(0x6a00);break;                     // done: push 0
+ case MemSettle:
+  w.ins(0x584883c018);w.ins(0x4c39f87408); // pop rax; add rax, 24; cmp rax, r15; je past the pin
+  regionPin(w);w.ins(0x6a00);break;        // push 0
  default:w.ins(0x0f0b);break;
  }
  return w.n;

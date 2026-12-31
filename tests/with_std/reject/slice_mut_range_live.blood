@@ -1,0 +1,8 @@
+// A range of such a slice keeps the list from being read.
+fn main() -> u8 {
+    let v: Vec<i64> = [1, 2, 3]
+    let s = v.slice_mut(0, 2)
+    let t = s[0..1]
+    let a = v[2]
+    (a + t[0]).to_u8()
+}

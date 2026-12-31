@@ -1,0 +1,1 @@
+pub fn main() -> u8 { let n = 1u64; let v = "a"; let w = move v; let s = "$n $v $n"; if s.len() == 5 && w == "a" { 7 } else { 1 } }

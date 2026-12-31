@@ -1,0 +1,2 @@
+@derive(,Show) enum B { C, D }
+pub fn main() -> u8 { 7 }

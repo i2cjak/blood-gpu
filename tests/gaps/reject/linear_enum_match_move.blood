@@ -1,0 +1,4 @@
+// GAP: a linear enum is matched with match move
+pub linear enum H { A { raw: i32 }, B }
+fn into_raw(move h: H) -> i32 { match move h { .A { raw } => raw, .B => 2 } }
+pub fn main() -> u8 { into_raw(move H.A { raw: 7 }).to_u8() }

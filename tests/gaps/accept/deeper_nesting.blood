@@ -1,3 +1,4 @@
+// GAP: literals, calls and matches nested deeper than our stack allows
 struct S { v: u64 }
 fn f(x: u64) -> u64 { x }
 pub fn main() -> u8 {

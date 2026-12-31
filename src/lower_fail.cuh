@@ -98,13 +98,25 @@ D __noinline__ void Lower::label(int decl){
  int space=d[decl].where;
  if(space){text(space);emit(Bytes,t[d[MalformedItem].name-1].pos,1);emit(Cat);} // the dot of std.Malformed
  text(d[decl].name);if(space)emit(Cat);}
-// The type an error pattern names, or -1. `space.Name { .. }` parses as a variant.
+// In a catch, Fault and ns.Fault can name a struct even when it has
+// fields. A variant must include its enum name. Normalize in cover()
+// so catches() binds it as a record.
 D __noinline__ int Lower::named(int j){
- Node&q=node(j);bool variant=q.op==PatVariant&&!record(q);
- if(q.op!=PatStruct&&q.op!=PatVariant||variant&&q.b<0)return -1;
- int last=variant?q.b:q.pos,x=last;while(k(x-1)=='.'&&k(x-2)=='a')x-=2;
+ Node&q=node(j);
+ if(q.op!=PatStruct&&q.op!=PatVariant)return -1;
+ bool dotted=q.op==PatVariant&&q.b>=0;
+ if(q.op==PatVariant&&!dotted&&k(q.pos-1)=='.')return -1;
+ int last=dotted?q.b:q.pos,x=last;while(k(x-1)=='.'&&k(x-2)=='a')x-=2;
  Path path;for(;x<last;x+=2)path.add(*this,x);
- return path.find(*this,last);}
+ int decl=path.find(*this,last);
+ if(dotted){
+ if(decl>=0&&d[decl].tag==Enum)return decl;
+ path.add(*this,last);decl=path.find(*this,q.pos);}
+ if(decl<0||d[decl].tag!=Struct)return -1;
+ if(q.op==PatVariant){
+ if(q.a&&!(q.c&2))return -1;
+ q.op=PatStruct;q.c&=1;}
+ return decl;}
 // Raises the error value on the operand stack.
 D __noinline__ void Lower::wrap(int ty,int x){
  int decl=nominal(ty),value=bind(-1,ty);emit(Store,value);
@@ -155,42 +167,59 @@ D __noinline__ int Lower::attemptBlock(Node v,int want,int own){
  patchChain(here.exits);emit(Push,0,1);emit(Load,slot);emit(Field,1);emit(Pack,2);patch(end);
  live=old;return types.make(ResultOf,ty==Bottom&&inner?inner:ty,types.a(here.row));}
  int end=emit(Jump,-1);patchChain(here.exits);pending=base;
- ty=catches(v.b,slot,here.row,ty,want,own,end,x);
+ cover(v.b,here.row,x);
+ ty=catches(v.b,slot,here.row,ty,want,own,end);
  patchChain(end);live=old;return ty;}
-// The arms of a catch clause. Each error type counts as covered once a struct pattern or all
-// variants of an enum have matched it.
-D __noinline__ int Lower::catches(int arms,int slot,int row,int ty,int want,int own,int&end,int x){
- int error[MaxFields],n=0;unsigned seen[MaxFields]={};
- for(int q=row;q;q=types.b(q)){if(n==MaxFields){fail(8,x);return Bottom;}error[n++]=types.a(q);}
- auto full=[&](int j){int decl=nominal(error[j]);return decl>=0&&d[decl].tag==Enum?(1u<<d[decl].count)-1:1u;};
+// Checks which errors the arms of a catch clause cover. An error type is covered once a struct
+// pattern or all variants of an enum have matched it. A `_` or a binding gets the errors that are
+// left when it is reached as its ty. Catches nest in their arms, so the tables for this must not lie
+// in the frame of catches().
+D __noinline__ void Lower::cover(int arms,int row,int x){
+ int error[MaxFields],n=0;U seen[MaxFields]={};
+ for(int q=row;q;q=types.b(q)){if(n==MaxFields){fail(8,x);return;}error[n++]=types.a(q);}
+ auto full=[&](int j){int decl=nominal(error[j]);return decl>=0&&d[decl].tag==Enum?members(d[decl].count):1ull;};
  auto left=[&]{int m=0;for(int j=0;j<n;j++)m+=seen[j]!=full(j);return m;};
+ for(int arm=arms;arm;arm=node(arm).next){
+ Node&a=node(arm);bool many=node(a.b).op==PatOr;
+ if(!left()){fail(4,a.pos);return;}
+ for(int p=many?node(a.b).a:a.b;p;p=many?node(p).next:0){
+ Node&q=node(p);
+ if(q.op==PatWild||q.op==PatBind){
+ int rest=0;for(int j=n-1;j>=0;j--)if(seen[j]!=full(j))rest=types.make(Cons,error[j],rest);
+ q.ty=rest;
+ if(!a.c)for(int j=0;j<n;j++)seen[j]=full(j);
+ continue;}
+ // The arm must name the error type. A bare or leading-dot variant is not enough.
+ int decl=named(p),at=-1;
+ for(int j=0;decl>=0&&j<n;j++)if(nominal(error[j])==decl)at=j;
+ if(at<0||seen[at]==full(at)){fail(4,q.pos);return;}
+ bool whole=!a.c;
+ for(int z=q.a;z;z=node(z).next){int sub=node(z).op==PatField?node(z).a:z;whole&=!sub||irrefutable(sub);}
+ if(!whole)continue;
+ int slot=d[decl].tag==Struct?0:field(error[at],q.pos,Enum);if(slot<0)return;
+ seen[at]|=1ull<<slot;}}
+ if(left())fail(9,x);}
+// The arms of a catch clause, after cover().
+D __noinline__ int Lower::catches(int arms,int slot,int row,int ty,int want,int own,int&end){
  int outerCaught=caught,outerRow=caughtRow,result=ty;
  for(int arm=arms;arm&&!r->error;arm=node(arm).next){
  Node a=node(arm);int miss=-1,names=live;bool many=node(a.b).op==PatOr;
- if(!left()){fail(4,a.pos);break;}
  int outer=reuse,first=live,matched=-1,passed=0; // passed: what `_ => ?` passes on
  for(int p=many?node(a.b).a:a.b;p&&!r->error;p=many?node(p).next:0){
  Node&q=node(p);bool last=!many||!q.next;int skip=-1,&out=last?miss:skip;
  if(q.op==PatWild||q.op==PatBind){
- int rest=0,only=-1,count=0;
- for(int j=n-1;j>=0;j--)if(seen[j]!=full(j)){rest=types.make(Cons,error[j],rest);only=j;count++;}
- passed=rest;
+ passed=q.ty;
  if(q.op==PatBind){
+ bool one=passed&&!types.b(passed);
  emit(Load,slot);
- if(count==1)emit(Field,1);
- q.b=name(q.pos,count==1?error[only]:types.make(Failing,Unit,rest));}
- if(!a.c)for(int j=0;j<n;j++)seen[j]=full(j);
+ if(one)emit(Field,1);
+ q.b=name(q.pos,one?types.a(passed):types.make(Failing,Unit,passed));}
  }else{
- // The arm must name the error type. A bare or leading-dot variant is not enough.
- int decl=named(p),at=-1;
- for(int j=0;decl>=0&&j<n;j++)if(nominal(error[j])==decl)at=j;
- if(at<0||seen[at]==full(at)){fail(4,q.pos);break;}
- if(n>1){emit(Load,slot);emit(Field,0);emit(Push,0,nominal(error[at]));emit(Eq,U64);out=emit(Zero,out);}
- int value=bind(-1,error[at]);emit(Load,slot);emit(Field,1);emit(Store,value);
- pattern(p,value,error[at],out);
- bool whole=!a.c;
- for(int z=q.a;z;z=node(z).next){int sub=node(z).op==PatField?node(z).a:z;whole&=!sub||irrefutable(sub);}
- if(whole)seen[at]|=d[decl].tag==Struct?1u:1u<<field(error[at],q.pos,Enum);}
+ int decl=named(p),error=0;
+ for(int z=row;z;z=types.b(z))if(nominal(types.a(z))==decl)error=types.a(z);
+ if(types.b(row)){emit(Load,slot);emit(Field,0);emit(Push,0,nominal(error));emit(Eq,U64);out=emit(Zero,out);}
+ int value=bind(-1,error);emit(Load,slot);emit(Field,1);emit(Store,value);
+ pattern(p,value,error,out);}
  if(!last){matched=emit(Jump,matched);patchChain(skip);if(reuse<0)reuse=first;}}
  patchChain(matched);reuse=outer;
  if(a.c){lower(a.c,Bool);pending--;miss=emit(Zero,miss);}
@@ -199,5 +228,4 @@ D __noinline__ int Lower::catches(int arms,int slot,int row,int ty,int want,int 
  caught=outerCaught;caughtRow=outerRow;live=names;
  if(result==Bottom)result=branch;
  end=emit(Jump,end);patchChain(miss);}
- if(left()&&!r->error)fail(9,x);
  return result;}

@@ -1,0 +1,8 @@
+const Y: u64 = 3
+struct P { a: u64 }
+enum E { A, B(u64) }
+fn P.mk() -> P { P { a: 1 } }
+fn n0() -> u64 { 1 }
+fn n1(x: u64) -> u64 { x }
+fn f(n: u64, z: u64 = 1 + 2) -> u64 { n }
+pub fn main() -> u8 { if f(1) == 1 { 7 } else { 1 } }

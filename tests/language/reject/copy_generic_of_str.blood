@@ -1,0 +1,5 @@
+@derive(Copy)
+enum At<T> { Done { value: T }, Again }
+fn settle<T>(move got: At<T>) -> Option<T> { match got { At.Done { value } => .Some(value), At.Again => .None } }
+fn f(got: At<str>) -> u64 { if settle(got) is .Some(n) { n.len } else { 0 } }
+pub fn main() -> u8 { f(At.Done { value: "abc" }).to_u8() }

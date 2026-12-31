@@ -75,18 +75,22 @@ What to know before quoting these:
 
 The test programs cover structs, enums, generics, traits, closures, pattern matching, integers and floats, services and layers, typed failures, `defer`, contracts, namespaces and SIMD. Arithmetic overflow, division by zero and out-of-bounds access trap as they do in Blood.
 
-Real Blood code mostly doesn't compile yet. Of the 3,708 `.blood` files in the upstream repository, tried one at a time, one builds: `hello.blood`. Another 3,521 are libraries or tests with no `main`, so they stop at that error and say little either way. None of the 30 upstream packages builds. [docs/parity.md](docs/parity.md) lists what each one hits first.
+Real Blood code mostly doesn't compile yet. When last measured, a few hundred changes ago, of the 3,708 `.blood` files in the upstream repository, tried one at a time, one builds: `hello.blood`. Another 3,521 are libraries or tests with no `main`, so they stop at that error and say little either way. None of the 30 upstream packages builds. [docs/parity.md](docs/parity.md) lists what each one hits first.
 
-Results for this release against Blood 0.0.26:
+Results for the current revision against Blood 0.0.26. They count the test programs in this repository, not the language, so they don't mean parity with Blood:
 
 | Suite | Agreement |
 |---|---:|
-| Programs and rejections, `--dev` and `--release` (`verify.py --llvm`) | 300 of 300 |
-| Language fixtures (`tests/run_frontend.py`) | 95 of 97 |
-| Ownership verdicts (`tests/ownership/check.py`) | 587 of 590 |
-| Programs using the upstream standard library (`tests/with_std.py`) | 11 of 11 |
+| Programs and rejections, `--dev` and `--release` (`verify.py --llvm`) | 617 of 617 |
+| Language fixtures (`tests/run_frontend.py`) | 97 of 97 |
+| Programs using the upstream standard library (`tests/with_std.py`) | 128 of 128 |
 
-The first suite doesn't count 12 known disagreements, which are in [tests/gaps](tests/gaps). Both language fixture failures are type errors inside `test` blocks, which blood-gpu accepts. Expression nesting is limited to about 40 levels and input to 128 MiB.
+These suites check known disagreements too, and expect them to stay as recorded. They are in [tests/gaps](tests/gaps) and [tests/with_std/gaps](tests/with_std/gaps), each with its reason. Expression nesting is limited to about 40 levels and input to 128 MiB.
+
+### Known problems
+
+- **Wrong result without an error.** A `@derive(Copy)` struct that holds a `Vec` nine or more levels deep can be used after it was moved. Both names then share one `Vec`, so a write through one shows up in the other. Blood refuses these programs.
+- **A compile that may not end.** The ownership check takes exponential time for a generic type that contains itself directly many times, or for structs with many fields nested several levels deep. The kernel can then hold the GPU for a very long time. Don't compile untrusted code.
 
 ## Tests
 

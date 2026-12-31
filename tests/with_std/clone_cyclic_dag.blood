@@ -1,0 +1,86 @@
+// Cyclic recursive enum + 12-deep diamond DAG deep clone isolation.
+enum Tree {
+    Leaf { v: u64 },
+    Node { kids: Vec<Tree> },
+}
+
+struct D0 { v: Vec<u64> }
+struct D1 { x: D0, y: D0 }
+struct D2 { x: D1, y: D1 }
+struct D3 { x: D2, y: D2 }
+struct D4 { x: D3, y: D3 }
+struct D5 { x: D4, y: D4 }
+struct D6 { x: D5, y: D5 }
+struct D7 { x: D6, y: D6 }
+struct D8 { x: D7, y: D7 }
+struct D9 { x: D8, y: D8 }
+struct D10 { x: D9, y: D9 }
+struct D11 { x: D10, y: D10 }
+struct D12 { x: D11, y: D11 }
+
+fn sum_tree(t: Tree) -> u64 {
+    match t {
+        Tree.Leaf { v } => v,
+        Tree.Node { kids } => {
+            let acc: u64 = 0u64;
+            let i: u64 = 0u64;
+            while i < kids.len() {
+                let child: Tree = try { kids.get(i)? } catch { std.NotFound {} => Tree.Leaf { v: 0u64 } };
+                acc = acc + sum_tree(child);
+                i = i + 1u64;
+            }
+            acc
+        }
+    }
+}
+
+fn main() -> u8 {
+    // 1. Cyclic enum deep clone + isolation
+    let inner: Vec<Tree> = Vec.new();
+    inner.push(Tree.Leaf { v: 10u64 });
+    inner.push(Tree.Leaf { v: 5u64 });
+    let root_kids: Vec<Tree> = Vec.new();
+    root_kids.push(Tree.Node { kids: move inner });
+    root_kids.push(Tree.Leaf { v: 7u64 });
+    let t1: Tree = Tree.Node { kids: move root_kids };
+    let t2: Tree = t1.clone();
+    match t2 {
+        Tree.Node { kids } => {
+            let k: Vec<Tree> = kids;
+            k.push(Tree.Leaf { v: 100u64 });
+        }
+        Tree.Leaf { .. } => {}
+    }
+    let s1: u64 = sum_tree(t1); // 10 + 5 + 7 = 22
+
+    // 2. Vec<Tree> deep clone
+    let forest: Vec<Tree> = Vec.new();
+    forest.push(t1.clone());
+    let forest2: Vec<Tree> = forest.clone();
+    forest2.push(Tree.Leaf { v: 99u64 });
+    let f_ok: u64 = if forest.len() == 1u64 && forest2.len() == 2u64 { 10u64 } else { 0u64 };
+
+    // 3. 12-deep diamond DAG (2^12 = 4096 paths if unrolled)
+    let v0: Vec<u64> = Vec.new();
+    v0.push(10u64);
+    let d0: D0 = D0 { v: move v0 };
+    let d1: D1 = D1 { x: d0.clone(), y: d0.clone() };
+    let d2: D2 = D2 { x: d1.clone(), y: d1.clone() };
+    let d3: D3 = D3 { x: d2.clone(), y: d2.clone() };
+    let d4: D4 = D4 { x: d3.clone(), y: d3.clone() };
+    let d5: D5 = D5 { x: d4.clone(), y: d4.clone() };
+    let d6: D6 = D6 { x: d5.clone(), y: d5.clone() };
+    let d7: D7 = D7 { x: d6.clone(), y: d6.clone() };
+    let d8: D8 = D8 { x: d7.clone(), y: d7.clone() };
+    let d9: D9 = D9 { x: d8.clone(), y: d8.clone() };
+    let d10: D10 = D10 { x: d9.clone(), y: d9.clone() };
+    let d11: D11 = D11 { x: d10.clone(), y: d10.clone() };
+    let d12: D12 = D12 { x: d11.clone(), y: d11.clone() };
+    let d12_copy: D12 = d12.clone();
+    d12_copy.x.x.x.x.x.x.x.x.x.x.x.x.v.push(99u64);
+    let orig_len: u64 = d12.x.x.x.x.x.x.x.x.x.x.x.x.v.len();
+    let copy_len: u64 = d12_copy.x.x.x.x.x.x.x.x.x.x.x.x.v.len();
+    let dag_ok: u64 = if orig_len == 1u64 && copy_len == 2u64 { 10u64 } else { 0u64 };
+
+    (s1 + f_ok + dag_ok).to_u8()
+}

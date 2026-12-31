@@ -1,0 +1,3 @@
+// GAP: the default of a payload field is out of range, and nothing reads it
+enum S { G { n: u8 = 300 } }
+pub fn main() -> u8 { let s: S = S.G { n: 1 }; match s { .G { n } => n } }

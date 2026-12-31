@@ -1,0 +1,24 @@
+// The marks of an operation belong to it and not to the one before, which has no body.
+service S {
+    fn a() -> u64
+    priv fn b() -> u64
+    fn c(x: u64)
+    priv fn d(x: u64)
+    pub fn e() -> u64 fails { Lost }
+    priv fn f() -> u64
+}
+struct Lost { at: u64 }
+layer L: S {
+    fn a() -> u64 { 1 }
+    fn b() -> u64 { 2 }
+    fn c(x: u64) { () }
+    fn d(x: u64) { () }
+    fn e() -> u64 fails { Lost } { 5 }
+    fn f() -> u64 { 6 }
+}
+fn run() -> u64 needs { S } fails { Lost } {
+    S.c(1)
+    S.d(2)
+    S.a() + S.b() * 2 + S.e()? * 3 + S.f() * 4
+}
+pub fn main() -> u8 { provide { L } { try { run()?.to_u8() } catch { Lost { at } => 1 } } }

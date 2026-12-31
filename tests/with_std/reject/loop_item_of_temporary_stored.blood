@@ -1,0 +1,6 @@
+struct P { a: str }
+fn eat(move p: P) -> u64 { p.a.len() }
+fn mk() -> P { P { a: "ab" } }
+fn vs() -> Vec<P> { [mk()] }
+pub fn main() -> u8 { let xs: Vec<Option<P>> = [.Some(p) for p in vs()]
+ xs.len().to_u8() }

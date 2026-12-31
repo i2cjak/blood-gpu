@@ -1,0 +1,6 @@
+type P = u64 where self <= 100
+fn take(p: P) -> u8 { 42 }
+fn check(w: u64, other: u64) -> u8 {
+    if w <= 100 { take(other) } else { 0 }
+}
+pub fn main() -> u8 { check(9, 101) }

@@ -3,17 +3,17 @@
 #include <elf.h>
 #include "abi.cuh"
 #include <cub/block/block_scan.cuh>
-constexpr int Base=0x400000,Heap=0x10000000,HeapBytes=64<<20,InitStub=832,Header=1024;
-constexpr int RtBss=Heap-4096; // zeroed page of the runtime: state slots, thread block, root block
 // Fixed-size slots in the RX segment, shared by every function.
 enum Trap {OverflowTrap=256, BoundsTrap=320, DivideTrap=384, HeapTrap=448, ShiftTrap=512, AssertTrap=592, RequiresTrap=672, EnsuresTrap=752};
 #include "x86_region.cuh"
 #include "x86_linux.cuh"
 #include "x86_rt.cuh"
 #include "x86_float_fmt.cuh"
+#include "x86_localtime.cuh"
 #include "x86_buf.cuh"
 #include "x86_bytes.cuh"
 #include "x86_mem.cuh"
+#include "x86_f16.cuh"
 #include "x86_simd.cuh"
 #include "x86_atomic.cuh"
 // A null buffer only measures. Every operation has the same length in both modes.
@@ -136,7 +136,11 @@ struct Writer{
  case Narrow:byte(0x58);extend(a?a:Byte);byte(0x50);break;
  case Convert:convert(a,u.val);break;
  case Bytes:{
- ins(0x488d050600000050);byte(0xe9);int j=n;word(0);quad(0);
+ ins(0x488d050600000050);byte(0xe9);int j=n;word(0);
+ // In the RX segment, CStr.Raw is [two fields, tag zero, pointer to bytes].
+ // At publication n is relative to the final start of the function.
+ if(u.val&CstrData){quad(2);quad(0);quad(buf?Base+h.start+n+8:0);}
+ else quad(0);
  int end=a+(int)u.val;
  for(int z=a;z<end;z++){
  char c=g.s[z];
@@ -145,6 +149,9 @@ struct Writer{
  if(z>=end)break;
  c=g.s[z];}
  if(u.val&RawBytes){byte(c);continue;}
+ if(u.val&ByteData&&(c=='$'||(c=='\\'&&g.s[z+1]=='x'))){
+ if(c!='$'){c=literal::hexDigit(g.s[z+2])*16+literal::hexDigit(g.s[z+3]);z+=3;}
+ byte(c);continue;}
  if(c=='\\'){
  int v=0,next=literal::escape(g.s,z,end,v);if(next>0)z=next-1;
  if(v>=128){ // UTF-8
@@ -154,17 +161,23 @@ struct Writer{
  c=v;}
  else if(c=='$'&&z+1<end&&g.s[z+1]=='$')z++;
  byte(c);}
- patch(j,n-j-4);patch(j+4,n-j-12);break;}
+ if(u.val&CstrData)byte(0);else patch(j+4,n-j-12);
+ patch(j,n-j-4);break;}
  case Show:
  if(fp(a)){
-   // Before layout, bytes=1 requests the shared formatter. A valid ELF
+   // Before layout, bytes bit 0 requests the shared formatter. A valid ELF
    // always exceeds Header, so this cannot alias a published length.
-   if(!buf)atomicExch(&g.r->bytes,1);
+   if(!buf)atomicOr(&g.r->bytes,1);
    n=emitFloatShow(*this,a==Num::F32,buf?g.r->bytes-FloatFmtBytes-h.start:0);
  }else decimal(signedInt(a));
  break;
  case Cat:concat();break;
- case RtOp:n=emitRt(*this,a,u.val);break;
+ case RtOp:
+ if(a==RtLocaltime){
+   if(!buf)atomicOr(&g.r->bytes,2);
+   n=emitLocaltimeCall(*this,buf?g.r->ltStart-h.start:0);
+ }else n=emitRt(*this,a,u.val);
+ break;
  case LinuxOp:emitLinux(*this,a,u.val);break;
  case MemOp:n=emitMem(*this,a,u.val);break;
  case AtomicOp:n=emitAtomic(*this,a,u.val);break;
@@ -232,12 +245,12 @@ D __noinline__ int operationBytes(char*s,Report*r,Function&h,Op u){
 // the idle ELF buffer, even when the declaration ids are sparse.
 template<int Lanes> D __forceinline__ void measureFunction(Job g,int i,int slot){
  int*lengths=reinterpret_cast<int*>(g.out);
- Decl&d=g.d[i];if(!d.code()){
+ Decl&d=g.d[i];if(!d.hasBody()){
  if(!threadIdx.x)lengths[slot]=0;return;}
  using Scan=cub::BlockScan<int,Lanes>;
  __shared__ typename Scan::TempStorage scratch;
  Function&h=g.f[i];
- Writer w{nullptr,0};w.prologue(h,d.inputs());
+ Writer w{nullptr,0};w.prologue(h,d.flags&HasCloneFn?1:d.inputs());
  int total=w.n;
  for(int first=0;first<h.no;first+=Lanes){
  int j=first+threadIdx.x,offset,sum;
@@ -277,12 +290,22 @@ D __forceinline__ void layoutFunctions(Job g,const int*ids,int count){
    __syncthreads();
  }
  // All lanes agree before lane zero replaces the request with ELF size.
- bool fmt=__syncthreads_or(threadIdx.x==0&&g.r->bytes==1);
- int end=fmt?((total+7)&~7)+FloatFmtBytes:total;
+ bool fmt=__syncthreads_or(threadIdx.x==0&&(g.r->bytes&1));
+ bool lt=__syncthreads_or(threadIdx.x==0&&(g.r->bytes&2));
+ int end=total;
+ if(lt)end=((end+7)&~7)+LocaltimeBytes;
+ if(fmt)end=((end+7)&~7)+FloatFmtBytes;
  if(end>g.room){if(!threadIdx.x)g.error(8,g.n);return;}
- if(fmt){
-   int start=end-FloatFmtBytes;
+ if(lt){
+   int start=(total+7)&~7;
    if(threadIdx.x<start-total)g.out[total+threadIdx.x]=0;
+   copyLocaltime(g.out+start);
+   if(!threadIdx.x)g.r->ltStart=start;
+ }
+ if(fmt){
+   int prev=lt?((total+7)&~7)+LocaltimeBytes:total;
+   int start=end-FloatFmtBytes;
+   if(threadIdx.x<start-prev)g.out[prev+threadIdx.x]=0;
    copyFloatFmt(g.out+start);
  }
  // Lane one writes the disjoint startup area. Keep its immediate values
@@ -299,14 +322,25 @@ D __forceinline__ void layoutFunctions(Job g,const int*ids,int count){
  w.ins(0x48890c25);w.word(RtBss+8*10);
  w.ins(0x488d44c108);                      // lea rax, [rcx+8*rax+8]
  w.ins(0x48890425);w.word(RtBss+8*16);
+ // A standard stream that the caller closed becomes /dev/null, so that no file takes its number.
+ w.ins(0x31ff);                            // xor edi, edi
+ int stream=w.n;
+ w.ins(0x6a015e6a4858);w.ins(0x0f05);      // rsi = F_GETFD, eax = SYS_fcntl; syscall
+ w.ins(0x85c0);w.byte(0x79);int opened=w.n;w.byte(0); // test eax, eax; jns opened
+ w.ins(0x578d7701d1ee);                    // push rdi; esi = (rdi+1)/2: O_RDONLY for 0, else O_WRONLY
+ w.byte(0xe8);w.word(10);                  // call over the path
+ w.quad(0x6c756e2f7665642full);w.byte('l');w.byte(0); // "/dev/null"
+ w.ins(0x5f6a0258);w.ins(0x0f05);w.byte(0x5f); // pop rdi; eax = SYS_open; syscall; pop rdi
+ w.put(opened,w.n-opened-1);
+ w.ins(0xffc783ff03);w.byte(0x72);w.byte(stream-w.n-1); // inc edi; cmp edi, 3; jb stream
  w.ins(0x48be);w.quad(16ull<<30);          // mov rsi, 16 GiB
  int tryMmap=w.n;
  w.ins(0x31ff);                            // xor edi, edi (addr=NULL)
- w.byte(0xba);w.word(3);                   // mov edx, PROT_READ|PROT_WRITE
+ w.ins(0x6a035a);                          // edx = PROT_READ|PROT_WRITE
  w.ins(0x41ba);w.word(0x4022);             // mov r10d, MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE
- w.ins(0x49c7c0);w.word(0xffffffffu);      // mov r8, -1 (fd)
+ w.ins(0x4983c8ff);                        // or r8, -1 (fd)
  w.ins(0x4531c9);                          // xor r9d, r9d (offset=0)
- w.byte(0xb8);w.word(9);                   // mov eax, SYS_mmap
+ w.ins(0x6a0958);                          // eax = SYS_mmap
  w.ins(0x0f05);                            // syscall
  w.ins(0x483d);w.word(0xfffff001u);        // cmp rax, -4095
  w.byte(0x72);int mmapOk=w.n;w.byte(0);    // jb mmapOk
@@ -351,10 +385,10 @@ D __forceinline__ void layoutFunctions(Job g,const int*ids,int count){
 constexpr int InvalidCodeOffset=18;
 // Offsets are final, so each operation is written in place with its displacement resolved.
 D __forceinline__ void publishFunction(Job g,int i){
- Decl&d=g.d[i];if(!d.code())return;
+ Decl&d=g.d[i];if(!d.hasBody())return;
  Function&h=g.f[i];Writer w{g.out+h.start,0};
  if(!threadIdx.x){
- w.prologue(h,d.inputs());
+ w.prologue(h,d.flags&HasCloneFn?1:d.inputs());
  if(w.n!=h.pc[0])g.error(InvalidCodeOffset,g.n);}
  // Read once: after a write to the output the compiler would load them again. pc[no] is len.
  const Op*ir=h.ir;const int*pc=h.pc;int no=h.no,len=h.len;

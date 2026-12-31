@@ -7,6 +7,9 @@ constexpr int SelfType=Param+MaxFields-1;
 // Self comes first, followed by the arguments of Tr in declaration order.
 D int boundType(Types&types,int trait,int ty,int params=0){
  int list=types.make(Cons,ty,params);return list?types.make(Instance,Named+trait,list):0;}
+// What a bound `T: Copy` passes, and any type parameter of a function such as Vec.filled: 0 when copying the word is enough, or else a record whose first
+// word is a function that copies a T. An unknown T cannot tell a number from a record.
+D int copierType(Types&types,int ty){return boundType(types,CloneTrait,ty,Unit);}
 // Impls are found by trait and target, their operations by target and name. Only the outer
 // constructor of the target counts: one trait has one impl for all Vec<T>.
 D int outer(Types&types,int ty){int k=types.kind(ty);return k==Instance?types.a(ty):k?-k:ty;}
@@ -21,13 +24,22 @@ D __noinline__ int implOf(Job&g,int trait,int ty){
  int j=g.names.at(level,p);if(j<0)break;
  if(g.d[j].tag==Impl&&g.d[j].home==trait&&outer(g.types,g.d[j].types[0])==base&&(best<0||j<best))best=j;}
  return best;}
+constexpr int DefaultOf=-1000; // in place of the target of an impl, whose outer types end far above
+// The trait operation that name means on a value of type ty, as its Sig: one that an impl for ty
+// defines, or one with a default body of a trait that has an impl for ty. -1 without one, and -2 if
+// several traits offer the name.
 D __noinline__ int implOperation(Job&g,int ty,int name){
- int base=outer(g.types,ty),best=-1;
- for(int level=0;level<g.names.levels();level++)for(unsigned p=implHash(base,Names::hash(g,name));;p++){
+ int base=outer(g.types,ty),found=-1;unsigned text=Names::hash(g,name);
+ for(int target:{base,DefaultOf})for(int level=0;level<g.names.levels();level++)for(unsigned p=implHash(target,text);;p++){
  int j=g.names.at(level,p);if(j<0)break;
- int o=g.d[j].owner;
- if(o>=0&&g.d[j].tag==Fn&&g.d[o].tag==Impl&&g.same(g.d[j].name,name)&&outer(g.types,g.d[o].types[0])==base&&(best<0||j<best))best=j;}
- return best;}
+ Decl&v=g.d[j];int o=v.owner,sig;
+ if(o<0||v.tag!=(target==DefaultOf?Sig:Fn)||!g.same(v.name,name))continue;
+ if(v.tag==Sig){if(!v.standard()||implOf(g,o,ty)<0)continue;sig=j;}
+ else{if(g.d[o].tag!=Impl||outer(g.types,g.d[o].types[0])!=base)continue;sig=operation(g,g.d[o].home,name);}
+ if(sig<0||sig==found)continue;
+ if(found>=0)return -2;
+ found=sig;}
+ return found;}
 // The trait a path names, -1 for a marker with no operations, -2 for an unknown name.
 D int traitAt(Cursor&c){
  int x=0,j=c.path(x);
@@ -41,6 +53,16 @@ D __noinline__ int traitArgs(Cursor&c,int trait){
  for(int q=list;q;q=c.types.b(q))count--;
  if(count||c.d[trait].generics>=MaxFields)c.fail(4,c.p);
  return list;}
+// The copiers a declaration is passed, behind its other bounds.
+D __noinline__ void copiers(Cursor&c,Decl&d){
+ if(d.intrinsic||(d.tag!=Fn&&d.tag!=Impl))return;
+ unsigned left=d.copied;
+ // filled repeats a value of any type, and every item has to be one of its own.
+ if(d.tag==Fn&&d.member&&c.eq(d.member,"filled"))left=(1u<<d.generics)-1;
+ for(;left;left&=left-1){
+ int key=copierType(c.types,Param+__ffs(left)-1);
+ if(!key||d.bounds==MaxNeeds){c.fail(8,d.name);return;}
+ d.bound[d.bounds++]=key;}}
 // Collects the bounds of a type parameter list. p is left where it was.
 D __noinline__ void bounds(Cursor&c,Decl&d){
  int back=c.p,n=0;
@@ -58,7 +80,8 @@ D __noinline__ void bounds(Cursor&c,Decl&d){
  if(!key){c.fail(8,x);return;}
  d.bound[d.bounds++]=key;
  }while(c.take('+')&&!c.r->error);}
- c.p=back;}
+ c.p=back;
+ if(!c.r->error)copiers(c,d);}
 // Reads `<T> Trait for Type` after impl. Every operation reads it again for its Self.
 D __noinline__ int implHead(Cursor&c,int&trait,int&args){
  if(c.at('<'))c.generics();
@@ -75,17 +98,18 @@ D void implement(Cursor&c,Decl&d,int i){
  bounds(c,d);implant(c,implHash(outer(c.types,ty),d.home),i);return;}
  if(d.owner<0)return;
  Decl&o=c.d[d.owner];
- if(o.tag==Trait){c.self=SelfType;d.generic=o.generic;d.generics=o.generics;}
+ if(o.tag==Trait){c.self=SelfType;d.generic=o.generic;d.generics=o.generics;
+ if(d.standard())implant(c,implHash(DefaultOf,Names::hash(c,d.name)),i);}
  if(o.tag!=Impl)return;
  int back=c.p,trait,args;c.p=o.begin;c.self=implHead(c,trait,args);c.p=back;
  if(!c.r->error)implant(c,implHash(outer(c.types,c.self),Names::hash(c,d.name)),i);}
-// An impl defines every operation of its trait, with the trait's signature for its target.
+// An impl defines every operation of its trait that has no default body, with the trait's signature for its target.
 D void conform(Job&g,Decl&d,int i){
  Decl&o=g.d[d.tag==Impl?i:d.owner];
  if(d.tag==Impl){
  Decl&t=g.d[d.home];
  if(implOf(g,d.home,d.types[0])!=i)g.fail(7,d.name);
- for(int j=1;j<=t.ops;j++)if(operation(g,i,g.d[d.home+j].name)<0)g.fail(4,d.name);
+ for(int j=1;j<=t.ops;j++)if(!g.d[d.home+j].standard()&&operation(g,i,g.d[d.home+j].name)<0)g.fail(4,d.name);
  return;}
  d.home=o.home;int s=operation(g,o.home,d.name);
  if(s<0){g.fail(10,d.name);return;}

@@ -1,0 +1,30 @@
+struct Pair { x: u64, y: u64 }
+fn wide(mut v0: u64, v1: u64, v2: u64, v3: u64, v4: u64, v5: u64, v6: u64, v7: u64, v8: u64, v9: u64, v10: u64, v11: u64, v12: u64, v13: u64, v14: u64, v15: u64, v16: u64, v17: u64, v18: u64, v19: u64, mut v20: u64, v21: u64, v22: u64, v23: u64, v24: u64, v25: u64, v26: u64, v27: u64, v28: u64, v29: u64, v30: u64, v31: u64, mut v32: u64) -> u64 {
+    v0 = v0 + v5
+    v20 = v20 + v19
+    v32 = v32 + v31
+    v1 + v15 * 10 + v16 * 100 + v31 * 1000
+}
+fn some(p0: u64, p1: u64, p2: u64, p3: u64, p4: u64, p5: u64, p6: u64, p7: u64, p8: u64, p9: u64, p10: u64, p11: u64, p12: u64, p13: u64, p14: u64, p15: u64, p16: u64, d17: u64 = 17, d18: u64 = 18, d19: u64 = 19) -> u64 { p0 + p16 + d17 * 100 + d18 * 10000 + d19 * 1000000 }
+fn pick<T>(move g0: T, move g1: T, move g2: T, move g3: T, move g4: T, move g5: T, move g6: T, move g7: T, move g8: T, move g9: T, move g10: T, move g11: T, move g12: T, move g13: T, move g14: T, move g15: T, move g16: T, move g17: T, last: str) -> T { if last.len() == 2 { g17 } else { g0 } }
+fn Pair.sum(p: Pair, p0: u64, p1: u64, p2: u64, p3: u64, p4: u64, p5: u64, p6: u64, p7: u64, p8: u64, p9: u64, p10: u64, p11: u64, p12: u64, p13: u64, p14: u64, p15: u64, p16: u64, move tail: Pair) -> u64 { p.x + p16 + tail.y }
+service Far { fn far(p0: u64, p1: u64, p2: u64, p3: u64, p4: u64, p5: u64, p6: u64, p7: u64, p8: u64, p9: u64, p10: u64, p11: u64, p12: u64, p13: u64, p14: u64, p15: u64, p16: u64, z: str) -> u64 }
+layer Near: Far { fn far(p0: u64, p1: u64, p2: u64, p3: u64, p4: u64, p5: u64, p6: u64, p7: u64, p8: u64, p9: u64, p10: u64, p11: u64, p12: u64, p13: u64, p14: u64, p15: u64, p16: u64, z: str) -> u64 { p0 + p16 + z.len() } }
+fn asks() -> u64 needs { Far } { Far.far(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, "abc") }
+fn rule(p0: u64, p1: u64, p2: u64, p3: u64, p4: u64, p5: u64, p6: u64, p7: u64, p8: u64, p9: u64, p10: u64, p11: u64, p12: u64, p13: u64, p14: u64, p15: u64, p16: u64, end: u64) -> u64 requires end > p0 { end - p0 }
+pub fn main() -> u8 {
+    let a = 1
+    let b = 2
+    let c = 3
+    assert wide(mut a, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, mut b, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, mut c) == 1 + 150 + 1600 + 31000
+    assert a == 6 && b == 21 && c == 34
+    assert some(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16) == 16 + 1700 + 180000 + 19000000
+    assert some(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 1, 2) == 16 + 100 + 20000 + 19000000
+    assert pick(0u64, 1u64, 2u64, 3u64, 4u64, 5u64, 6u64, 7u64, 8u64, 9u64, 10u64, 11u64, 12u64, 13u64, 14u64, 15u64, 16u64, 17u64, "ab") == 17
+    assert pick("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "a") == "a"
+    let p = Pair { x: 100, y: 4 }
+    assert p.sum(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, Pair { x: 1, y: 1000 }) == 1116
+    provide { Near } { assert asks() == 19 }
+    assert rule(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 9) == 9
+    7
+}

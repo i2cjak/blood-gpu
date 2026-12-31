@@ -1,0 +1,7 @@
+// Masks of 2 lanes from an array or a splat: a vector of 2 bytes, below the smallest we hold (4).
+pub fn main() -> u8 {
+    let a: [bool; 2] = [false, true]
+    let b = std.simd.boolx2.to_array(std.simd.boolx2.from_array(a))
+    if b[0] || !b[1] || !std.simd.boolx2.splat(true).all() { return 1u8 }
+    42u8
+}

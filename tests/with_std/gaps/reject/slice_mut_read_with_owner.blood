@@ -1,0 +1,7 @@
+// One expression reads a writable slice and then its list; Blood keeps the slice live to the end of it.
+fn main() -> u8 {
+    let v: Vec<i64> = [1, 2, 3]
+    let s = v.slice_mut(0, 2)
+    let total: i64 = s[0] + v[0] * 10 + v[1] * 100
+    (total % 251).to_u8()
+}

@@ -1,0 +1,5 @@
+namespace a
+pub enum C { priv Raw { x: u8 }, Open }
+pub fn C.get(c: C) -> u8 { match c { C.Raw { x } => x, C.Open => 9 } }
+namespace m
+pub fn main() -> u8 { a.C.get(a.C.Raw { x: 4 }) }

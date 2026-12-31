@@ -1,0 +1,2 @@
+fn sink(site: u64) -> u8 { 42u8 }
+fn main() -> u8 { sink(std.dbg_site()) }

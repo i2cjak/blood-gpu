@@ -1,0 +1,11 @@
+namespace a;
+pub struct a.b.S { priv x: u64 }
+pub fn a.b.mk() -> a.b.S { a.b.S { x: 7 } }
+fn mutate_from_decl_ns(mut s: a.b.S) -> u64 {
+    s.x = 9;
+    1
+}
+fn main() -> u8 {
+    let s = a.b.mk();
+    mutate_from_decl_ns(mut s).to_u8()
+}

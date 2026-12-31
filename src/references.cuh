@@ -6,9 +6,11 @@
 // Such names start with a capital, which tells them from locals, fields and functions.
 // Calls emit(declaration, first token of the path) for each one, repeats included.
 template<class F> D void references(Job&g,int base,int i,F emit){
- Decl&d=g.d[i];Cursor c{g,d.begin,&d};c.home=d.inside;c.file=d.file;
+ Decl&d=g.d[i];Cursor c{g,d.begin,&d};c.enter(i);
  int level=0;
- for(int p=d.begin;p<d.end;p++){
+ // Each function of an extern service stands for itself, and whoever calls it refers to it.
+ int end=d.tag==Service&&d.ops&&g.d[i+1].intrinsic?g.d[i+1].begin:d.end;
+ for(int p=d.begin;p<end;p++){
  int k=g.k(p);
  if(k=='('||k=='['||k=='{')level++;
  if(k==')'||k==']'||k=='}')level--;

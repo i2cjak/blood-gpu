@@ -1,0 +1,16 @@
+struct Item { n: u8 }
+impl Score<u8> for Item {
+    fn base(x: Item, key: u8) -> u8 { x.n + key }
+    fn bonus(x: Item) -> u8 { 4 }
+}
+struct Wrap<T> { inner: T }
+impl<T: Score<u8>> Score<u8> for Wrap<T> {
+    fn base(x: Wrap<T>, key: u8) -> u8 { x.inner.total(key) }
+}
+pub fn main() -> u8 {
+    let a = Item { n: 35 }
+    assert a.total(2u8) == 41
+    let b = Wrap { inner: a }
+    assert b.total(2u8) == 42
+    tally<u8, Wrap<Item>>(b, 2u8)
+}

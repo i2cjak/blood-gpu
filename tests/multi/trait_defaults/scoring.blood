@@ -1,0 +1,6 @@
+pub trait Score<K> {
+    fn base(x: Self, key: K) -> u8
+    fn bonus(x: Self) -> u8 { 1 }
+    fn total(x: Self, key: K) -> u8 { x.base(key) + x.bonus() }
+}
+pub fn tally<K, T: Score<K>>(x: T, key: K) -> u8 { x.total(key) }

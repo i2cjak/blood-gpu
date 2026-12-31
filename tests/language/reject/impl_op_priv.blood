@@ -1,0 +1,3 @@
+trait T { fn one(a: Self) -> u64 }
+impl T for u64 { priv fn one(a: Self) -> u64 { a } }
+pub fn main() -> u8 { 3u64.one().to_u8() }

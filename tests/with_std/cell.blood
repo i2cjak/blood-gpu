@@ -1,0 +1,77 @@
+// std.cell.Cell: every view of a cell sees a write, and get and replace return values of their own.
+@derive(Eq, Copy)
+struct P { x: u64, y: [u8; 2] }
+struct Counter { n: std.cell.Cell<u64> }
+
+fn bump(c: Counter, by: u64) -> u64 { c.n.set(c.n.get() + by)
+ c.n.get() }
+fn both(a: std.cell.Cell<u64>, b: std.cell.Cell<u64>) -> u64 { a.set(a.get() + 1)
+ b.get() }
+fn swap<T: std.Copy + std.Storable>(c: std.cell.Cell<T>, move next: T) -> T { c.replace(move next) }
+fn twice(c: std.cell.Cell<u64>, f: || -> u64) -> u64 { f()
+ c.get() + f() }
+
+service Next { fn next() -> u64 }
+layer Count: Next {
+    let n: std.cell.Cell<u64> = std.cell.Cell.new<u64>(0u64)
+    fn next() -> u64 { n.set(n.get() + 1u64)
+ n.get() }
+}
+fn three() -> u64 needs { Next } { Next.next()
+ Next.next()
+ Next.next() }
+
+// What a call made for the cell has to outlive the call, and so has what a loop pass made.
+fn put(c: std.cell.Cell<P>, x: u64) { c.set(P { x, y: [6, 7] }) }
+fn note(c: std.cell.Cell<Option<(u64, bool)>>, x: u64) { c.set(.Some((x, false))) }
+fn churn(n: u64) -> u64 {
+    let v: std.Vec<u64> = std.Vec.filled(n, 1u64)
+    v[n - 1]
+}
+
+pub fn main() -> u8 {
+    let small = std.cell.Cell.new<i8>(-100i8)
+    if small.replace(100i8) != -100i8 || small.get() != 100i8 { return 1 }
+    let half = std.cell.Cell.new<f32>(1.5f32)
+    half.set(-2.25f32)
+    if half.get() != -2.25f32 { return 2 }
+
+    let p: P = P { x: 3, y: [4, 5] }
+    let c: std.cell.Cell<P> = std.cell.Cell.new(p)
+    p.x = 90
+    let q: P = c.get()
+    q.x = 60
+    q.y[0] = 61
+    if c.get().x != 3 || c.get().y[0] != 4 { return 3 }
+    let r: P = P { x: 20, y: [1, 2] }
+    let old: P = swap(c, r)
+    r.y[1] = 99
+    old.x = 98
+    if c.get() != (P { x: 20, y: [1, 2] }) { return 4 }
+
+    let one = std.cell.Cell.new<Option<(u64, bool)>>(.None)
+    one.set(.Some((7u64, true)))
+    match one.get() { .Some((a, b)) => { if a != 7 || !b { return 5 } }
+        .None => { return 6 } }
+
+    note(one, 9u64)
+    put(c, 8u64)
+    if churn(50u64) != 1 { return 12 }
+    match one.get() { .Some((a, b)) => { if a != 9 || b { return 13 } }
+        .None => { return 14 } }
+    if c.get() != (P { x: 8, y: [6, 7] }) { return 15 }
+    for i: u64 in 0..100 { if i % 3 == 0 { put(c, i) }
+        if churn(i + 1u64) != 1 { return 16 } }
+    if c.get() != (P { x: 99, y: [6, 7] }) { return 17 }
+
+    let k = Counter { n: std.cell.Cell.new(5u64) }
+    if bump(k, 3u64) != 8 || bump(k, 1u64) != 9 { return 7 }
+    let n = std.cell.Cell.new<u64>(0u64)
+    if both(n, n) != 1 { return 8 }
+    if twice(n, || -> u64 { n.set(n.get() + 10u64)
+ n.get() }) != 32 { return 9 }
+    if std.cell.Cell.into_inner(move n) != 21 { return 10 }
+    let total: u64 = provide { Count } { three() }
+    if total != 3 { return 11 }
+    42
+}

@@ -112,7 +112,7 @@ def main():
     args = parser.parse_args()
     if args.std and not args.gpu:
         parser.error("--std requires --gpu")
-    std = ROOT / "ref/blood/std"
+    std = V.library()
     decls = [line for file in ("vec.blood", "bytes.blood", "bytes/ops.blood", "mem.blood")
              for line in (std / file).read_text().splitlines()
              if line.startswith(("pub fn std.bytes.load_u", "pub fn std.bytes.store_u",

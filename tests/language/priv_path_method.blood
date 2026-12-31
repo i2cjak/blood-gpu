@@ -1,0 +1,7 @@
+struct S { priv x: u64 }
+fn S.mk() -> S { S { x: 7 } }
+trait T { fn t(a: Self) -> S }
+impl T for u64 { fn t(a: u64) -> S { S { x: a } } }
+pub fn main() -> u8 { let e = S.mk()
+ let f = 3u64.t()
+ 7 }

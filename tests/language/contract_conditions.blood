@@ -1,0 +1,23 @@
+// A rule may branch and match. The braces of these come before those of the body.
+@derive(Copy, Eq)
+enum C { A, B }
+struct P { v: u64 }
+fn P.good(p: P) -> bool { p.v > 0 }
+fn pure(x: u64) -> bool { x > 0 }
+fn a(p: u64) -> u64 requires if p > 3 { true } else { p > 0 } { if p > 0 { 1 } else { 9 } }
+fn b(p: u64) -> u64 requires if p > 3 { true } else if p > 1 { false } else { p > 0 } { 2 }
+fn c(p: u64, o: Option<u64>) -> u64
+  requires if match o { .Some(k) => k > 0, .None => false } { p > 0 } else { false }
+  requires p < 5
+  ensures { r => r == 3 } { 3 }
+fn d(p: u64) -> u64 requires (if p > 3 { true } else { p > 0 }) && p < 9 { 4 }
+fn e(p: u64) -> u64 requires match p { 0 => false, k if k > 3 => true, _ => if p > 0 { true } else { false } } { 5 }
+fn f(q: P, s: str, o: Option<u64>, c: C, a: [u64]) -> u64
+  requires q.good() && pure(o ?? 1) && s != "a$$b"
+  requires o is .Some(3) && c == .A && c == C.A
+  requires a[0..1].len() == 1 && a[0] == 5
+  ensures { r => let half: u64 = r / 2
+    if half > 2 { true } else { false } } { 6 }
+fn g(p: u64) -> u64 { match p { 1 if "a".clone() == "a" && pure(p) => 7, _ => 0 } }
+pub fn main() -> u8 {
+  (a(1) + b(1) + c(1, .Some(2)) + d(1) + e(1) + f(P { v: 2 }, "ab", .Some(3), C.A, [5, 6]) + g(1)).to_u8() }

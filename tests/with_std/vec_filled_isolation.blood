@@ -1,0 +1,25 @@
+// Vec.filled repeats a value of any type, Copy or not, and no two items share storage.
+struct Q { x: u64 }
+
+pub fn main() -> u8 {
+    let q: std.Vec<Q> = std.Vec.filled(3u64, Q { x: 1 })
+    q[0].x = 9
+    if q[1].x != 1 || q[2].x != 1 { return 1 }
+
+    let a: std.Vec<[u64; 2]> = std.Vec.filled(2u64, [1, 2])
+    a[1][1] = 9
+    if a[0][1] != 2 { return 2 }
+
+    let one: std.Vec<std.Vec<u64>> = std.Vec.filled(2u64, std.Vec.filled(2u64, 5u64))
+    one[0][0] = 9
+    if one[1][0] != 5 { return 3 }
+
+    let two: std.Vec<std.Vec<std.Vec<u64>>> = std.Vec.filled(2u64, move one)
+    two[0][1][0] = 7
+    if two[0][0][0] != 9 || two[1][1][0] != 5 { return 4 }
+
+    let none: std.Vec<Q> = std.Vec.filled(0u64, Q { x: 1 })
+    let words: std.Vec<str> = std.Vec.filled(2u64, "ab")
+    if none.len() != 0 || words[1] != "ab" { return 5 }
+    42
+}

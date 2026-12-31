@@ -1,0 +1,9 @@
+// A plain loop only reads the items, so none of them can be written.
+fn mk() -> std.Vec<std.Vec<u64>> { let a: std.Vec<u64> = std.Vec.new()
+ a.push(1u64)
+ let g: std.Vec<std.Vec<u64>> = std.Vec.new()
+ g.push(move a)
+ g }
+pub fn main() -> u8 { let g = mk()
+ for r in g { r[0] = 9u64 }
+ g[0][0].to_u8() }

@@ -26,7 +26,9 @@ struct Writer{
  D void patch(int at,int v){for(int j=0;j<4;j++)put(at+j,v>>(8*j));}
  // Instruction bytes in disassembly order. Use word/quad for little-endian immediates.
  D void ins(U v){int b=56;while(b&&!(v>>b))b-=8;for(;b>=0;b-=8)byte(v>>b);}
- D void stop(int code){byte(0xbf);word(code);byte(0xb8);word(60);ins(0x0f05);}
+ // Fatal traps and normal process completion must terminate every thread.
+ static constexpr int ExitGroup=231;
+ D void stop(int code){byte(0xbf);word(code);byte(0xb8);word(ExitGroup);ins(0x0f05);}
  D void trapHandler(Trap slot,const char*msg){
  while(n<slot)byte(0);
  int len=0;while(msg[len])len++;
@@ -362,7 +364,7 @@ D __forceinline__ void layoutFunctions(Job g,const int*ids,int count){
  w.put(storeLim,w.n-storeLim-1);
  w.ins(0x48890425);w.word(Heap+8);         // mov [Heap+8], rax
  w.byte(0xe8);w.word(g.f[g.r->entry].start-w.n-4);
- w.ins(0x89c7b8);w.word(60);w.ins(0x0f05);
+ w.ins(0x89c7b8);w.word(Writer::ExitGroup);w.ins(0x0f05);
  while(w.n<Header)w.byte(0);}
  if(threadIdx.x)return;
  total=end;

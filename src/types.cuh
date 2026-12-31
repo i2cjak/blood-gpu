@@ -49,7 +49,8 @@ struct Types{
  U*slot;int mask;
  int kept=0; // the first slots, a power of two, hold the types of the items the server keeps
  D static U key(int kind,int a,int b){return (U)kind<<58|(U)a<<29|(U)b;}
- // Returns 0 when the table is full.
+ // Returns 0 when the table is full. Then the compile fails, whatever callers make of the 0, and always with the
+ // same error: which worker finds no room depends on the others, but if there is room for all does not.
  D __noinline__ int make(int kind,int a,int b=0){
  if(loose(a))return 0; // only a plain local waits for its type
  U k=key(kind,a,b);unsigned h=(unsigned)((k*0x9E3779B97F4A7C15ull)>>32);
@@ -57,12 +58,18 @@ struct Types{
  int p=h&(kept-1),q=kept+(h&mask);U x=slot[p],y=slot[q];
  if(x==k)return Composite+p;
  if(!x&&y==k)return Composite+q;}
- for(int n=0;kept&&n<256;n++){
+ for(int n=0;n<kept;n++){
  int p=(h+n)&(kept-1);U old=slot[p];if(old==k)return Composite+p;if(!old)break;}
- for(int n=0;n<256;n++){
+ for(int n=0;n<=mask;n++){
+ if(n==256&&reinterpret_cast<Report*>(slot[-2])->pos==int(slot[-1]))return 0;
  int p=kept+((h+n)&mask);U old=slot[p];
  if(!old)old=atomicCAS(slot+p,0ull,k);
  if(!old||old==k)return Composite+p;}
+ // Same reduction as Report::reduce on the shared report at stage zero.
+ // Read the header here so the ordinary lookup remains a leaf function.
+ Report*dst=reinterpret_cast<Report*>(slot[-2]);
+ atomicCAS(&dst->grid,0ull,Report::launch());
+ atomicMin(reinterpret_cast<U*>(&dst->error),(slot[-1]<<32)|8ull);
  return 0;}
  D U at(int ty){return ty>=Composite?slot[ty-Composite]:0;}
  D int kind(int ty){return at(ty)>>58;}
@@ -77,12 +84,12 @@ struct Types{
  // An array may be passed where a slice of the same element is wanted, and a str where [u8] is.
  D bool accepts(int want,int ty){
  return ty==want||ty==Bottom||(isSlice(want)&&(isArray(ty)?a(want)==a(ty):ty==Str&&a(want)==Byte));}
- // Replaces type parameters by args[]. An unbound parameter stays.
+ // Replaces type parameters by args[]. An unbound parameter stays. Returns 0 when the table is full.
  D __noinline__ int subst(int ty,const int*args,int depth=0){
  if(ty>=Param&&ty<Param+MaxFields)return args[ty-Param]?args[ty-Param]:ty;
  if(ty<Composite||depth>16)return ty;
  int k=kind(ty),x=a(ty),y=b(ty),p=subst(x,args,depth+1),q=(k==ArrayOf||k==SimdOf)?y:subst(y,args,depth+1);
- return p==x&&q==y?ty:make(k,p,q);}
+ return p==x&&q==y?ty:(x&&!p)||(y&&!q)?0:make(k,p,q);}
  // Binds parameters of pattern so that it equals ty. False on a mismatch.
  D __noinline__ bool unify(int pattern,int ty,int*args,int depth=0){
  if(pattern>=Param&&pattern<Param+MaxFields){
@@ -97,6 +104,15 @@ struct Types{
  &&(k==ArrayOf||k==SimdOf||unify(b(pattern),b(ty),args,depth+1));}
 };
 // One composite type needs at least three source bytes; distinct ones are far rarer.
-inline Types reserveTypes(int bytes,int kept=0){
- static Buffer table;int n=4096;while(n<bytes/16)n*=2;
- Types t{table.grow<U>(kept+n,kept),n-1,kept};GPU(cudaMemset(t.slot+kept,0,n*sizeof(U)));return t;}
+constexpr int MinTypeSlots=4096;
+inline Types reserveTypes(int bytes,Report*report,int start=0,int kept=0){
+ static Buffer table;int n=MinTypeSlots;while(n<bytes/16)n*=2;
+ // The report buffer and the request offset are fixed across server requests.
+ // Preserve the header along with the retained slots when the table grows.
+ static Report*last=nullptr;static int offset=-1;
+ Types t{table.grow<U>(2+kept+n,kept?2+kept:0)+2,n-1,kept};
+ if(!kept||report!=last||start!=offset){
+ U header[]={reinterpret_cast<U>(report),U(start)};
+ GPU(cudaMemcpy(t.slot-2,header,sizeof header,cudaMemcpyHostToDevice));
+ last=report;offset=start;}
+ GPU(cudaMemset(t.slot+kept,0,n*sizeof(U)));return t;}

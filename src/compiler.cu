@@ -99,7 +99,7 @@ bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured,bool che
  if(!r.error)text.cap=cap=std::max(1,r.nf-I);}
  if(!exact||!r.error){
  names=tableSize(cap);int*slot=table.grow<int>(kept.names+names,kept.names);
- g=Job{text,decl.grow<Decl>(I+cap,I),func.grow<Function>(I+cap,I),checking?nullptr:output.get<unsigned char>(room),room,{slot+kept.names,names-1},reserveTypes(n,kept.types)};
+ g=Job{text,decl.grow<Decl>(I+cap,I),func.grow<Function>(I+cap,I),checking?nullptr:output.get<unsigned char>(room),room,{slot+kept.names,names-1},reserveTypes(n,text.r,P,kept.types)};
  // See place() in tree.cuh.
  static int*home=nullptr;
  int*pool=members.grow<int>(4*size_t(T+n+After),4*size_t(T));

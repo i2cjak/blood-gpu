@@ -221,6 +221,7 @@ Programs in `tests/gaps/` that Blood and `blood-gpu` judge differently. `verify.
 |---|---|---|---|
 | `attribute_label` | rejects | accepts | the arguments of an attribute are not parsed, so a label that is no name is accepted. |
 | `bound_unknown_namespace` | rejects | accepts | a bound that names an unbound namespace is refused by Blood; here only its last word counts |
+| `copy_grows` | rejects | accepts | a type that holds a larger one of itself never ends, so it is not Copy; upstream refuses it where it is declared, we accept it |
 | `copy_holds_function` | rejects | accepts | @derive(Copy) on a type that holds a closure; upstream answers invalid_copy, we accept the derive |
 | `copy_holds_owner` | rejects | accepts | @derive(Copy) on a struct that holds a struct with a str; upstream answers invalid_copy, we ignore the derive and move the value |
 | `copy_holds_str` | rejects | accepts | @derive(Copy) on a type that holds a str or a std.Vec; upstream answers invalid_copy, we ignore the derive and move the value |

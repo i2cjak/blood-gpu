@@ -77,7 +77,7 @@ HELPERS = {
     "signatures": {
         "_ZN3Job5entryEiiy": (112, 108),
         "_ZN3Job6failAtEP6ReportP5Tokeniii": (16, 12),
-        "_ZN5Types4makeEiii": (16, 16),
+        "_ZN5Types4makeEiii": (24, 20),
         "_ZN6Cursor8compoundEv": (312, 148),
         "_ZN6Report6reduceEii": (8, 4),
         "_ZN3Job6sharedEii": (48, 44),
@@ -89,7 +89,7 @@ HELPERS = {
         "_Z6bracesR6Parseri": (200, 128),
         "_ZN3Job5entryEiiy": (104, 100),
         "_ZN3Job6failAtEP6ReportP5Tokeniii": (16, 12),
-        "_ZN5Types4makeEiii": (16, 16),
+        "_ZN5Types4makeEiii": (24, 20),
         "_ZN5Types5substEiPKii": (64, 60),
         "_ZN6Cursor8compoundEv": (312, 148),
         "_ZN6Parser10statementsEi": (72, 72),
@@ -221,7 +221,7 @@ HELPERS = {
         "_ZN5Lower9plainCallEiii": (104, 104),
         "_ZN5Lower9propagateE4Nodeii": (96, 84),
         "_ZN5Lower9variantOfER4Nodei": (200, 120),
-        "_ZN5Types4makeEiii": (16, 16),
+        "_ZN5Types4makeEiii": (24, 20),
         "_ZN5Types5substEiPKii": (64, 60),
         "_ZN5Types5unifyEiiPii": (72, 68),
         "_ZN6Report6reduceEii": (16, 12),
@@ -308,11 +308,11 @@ HELPERS = {
         "_ZN6Report6reduceEii": (8, 4),
     },
     "markClones": {
-        "_ZN5Types4makeEiii": (16, 16),
+        "_ZN5Types4makeEiii": (24, 20),
         "_ZN5Types5substEiPKii": (64, 60),
     },
     "markLibraryClones": {
-        "_ZN5Types4makeEiii": (16, 16),
+        "_ZN5Types4makeEiii": (24, 20),
         "_ZN5Types5substEiPKii": (64, 60),
     },
 }

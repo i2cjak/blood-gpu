@@ -53,7 +53,7 @@ int main(){
  GPU(cudaMemcpy(src.r,&r,sizeof r,cudaMemcpyHostToDevice));GPU(cudaMemcpy(src.s,s.data(),s.size(),cudaMemcpyHostToDevice));
  frontend(src,false);r=host(src.r,1)[0];assert(!r.error&&r.nf>0);
  int nf=r.nf,nt=r.nt;src.cap=nf;
- Job g{src,zeroed<Decl>(nf),zeroed<Function>(nf),zeroed<unsigned char>(1<<20),1<<20,{zeroed<int>(tableSize(nf)),tableSize(nf)-1},reserveTypes(n)};
+ Job g{src,zeroed<Decl>(nf),zeroed<Function>(nf),zeroed<unsigned char>(1<<20),1<<20,{zeroed<int>(tableSize(nf)),tableSize(nf)-1},reserveTypes(n,src.r)};
  items<<<nf,1>>>(g);allot(g,nt,r);
  auto d=host(g.d,nf);auto t=host(g.t,nt);
  auto spell=[&](int x){return s.substr(t[x].pos,t[x].len);};

@@ -241,6 +241,19 @@ def arrays(functions, blocks):
     return {name: text.encode() for name, text in files.items()}
 
 
+def defaults(functions, lines):
+    """Every function leaves out one field that has a default."""
+    body = "".join(f"    s += x + {j}\n    s = s ^ {j + 1}\n" for j in range(lines))
+    files = {}
+    for i in range(functions):
+        name = f"m{i // 64}.blood"
+        files[name] = files.get(name, "") + f"fn g{i}(x: u64) -> u64 {{\n    let p = P {{ a: x }}\n    let s: u64 = p.b\n{body}    s\n}}\n"
+    calls = "".join(f"    t += g{i}({i % 7})\n" for i in range(0, functions, functions // 32))
+    files["main.blood"] = ("struct P { a: u64, b: u64 = 5 }\npub fn main() -> u8 {\n    let t: u64 = 0\n"
+                           f"{calls}    (t % 251).to_u8()\n}}\n")
+    return {name: text.encode() for name, text in files.items()}
+
+
 def workloads(quick):
     yield "tree-8192", B.generate_tree(13, 32)[0]
     yield "rich-1024", B.generate_rich(32, 32)
@@ -253,6 +266,11 @@ def workloads(quick):
     yield "arrays-1024", arrays(1024, 12)
     yield "arrays-8192", arrays(8192, 4)
     yield "large-1fn", {large.name: large.read_bytes()}
+
+
+def later():
+    """Programs the first baseline cannot compile yet, measured against library_revision."""
+    yield "defaults-1024", defaults(1024, 40)
 
 
 def with_library():
@@ -519,6 +537,9 @@ def main():
         load = os.getloadavg()[0]
         rows, slow = perf(candidate, base, args.rounds, workloads(args.quick))
         if not args.quick:
+            later_rows, later_slow = perf(candidate, library_base, args.rounds, later())
+            rows += later_rows
+            slow += later_slow
             library_rows, library_slow = perf(candidate, library_base, args.rounds, with_library(), LIBRARY)
             report["library_start"], start_slow = library_start(candidate, library_base)
             rows += library_rows

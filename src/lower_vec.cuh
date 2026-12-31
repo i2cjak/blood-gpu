@@ -20,6 +20,7 @@ template<class L> D int collectionType(L&l,int list){
 }
 
 template<class L> D __noinline__ int vecLiteral(L&l,int first,int want,int elem){
+ if(elem<0){l.emit(BufOp,BufNew);return want;}
  int count=0;
  for(int j=first;j&&!l.r->error;j=l.node(j).next){
    l.consume(j,elem);count++;

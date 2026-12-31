@@ -231,9 +231,9 @@ struct Lower:Job{
  int vec=types.isArray(ty)?0:vecElement(*this,ty);if(!vec&&!types.isArray(ty))return ty;
  int list=types.slice(vec?vec:types.a(ty)),id=bind(-1,list);
  emit(LoadInd);if(vec)emit(Field,0);else emit(ViewArray);emit(Store,id);address(id);return list;}
- // Operations on the elements of an array or slice.
+ // Operations on the elements of an array, slice, or buffer.
  D void at(int list,bool address=false){
- if(!types.isSlice(list))emit(address?(int)IndexAddr:(int)Index);
+ if(types.isArray(list))emit(address?(int)IndexAddr:(int)Index);
  else if(address)emit(ViewAddr);else emit(BufOp,BufGet);}
  D void length(int list){if(types.isSlice(list))emit(BufOp,BufLen);else emit(Length);}
  // Records that a value owns directly. Enum payloads and strings are never written in place.
@@ -561,8 +561,8 @@ struct Lower:Job{
  if(decl>=0&&sealed(decl,1ull<<slot))fail(10,x);
  emit(FieldAddr,slot);pending=base;node(j).c=slot+1;return node(j).ty=ty;}
  if(v.op==Index){
- int list=collectionType(*this,lower(v.a)),ty=types.elem(list);if(!ty)fail(4,x);
- lower(v.b,U64);at(list,true);pending=base;return ty;}
+ int list=collectionType(*this,lower(v.a)),k=types.kind(list),ty=(k==ArrayOf||k==SliceOf||k==BufOf)?types.a(list):0;if(!ty)fail(4,x);
+ lower(v.b,U64);emit(k==ArrayOf?(int)IndexAddr:(int)ViewAddr);pending=base;return ty;}
  // A temporary lives in a hidden local, so writes to it are lost.
  int ty=lower(j),id=bind(-1,ty);emit(Store,id);address(id);pending=base;return ty;}
  // Variables and literals are about half of all nodes. They must not pay for the frame of deep().
@@ -1266,12 +1266,12 @@ D __forceinline__ int Lower::visit(Node&v,int want,int own){
  case Defer:return defer(v);
  case Call:case CallOf:return call(v,want);
  case Vector:{
- if(types.kind(want)==Instance){int elem=vecElement(*this,want);if(elem)return vecLiteral(*this,a,want,elem);}
+ if(int elem=types.kind(want)==Instance?vecElement(*this,want):!a&&types.isSlice(want)?-1:0)return vecLiteral(*this,a,want,elem);
  int ty=types.elem(want),n=0;
  for(int z=a;z&&!r->error;z=node(z).next){ty=consume(z,ty);n++;}
  int result=types.array(ty,n);if(!result||(!n&&!types.isArray(want)))fail(4,x);emit(Pack,n);return result;}
  case Index:{
- int list=collectionType(*this,lower(a)),ty=types.elem(list);if(!ty)fail(4,x);lower(b,U64);at(list);owned(ty,own);given(ty,own);return ty;}
+ int list=collectionType(*this,lower(a)),ty=types.kind(list)==BufOf?types.a(list):types.elem(list);if(!ty)fail(4,x);lower(b,U64);at(list);owned(ty,own);given(ty,own);return ty;}
  case Not:lower(a,Bool);emit(Not);return Bool;
  case And:case Or:{
  lower(a,Bool);if(op==Or)emit(Not);int z=emit(Zero);pending--;lower(b,Bool);int end=emit(Jump);patch(z);emit(Push,0,op==Or);patch(end);return Bool;}

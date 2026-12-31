@@ -176,7 +176,7 @@ HELPERS = {
         "_ZN5Lower5loopsER4Node": (160, 124),
         "_ZN5Lower5matchE4Nodeii": (216, 208),
         "_ZN5Lower5namedEi": (120, 120),
-        "_ZN5Lower5placeEi": (88, 80),
+        "_ZN5Lower5placeEi": (96, 84),
         "_ZN5Lower5raiseEi": (48, 44),
         "_ZN5Lower5tupleER4Nodei": (88, 88),
         "_ZN5Lower6admitsEii": (64, 64),

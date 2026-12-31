@@ -1,0 +1,87 @@
+@derive(Copy)
+struct Pair { x: u64, y: u64 }
+struct Boxed { keys: buf<u64> }
+
+fn bump(mut x: u64) { x = x + 10u64 }
+
+fn slice_len(flag: bool, src: [u64]) -> u64 {
+    let s: [u64] = if flag { src } else { [] };
+    s.len()
+}
+
+fn main() -> u8 {
+    // 1. buf<u64> read, write, and mut element reference
+    let b: buf<u64> = std.buf.new();
+    b.push(1u64);
+    b.push(2u64);
+    if b[0u64] != 1u64 || b[1u64] != 2u64 { return 1u8; }
+    b[1u64] = 20u64;
+    if b[1u64] != 20u64 { return 2u8; }
+    bump(mut b[1u64]);
+    if b[1u64] != 30u64 { return 3u8; }
+
+    // 2. buf<Struct> field read, in-place mut field update, and copy isolation
+    let bp: buf<Pair> = std.buf.new();
+    bp.push(Pair { x: 5u64, y: 6u64 });
+    bp.push(Pair { x: 7u64, y: 8u64 });
+    bump(mut bp[0u64].x);
+    if bp[0u64].x != 15u64 || bp[0u64].y != 6u64 { return 4u8; }
+    bp[1u64].y = 99u64;
+    if bp[1u64].x != 7u64 || bp[1u64].y != 99u64 { return 5u8; }
+    let q = bp[0u64];
+    q.x = 777u64;
+    if bp[0u64].x != 15u64 { return 6u8; }
+    let p = Pair { x: 100u64, y: 200u64 };
+    bp[0u64] = p;
+    p.x = 888u64;
+    if bp[0u64].x != 100u64 || bp[0u64].y != 200u64 { return 7u8; }
+
+    // 3. std.buf.filled<Pair> isolation (fill_buf + fill_buf2)
+    let fb: buf<Pair> = std.buf.filled<Pair>(3u64, Pair { x: 1u64, y: 2u64 });
+    fb[0u64].x = 9u64;
+    if fb[1u64].x != 1u64 { return 8u8; }
+    let q2 = fb[1u64];
+    q2.x = 9u64;
+    if fb[1u64].x != 1u64 { return 9u8; }
+
+    // 4. Nested buf inside struct inside buf (btree pattern)
+    let bn: buf<Boxed> = std.buf.new();
+    bn.push(Boxed { keys: std.buf.new() });
+    bn[0u64].keys.push(11u64);
+    bn[0u64].keys.push(22u64);
+    if bn[0u64].keys.len() != 2u64 || bn[0u64].keys[1u64] != 22u64 { return 10u8; }
+    let popped: u64 = bn[0u64].keys.pop();
+    if popped != 22u64 || bn[0u64].keys.len() != 1u64 { return 11u8; }
+
+    // 5. Region-release survival: loop storing Pair, str, and Option<Pair> into buf while allocating
+    let rp: buf<Pair> = std.buf.filled<Pair>(8u64, Pair { x: 0u64, y: 0u64 });
+    let rs: buf<str> = std.buf.filled<str>(8u64, "");
+    let ro: buf<Option<Pair>> = std.buf.filled<Option<Pair>>(8u64, .None);
+    let i: u64 = 0u64;
+    while i < 8u64 {
+        let junk: Vec<u64> = [i, i + 1u64, i + 2u64, i + 3u64];
+        rp[i] = Pair { x: i * 10u64 + junk[1u64], y: i + 100u64 };
+        rs[i] = "val_$i";
+        ro[i] = .Some(Pair { x: i + 50u64, y: i + 60u64 });
+        i = i + 1u64;
+    }
+    i = 0u64;
+    while i < 8u64 {
+        if rp[i].x != i * 11u64 + 1u64 || rp[i].y != i + 100u64 { return 12u8; }
+        if rs[i] != "val_$i" { return 13u8; }
+        match ro[i] {
+            .Some(v) => if v.x != i + 50u64 || v.y != i + 60u64 { return 14u8; },
+            .None => return 15u8,
+        }
+        i = i + 1u64;
+    }
+
+    // 6. Empty [] literal for slice [T] (binding, if/else, call arg)
+    let es: [u64] = [];
+    if es.len() != 0u64 { return 16u8; }
+    if slice_len(false, [3u64, 4u64]) != 0u64 { return 17u8; }
+    if slice_len(true, [3u64, 4u64]) != 2u64 { return 18u8; }
+    if slice_len(true, []) != 0u64 { return 19u8; }
+
+    42u8
+}

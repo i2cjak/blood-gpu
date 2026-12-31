@@ -1,7 +1,10 @@
 """Mutate the test programs and compare the GPU compiler with the Blood oracle.
 
-A crash, a hang, or an accepted program that Blood rejects is a failure.
-Programs that only Blood accepts are counted: they show missing coverage.
+A crash, a hang, or an accepted program that Blood rejects is a failure. A program that
+both accept is run from both builds, and a different exit code or output is a failure.
+Programs that only Blood accepts are counted and named: they show missing coverage.
+Mutants of tests/with_std are compiled with --std. Programs run in a bubblewrap sandbox
+without network that can write only to their own folder.
 Use --features to run targeted paired mutations in dev and release instead.
 usage: tests/fuzz.py [--gpu BIN] [--count N] [--oracle N] [--seed N]
 """
@@ -61,6 +64,47 @@ def request(server, out, file, timeout=20):
     return int(line) if line in (b"0\n", b"1\n", b"2\n") else "crash"
 
 
+def execute(exe, folder):
+    """Exit code, output and trap category (or stderr); "timeout" if it runs on."""
+    out, err = folder / "stdout", folder / "stderr"
+    with out.open("wb") as o, err.open("wb") as e:
+        p = sp.Popen(["prlimit", "--as=8589934592", "--fsize=8388608", "--core=0", "bwrap",
+                      "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc",
+                      "--tmpfs", "/tmp", "--bind", folder, folder, "--chdir", folder,
+                      "--unshare-all", "--die-with-parent", exe],
+                     stdin=sp.DEVNULL, stdout=o, stderr=e)
+        try:
+            code = p.wait(5)
+        except sp.TimeoutExpired:
+            p.kill()
+            p.wait()
+            return "timeout"
+    text = err.read_bytes()
+    return code, out.read_bytes(), v.trap_category(text) if code == 101 else text
+
+
+def same_run(folder, gpu):
+    """Compare the two builds. A program whose own CPU runs differ says nothing."""
+    (folder / "run").mkdir()
+    runs = []
+    for exe in (folder / "cpu_dev", gpu):
+        work = folder / "run" / str(len(runs))
+        work.mkdir()
+        # Same name and folder for both, in case the program prints them.
+        os.replace(exe, folder / "program")
+        os.rename(work, folder / "work")
+        runs.append(execute(folder / "program", folder / "work"))
+        os.rename(folder / "work", work)
+        os.replace(folder / "program", exe)
+    if runs[0] == runs[1]:
+        return "same", ""
+    (folder / "work").mkdir()
+    os.replace(folder / "cpu_dev", folder / "program")
+    if execute(folder / "program", folder / "work") != runs[0]:
+        return "varies", ""
+    return "different", f"Blood {str(runs[0])[:120]} ours {str(runs[1])[:120]}"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gpu", default="build/blood-gpu")
@@ -76,22 +120,25 @@ def main():
         from feature_fuzz import compare_features
         return compare_features(a, request)
     rng = random.Random(a.seed)
-    seeds = [f.read_text() for f in sorted(Path("tests").rglob("*.blood"))
+    seeds = [(f.read_text(), "with_std" in f.parts) for f in sorted(Path("tests").rglob("*.blood"))
              if "multi" not in str(f.parent) and "reject" not in str(f) and f.stat().st_size < 6000]
     # Blood allows @intrinsic only in its own library, so mutants of such a file say nothing
     # new. tests/gaps/reject records that blood-gpu accepts it.
-    seeds = [s for s in seeds if "@intrinsic" not in s]
-    pool = [t for s in seeds for t in TOKEN.findall(s)]
+    # The same goes for names Blood keeps to std; those files state their exit code as "// want N".
+    seeds = [s for s in seeds if "@intrinsic" not in s[0] and not s[0].startswith("// want ")]
+    pool = [t for s, _ in seeds for t in TOKEN.findall(s)]
     keep = ROOT / "build/fuzz"
     keep.mkdir(parents=True, exist_ok=True)
     log = open(keep / f"{a.seed}.log", "w+b")
-    start = lambda: sp.Popen([a.gpu, "--server"], stdin=sp.PIPE, stdout=sp.PIPE,
-                             stderr=log)
-    server, results, bad = start(), [], 0
+    start = lambda std: sp.Popen([a.gpu, *(["--std", v.library()] if std else []), "--server"],
+                                 stdin=sp.PIPE, stdout=sp.PIPE, stderr=log)
+    servers, results, bad = {std: start(std) for std in (False, True)}, [], 0
     for n in range(a.count):
         file = keep / f"{a.seed}_{n}.blood"
-        file.write_text(mutate(rng, rng.choice(seeds), pool))
-        r = request(server, keep / "out", file)
+        text, std = rng.choice(seeds)
+        file.write_text(mutate(rng, text, pool))
+        server = servers[std]
+        r = request(server, file.with_suffix(".out"), file)
         if r in ("hang", "crash") or r == 2:
             log.seek(0)
             print(r, file, log.read().decode(errors="replace").splitlines()[-1:], flush=True)
@@ -101,10 +148,12 @@ def main():
             server.wait()
             if bad == 10:
                 break
-            server = start()
+            servers[std] = start(std)
         results.append((file, r))
-    server.stdin.close()
-    server.wait()
+    for server in servers.values():
+        if server.poll() is None:
+            server.stdin.close()
+            server.wait()
 
     # Accepted mutants first: those are where a missing check would show.
     order = sorted((x for x in results if x[1] in (0, 1)), key=lambda x: x[1])
@@ -118,23 +167,32 @@ def main():
             folder = Path(work)
             v.package(folder, {"main.blood": file.read_bytes()})
             p = v.run(v.oracle("main"), folder, False)
-            return file, r, p.returncode, p.stderr.decode(errors="replace").split("\n")[0]
+            ran = same_run(folder, file.with_suffix(".out")) if r == p.returncode == 0 else ("", "")
+            return file, r, p.returncode, p.stderr.decode(errors="replace").split("\n")[0], *ran
 
     tally = {}
     with ThreadPoolExecutor(8) as pool_:
-        for file, r, cpu, why in pool_.map(judge, sample):
+        for file, r, cpu, why, ran, detail in pool_.map(judge, sample):
             key = ("gpu-ok" if r == 0 else "gpu-reject") + (" cpu-ok" if cpu == 0 else " cpu-reject")
             tally[key] = tally.get(key, 0) + 1
+            if ran:
+                tally["ran " + ran] = tally.get("ran " + ran, 0) + 1
             if cpu not in (0, 1):
                 bad += 1
                 print("oracle failure", file.name, cpu, why[:170], flush=True)
             elif r == 0 and cpu:
                 bad += 1
                 print("too permissive", file.name, why[:170], flush=True)
+            elif ran == "different":
+                bad += 1
+                print("wrong result", file.name, detail, flush=True)
             elif r == 0 or cpu:
                 file.unlink()
-            elif a.strict:
-                bad += 1
+            else:
+                print("refused, Blood accepts", file.name, flush=True)
+                bad += a.strict
+    for file, _ in results:
+        file.with_suffix(".out").unlink(missing_ok=True)
     print(len(results), "mutants,", ok, "accepted; compared:", tally)
     return bool(bad)
 

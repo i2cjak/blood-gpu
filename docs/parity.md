@@ -220,6 +220,7 @@ Programs in `tests/gaps/` that Blood and `blood-gpu` judge differently. `verify.
 | Program | Blood | `blood-gpu` | Gap |
 |---|---|---|---|
 | `attribute_label` | rejects | accepts | the arguments of an attribute are not parsed, so a label that is no name is accepted. |
+| `bound_unknown_namespace` | rejects | accepts | a bound that names an unbound namespace is refused by Blood; here only its last word counts |
 | `copy_holds_function` | rejects | accepts | @derive(Copy) on a type that holds a closure; upstream answers invalid_copy, we accept the derive |
 | `copy_holds_owner` | rejects | accepts | @derive(Copy) on a struct that holds a struct with a str; upstream answers invalid_copy, we ignore the derive and move the value |
 | `copy_holds_str` | rejects | accepts | @derive(Copy) on a type that holds a str or a std.Vec; upstream answers invalid_copy, we ignore the derive and move the value |
@@ -229,8 +230,11 @@ Programs in `tests/gaps/` that Blood and `blood-gpu` judge differently. `verify.
 | `extern_list_of_views` | rejects | accepts | deliberate extension: an extern service takes a list of borrowed byte slices ([[u8]], as std.os.Libc.writev declares); Blood calls this unsupported so far |
 | `intrinsic_in_application` | rejects | accepts | Blood allows @intrinsic only in its own library; blood-gpu accepts it anywhere |
 | `linear_enum_match_move` | rejects | accepts | a linear enum is matched with match move |
+| `literal_zero_divisor` | rejects | accepts | Blood refuses a literal zero as divisor; here / and % compile and trap when they run |
 | `loop_item_of_temporary_named` | rejects | accepts | an element of a temporary list is moved out of the loop through a second name |
+| `overflow_unknown` | rejects | accepts | @overflow takes only wrap or trap; here any word is accepted |
 | `struct_default_type` | rejects | accepts | the default of a struct field has the wrong type, and nothing reads it |
+| `trait_colon_alone` | rejects | accepts | a colon after the name of a trait needs a trait behind it; here it may stand alone |
 | `trait_default_discard` | rejects | accepts | a trait default gives Self, which may be linear, to a type parameter that needs Discard |
 | `tuple_literal_spelling` | rejects | accepts | Tuple coverage compares integer spellings, so 1 and 0x1 count as distinct patterns. |
 | `write_through_struct` | rejects | accepts | writes to a slice of the caller through a struct that holds it; upstream answers cannot_mutate_immutable_borrow at the call |

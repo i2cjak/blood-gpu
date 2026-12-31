@@ -239,6 +239,7 @@ Programs in `tests/gaps/` that Blood and `blood-gpu` judge differently. `verify.
 | `literal_zero_divisor` | rejects | accepts | Blood refuses a literal zero as divisor; here / and % compile and trap when they run |
 | `loop_item_assigned` | rejects | accepts | the item of a for over a list is borrowed, so upstream refuses to assign it; we accept it, and the list stays as it was |
 | `loop_item_of_temporary_named` | rejects | accepts | an element of a temporary list is moved out of the loop through a second name |
+| `match_open_number` | rejects | accepts | a number is matched before its type is known. Blood needs an annotation there; here a later use decides. |
 | `overflow_unknown` | rejects | accepts | @overflow takes only wrap or trap; here any word is accepted |
 | `struct_default_type` | rejects | accepts | the default of a struct field has the wrong type, and nothing reads it |
 | `trait_colon_alone` | rejects | accepts | a colon after the name of a trait needs a trait behind it; here it may stand alone |

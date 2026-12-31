@@ -1,0 +1,6 @@
+// GAP: a number is matched before its type is known. Blood needs an annotation there; here a later use decides.
+fn eat(move s: str) -> u64 { s.len }
+fn main() -> u8 { let a = "xy"
+ let n = match a.len { 2 => 40, _ => 1 }
+ match n { 40 => { }, _ => { } }
+ (eat(move a) + n).to_u8() }

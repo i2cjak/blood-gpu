@@ -81,7 +81,7 @@ Results for the current revision against Blood 0.0.26. They count the test progr
 
 | Suite | Agreement |
 |---|---:|
-| Programs and rejections, `--dev` and `--release` (`verify.py --llvm`) | 627 of 627 |
+| Programs and rejections, `--dev` and `--release` (`verify.py --llvm`) | 628 of 628 |
 | Language fixtures (`tests/run_frontend.py`) | 97 of 97 |
 | Programs using the upstream standard library (`tests/with_std.py`) | 150 of 150 |
 

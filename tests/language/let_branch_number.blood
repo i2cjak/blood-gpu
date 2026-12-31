@@ -1,0 +1,6 @@
+// The number a branch gives has no type yet where it is written. A later use decides it.
+fn eat(move s: str) -> u64 { s.len }
+fn main() -> u8 { let a = "xy"
+ let n = match a.len { 2 => 30, _ => 1 }
+ let m = if a.len == 2 { 10 } else { 1 }
+ (eat(move a) + n + m).to_u8() }

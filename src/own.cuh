@@ -129,7 +129,7 @@ struct Owner:Job{
  D __noinline__ bool walk(int ty,bool all,const Holder*up,int level){
  ty=base(ty);
  if(ty<Named)return param(ty)?!all||up:ty!=Str;
- if(ty<Composite)return declared(ty-Named,all,up,level);
+ if(ty<Open)return declared(ty-Named,all,up,level);
  if(far(level,up))return false;
  int kind=types.kind(ty);
  if(kind==FnOf||kind==SimdOf)return true;
@@ -195,7 +195,7 @@ struct Owner:Job{
  D bool copies(int ty,int level=0){
  ty=base(ty);
  if(ty<Named)return plain(ty);
- if(ty<Composite)return d[ty-Named].flags&Copied&&declared(ty-Named,false,nullptr,0);
+ if(ty<Open)return d[ty-Named].flags&Copied&&declared(ty-Named,false,nullptr,0);
  return copiesParts(ty,level);}
  D __noinline__ bool copiesParts(int ty,int level){
  return !level&&remembers(ty)?recall(ty,2):copiesAll(ty,level);}
@@ -219,7 +219,7 @@ struct Owner:Job{
  if(kind==OptionOf||kind==ArrayOf)return linear(types.a(ty),level+1);
  if(kind==TupleOf)for(int q=types.a(ty);q;q=types.b(q))if(linear(types.a(q),level+1))return true;
  if(kind==Instance)ty=types.a(ty);
- return ty>=Named&&ty<Composite&&d[ty-Named].flags&Linear;}
+ return ty>=Named&&ty<Open&&d[ty-Named].flags&Linear;} // from Open on it is a literal without a type yet
  D Place where(const Item&i){
  if(i.holder!=Owed)return place(i.place);
  int id=-1-i.place;if(id<0)id=node(i.place).op==Let?node(i.place).c-1:node(i.place).b-1;
@@ -424,7 +424,7 @@ struct Owner:Job{
  if(m!=Strict)return o;
  int ty=v.op==Set?node(node(v.a).a).ty:v.ty;
  if(types.kind(ty)==Instance)ty=types.a(ty);
- Decl*s=ty>=Named&&ty<Composite?&d[ty-Named]:nullptr;
+ Decl*s=ty>=Named&&ty<Open?&d[ty-Named]:nullptr;
  switch(v.op){
  case Set:{
  // Only a field of a local, which cannot outlive what it shows.
@@ -547,7 +547,7 @@ struct Owner:Job{
  // `..base` moves the fields that are not listed.
  D void rest(const Node&v){
  int ty=node(v.b).ty;if(types.kind(ty)==Instance)ty=types.a(ty);
- if(ty<Named||ty>=Composite)return;
+ if(ty<Named||ty>=Open)return;
  Decl&s=d[ty-Named];
  for(int q=0;q<s.count;q++){
  bool listed=false;for(int z=v.a;z;z=node(z).next)listed|=same(node(z).pos,s.fields[q]);

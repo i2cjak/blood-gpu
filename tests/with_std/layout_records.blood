@@ -1,0 +1,13 @@
+struct Peer { fd: i32, gen: u64 }
+struct Ip4 { addr: u32 }
+struct Ip6 { hi: u64, lo: u64 }
+enum Address {
+    V4 { ip: Ip4, port: u16 },
+    V6 { ip: Ip6, port: u16, scope_id: u32 },
+}
+struct Packet { src: Address, flag: bool, bytes: Vec<u8> }
+struct Packed { a: u8, b: u64, c: u8, d: u32 }
+fn extent<T>() -> u64 { std.mem.size_of<T>() + std.mem.align_of<T>() }
+pub fn main() -> u8 {
+    (extent<Peer>() + extent<Address>() + extent<Packet>() + extent<Packed>()).to_u8()
+}

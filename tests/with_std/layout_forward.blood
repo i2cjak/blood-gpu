@@ -1,0 +1,12 @@
+// Callers must use the same hidden layout ABI regardless of declaration order.
+fn bridge<A, B>(x: u64) -> u64 {
+    left<B, A>(x) + right<A, B>()
+}
+fn left<A, B>(x: u64) -> u64 {
+    if x == 0 { first<B, A>() } else { bounce<B, A>(x - 1) }
+}
+fn bounce<A, B>(x: u64) -> u64 { left<B, A>(x) }
+fn right<A, B>() -> u64 { first<A, B>() + second<A, B>() }
+fn first<A, B>() -> u64 { std.mem.size_of<A>() }
+fn second<A, B>() -> u64 { std.mem.align_of<B>() }
+pub fn main() -> u8 { bridge<u32, u16>(3).to_u8() }

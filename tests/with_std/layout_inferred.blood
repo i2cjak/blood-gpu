@@ -1,0 +1,9 @@
+pub struct Cell<T> { value: T }
+pub struct Row<T> { cell: Cell<T> }
+fn extent<T>(x: T) -> u64 { std.mem.size_of<T>() }
+fn Cell.width<T>(c: Cell<T>) -> u64 { extent(c.value) }
+fn width_of<T>(r: Row<T>) -> u64 { r.cell.width() }
+pub fn main() -> u8 {
+    let r: Row<u32> = Row<u32> { cell: Cell<u32> { value: 7 } }
+    width_of(r).to_u8()
+}

@@ -83,13 +83,17 @@ Results for the current revision against Blood 0.0.26. They count the test progr
 |---|---:|
 | Programs and rejections, `--dev` and `--release` (`verify.py --llvm`) | 619 of 619 |
 | Language fixtures (`tests/run_frontend.py`) | 97 of 97 |
-| Programs using the upstream standard library (`tests/with_std.py`) | 135 of 135 |
+| Programs using the upstream standard library (`tests/with_std.py`) | 142 of 142 |
 
 These suites check known disagreements too, and expect them to stay as recorded. They are in [tests/gaps](tests/gaps) and [tests/with_std/gaps](tests/with_std/gaps), each with its reason. Expression nesting is limited to about 40 levels and input to 128 MiB.
 
 ### Known problems
 
+- **Wrong result: changing the variable of a `for` loop over a range.** Assigning to it, as in `for i in 0..3 { i = i + 5 }`, or passing it as a `mut` argument changes the loop's own counter, so the loop runs fewer or more times than it should. In Blood each pass gets its own copy of `i`.
 - **Wrong result: a read-only slice inside a `mut` argument.** A struct or tuple that holds a slice the caller only lent for reading can be passed as `mut` to a function that writes through that slice. The write changes the caller's data. Blood refuses the call.
+- **Wrong result: a method's `mut` receiver and its own field.** In a call like `h.go(h.block)`, where `go` takes its receiver as `mut`, the method can write through the receiver and then read the changed value through the other argument. Blood refuses the call; the check here does not look at the receiver.
+- **Wrong result or crash: a closure that outlives its function.** A closure that captures locals can be stored in a struct field, or passed as `fn(T) -> R`, and called after the function that made it has returned. It then reads memory that other calls have overwritten. Blood refuses to store such a closure. Passing one down to a function that takes `T -> R` is fine.
+- **Wrong result: too many types.** A small source has room for about 4,000 different types. When that is used up, a copy of a struct can be left out without an error, so both names share memory. It takes an unusual program to get there.
 - **Very slow compiles.** Passes other than the ownership check repeat work for very large nested types: a type doubled 12 times and used 100 times in one function took about 0.4 s, and each further doubling multiplies that. A small program can hold the GPU for a very long time. Don't compile untrusted code.
 
 ## Tests

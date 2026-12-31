@@ -1,0 +1,10 @@
+// f16 is scalar 32. Forward its layout and the layout of a record containing it.
+struct Packet<T> { value: T, marker: u8 }
+fn measure<T>() -> u64 { std.mem.size_of<T>() * 10 + std.mem.align_of<T>() }
+fn relay<T>() -> u64 { measure<T>() }
+pub fn main() -> u8 {
+    if relay<f16>() != 22 { return 1 }
+    if relay<Packet<f16>>() != 42 { return 2 }
+    if relay<[f16; 3]>() != 62 { return 3 }
+    42
+}

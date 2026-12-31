@@ -1,0 +1,12 @@
+struct Entry<K> { key: K, index: u64 }
+struct Items<T> { first: T }
+fn Items.width<T>(v: Items<T>) -> u64 {
+    std.mem.size_of<T>() + std.mem.align_of<T>()
+}
+fn record_width<K>(move key: K) -> u64 {
+    let rows: Items<Entry<K>> = Items<Entry<K>> { first: Entry<K> { key: move key, index: 0 } }
+    rows.width()
+}
+pub fn main() -> u8 {
+    (record_width<u8>(1) + record_width<u64>(2) + record_width<str>("ab")).to_u8()
+}

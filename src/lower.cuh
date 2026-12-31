@@ -1539,7 +1539,7 @@ D __noinline__ int Lower::invoke(int dest,int x,int a,int service,int receiver,i
  if(guard&&(service>=0||barred(target)))fail(5,x);
  for(int q=0;q<target.needs;q++)authority(target.need[q],x);
  n+=target.bounds+target.needs;
- if(target.layouts)n+=layoutArguments(*this,target.layouts,bound,x);
+ if(target.layouts)n+=layoutArguments(*this,dest,bound,x);
  if(service>=0){
  authority(service,x);int direct=-1,end=-1;
  // An extern service that no layer provides has 0 for a provider.

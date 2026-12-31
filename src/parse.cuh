@@ -607,27 +607,103 @@ D __noinline__ int Parser::operators(int minp){
  if(node(j).op==Var){if(op!='=')v=add(op,y,j,v);j=add(Assign,place,v);}
  else j=add(Set,y,j,v,op=='='?0:op);}}
  depth--;return j;}
-// Forward explicit arguments to a querying function. Only the direct
-// mask is read, so the ABI does not depend on parse worker scheduling.
-D __noinline__ unsigned forwardedLayouts(Parser&c,const Decl&h){
- unsigned mask=h.directLayouts,slices=0;
- for(int j=0;j<h.count;j++){
- int elem=c.types.elem(h.types[j]);
- if(elem>=Param&&elem<Param+MaxFields)slices|=1u<<(elem-Param);}
+// Layout edges borrow IR until resolve. The first generics words hold
+// incoming list heads. One subsequent word per forwarded argument.
+D void layoutLink(Parser&c,int caller,int&edge,unsigned&mask,int id,int slot,int ty,int pos){
+ // A default record may have one field whose layout is supplied at run time.
+ int wrapper=0;
+ if(c.types.kind(ty)==Instance){
+ int record=c.types.a(ty)-Named;
+ if(unsigned(record)>=unsigned(c.r->nf))return;
+ Decl&d=c.d[record];if(d.tag!=Struct||d.generics!=1)return;
+ bool stored=false;for(int k=0;k<d.count;k++)stored|=d.types[k]==Param;
+ // Only records with a fixed part can use the dynamic padding rule.
+ // A single-field wrapper (including Atomic) has no such part.
+ if(!stored||d.count<2)return;
+ wrapper=ty;ty=c.types.a(c.types.b(ty));}
+ if(ty<Param||ty>=Param+c.d[caller].generics)return;
+ Decl&target=c.d[id];if(slot>=target.generics||target.owner>=0)return;
+ if(target.intrinsic&&(!wrapper||(!c.eq(pos,"size_of")&&!c.eq(pos,"align_of"))))return;
+ // The reverse list is scratch. Keep the forward direction for callers
+ // supplying concrete types, including callers in a later request.
+ Decl&from=c.d[caller];Members&links=from.labels;
+ if(wrapper||(id<c.base&&(target.wrappedLayouts>>slot&1)))mask|=1u<<(16+ty-Param);
+ int n=links[0];
+ if(n>=0&&n+3<MaxFields+from.end-from.begin){
+ links[n+1]=target.intrinsic?-1:id;links[n+2]=slot*MaxFields+ty-Param;links[n+3]=wrapper;
+ links[0]=n+3;}
+ else links[0]=-1;
+ if(target.intrinsic){mask|=1u<<(ty-Param);return;}
+ if(id<c.base){if(target.layouts>>slot&1)mask|=1u<<(ty-Param);return;}
+ if(c.Job::f[id].ops<target.generics)return;
+ if(edge>=c.f->ops){c.fail(8,pos);return;}
+ Op&link=c.f->ir[edge];link.a=ty-Param;
+ link.val=atomicExch(&c.Job::f[id].ir[slot].val,U(caller)<<32|unsigned(edge));
+ edge++;}
+// Use the rest of pc as a name index. Each Let owns at least one node,
+// and the probe stops even if every bucket has been used.
+D int& layoutLocal(Parser&c,int x){
+ int*table=c.f->pc+2*MaxFields;
+ int n=c.f->nn;
+ int k=Names::hash(c,x)%unsigned(n);
+ for(int left=n;left&&table[k]&&!c.same(c.node(table[k]).pos,x);left--)
+ if(++k==n)k=0;
+ return table[k];}
+D int layoutArg(Parser&c,const Decl&h,int j){
+ if(!j)return 0;
+ Node v=c.node(j);
+ if(v.op==Mut||v.op==Move)v=c.node(v.a);
+ int name=v.op==Member?v.pos:0;
+ if(name)v=c.node(v.a);
+ if(v.op!=Var)return 0;
+ int local=layoutLocal(c,v.pos);int ty=local?c.node(local).b:0;
+ if(!local)for(int k=0;k<h.count;k++)if(c.same(v.pos,h.fields[k])){ty=h.types[k];break;}
+ if(!name||!ty)return ty;
+ if(c.types.kind(ty)!=Instance)return 0;
+ int record=c.types.a(ty)-Named;
+ if(unsigned(record)>=unsigned(c.r->nf)||c.d[record].tag!=Struct)return 0;
+ Decl&d=c.d[record];int*args=c.f->pc+MaxFields;int n=0;
+ for(int k=0;k<MaxFields;k++)args[k]=0;
+ for(int q=c.types.b(ty);q&&n<MaxFields;q=c.types.b(q))args[n++]=c.types.a(q);
+ for(int k=0;k<d.count;k++)if(c.same(name,d.fields[k]))return c.types.subst(d.types[k],args);
+ return 0;}
+D __noinline__ void inferredLayouts(Parser&c,int caller,int&edge,unsigned&mask,Node v){
+ Decl&h=c.d[caller];int id=-1,receiver=0;
+ if(v.b>0){
+ receiver=layoutArg(c,h,v.b);
+ if(c.types.kind(receiver)==Instance){
+ int decl=c.types.a(receiver)-Named;
+ if(unsigned(decl)>=unsigned(c.r->nf))return;
+ id=c.entry(c.d[decl].name,v.pos,c.d[decl].space);
+ if(id<0&&c.home!=c.d[decl].space)id=c.entry(c.d[decl].name,v.pos,c.home);}
+ else if(c.types.elem(receiver)){
+ id=c.entry(v.pos,0,StdSliceSpace);
+ if(id>=0&&c.d[id].tag==Fn)
+ layoutLink(c,caller,edge,mask,id,0,c.types.elem(receiver),v.pos);
+ return;}}
+ else if(v.a)id=c.find(v.pos);
+ if(id<0||c.d[id].tag!=Fn||!c.d[id].generics)return;
+ Decl&d=c.d[id];int*args=c.f->pc;int n=0;
+ for(int k=0;k<MaxFields;k++)args[k]=0;
+ if(receiver&&(!d.count||!c.types.unify(d.types[n++],receiver,args)))return;
+ for(int j=v.a;j&&n<d.count;j=c.node(j).next,n++){
+ int ty=layoutArg(c,h,j);
+ if(ty&&!c.types.unify(d.types[n],ty,args))return;}
+ for(int k=0;k<d.generics;k++)if(args[k])layoutLink(c,caller,edge,mask,id,k,args[k],v.pos);}
+// Keep reverse edges from a formal to each explicit type parameter
+// forwarded to it. Retained declarations already have their final masks.
+D __noinline__ unsigned forwardedLayouts(Parser&c,const Decl&h,int caller){
+ // During parse the first two spans of pc are scratch for call and field inference.
+ if(c.f->ops<4*h.generics||c.f->ops<2*MaxFields+c.f->nn){c.fail(8,h.name);return 0;}
+ unsigned mask=h.directLayouts;
+ int edge=h.generics;
+ for(int j=0;j<c.f->nn;j++)c.f->pc[2*MaxFields+j]=0;
  for(int i=1;i<=c.f->nn;i++){
  Node v=c.node(i);
- if(v.op==Let&&v.b){
- int elem=c.types.elem(v.b);
- if(elem>=Param&&elem<Param+MaxFields)slices|=1u<<(elem-Param);}
+ if(v.op==Let){layoutLocal(c,v.pos)=i;continue;}
  if(v.op!=Call||v.b==-1)continue;
  int list=v.b<-1?-1-v.b:v.b>0?c.node(v.b).next:0;
- if(!list){
- // A slice parameter or annotated view can forward its element via a
- // receiver. Qualified paths like std.Ord.cmp are not calls on locals.
- if((slices&~mask)&&v.b>0&&c.node(v.b).op==Var){
- int dest=c.entry(v.pos,0,StdSliceSpace);
- if(dest>=0&&c.d[dest].tag==Fn&&(c.d[dest].directLayouts&1))mask|=slices;}
- continue;}
+ if(!list){inferredLayouts(c,caller,edge,mask,v);continue;}
  int id;
  if(v.b>0){
  Path q;int depth=0;
@@ -635,11 +711,45 @@ D __noinline__ unsigned forwardedLayouts(Parser&c,const Decl&h){
  id=q.find(c,v.pos);}
  else id=c.find(v.pos);
  if(id<0||c.d[id].tag!=Fn)continue;
- unsigned use=c.d[id].directLayouts;
- for(;list&&use;list=c.node(list).next,use>>=1){
- int ty=c.node(list).a;
- if((use&1)&&ty>=Param&&ty<Param+MaxFields)mask|=1u<<(ty-Param);}}
+ Decl&target=c.d[id];
+ if(target.owner>=0)continue;
+ for(int slot=0;list&&slot<target.generics;list=c.node(list).next,slot++){
+ layoutLink(c,caller,edge,mask,id,slot,c.node(list).a,v.pos);}}
+ c.d[caller].wrappedLayouts=mask>>16;
+ c.f->ir[0].op=mask;
  return mask;}
+// Low bits propagate the need for a layout, high bits the possibility of
+// adding fields. Pure forwarding never needs a size-validation queue.
+// Each (function, parameter, property) is claimed once. Its two pc words
+// hold the previous stack entry, leaving both walks' shared edges immutable.
+KERNEL void spreadLayouts(Job g){
+ INDEX+g.base;if(i>=g.r->nf||g.r->error)return;
+ unsigned seed=g.d[i].layouts|(unsigned(g.d[i].wrappedLayouts)<<16);
+ for(;seed;seed&=seed-1){
+ int index=__ffs(seed)-1,shift=index&16;
+ U stack=0,edge=g.f[i].ir[index&15].val;
+ for(;;){
+ while(edge){
+ int id=edge>>32;Function&f=g.f[id];Op&link=f.ir[unsigned(edge)];
+ int slot=link.a;edge=link.val;unsigned bit=1u<<(slot+shift);
+ if(!(atomicOr(&f.ir[0].op,int(bit))&bit)){
+ int*prev=f.pc+4*slot+(shift>>3);
+ prev[0]=int(stack);prev[1]=int(stack>>32);
+ stack=U(id)<<32|unsigned(slot+1);}}
+ if(!stack)break;
+ Function&f=g.f[stack>>32];int slot=unsigned(stack)-1;
+ int*prev=f.pc+4*slot+(shift>>3);
+ stack=U(unsigned(prev[1]))<<32|unsigned(prev[0]);edge=f.ir[slot].val;}}}
+KERNEL void publishLayouts(Job g){
+ INDEX+g.base;if(i>=g.r->nf||g.r->error)return;
+ Decl&d=g.d[i];
+ if(d.tag==Fn&&d.generics&&d.owner<0&&!d.intrinsic&&!d.failure&&g.f[i].root){
+ unsigned mask=g.f[i].ir[0].op;
+ d.layouts=mask;d.wrappedLayouts=mask>>16;}}
+inline void finishLayouts(Job g,int count){
+ int blocks=(count+63)/64;
+ spreadLayouts<<<blocks,64>>>(g);
+ publishLayouts<<<blocks,64>>>(g);}
 // Parses the default at c.p, which declaration i of the program has. Returns the last of its nodes.
 // A default is a literal, constant, list, record, variant or call of a named function.
 D __noinline__ int defaultValue(Parser&c,int i){
@@ -734,7 +844,7 @@ KERNEL void __maxnreg__(64) parse(Job g,int part){
  Parser c{{g,d.body,&d},f,0};c.enter(i);if(impl)c.self=g.d[d.owner].types[0];
  if(d.standard()&&g.d[d.owner].tag==Trait)c.self=SelfType;
  if(d.optional)checkDefaults(c,d);
- if(bare){g.f[i]=own;return;}
+ if(bare){g.f[i].nodes=own.nodes;return;}
  if(d.tag==Layer&&!d.slot){List none;layerState(c,d,none);return;}
  if(d.tag==Fn)d.region=regionOf(c,d);
  if(d.ret>=Named&&(d.views>>ViewNamed||holds(c,d.ret,true)))d.views|=1ull<<ViewHeld;
@@ -753,5 +863,6 @@ KERNEL void __maxnreg__(64) parse(Job g,int part){
  f->root=c.add(Block,d.body,l.head);
  }else if(d.tag==Const||d.tag==Refined){f->root=c.expr();if(c.p!=d.end)g.fail(3,c.p);}
  else f->root=c.block();
- if(d.tag==Fn&&d.generics&&d.owner<0&&!g.r->error)d.layouts=forwardedLayouts(c,d);
- g.f[i]=own;}
+ if(d.tag==Fn&&d.generics&&d.owner<0&&!g.r->error)d.layouts=forwardedLayouts(c,d,i);
+ // Other parse workers read ir and ops while recording layout edges.
+ g.f[i].nodes=own.nodes;g.f[i].nn=own.nn;g.f[i].root=own.root;}

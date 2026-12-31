@@ -1,0 +1,11 @@
+// Variant fields stay in source order, while record fields can be reordered.
+enum Event {
+    Data { a: u8, b: u64, c: u8 },
+    End(u8),
+}
+struct Data { a: u8, b: u64, c: u8 }
+pub fn main() -> u8 {
+    if std.mem.size_of<Event>() != 32 || std.mem.align_of<Event>() != 8 { return 1 }
+    if std.mem.size_of<Data>() != 16 || std.mem.align_of<Data>() != 8 { return 2 }
+    42
+}

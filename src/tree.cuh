@@ -15,7 +15,7 @@ constexpr int MaxNeeds=8,MaxOps=64;
 enum {Fn,Struct,Enum,Service,Layer,Sig,Group,Trait,Impl,Test,Const,Refined}; // Trait and Impl: traits.cuh
 // Everywhere: marked @prelude, so found without its namespace. LikeC: @repr(C), and not a union.
 // Bare: @repr(transparent).
-enum {Pub=1,Priv=2,Linear=4,Copied=8,DeriveEq=16,DeriveOrd=32,DeriveShow=64,Everywhere=128,InlineHint=256,LikeC=512,Bare=1024,Wraps=2048,NeedClone=4096,HasCloneFn=8192}; // Decl.flags
+enum {Pub=1,Priv=2,Linear=4,Copied=8,DeriveEq=16,DeriveOrd=32,DeriveShow=64,Everywhere=128,InlineHint=256,LikeC=512,Bare=1024,Wraps=2048,NeedClone=4096,HasCloneFn=8192,CustomLayout=1<<24}; // Decl.flags
 // Match the same dotted namespace state as Names::extend. Keep this constant
 // so recognition never needs to rescan a namespace.
 constexpr U spaceOf(const char*name){
@@ -56,6 +56,8 @@ struct alignas(16) Head{
  U optional;        // bit i: parameter i has a default, whose first token is in params. For an enum
                       // 1 if any payload word has one, see checkDefaults
  unsigned short directLayouts; // immutable once signatures have been read
+ unsigned short wrappedLayouts; // parameters forwarded into records with extra fields
+ bool fieldAttributes; // field or variant annotations can change source layout
  U failure;         // of an item of the kept part: byte<<32|code of its error, or 0. Set for no other
  static_assert(MaxFields<=16);
  unsigned copied;     // bit i: type parameter i is bound by Copy, see bounds
@@ -89,7 +91,9 @@ struct Decl:Head{
  // A layer lists the services it provides here, a group its member layers, and a service its
  // default layer.
  Members params;
- Members labels; // enum payload word i: its field name, or 0
+ // Enum payload labels, or for a generic function the forward layout
+ // links used to check concrete sizes through calls (see layoutLink).
+ Members labels;
  int need[MaxNeeds];
  int bound[MaxNeeds]; // trait bounds, see boundType. An impl passes its own to its operations
  U facts; // what the ownership pass found out about a struct or enum, see own.cuh
@@ -435,7 +439,9 @@ D int modifiers(Job&g,int j){
  if(flags&trait)g.fail(7,q);
  flags|=trait;next=false;}}
  if(at==m-2&&g.eq(m-1,"prelude"))flags|=Everywhere;
+ if(at==m-2&&g.eq(m-1,"align"))flags|=CustomLayout;
  if(at==m-2&&g.eq(m-1,"repr")){
+ flags|=CustomLayout;
  bool joined=false;for(int q=m+1;q<j;q++)joined|=g.eq(q,"union");
  flags|=g.eq(m+1,"transparent")?Bare:g.eq(m+1,"C")&&!joined?LikeC:0;}
  if(at==m-2&&g.eq(m-1,"inline"))flags|=InlineHint;
@@ -594,6 +600,7 @@ KERNEL void items(Job g,int*pool){
  // Others may read an item of the library even if it fails.
  U*failure=&g.d[i].failure;if(g.keeps()){g.d[i]={};localReport.own=failure;}
  item(g,i,d);
+ if(d.tag==Fn&&d.generics&&d.owner<0&&!d.intrinsic)atomicOr(&localReport.shared->features,4);
  if(g.base&&(d.tag==Struct||d.tag==Enum)&&!d.generics)atomicOr(&localReport.shared->features,LocalCloneTarget);
  // Rules containing neither calls nor equality need no helper certificates.
  if((d.rules||d.tag==Refined)&&!localReport.error){
@@ -603,7 +610,7 @@ KERNEL void items(Job g,int*pool){
  if(k=='('||k==Eq||k==Ne){atomicOr(&localReport.shared->features,1);break;}}}
  // A header with more than MaxFields parameters is longer than 64 tokens.
  int first=g.heads[i];if(first<0)first=~first;
- if(d.tag==Struct||d.tag==Enum||((d.tag==Fn||d.tag==Sig)&&(d.body?d.body:d.end)-first>64))place(g.d[i],d,pool,first);
+ if(d.tag==Struct||d.tag==Enum||((d.tag==Fn||d.tag==Sig)&&(d.generics||(d.body?d.body:d.end)-first>64)))place(g.d[i],d,pool,first);
  if(g.keeps())d.failure=*failure;
  g.d[i].facts=0;(Head&)g.d[i]=d;}
 // The operation of a service or layer with this name, or -1.
@@ -688,6 +695,11 @@ D __noinline__ void failures(Cursor&c,Decl&d){
  while(n--)d.fails=c.types.make(Cons,q[n],d.fails);}
 KERNEL void signatures(Job g){
  WORK;
+ // Before parse, reserve one reverse-list head per generic parameter
+ // in the unused IR. Even malformed items may be named by another worker.
+ if(d.tag==Fn&&d.generics&&d.owner<0&&!d.intrinsic){
+ if(g.f[i].ops<d.generics){g.fail(8,d.name);return;}
+ d.labels[0]=0;g.f[i].ir[0].op=0;for(int z=0;z<d.generics;z++)g.f[i].ir[z].val=0;}
  if(d.tag==Fn&&d.owner<0&&!d.member&&d.space==d.inside&&i!=g.r->entry&&g.r->entry!=CheckPackage&&g.eq(d.name,"main")){g.fail(6,d.name);return;}
  if(g.base&&i==g.base&&g.r->entry<0)g.fail(6,g.from);
  if(d.tag!=Impl&&(d.owner<0?owns(g,i):operation(g,d.owner,d.name)==i)==false){g.fail(7,d.name);return;}
@@ -704,7 +716,7 @@ KERNEL void signatures(Job g){
  c.expect('{');
  while(!c.take('}')&&!g.r->error){
  if(d.count==MaxMembers){g.fail(8,c.p);return;}
- if(c.at('@'))attributes(c);
+ if(c.at('@')){d.fieldAttributes=true;attributes(c);}
  if(g.k(c.p+1)=='a'&&!c.eat(W("pub"))&&c.eat(W("priv")))d.privs|=1ull<<d.count;
  int j=d.count++;d.fields[j]=c.expect('a');
  for(int q=0;q<j;q++)if(g.same(d.fields[q],d.fields[j])){g.fail(7,d.fields[j]);return;}
@@ -716,7 +728,7 @@ KERNEL void signatures(Job g){
  int end=c.take('(')?')':c.take('{')?'}':0;
  if(end)do{
  if(d.arity-d.types[j]==MaxFields){g.fail(8,c.p);return;}
- d.labels[d.arity]=0;if(c.at('@'))attributes(c);
+ d.labels[d.arity]=0;if(c.at('@')){d.fieldAttributes=true;attributes(c);}
  // One private field makes the variant private.
  if(end=='}'&&g.k(c.p+1)=='a'&&!c.eat(W("pub"))&&c.eat(W("priv")))d.privs|=1ull<<j;
  if(end=='}'||(c.at('a')&&g.k(c.p+1)==':')){

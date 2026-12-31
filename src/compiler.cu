@@ -125,6 +125,7 @@ bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured,bool che
  profile.mark("signatures");
  if(small){
  parse<<<blocks,lanes>>>(g,Everyone);
+ if(r.features&4)finishLayouts(g,count);
  profile.mark("parse");
  resolve<<<blocks,lanes>>>(g,Everyone);
  if(laws)checkLaws(g,count);
@@ -156,6 +157,8 @@ bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured,bool che
  parse<<<1,Crowd,0,side>>>(g,Main);
  GPU(cudaStreamWaitEvent(nullptr,open));headStart<<<1,1>>>(&text.r->started);}
  parse<<<blocks,lanes>>>(g,most);
+ // main cannot be generic, so only the ordinary stream adds edges.
+ if(r.features&4)finishLayouts(g,count);
  profile.mark("parse");
  if(beside){
  GPU(cudaEventRecord(parsed));GPU(cudaStreamWaitEvent(side,parsed));

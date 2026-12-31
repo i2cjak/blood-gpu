@@ -1,0 +1,51 @@
+// A tuple keeps the written order of its parts and is padded as in C.
+@derive(Copy)
+struct S { a: u8, b: (u8, u32), c: u8 }
+struct W { t: (u8, u64), x: u8 }
+struct Pair<T> { p: (u8, T), n: u16 }
+struct Both<A, B> { p: (A, B, A) }
+enum E { A((u8, u32), u8), B(u8) }
+
+fn show<T>(name: str) needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("${name} ${std.mem.size_of<T>()} ${std.mem.align_of<T>()}")
+}
+fn through<T>(name: str) needs { std.sys.Stdio } { show<T>(name) }
+fn twice<T>(name: str) needs { std.sys.Stdio } { through<T>(name) }
+
+pub fn main() needs { std.sys.Stdio } {
+    show<(u8,)>("one u8")
+    show<(u8, u8)>("u8 u8")
+    show<(u8, u64)>("u8 u64")
+    show<(u8, u64, u8)>("u8 u64 u8")
+    show<(u64, u8, u8, u8)>("u64 u8 u8 u8")
+    show<(u8, u16, u32, u64)>("u8 u16 u32 u64")
+    show<(u32, u8, u16)>("u32 u8 u16")
+    show<(f64, [u8; 3])>("f64 [u8; 3]")
+    show<(u8, [u16; 3], u8)>("u8 [u16; 3] u8")
+    show<(u8, u8, u8, u8, u8, u8)>("six u8")
+    show<(bool, f32)>("bool f32")
+    show<(str, u8)>("str u8")
+    show<(u8, str, u8)>("u8 str u8")
+    show<(i32, Vec<u8>)>("i32 Vec")
+    show<(u8, [u32])>("u8 slice")
+    show<((), u8)>("unit u8")
+    show<((), ())>("unit unit")
+    show<((u8, u64), u8)>("(u8 u64) u8")
+    show<((u8, u16), u8, u32)>("(u8 u16) u8 u32")
+    show<(u8, (u8, (u8, u32)))>("u8 (u8 (u8 u32))")
+    show<[(u8, u64); 3]>("[(u8, u64); 3]")
+    show<[(u8, u16); 0]>("[(u8, u16); 0]")
+    show<S>("S")
+    show<(S, u8)>("S u8")
+    show<W>("W")
+    show<E>("E")
+    show<(E, u8)>("E u8")
+    show<Pair<u64>>("Pair<u64>")
+    show<Pair<u8>>("Pair<u8>")
+    show<Pair<(u8, u32)>>("Pair<(u8, u32)>")
+    show<Both<u8, u32>>("Both<u8, u32>")
+    show<(Pair<u32>, u8)>("Pair<u32> u8")
+    twice<(u8, u32)>("twice (u8, u32)")
+    twice<Pair<(u16, u8)>>("twice Pair<(u16, u8)>")
+    std.sys.Stdio.eprintln("${std.mem.size_of<(u8, u64)>()} ${std.mem.align_of<(u8, u64)>()}")
+}

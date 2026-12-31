@@ -490,7 +490,7 @@ def cpu_ratio(candidate, rounds):
             "cpu_fresh": lambda i: V.run(V.oracle(db=f"db{i}"), folder),
             "gpu_fresh": lambda i: V.run([str(candidate), "gpu", *map(str, files)], folder),
             "cpu_warm": lambda i: V.run(V.oracle(db=f"db{i}"), folder),
-            "gpu_warm": lambda i: B._assert_zero(V.resident(server, files)),
+            "gpu_warm": lambda i: B._assert_zero(V.resident_quick(server, files)),
         }
         for i in range(rounds):
             # A warm CPU build needs this round's store, so only the order of the pairs alternates.

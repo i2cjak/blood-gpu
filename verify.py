@@ -158,6 +158,13 @@ def resident_detail(server, files: list[Path]) -> tuple[int, str]:
     return rc, err
 
 
+def resident_quick(server, files: list[Path]) -> int:
+    """The same without the wait for error text, which takes 5 ms: for timing."""
+    server.stdin.write("\t".join(map(str, [files[0].parent / "gpu", *files])) + "\n")
+    server.stdin.flush()
+    return int(server.stdout.readline())
+
+
 def resident(server, files: list[Path]) -> int:
     rc, _ = resident_detail(server, files)
     return rc
@@ -455,7 +462,7 @@ def benchmark(gpu_bin: Path = DEFAULT_GPU):
             files = package(folder, tree(depth, count))
 
             def warm(_):
-                if resident(server, files) != 0:
+                if resident_quick(server, files) != 0:
                     raise RuntimeError("resident compile failed")
 
             row = dict(

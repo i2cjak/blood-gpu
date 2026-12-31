@@ -15251,3 +15251,3544 @@ t = eat(move a)
 defer { a = mk(1u64)
 look(a); }
 t }
+=== types_chain8_str_twice | use_after_move
+struct R { s: str, n: u64 }
+@derive(Copy)
+struct D0<T> { v: D1<T> }
+@derive(Copy)
+struct D1<T> { v: D2<T> }
+@derive(Copy)
+struct D2<T> { v: D3<T> }
+@derive(Copy)
+struct D3<T> { v: D4<T> }
+@derive(Copy)
+struct D4<T> { v: D5<T> }
+@derive(Copy)
+struct D5<T> { v: D6<T> }
+@derive(Copy)
+struct D6<T> { v: D7<T> }
+@derive(Copy)
+struct D7<T> { v: D8<T> }
+@derive(Copy)
+struct D8<T> { v: T }
+fn eat(move x: D0<R>) -> u64 { x.v.v.v.v.v.v.v.v.v.n }
+pub fn main() -> u8 { let a: D0<R> = D0 { v: D1 { v: D2 { v: D3 { v: D4 { v: D5 { v: D6 { v: D7 { v: D8 { v: R { s: "x", n: 7 } } } } } } } } } }
+ let n = eat(move a)
+ (n + eat(move a)).to_u8() }
+=== types_chain9_str_twice | use_after_move
+struct R { s: str, n: u64 }
+@derive(Copy)
+struct D0<T> { v: D1<T> }
+@derive(Copy)
+struct D1<T> { v: D2<T> }
+@derive(Copy)
+struct D2<T> { v: D3<T> }
+@derive(Copy)
+struct D3<T> { v: D4<T> }
+@derive(Copy)
+struct D4<T> { v: D5<T> }
+@derive(Copy)
+struct D5<T> { v: D6<T> }
+@derive(Copy)
+struct D6<T> { v: D7<T> }
+@derive(Copy)
+struct D7<T> { v: D8<T> }
+@derive(Copy)
+struct D8<T> { v: D9<T> }
+@derive(Copy)
+struct D9<T> { v: T }
+fn eat(move x: D0<R>) -> u64 { x.v.v.v.v.v.v.v.v.v.v.n }
+pub fn main() -> u8 { let a: D0<R> = D0 { v: D1 { v: D2 { v: D3 { v: D4 { v: D5 { v: D6 { v: D7 { v: D8 { v: D9 { v: R { s: "x", n: 7 } } } } } } } } } } }
+ let n = eat(move a)
+ (n + eat(move a)).to_u8() }
+=== types_chain12_str_twice | use_after_move
+struct R { s: str, n: u64 }
+@derive(Copy)
+struct D0<T> { v: D1<T> }
+@derive(Copy)
+struct D1<T> { v: D2<T> }
+@derive(Copy)
+struct D2<T> { v: D3<T> }
+@derive(Copy)
+struct D3<T> { v: D4<T> }
+@derive(Copy)
+struct D4<T> { v: D5<T> }
+@derive(Copy)
+struct D5<T> { v: D6<T> }
+@derive(Copy)
+struct D6<T> { v: D7<T> }
+@derive(Copy)
+struct D7<T> { v: D8<T> }
+@derive(Copy)
+struct D8<T> { v: D9<T> }
+@derive(Copy)
+struct D9<T> { v: D10<T> }
+@derive(Copy)
+struct D10<T> { v: D11<T> }
+@derive(Copy)
+struct D11<T> { v: D12<T> }
+@derive(Copy)
+struct D12<T> { v: T }
+fn eat(move x: D0<R>) -> u64 { x.v.v.v.v.v.v.v.v.v.v.v.v.v.n }
+pub fn main() -> u8 { let a: D0<R> = D0 { v: D1 { v: D2 { v: D3 { v: D4 { v: D5 { v: D6 { v: D7 { v: D8 { v: D9 { v: D10 { v: D11 { v: D12 { v: R { s: "x", n: 7 } } } } } } } } } } } } } }
+ let n = eat(move a)
+ (n + eat(move a)).to_u8() }
+=== types_chain9_str_once | accept
+struct R { s: str, n: u64 }
+@derive(Copy)
+struct D0<T> { v: D1<T> }
+@derive(Copy)
+struct D1<T> { v: D2<T> }
+@derive(Copy)
+struct D2<T> { v: D3<T> }
+@derive(Copy)
+struct D3<T> { v: D4<T> }
+@derive(Copy)
+struct D4<T> { v: D5<T> }
+@derive(Copy)
+struct D5<T> { v: D6<T> }
+@derive(Copy)
+struct D6<T> { v: D7<T> }
+@derive(Copy)
+struct D7<T> { v: D8<T> }
+@derive(Copy)
+struct D8<T> { v: D9<T> }
+@derive(Copy)
+struct D9<T> { v: T }
+fn eat(move x: D0<R>) -> u64 { x.v.v.v.v.v.v.v.v.v.v.n }
+pub fn main() -> u8 { let a: D0<R> = D0 { v: D1 { v: D2 { v: D3 { v: D4 { v: D5 { v: D6 { v: D7 { v: D8 { v: D9 { v: R { s: "x", n: 7 } } } } } } } } } } }
+ let n = eat(move a)
+ n.to_u8() }
+=== types_chain12_str_once | accept
+struct R { s: str, n: u64 }
+@derive(Copy)
+struct D0<T> { v: D1<T> }
+@derive(Copy)
+struct D1<T> { v: D2<T> }
+@derive(Copy)
+struct D2<T> { v: D3<T> }
+@derive(Copy)
+struct D3<T> { v: D4<T> }
+@derive(Copy)
+struct D4<T> { v: D5<T> }
+@derive(Copy)
+struct D5<T> { v: D6<T> }
+@derive(Copy)
+struct D6<T> { v: D7<T> }
+@derive(Copy)
+struct D7<T> { v: D8<T> }
+@derive(Copy)
+struct D8<T> { v: D9<T> }
+@derive(Copy)
+struct D9<T> { v: D10<T> }
+@derive(Copy)
+struct D10<T> { v: D11<T> }
+@derive(Copy)
+struct D11<T> { v: D12<T> }
+@derive(Copy)
+struct D12<T> { v: T }
+fn eat(move x: D0<R>) -> u64 { x.v.v.v.v.v.v.v.v.v.v.v.v.v.n }
+pub fn main() -> u8 { let a: D0<R> = D0 { v: D1 { v: D2 { v: D3 { v: D4 { v: D5 { v: D6 { v: D7 { v: D8 { v: D9 { v: D10 { v: D11 { v: D12 { v: R { s: "x", n: 7 } } } } } } } } } } } } } }
+ let n = eat(move a)
+ n.to_u8() }
+=== types_chain9_u64_twice | accept
+struct R { s: str, n: u64 }
+@derive(Copy)
+struct D0<T> { v: D1<T> }
+@derive(Copy)
+struct D1<T> { v: D2<T> }
+@derive(Copy)
+struct D2<T> { v: D3<T> }
+@derive(Copy)
+struct D3<T> { v: D4<T> }
+@derive(Copy)
+struct D4<T> { v: D5<T> }
+@derive(Copy)
+struct D5<T> { v: D6<T> }
+@derive(Copy)
+struct D6<T> { v: D7<T> }
+@derive(Copy)
+struct D7<T> { v: D8<T> }
+@derive(Copy)
+struct D8<T> { v: D9<T> }
+@derive(Copy)
+struct D9<T> { v: T }
+fn eat(move x: D0<u64>) -> u64 { x.v.v.v.v.v.v.v.v.v.v }
+pub fn main() -> u8 { let a: D0<u64> = D0 { v: D1 { v: D2 { v: D3 { v: D4 { v: D5 { v: D6 { v: D7 { v: D8 { v: D9 { v: 7u64 } } } } } } } } } }
+ let n = eat(a)
+ (n + eat(move a)).to_u8() }
+=== types_chain12_u64_twice | accept
+struct R { s: str, n: u64 }
+@derive(Copy)
+struct D0<T> { v: D1<T> }
+@derive(Copy)
+struct D1<T> { v: D2<T> }
+@derive(Copy)
+struct D2<T> { v: D3<T> }
+@derive(Copy)
+struct D3<T> { v: D4<T> }
+@derive(Copy)
+struct D4<T> { v: D5<T> }
+@derive(Copy)
+struct D5<T> { v: D6<T> }
+@derive(Copy)
+struct D6<T> { v: D7<T> }
+@derive(Copy)
+struct D7<T> { v: D8<T> }
+@derive(Copy)
+struct D8<T> { v: D9<T> }
+@derive(Copy)
+struct D9<T> { v: D10<T> }
+@derive(Copy)
+struct D10<T> { v: D11<T> }
+@derive(Copy)
+struct D11<T> { v: D12<T> }
+@derive(Copy)
+struct D12<T> { v: T }
+fn eat(move x: D0<u64>) -> u64 { x.v.v.v.v.v.v.v.v.v.v.v.v.v }
+pub fn main() -> u8 { let a: D0<u64> = D0 { v: D1 { v: D2 { v: D3 { v: D4 { v: D5 { v: D6 { v: D7 { v: D8 { v: D9 { v: D10 { v: D11 { v: D12 { v: 7u64 } } } } } } } } } } } } }
+ let n = eat(a)
+ (n + eat(move a)).to_u8() }
+=== types_self_plain | use_after_move
+@derive(Copy)
+enum X { Leaf { v: u64 }, N { a: X } }
+fn take(move a: X) -> u8 { 3 }
+fn main() -> u8 {
+    let a: X = X.Leaf { v: 5 }
+    take(a) + take(a)
+}
+=== types_plain_1 | accept
+@derive(Copy)
+enum X { Leaf { v: u64 }, N { a: X } }
+fn take(move a: X) -> u8 { 3 }
+fn main() -> u8 {
+    let a: X = X.Leaf { v: 5 }
+    take(a)
+}
+=== types_self_gen | use_after_move
+@derive(Copy)
+enum X<T> { Leaf { v: T }, N { a: X<T> } }
+fn take(move a: X<u64>) -> u8 { 3 }
+fn main() -> u8 {
+    let a: X<u64> = X.Leaf { v: 5 }
+    take(a) + take(a)
+}
+=== types_noself_gen | accept
+@derive(Copy)
+enum X<T> { Leaf { v: T }, N { a: u64 } }
+fn take(move a: X<u64>) -> u8 { 3 }
+fn main() -> u8 {
+    let a: X<u64> = X.Leaf { v: 5 }
+    take(a) + take(a)
+}
+=== types_self_opt | use_after_move
+@derive(Copy)
+enum X<T> { Leaf { v: T }, N { a: Option<X<T>> } }
+fn take(move a: X<u64>) -> u8 { 3 }
+fn main() -> u8 {
+    let a: X<u64> = X.Leaf { v: 5 }
+    take(a) + take(a)
+}
+=== types_option_self | use_after_move
+@derive(Copy)
+enum X { Leaf { v: u64 }, N { a: X } }
+fn take(move a: Option<X>) -> u8 { 3 }
+fn main() -> u8 {
+ let a: Option<X> = .Some(X.Leaf { v: 1 })
+ take(a) + take(a)
+}
+=== types_tuple_self | use_after_move
+@derive(Copy)
+enum X { Leaf { v: u64 }, N { a: X } }
+fn take(move a: (X, u64)) -> u8 { 3 }
+fn main() -> u8 {
+ let a: (X, u64) = (X.Leaf { v: 1 }, 2)
+ take(a) + take(a)
+}
+=== types_mutual | use_after_move
+@derive(Copy)
+enum X { Leaf { v: u64 }, N { a: Y } }
+@derive(Copy)
+enum Y { Leaf { v: u64 }, N { a: X } }
+fn take(move a: X) -> u8 { 3 }
+fn main() -> u8 {
+ let a: X = X.Leaf { v: 1 }
+ take(a) + take(a)
+}
+=== types_holds_self | use_after_move
+@derive(Copy)
+enum X { Leaf { v: u64 }, N { a: X } }
+@derive(Copy)
+struct W { x: X }
+fn take(move a: W) -> u8 { 3 }
+fn main() -> u8 {
+ let a: W = W { x: X.Leaf { v: 1 } }
+ take(a) + take(a)
+}
+=== types_holds_self_gen | use_after_move
+@derive(Copy)
+enum X<T> { Leaf { v: T }, N { a: X<T> } }
+@derive(Copy)
+struct W<T> { x: X<T> }
+fn take(move a: W<u64>) -> u8 { 3 }
+fn main() -> u8 {
+ let a: W<u64> = W { x: X.Leaf { v: 1 } }
+ take(a) + take(a)
+}
+=== types_view_self | accept
+@derive(Copy)
+enum X { Leaf { v: u64 }, N { a: [X] } }
+fn take(move a: X) -> u8 { 3 }
+fn main() -> u8 {
+ let a: X = X.Leaf { v: 1 }
+ take(a) + take(a)
+}
+=== types_arg_self | accept
+@derive(Copy)
+struct P<T> { n: u64 }
+@derive(Copy)
+enum X { Leaf { v: u64 }, N { a: P<X> } }
+fn take(move a: X) -> u8 { 3 }
+fn main() -> u8 {
+ let a: X = X.Leaf { v: 1 }
+ take(a) + take(a)
+}
+=== types_rot_u64_1 | accept
+@derive(Copy)
+enum X<A, B, C> { Leaf { v: A }, N { a: X<B, C, A> } }
+fn take(move a: X<u64, u64, u64>) -> u8 { 3 }
+fn main() -> u8 {
+    let a: X<u64, u64, u64> = X.Leaf { v: 5 }
+    take(a)
+}
+=== types_rot_u64_2 | use_after_move
+@derive(Copy)
+enum X<A, B, C> { Leaf { v: A }, N { a: X<B, C, A> } }
+fn take(move a: X<u64, u64, u64>) -> u8 { 3 }
+fn main() -> u8 {
+    let a: X<u64, u64, u64> = X.Leaf { v: 5 }
+    take(a) + take(a)
+}
+=== types_swap_vec | use_after_move
+@derive(Copy)
+enum X<A, B> { Leaf { v: A }, N { a: X<B, A> } }
+fn take(move a: X<u64, std.Vec<u64>>) -> u8 { 3 }
+fn main() -> u8 {
+    let l: std.Vec<u64> = std.Vec.new()
+    l.push(5)
+    let i: X<std.Vec<u64>, u64> = X.Leaf { v: l }
+    let a: X<u64, std.Vec<u64>> = X.N { a: i }
+    take(a) + take(a)
+}
+=== types_self_16 | accept
+enum X<T> { Leaf { v: T }, N0 { a: X<T>, b: X<T> }, N1 { a: X<T>, b: X<T> }, N2 { a: X<T>, b: X<T> }, N3 { a: X<T>, b: X<T> }, N4 { a: X<T>, b: X<T> }, N5 { a: X<T>, b: X<T> }, N6 { a: X<T>, b: X<T> }, N7 { a: X<T>, b: X<T> } }
+fn keep<T>(move x: X<T>) -> X<T> { x }
+fn eat(move x: X<u64>) -> u64 { match x { .Leaf { v: v } => v
+ _ => 0u64 } }
+fn peek(x: X<u64>) -> u64 { match x { .Leaf { v: v } => v
+ _ => 0u64 } }
+pub fn main() -> u8 { let a: X<u64> = X.Leaf { v: 7 }
+ let n = peek(a)
+ let b = keep(move a)
+ (n + eat(move b)).to_u8() }
+=== types_self_16_bad | use_after_move
+enum X<T> { Leaf { v: T }, N0 { a: X<T>, b: X<T> }, N1 { a: X<T>, b: X<T> }, N2 { a: X<T>, b: X<T> }, N3 { a: X<T>, b: X<T> }, N4 { a: X<T>, b: X<T> }, N5 { a: X<T>, b: X<T> }, N6 { a: X<T>, b: X<T> }, N7 { a: X<T>, b: X<T> } }
+fn keep<T>(move x: X<T>) -> X<T> { x }
+fn eat(move x: X<u64>) -> u64 { match x { .Leaf { v: v } => v
+ _ => 0u64 } }
+fn peek(x: X<u64>) -> u64 { match x { .Leaf { v: v } => v
+ _ => 0u64 } }
+pub fn main() -> u8 { let a: X<u64> = X.Leaf { v: 7 }
+ let b = keep(move a)
+ (peek(a) + eat(move b)).to_u8() }
+=== types_self_60 | accept
+enum X<T> { Leaf { v: T }, N0 { a: X<T>, b: X<T> }, N1 { a: X<T>, b: X<T> }, N2 { a: X<T>, b: X<T> }, N3 { a: X<T>, b: X<T> }, N4 { a: X<T>, b: X<T> }, N5 { a: X<T>, b: X<T> }, N6 { a: X<T>, b: X<T> }, N7 { a: X<T>, b: X<T> }, N8 { a: X<T>, b: X<T> }, N9 { a: X<T>, b: X<T> }, N10 { a: X<T>, b: X<T> }, N11 { a: X<T>, b: X<T> }, N12 { a: X<T>, b: X<T> }, N13 { a: X<T>, b: X<T> }, N14 { a: X<T>, b: X<T> }, N15 { a: X<T>, b: X<T> }, N16 { a: X<T>, b: X<T> }, N17 { a: X<T>, b: X<T> }, N18 { a: X<T>, b: X<T> }, N19 { a: X<T>, b: X<T> }, N20 { a: X<T>, b: X<T> }, N21 { a: X<T>, b: X<T> }, N22 { a: X<T>, b: X<T> }, N23 { a: X<T>, b: X<T> }, N24 { a: X<T>, b: X<T> }, N25 { a: X<T>, b: X<T> }, N26 { a: X<T>, b: X<T> }, N27 { a: X<T>, b: X<T> }, N28 { a: X<T>, b: X<T> }, N29 { a: X<T>, b: X<T> } }
+fn keep<T>(move x: X<T>) -> X<T> { x }
+fn eat(move x: X<u64>) -> u64 { match x { .Leaf { v: v } => v
+ _ => 0u64 } }
+fn peek(x: X<u64>) -> u64 { match x { .Leaf { v: v } => v
+ _ => 0u64 } }
+pub fn main() -> u8 { let a: X<u64> = X.Leaf { v: 7 }
+ let n = peek(a)
+ let b = keep(move a)
+ (n + eat(move b)).to_u8() }
+=== types_self_60_bad | use_after_move
+enum X<T> { Leaf { v: T }, N0 { a: X<T>, b: X<T> }, N1 { a: X<T>, b: X<T> }, N2 { a: X<T>, b: X<T> }, N3 { a: X<T>, b: X<T> }, N4 { a: X<T>, b: X<T> }, N5 { a: X<T>, b: X<T> }, N6 { a: X<T>, b: X<T> }, N7 { a: X<T>, b: X<T> }, N8 { a: X<T>, b: X<T> }, N9 { a: X<T>, b: X<T> }, N10 { a: X<T>, b: X<T> }, N11 { a: X<T>, b: X<T> }, N12 { a: X<T>, b: X<T> }, N13 { a: X<T>, b: X<T> }, N14 { a: X<T>, b: X<T> }, N15 { a: X<T>, b: X<T> }, N16 { a: X<T>, b: X<T> }, N17 { a: X<T>, b: X<T> }, N18 { a: X<T>, b: X<T> }, N19 { a: X<T>, b: X<T> }, N20 { a: X<T>, b: X<T> }, N21 { a: X<T>, b: X<T> }, N22 { a: X<T>, b: X<T> }, N23 { a: X<T>, b: X<T> }, N24 { a: X<T>, b: X<T> }, N25 { a: X<T>, b: X<T> }, N26 { a: X<T>, b: X<T> }, N27 { a: X<T>, b: X<T> }, N28 { a: X<T>, b: X<T> }, N29 { a: X<T>, b: X<T> } }
+fn keep<T>(move x: X<T>) -> X<T> { x }
+fn eat(move x: X<u64>) -> u64 { match x { .Leaf { v: v } => v
+ _ => 0u64 } }
+fn peek(x: X<u64>) -> u64 { match x { .Leaf { v: v } => v
+ _ => 0u64 } }
+pub fn main() -> u8 { let a: X<u64> = X.Leaf { v: 7 }
+ let b = keep(move a)
+ (peek(a) + eat(move b)).to_u8() }
+=== types_mutual_many | accept
+struct R { s: str, n: u64 }
+enum A<T> { L { v: T }, M { b: B<T> }, E }
+enum B<T> { L { n: u64 }, M { a: A<T>, c: C<T> }, E }
+enum C<T> { L { v: T }, M { a: A<T> }, E }
+@derive(Copy)
+enum K { L { v: u64 }, M { j: J } }
+@derive(Copy)
+enum J { L { v: u64 }, M { k: K } }
+fn f0(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 0 }
+fn g0(move k: K) -> K { let j = k
+ 
+ j }
+fn f1(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 1 }
+fn g1(move k: K) -> K { let j = k
+ 
+ j }
+fn f2(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 2 }
+fn g2(move k: K) -> K { let j = k
+ 
+ j }
+fn f3(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 3 }
+fn g3(move k: K) -> K { let j = k
+ 
+ j }
+fn f4(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 4 }
+fn g4(move k: K) -> K { let j = k
+ 
+ j }
+fn f5(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 5 }
+fn g5(move k: K) -> K { let j = k
+ 
+ j }
+fn f6(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 6 }
+fn g6(move k: K) -> K { let j = k
+ 
+ j }
+fn f7(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 7 }
+fn g7(move k: K) -> K { let j = k
+ 
+ j }
+fn f8(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 8 }
+fn g8(move k: K) -> K { let j = k
+ 
+ j }
+fn f9(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 9 }
+fn g9(move k: K) -> K { let j = k
+ 
+ j }
+fn f10(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 10 }
+fn g10(move k: K) -> K { let j = k
+ 
+ j }
+fn f11(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 11 }
+fn g11(move k: K) -> K { let j = k
+ 
+ j }
+fn f12(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 12 }
+fn g12(move k: K) -> K { let j = k
+ 
+ j }
+fn f13(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 13 }
+fn g13(move k: K) -> K { let j = k
+ 
+ j }
+fn f14(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 14 }
+fn g14(move k: K) -> K { let j = k
+ 
+ j }
+fn f15(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 15 }
+fn g15(move k: K) -> K { let j = k
+ 
+ j }
+fn f16(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 16 }
+fn g16(move k: K) -> K { let j = k
+ 
+ j }
+fn f17(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 17 }
+fn g17(move k: K) -> K { let j = k
+ 
+ j }
+fn f18(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 18 }
+fn g18(move k: K) -> K { let j = k
+ 
+ j }
+fn f19(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 19 }
+fn g19(move k: K) -> K { let j = k
+ 
+ j }
+fn f20(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 20 }
+fn g20(move k: K) -> K { let j = k
+ 
+ j }
+fn f21(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 21 }
+fn g21(move k: K) -> K { let j = k
+ 
+ j }
+fn f22(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 22 }
+fn g22(move k: K) -> K { let j = k
+ 
+ j }
+fn f23(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 23 }
+fn g23(move k: K) -> K { let j = k
+ 
+ j }
+fn f24(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 24 }
+fn g24(move k: K) -> K { let j = k
+ 
+ j }
+fn f25(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 25 }
+fn g25(move k: K) -> K { let j = k
+ 
+ j }
+fn f26(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 26 }
+fn g26(move k: K) -> K { let j = k
+ 
+ j }
+fn f27(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 27 }
+fn g27(move k: K) -> K { let j = k
+ 
+ j }
+fn f28(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 28 }
+fn g28(move k: K) -> K { let j = k
+ 
+ j }
+fn f29(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 29 }
+fn g29(move k: K) -> K { let j = k
+ 
+ j }
+fn f30(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 30 }
+fn g30(move k: K) -> K { let j = k
+ 
+ j }
+fn f31(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 31 }
+fn g31(move k: K) -> K { let j = k
+ 
+ j }
+fn f32(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 32 }
+fn g32(move k: K) -> K { let j = k
+ 
+ j }
+fn f33(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 33 }
+fn g33(move k: K) -> K { let j = k
+ 
+ j }
+fn f34(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 34 }
+fn g34(move k: K) -> K { let j = k
+ 
+ j }
+fn f35(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 35 }
+fn g35(move k: K) -> K { let j = k
+ 
+ j }
+fn f36(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 36 }
+fn g36(move k: K) -> K { let j = k
+ 
+ j }
+fn f37(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 37 }
+fn g37(move k: K) -> K { let j = k
+ 
+ j }
+fn f38(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 38 }
+fn g38(move k: K) -> K { let j = k
+ 
+ j }
+fn f39(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 39 }
+fn g39(move k: K) -> K { let j = k
+ 
+ j }
+fn f40(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 40 }
+fn g40(move k: K) -> K { let j = k
+ 
+ j }
+fn f41(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 41 }
+fn g41(move k: K) -> K { let j = k
+ 
+ j }
+fn f42(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 42 }
+fn g42(move k: K) -> K { let j = k
+ 
+ j }
+fn f43(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 43 }
+fn g43(move k: K) -> K { let j = k
+ 
+ j }
+fn f44(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 44 }
+fn g44(move k: K) -> K { let j = k
+ 
+ j }
+fn f45(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 45 }
+fn g45(move k: K) -> K { let j = k
+ 
+ j }
+fn f46(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 46 }
+fn g46(move k: K) -> K { let j = k
+ 
+ j }
+fn f47(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 47 }
+fn g47(move k: K) -> K { let j = k
+ 
+ j }
+fn f48(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 48 }
+fn g48(move k: K) -> K { let j = k
+ 
+ j }
+fn f49(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 49 }
+fn g49(move k: K) -> K { let j = k
+ 
+ j }
+fn f50(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 50 }
+fn g50(move k: K) -> K { let j = k
+ 
+ j }
+fn f51(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 51 }
+fn g51(move k: K) -> K { let j = k
+ 
+ j }
+fn f52(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 52 }
+fn g52(move k: K) -> K { let j = k
+ 
+ j }
+fn f53(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 53 }
+fn g53(move k: K) -> K { let j = k
+ 
+ j }
+fn f54(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 54 }
+fn g54(move k: K) -> K { let j = k
+ 
+ j }
+fn f55(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 55 }
+fn g55(move k: K) -> K { let j = k
+ 
+ j }
+fn f56(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 56 }
+fn g56(move k: K) -> K { let j = k
+ 
+ j }
+fn f57(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 57 }
+fn g57(move k: K) -> K { let j = k
+ 
+ j }
+fn f58(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 58 }
+fn g58(move k: K) -> K { let j = k
+ 
+ j }
+fn f59(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 59 }
+fn g59(move k: K) -> K { let j = k
+ 
+ j }
+fn f60(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 60 }
+fn g60(move k: K) -> K { let j = k
+ 
+ j }
+fn f61(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 61 }
+fn g61(move k: K) -> K { let j = k
+ 
+ j }
+fn f62(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 62 }
+fn g62(move k: K) -> K { let j = k
+ 
+ j }
+fn f63(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 63 }
+fn g63(move k: K) -> K { let j = k
+ 
+ j }
+fn f64(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 64 }
+fn g64(move k: K) -> K { let j = k
+ 
+ j }
+fn f65(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 65 }
+fn g65(move k: K) -> K { let j = k
+ 
+ j }
+fn f66(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 66 }
+fn g66(move k: K) -> K { let j = k
+ 
+ j }
+fn f67(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 67 }
+fn g67(move k: K) -> K { let j = k
+ 
+ j }
+fn f68(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 68 }
+fn g68(move k: K) -> K { let j = k
+ 
+ j }
+fn f69(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 69 }
+fn g69(move k: K) -> K { let j = k
+ 
+ j }
+fn f70(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 70 }
+fn g70(move k: K) -> K { let j = k
+ 
+ j }
+fn f71(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 71 }
+fn g71(move k: K) -> K { let j = k
+ 
+ j }
+fn f72(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 72 }
+fn g72(move k: K) -> K { let j = k
+ 
+ j }
+fn f73(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 73 }
+fn g73(move k: K) -> K { let j = k
+ 
+ j }
+fn f74(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 74 }
+fn g74(move k: K) -> K { let j = k
+ 
+ j }
+fn f75(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 75 }
+fn g75(move k: K) -> K { let j = k
+ 
+ j }
+fn f76(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 76 }
+fn g76(move k: K) -> K { let j = k
+ 
+ j }
+fn f77(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 77 }
+fn g77(move k: K) -> K { let j = k
+ 
+ j }
+fn f78(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 78 }
+fn g78(move k: K) -> K { let j = k
+ 
+ j }
+fn f79(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 79 }
+fn g79(move k: K) -> K { let j = k
+ 
+ j }
+fn f80(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 80 }
+fn g80(move k: K) -> K { let j = k
+ 
+ j }
+fn f81(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 81 }
+fn g81(move k: K) -> K { let j = k
+ 
+ j }
+fn f82(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 82 }
+fn g82(move k: K) -> K { let j = k
+ 
+ j }
+fn f83(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 83 }
+fn g83(move k: K) -> K { let j = k
+ 
+ j }
+fn f84(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 84 }
+fn g84(move k: K) -> K { let j = k
+ 
+ j }
+fn f85(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 85 }
+fn g85(move k: K) -> K { let j = k
+ 
+ j }
+fn f86(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 86 }
+fn g86(move k: K) -> K { let j = k
+ 
+ j }
+fn f87(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 87 }
+fn g87(move k: K) -> K { let j = k
+ 
+ j }
+fn f88(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 88 }
+fn g88(move k: K) -> K { let j = k
+ 
+ j }
+fn f89(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 89 }
+fn g89(move k: K) -> K { let j = k
+ 
+ j }
+fn f90(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 90 }
+fn g90(move k: K) -> K { let j = k
+ 
+ j }
+fn f91(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 91 }
+fn g91(move k: K) -> K { let j = k
+ 
+ j }
+fn f92(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 92 }
+fn g92(move k: K) -> K { let j = k
+ 
+ j }
+fn f93(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 93 }
+fn g93(move k: K) -> K { let j = k
+ 
+ j }
+fn f94(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 94 }
+fn g94(move k: K) -> K { let j = k
+ 
+ j }
+fn f95(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 95 }
+fn g95(move k: K) -> K { let j = k
+ 
+ j }
+fn f96(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 96 }
+fn g96(move k: K) -> K { let j = k
+ 
+ j }
+fn f97(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 97 }
+fn g97(move k: K) -> K { let j = k
+ 
+ j }
+fn f98(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 98 }
+fn g98(move k: K) -> K { let j = k
+ 
+ j }
+fn f99(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 99 }
+fn g99(move k: K) -> K { let j = k
+ 
+ j }
+fn f100(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 100 }
+fn g100(move k: K) -> K { let j = k
+ 
+ j }
+fn f101(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 101 }
+fn g101(move k: K) -> K { let j = k
+ 
+ j }
+fn f102(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 102 }
+fn g102(move k: K) -> K { let j = k
+ 
+ j }
+fn f103(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 103 }
+fn g103(move k: K) -> K { let j = k
+ 
+ j }
+fn f104(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 104 }
+fn g104(move k: K) -> K { let j = k
+ 
+ j }
+fn f105(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 105 }
+fn g105(move k: K) -> K { let j = k
+ 
+ j }
+fn f106(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 106 }
+fn g106(move k: K) -> K { let j = k
+ 
+ j }
+fn f107(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 107 }
+fn g107(move k: K) -> K { let j = k
+ 
+ j }
+fn f108(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 108 }
+fn g108(move k: K) -> K { let j = k
+ 
+ j }
+fn f109(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 109 }
+fn g109(move k: K) -> K { let j = k
+ 
+ j }
+fn f110(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 110 }
+fn g110(move k: K) -> K { let j = k
+ 
+ j }
+fn f111(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 111 }
+fn g111(move k: K) -> K { let j = k
+ 
+ j }
+fn f112(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 112 }
+fn g112(move k: K) -> K { let j = k
+ 
+ j }
+fn f113(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 113 }
+fn g113(move k: K) -> K { let j = k
+ 
+ j }
+fn f114(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 114 }
+fn g114(move k: K) -> K { let j = k
+ 
+ j }
+fn f115(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 115 }
+fn g115(move k: K) -> K { let j = k
+ 
+ j }
+fn f116(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 116 }
+fn g116(move k: K) -> K { let j = k
+ 
+ j }
+fn f117(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 117 }
+fn g117(move k: K) -> K { let j = k
+ 
+ j }
+fn f118(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 118 }
+fn g118(move k: K) -> K { let j = k
+ 
+ j }
+fn f119(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 119 }
+fn g119(move k: K) -> K { let j = k
+ 
+ j }
+fn f120(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 120 }
+fn g120(move k: K) -> K { let j = k
+ 
+ j }
+fn f121(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 121 }
+fn g121(move k: K) -> K { let j = k
+ 
+ j }
+fn f122(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 122 }
+fn g122(move k: K) -> K { let j = k
+ 
+ j }
+fn f123(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 123 }
+fn g123(move k: K) -> K { let j = k
+ 
+ j }
+fn f124(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 124 }
+fn g124(move k: K) -> K { let j = k
+ 
+ j }
+fn f125(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 125 }
+fn g125(move k: K) -> K { let j = k
+ 
+ j }
+fn f126(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 126 }
+fn g126(move k: K) -> K { let j = k
+ 
+ j }
+fn f127(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 127 }
+fn g127(move k: K) -> K { let j = k
+ 
+ j }
+fn f128(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 128 }
+fn g128(move k: K) -> K { let j = k
+ 
+ j }
+fn f129(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 129 }
+fn g129(move k: K) -> K { let j = k
+ 
+ j }
+fn f130(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 130 }
+fn g130(move k: K) -> K { let j = k
+ 
+ j }
+fn f131(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 131 }
+fn g131(move k: K) -> K { let j = k
+ 
+ j }
+fn f132(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 132 }
+fn g132(move k: K) -> K { let j = k
+ 
+ j }
+fn f133(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 133 }
+fn g133(move k: K) -> K { let j = k
+ 
+ j }
+fn f134(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 134 }
+fn g134(move k: K) -> K { let j = k
+ 
+ j }
+fn f135(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 135 }
+fn g135(move k: K) -> K { let j = k
+ 
+ j }
+fn f136(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 136 }
+fn g136(move k: K) -> K { let j = k
+ 
+ j }
+fn f137(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 137 }
+fn g137(move k: K) -> K { let j = k
+ 
+ j }
+fn f138(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 138 }
+fn g138(move k: K) -> K { let j = k
+ 
+ j }
+fn f139(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 139 }
+fn g139(move k: K) -> K { let j = k
+ 
+ j }
+fn f140(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 140 }
+fn g140(move k: K) -> K { let j = k
+ 
+ j }
+fn f141(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 141 }
+fn g141(move k: K) -> K { let j = k
+ 
+ j }
+fn f142(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 142 }
+fn g142(move k: K) -> K { let j = k
+ 
+ j }
+fn f143(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 143 }
+fn g143(move k: K) -> K { let j = k
+ 
+ j }
+fn f144(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 144 }
+fn g144(move k: K) -> K { let j = k
+ 
+ j }
+fn f145(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 145 }
+fn g145(move k: K) -> K { let j = k
+ 
+ j }
+fn f146(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 146 }
+fn g146(move k: K) -> K { let j = k
+ 
+ j }
+fn f147(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 147 }
+fn g147(move k: K) -> K { let j = k
+ 
+ j }
+fn f148(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 148 }
+fn g148(move k: K) -> K { let j = k
+ 
+ j }
+fn f149(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 149 }
+fn g149(move k: K) -> K { let j = k
+ 
+ j }
+fn f150(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 150 }
+fn g150(move k: K) -> K { let j = k
+ 
+ j }
+fn f151(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 151 }
+fn g151(move k: K) -> K { let j = k
+ 
+ j }
+fn f152(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 152 }
+fn g152(move k: K) -> K { let j = k
+ 
+ j }
+fn f153(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 153 }
+fn g153(move k: K) -> K { let j = k
+ 
+ j }
+fn f154(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 154 }
+fn g154(move k: K) -> K { let j = k
+ 
+ j }
+fn f155(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 155 }
+fn g155(move k: K) -> K { let j = k
+ 
+ j }
+fn f156(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 156 }
+fn g156(move k: K) -> K { let j = k
+ 
+ j }
+fn f157(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 157 }
+fn g157(move k: K) -> K { let j = k
+ 
+ j }
+fn f158(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 158 }
+fn g158(move k: K) -> K { let j = k
+ 
+ j }
+fn f159(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 159 }
+fn g159(move k: K) -> K { let j = k
+ 
+ j }
+fn f160(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 160 }
+fn g160(move k: K) -> K { let j = k
+ 
+ j }
+fn f161(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 161 }
+fn g161(move k: K) -> K { let j = k
+ 
+ j }
+fn f162(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 162 }
+fn g162(move k: K) -> K { let j = k
+ 
+ j }
+fn f163(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 163 }
+fn g163(move k: K) -> K { let j = k
+ 
+ j }
+fn f164(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 164 }
+fn g164(move k: K) -> K { let j = k
+ 
+ j }
+fn f165(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 165 }
+fn g165(move k: K) -> K { let j = k
+ 
+ j }
+fn f166(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 166 }
+fn g166(move k: K) -> K { let j = k
+ 
+ j }
+fn f167(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 167 }
+fn g167(move k: K) -> K { let j = k
+ 
+ j }
+fn f168(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 168 }
+fn g168(move k: K) -> K { let j = k
+ 
+ j }
+fn f169(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 169 }
+fn g169(move k: K) -> K { let j = k
+ 
+ j }
+fn f170(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 170 }
+fn g170(move k: K) -> K { let j = k
+ 
+ j }
+fn f171(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 171 }
+fn g171(move k: K) -> K { let j = k
+ 
+ j }
+fn f172(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 172 }
+fn g172(move k: K) -> K { let j = k
+ 
+ j }
+fn f173(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 173 }
+fn g173(move k: K) -> K { let j = k
+ 
+ j }
+fn f174(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 174 }
+fn g174(move k: K) -> K { let j = k
+ 
+ j }
+fn f175(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 175 }
+fn g175(move k: K) -> K { let j = k
+ 
+ j }
+fn f176(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 176 }
+fn g176(move k: K) -> K { let j = k
+ 
+ j }
+fn f177(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 177 }
+fn g177(move k: K) -> K { let j = k
+ 
+ j }
+fn f178(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 178 }
+fn g178(move k: K) -> K { let j = k
+ 
+ j }
+fn f179(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 179 }
+fn g179(move k: K) -> K { let j = k
+ 
+ j }
+fn f180(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 180 }
+fn g180(move k: K) -> K { let j = k
+ 
+ j }
+fn f181(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 181 }
+fn g181(move k: K) -> K { let j = k
+ 
+ j }
+fn f182(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 182 }
+fn g182(move k: K) -> K { let j = k
+ 
+ j }
+fn f183(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 183 }
+fn g183(move k: K) -> K { let j = k
+ 
+ j }
+fn f184(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 184 }
+fn g184(move k: K) -> K { let j = k
+ 
+ j }
+fn f185(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 185 }
+fn g185(move k: K) -> K { let j = k
+ 
+ j }
+fn f186(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 186 }
+fn g186(move k: K) -> K { let j = k
+ 
+ j }
+fn f187(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 187 }
+fn g187(move k: K) -> K { let j = k
+ 
+ j }
+fn f188(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 188 }
+fn g188(move k: K) -> K { let j = k
+ 
+ j }
+fn f189(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 189 }
+fn g189(move k: K) -> K { let j = k
+ 
+ j }
+fn f190(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 190 }
+fn g190(move k: K) -> K { let j = k
+ 
+ j }
+fn f191(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 191 }
+fn g191(move k: K) -> K { let j = k
+ 
+ j }
+fn f192(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 192 }
+fn g192(move k: K) -> K { let j = k
+ 
+ j }
+fn f193(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 193 }
+fn g193(move k: K) -> K { let j = k
+ 
+ j }
+fn f194(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 194 }
+fn g194(move k: K) -> K { let j = k
+ 
+ j }
+fn f195(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 195 }
+fn g195(move k: K) -> K { let j = k
+ 
+ j }
+fn f196(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 196 }
+fn g196(move k: K) -> K { let j = k
+ 
+ j }
+fn f197(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 197 }
+fn g197(move k: K) -> K { let j = k
+ 
+ j }
+fn f198(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 198 }
+fn g198(move k: K) -> K { let j = k
+ 
+ j }
+fn f199(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 199 }
+fn g199(move k: K) -> K { let j = k
+ 
+ j }
+pub fn main() -> u8 { 3 }
+=== types_mutual_many_bad | live_view
+struct R { s: str, n: u64 }
+enum A<T> { L { v: T }, M { b: B<T> }, E }
+enum B<T> { L { n: u64 }, M { a: A<T>, c: C<T> }, E }
+enum C<T> { L { v: T }, M { a: A<T> }, E }
+@derive(Copy)
+enum K { L { v: u64 }, M { j: J } }
+@derive(Copy)
+enum J { L { v: u64 }, M { k: K } }
+fn f0(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 0 }
+fn g0(move k: K) -> K { let j = k
+ 
+ j }
+fn f1(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 1 }
+fn g1(move k: K) -> K { let j = k
+ 
+ j }
+fn f2(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 2 }
+fn g2(move k: K) -> K { let j = k
+ 
+ j }
+fn f3(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 3 }
+fn g3(move k: K) -> K { let j = k
+ 
+ j }
+fn f4(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 4 }
+fn g4(move k: K) -> K { let j = k
+ 
+ j }
+fn f5(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 5 }
+fn g5(move k: K) -> K { let j = k
+ 
+ j }
+fn f6(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 6 }
+fn g6(move k: K) -> K { let j = k
+ 
+ j }
+fn f7(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 7 }
+fn g7(move k: K) -> K { let j = k
+ 
+ j }
+fn f8(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 8 }
+fn g8(move k: K) -> K { let j = k
+ 
+ j }
+fn f9(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 9 }
+fn g9(move k: K) -> K { let j = k
+ 
+ j }
+fn f10(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 10 }
+fn g10(move k: K) -> K { let j = k
+ 
+ j }
+fn f11(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 11 }
+fn g11(move k: K) -> K { let j = k
+ 
+ j }
+fn f12(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 12 }
+fn g12(move k: K) -> K { let j = k
+ 
+ j }
+fn f13(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 13 }
+fn g13(move k: K) -> K { let j = k
+ 
+ j }
+fn f14(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 14 }
+fn g14(move k: K) -> K { let j = k
+ 
+ j }
+fn f15(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 15 }
+fn g15(move k: K) -> K { let j = k
+ 
+ j }
+fn f16(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 16 }
+fn g16(move k: K) -> K { let j = k
+ 
+ j }
+fn f17(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 17 }
+fn g17(move k: K) -> K { let j = k
+ 
+ j }
+fn f18(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 18 }
+fn g18(move k: K) -> K { let j = k
+ 
+ j }
+fn f19(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 19 }
+fn g19(move k: K) -> K { let j = k
+ 
+ j }
+fn f20(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 20 }
+fn g20(move k: K) -> K { let j = k
+ 
+ j }
+fn f21(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 21 }
+fn g21(move k: K) -> K { let j = k
+ 
+ j }
+fn f22(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 22 }
+fn g22(move k: K) -> K { let j = k
+ 
+ j }
+fn f23(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 23 }
+fn g23(move k: K) -> K { let j = k
+ 
+ j }
+fn f24(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 24 }
+fn g24(move k: K) -> K { let j = k
+ 
+ j }
+fn f25(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 25 }
+fn g25(move k: K) -> K { let j = k
+ 
+ j }
+fn f26(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 26 }
+fn g26(move k: K) -> K { let j = k
+ 
+ j }
+fn f27(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 27 }
+fn g27(move k: K) -> K { let j = k
+ 
+ j }
+fn f28(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 28 }
+fn g28(move k: K) -> K { let j = k
+ 
+ j }
+fn f29(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 29 }
+fn g29(move k: K) -> K { let j = k
+ 
+ j }
+fn f30(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 30 }
+fn g30(move k: K) -> K { let j = k
+ 
+ j }
+fn f31(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 31 }
+fn g31(move k: K) -> K { let j = k
+ 
+ j }
+fn f32(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 32 }
+fn g32(move k: K) -> K { let j = k
+ 
+ j }
+fn f33(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 33 }
+fn g33(move k: K) -> K { let j = k
+ 
+ j }
+fn f34(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 34 }
+fn g34(move k: K) -> K { let j = k
+ 
+ j }
+fn f35(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 35 }
+fn g35(move k: K) -> K { let j = k
+ 
+ j }
+fn f36(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 36 }
+fn g36(move k: K) -> K { let j = k
+ 
+ j }
+fn f37(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 37 }
+fn g37(move k: K) -> K { let j = k
+ 
+ j }
+fn f38(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 38 }
+fn g38(move k: K) -> K { let j = k
+ 
+ j }
+fn f39(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 39 }
+fn g39(move k: K) -> K { let j = k
+ 
+ j }
+fn f40(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 40 }
+fn g40(move k: K) -> K { let j = k
+ 
+ j }
+fn f41(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 41 }
+fn g41(move k: K) -> K { let j = k
+ 
+ j }
+fn f42(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 42 }
+fn g42(move k: K) -> K { let j = k
+ 
+ j }
+fn f43(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 43 }
+fn g43(move k: K) -> K { let j = k
+ 
+ j }
+fn f44(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 44 }
+fn g44(move k: K) -> K { let j = k
+ 
+ j }
+fn f45(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 45 }
+fn g45(move k: K) -> K { let j = k
+ 
+ j }
+fn f46(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 46 }
+fn g46(move k: K) -> K { let j = k
+ 
+ j }
+fn f47(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 47 }
+fn g47(move k: K) -> K { let j = k
+ 
+ j }
+fn f48(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 48 }
+fn g48(move k: K) -> K { let j = k
+ 
+ j }
+fn f49(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 49 }
+fn g49(move k: K) -> K { let j = k
+ 
+ j }
+fn f50(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 50 }
+fn g50(move k: K) -> K { let j = k
+ 
+ j }
+fn f51(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 51 }
+fn g51(move k: K) -> K { let j = k
+ 
+ j }
+fn f52(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 52 }
+fn g52(move k: K) -> K { let j = k
+ 
+ j }
+fn f53(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 53 }
+fn g53(move k: K) -> K { let j = k
+ 
+ j }
+fn f54(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 54 }
+fn g54(move k: K) -> K { let j = k
+ 
+ j }
+fn f55(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 55 }
+fn g55(move k: K) -> K { let j = k
+ 
+ j }
+fn f56(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 56 }
+fn g56(move k: K) -> K { let j = k
+ 
+ j }
+fn f57(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 57 }
+fn g57(move k: K) -> K { let j = k
+ 
+ j }
+fn f58(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 58 }
+fn g58(move k: K) -> K { let j = k
+ 
+ j }
+fn f59(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 59 }
+fn g59(move k: K) -> K { let j = k
+ 
+ j }
+fn f60(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 60 }
+fn g60(move k: K) -> K { let j = k
+ 
+ j }
+fn f61(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 61 }
+fn g61(move k: K) -> K { let j = k
+ 
+ j }
+fn f62(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 62 }
+fn g62(move k: K) -> K { let j = k
+ 
+ j }
+fn f63(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 63 }
+fn g63(move k: K) -> K { let j = k
+ 
+ j }
+fn f64(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 64 }
+fn g64(move k: K) -> K { let j = k
+ 
+ j }
+fn f65(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 65 }
+fn g65(move k: K) -> K { let j = k
+ 
+ j }
+fn f66(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 66 }
+fn g66(move k: K) -> K { let j = k
+ 
+ j }
+fn f67(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 67 }
+fn g67(move k: K) -> K { let j = k
+ 
+ j }
+fn f68(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 68 }
+fn g68(move k: K) -> K { let j = k
+ 
+ j }
+fn f69(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 69 }
+fn g69(move k: K) -> K { let j = k
+ 
+ j }
+fn f70(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 70 }
+fn g70(move k: K) -> K { let j = k
+ 
+ j }
+fn f71(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 71 }
+fn g71(move k: K) -> K { let j = k
+ 
+ j }
+fn f72(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 72 }
+fn g72(move k: K) -> K { let j = k
+ 
+ j }
+fn f73(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 73 }
+fn g73(move k: K) -> K { let j = k
+ 
+ j }
+fn f74(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 74 }
+fn g74(move k: K) -> K { let j = k
+ 
+ j }
+fn f75(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 75 }
+fn g75(move k: K) -> K { let j = k
+ 
+ j }
+fn f76(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 76 }
+fn g76(move k: K) -> K { let j = k
+ 
+ j }
+fn f77(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 77 }
+fn g77(move k: K) -> K { let j = k
+ 
+ j }
+fn f78(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 78 }
+fn g78(move k: K) -> K { let j = k
+ 
+ j }
+fn f79(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 79 }
+fn g79(move k: K) -> K { let j = k
+ 
+ j }
+fn f80(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 80 }
+fn g80(move k: K) -> K { let j = k
+ 
+ j }
+fn f81(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 81 }
+fn g81(move k: K) -> K { let j = k
+ 
+ j }
+fn f82(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 82 }
+fn g82(move k: K) -> K { let j = k
+ 
+ j }
+fn f83(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 83 }
+fn g83(move k: K) -> K { let j = k
+ 
+ j }
+fn f84(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 84 }
+fn g84(move k: K) -> K { let j = k
+ 
+ j }
+fn f85(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 85 }
+fn g85(move k: K) -> K { let j = k
+ 
+ j }
+fn f86(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 86 }
+fn g86(move k: K) -> K { let j = k
+ 
+ j }
+fn f87(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 87 }
+fn g87(move k: K) -> K { let j = k
+ 
+ j }
+fn f88(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 88 }
+fn g88(move k: K) -> K { let j = k
+ 
+ j }
+fn f89(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 89 }
+fn g89(move k: K) -> K { let j = k
+ 
+ j }
+fn f90(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 90 }
+fn g90(move k: K) -> K { let j = k
+ 
+ j }
+fn f91(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 91 }
+fn g91(move k: K) -> K { let j = k
+ 
+ j }
+fn f92(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 92 }
+fn g92(move k: K) -> K { let j = k
+ 
+ j }
+fn f93(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 93 }
+fn g93(move k: K) -> K { let j = k
+ 
+ j }
+fn f94(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 94 }
+fn g94(move k: K) -> K { let j = k
+ 
+ j }
+fn f95(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 95 }
+fn g95(move k: K) -> K { let j = k
+ 
+ j }
+fn f96(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 96 }
+fn g96(move k: K) -> K { let j = k
+ 
+ j }
+fn f97(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 97 }
+fn g97(move k: K) -> K { let j = k
+ 
+ j }
+fn f98(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 98 }
+fn g98(move k: K) -> K { let j = k
+ 
+ j }
+fn f99(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 99 }
+fn g99(move k: K) -> K { let j = k
+ 
+ j }
+fn f100(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 100 }
+fn g100(move k: K) -> K { let j = k
+ 
+ j }
+fn f101(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 101 }
+fn g101(move k: K) -> K { let j = k
+ 
+ j }
+fn f102(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 102 }
+fn g102(move k: K) -> K { let j = k
+ 
+ j }
+fn f103(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 103 }
+fn g103(move k: K) -> K { let j = k
+ 
+ j }
+fn f104(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 104 }
+fn g104(move k: K) -> K { let j = k
+ 
+ j }
+fn f105(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 105 }
+fn g105(move k: K) -> K { let j = k
+ 
+ j }
+fn f106(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 106 }
+fn g106(move k: K) -> K { let j = k
+ 
+ j }
+fn f107(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 107 }
+fn g107(move k: K) -> K { let j = k
+ 
+ j }
+fn f108(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 108 }
+fn g108(move k: K) -> K { let j = k
+ 
+ j }
+fn f109(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 109 }
+fn g109(move k: K) -> K { let j = k
+ 
+ j }
+fn f110(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 110 }
+fn g110(move k: K) -> K { let j = k
+ 
+ j }
+fn f111(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 111 }
+fn g111(move k: K) -> K { let j = k
+ 
+ j }
+fn f112(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 112 }
+fn g112(move k: K) -> K { let j = k
+ 
+ j }
+fn f113(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 113 }
+fn g113(move k: K) -> K { let j = k
+ 
+ j }
+fn f114(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 114 }
+fn g114(move k: K) -> K { let j = k
+ 
+ j }
+fn f115(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 115 }
+fn g115(move k: K) -> K { let j = k
+ 
+ j }
+fn f116(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 116 }
+fn g116(move k: K) -> K { let j = k
+ 
+ j }
+fn f117(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 117 }
+fn g117(move k: K) -> K { let j = k
+ 
+ j }
+fn f118(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 118 }
+fn g118(move k: K) -> K { let j = k
+ 
+ j }
+fn f119(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 119 }
+fn g119(move k: K) -> K { let j = k
+ 
+ j }
+fn f120(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 120 }
+fn g120(move k: K) -> K { let j = k
+ 
+ j }
+fn f121(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 121 }
+fn g121(move k: K) -> K { let j = k
+ 
+ j }
+fn f122(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 122 }
+fn g122(move k: K) -> K { let j = k
+ 
+ j }
+fn f123(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 123 }
+fn g123(move k: K) -> K { let j = k
+ 
+ j }
+fn f124(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 124 }
+fn g124(move k: K) -> K { let j = k
+ 
+ j }
+fn f125(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 125 }
+fn g125(move k: K) -> K { let j = k
+ 
+ j }
+fn f126(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 126 }
+fn g126(move k: K) -> K { let j = k
+ 
+ j }
+fn f127(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 127 }
+fn g127(move k: K) -> K { let j = k
+ 
+ j }
+fn f128(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 128 }
+fn g128(move k: K) -> K { let j = k
+ 
+ j }
+fn f129(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 129 }
+fn g129(move k: K) -> K { let j = k
+ 
+ j }
+fn f130(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 130 }
+fn g130(move k: K) -> K { let j = k
+ 
+ j }
+fn f131(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 131 }
+fn g131(move k: K) -> K { let j = k
+ 
+ j }
+fn f132(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 132 }
+fn g132(move k: K) -> K { let j = k
+ 
+ j }
+fn f133(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 133 }
+fn g133(move k: K) -> K { let j = k
+ 
+ j }
+fn f134(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 134 }
+fn g134(move k: K) -> K { let j = k
+ 
+ j }
+fn f135(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 135 }
+fn g135(move k: K) -> K { let j = k
+ 
+ j }
+fn f136(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 136 }
+fn g136(move k: K) -> K { let j = k
+ 
+ j }
+fn f137(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 137 }
+fn g137(move k: K) -> K { let j = k
+ 
+ j }
+fn f138(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 138 }
+fn g138(move k: K) -> K { let j = k
+ 
+ j }
+fn f139(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 139 }
+fn g139(move k: K) -> K { let j = k
+ 
+ j }
+fn f140(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 140 }
+fn g140(move k: K) -> K { let j = k
+ 
+ j }
+fn f141(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 141 }
+fn g141(move k: K) -> K { let j = k
+ 
+ j }
+fn f142(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 142 }
+fn g142(move k: K) -> K { let j = k
+ 
+ j }
+fn f143(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 143 }
+fn g143(move k: K) -> K { let j = k
+ 
+ j }
+fn f144(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 144 }
+fn g144(move k: K) -> K { let j = k
+ 
+ j }
+fn f145(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 145 }
+fn g145(move k: K) -> K { let j = k
+ 
+ j }
+fn f146(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 146 }
+fn g146(move k: K) -> K { let j = k
+ 
+ j }
+fn f147(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 147 }
+fn g147(move k: K) -> K { let j = k
+ 
+ j }
+fn f148(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 148 }
+fn g148(move k: K) -> K { let j = k
+ 
+ j }
+fn f149(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 149 }
+fn g149(move k: K) -> K { let j = k
+ 
+ j }
+fn f150(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ let d = b
+ 150 }
+fn g150(move k: K) -> K { let j = k
+ let q = k
+ j }
+fn f151(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 151 }
+fn g151(move k: K) -> K { let j = k
+ 
+ j }
+fn f152(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 152 }
+fn g152(move k: K) -> K { let j = k
+ 
+ j }
+fn f153(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 153 }
+fn g153(move k: K) -> K { let j = k
+ 
+ j }
+fn f154(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 154 }
+fn g154(move k: K) -> K { let j = k
+ 
+ j }
+fn f155(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 155 }
+fn g155(move k: K) -> K { let j = k
+ 
+ j }
+fn f156(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 156 }
+fn g156(move k: K) -> K { let j = k
+ 
+ j }
+fn f157(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 157 }
+fn g157(move k: K) -> K { let j = k
+ 
+ j }
+fn f158(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 158 }
+fn g158(move k: K) -> K { let j = k
+ 
+ j }
+fn f159(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 159 }
+fn g159(move k: K) -> K { let j = k
+ 
+ j }
+fn f160(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 160 }
+fn g160(move k: K) -> K { let j = k
+ 
+ j }
+fn f161(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 161 }
+fn g161(move k: K) -> K { let j = k
+ 
+ j }
+fn f162(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 162 }
+fn g162(move k: K) -> K { let j = k
+ 
+ j }
+fn f163(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 163 }
+fn g163(move k: K) -> K { let j = k
+ 
+ j }
+fn f164(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 164 }
+fn g164(move k: K) -> K { let j = k
+ 
+ j }
+fn f165(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 165 }
+fn g165(move k: K) -> K { let j = k
+ 
+ j }
+fn f166(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 166 }
+fn g166(move k: K) -> K { let j = k
+ 
+ j }
+fn f167(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 167 }
+fn g167(move k: K) -> K { let j = k
+ 
+ j }
+fn f168(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 168 }
+fn g168(move k: K) -> K { let j = k
+ 
+ j }
+fn f169(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 169 }
+fn g169(move k: K) -> K { let j = k
+ 
+ j }
+fn f170(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 170 }
+fn g170(move k: K) -> K { let j = k
+ 
+ j }
+fn f171(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 171 }
+fn g171(move k: K) -> K { let j = k
+ 
+ j }
+fn f172(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 172 }
+fn g172(move k: K) -> K { let j = k
+ 
+ j }
+fn f173(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 173 }
+fn g173(move k: K) -> K { let j = k
+ 
+ j }
+fn f174(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 174 }
+fn g174(move k: K) -> K { let j = k
+ 
+ j }
+fn f175(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 175 }
+fn g175(move k: K) -> K { let j = k
+ 
+ j }
+fn f176(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 176 }
+fn g176(move k: K) -> K { let j = k
+ 
+ j }
+fn f177(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 177 }
+fn g177(move k: K) -> K { let j = k
+ 
+ j }
+fn f178(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 178 }
+fn g178(move k: K) -> K { let j = k
+ 
+ j }
+fn f179(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 179 }
+fn g179(move k: K) -> K { let j = k
+ 
+ j }
+fn f180(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 180 }
+fn g180(move k: K) -> K { let j = k
+ 
+ j }
+fn f181(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 181 }
+fn g181(move k: K) -> K { let j = k
+ 
+ j }
+fn f182(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 182 }
+fn g182(move k: K) -> K { let j = k
+ 
+ j }
+fn f183(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 183 }
+fn g183(move k: K) -> K { let j = k
+ 
+ j }
+fn f184(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 184 }
+fn g184(move k: K) -> K { let j = k
+ 
+ j }
+fn f185(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 185 }
+fn g185(move k: K) -> K { let j = k
+ 
+ j }
+fn f186(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 186 }
+fn g186(move k: K) -> K { let j = k
+ 
+ j }
+fn f187(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 187 }
+fn g187(move k: K) -> K { let j = k
+ 
+ j }
+fn f188(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 188 }
+fn g188(move k: K) -> K { let j = k
+ 
+ j }
+fn f189(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 189 }
+fn g189(move k: K) -> K { let j = k
+ 
+ j }
+fn f190(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 190 }
+fn g190(move k: K) -> K { let j = k
+ 
+ j }
+fn f191(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 191 }
+fn g191(move k: K) -> K { let j = k
+ 
+ j }
+fn f192(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 192 }
+fn g192(move k: K) -> K { let j = k
+ 
+ j }
+fn f193(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 193 }
+fn g193(move k: K) -> K { let j = k
+ 
+ j }
+fn f194(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 194 }
+fn g194(move k: K) -> K { let j = k
+ 
+ j }
+fn f195(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 195 }
+fn g195(move k: K) -> K { let j = k
+ 
+ j }
+fn f196(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 196 }
+fn g196(move k: K) -> K { let j = k
+ 
+ j }
+fn f197(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 197 }
+fn g197(move k: K) -> K { let j = k
+ 
+ j }
+fn f198(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 198 }
+fn g198(move k: K) -> K { let j = k
+ 
+ j }
+fn f199(move a: A<R>, k: K) -> u64 { let b = a
+ let c: A<R> = b
+ 
+ 199 }
+fn g199(move k: K) -> K { let j = k
+ 
+ j }
+pub fn main() -> u8 { 3 }
+=== types_swap_u64_twice | use_after_move
+@derive(Copy)
+enum X<A, B> { Leaf { v: A }, N { a: X<B, A> } }
+fn take(move a: X<u64, u64>) -> u8 { 3 }
+fn main() -> u8 {
+    let a: X<u64, u64> = X.Leaf { v: 5 }
+    take(a) + take(a)
+}
+=== types_swap_u64_once | accept
+@derive(Copy)
+enum X<A, B> { Leaf { v: A }, N { a: X<B, A> } }
+fn take(move a: X<u64, u64>) -> u8 { 3 }
+fn main() -> u8 {
+    let a: X<u64, u64> = X.Leaf { v: 5 }
+    take(a)
+}
+=== types_seven_by_sixteen | accept
+struct W0 { f0: u64, f1: u64, f2: u64, f3: u64, f4: u64, f5: u64, f6: u64, f7: u64, f8: u64, f9: u64, f10: u64, f11: u64, f12: u64, f13: u64, f14: u64, f15: u64 }
+struct W1 { f0: W0, f1: W0, f2: W0, f3: W0, f4: W0, f5: W0, f6: W0, f7: W0, f8: W0, f9: W0, f10: W0, f11: W0, f12: W0, f13: W0, f14: W0, f15: W0 }
+struct W2 { f0: W1, f1: W1, f2: W1, f3: W1, f4: W1, f5: W1, f6: W1, f7: W1, f8: W1, f9: W1, f10: W1, f11: W1, f12: W1, f13: W1, f14: W1, f15: W1 }
+struct W3 { f0: W2, f1: W2, f2: W2, f3: W2, f4: W2, f5: W2, f6: W2, f7: W2, f8: W2, f9: W2, f10: W2, f11: W2, f12: W2, f13: W2, f14: W2, f15: W2 }
+struct W4 { f0: W3, f1: W3, f2: W3, f3: W3, f4: W3, f5: W3, f6: W3, f7: W3, f8: W3, f9: W3, f10: W3, f11: W3, f12: W3, f13: W3, f14: W3, f15: W3 }
+struct W5 { f0: W4, f1: W4, f2: W4, f3: W4, f4: W4, f5: W4, f6: W4, f7: W4, f8: W4, f9: W4, f10: W4, f11: W4, f12: W4, f13: W4, f14: W4, f15: W4 }
+struct W6 { f0: W5, f1: W5, f2: W5, f3: W5, f4: W5, f5: W5, f6: W5, f7: W5, f8: W5, f9: W5, f10: W5, f11: W5, f12: W5, f13: W5, f14: W5, f15: W5 }
+fn take(move x: [W6]) -> u64 { x.len }
+fn look(x: [W6], i: u64) -> u64 {
+ let y = x
+ let n = x[i].f1.f1.f1.f1.f1.f1.f1
+ n + x.len + take(y)
+}
+pub fn main() -> u8 { 3 }
+=== types_seven_by_sixteen_option | accept
+struct W0 { f0: u64, f1: u64, f2: u64, f3: u64, f4: u64, f5: u64, f6: u64, f7: u64, f8: u64, f9: u64, f10: u64, f11: u64, f12: u64, f13: u64, f14: u64, f15: u64 }
+struct W1 { f0: W0, f1: W0, f2: W0, f3: W0, f4: W0, f5: W0, f6: W0, f7: W0, f8: W0, f9: W0, f10: W0, f11: W0, f12: W0, f13: W0, f14: W0, f15: W0 }
+struct W2 { f0: W1, f1: W1, f2: W1, f3: W1, f4: W1, f5: W1, f6: W1, f7: W1, f8: W1, f9: W1, f10: W1, f11: W1, f12: W1, f13: W1, f14: W1, f15: W1 }
+struct W3 { f0: W2, f1: W2, f2: W2, f3: W2, f4: W2, f5: W2, f6: W2, f7: W2, f8: W2, f9: W2, f10: W2, f11: W2, f12: W2, f13: W2, f14: W2, f15: W2 }
+struct W4 { f0: W3, f1: W3, f2: W3, f3: W3, f4: W3, f5: W3, f6: W3, f7: W3, f8: W3, f9: W3, f10: W3, f11: W3, f12: W3, f13: W3, f14: W3, f15: W3 }
+struct W5 { f0: W4, f1: W4, f2: W4, f3: W4, f4: W4, f5: W4, f6: W4, f7: W4, f8: W4, f9: W4, f10: W4, f11: W4, f12: W4, f13: W4, f14: W4, f15: W4 }
+struct W6 { f0: W5, f1: W5, f2: W5, f3: W5, f4: W5, f5: W5, f6: W5, f7: W5, f8: W5, f9: W5, f10: W5, f11: W5, f12: W5, f13: W5, f14: W5, f15: W5 }
+fn none() -> Option<W6> { .None }
+fn look() -> u8 {
+ let a = none()
+ let b = a
+ if a is .None { return 4 }
+ if b is .None { return 5 }
+ 3
+}
+pub fn main() -> u8 { 3 }
+=== copy_derive_vec | invalid_copy
+@derive(Copy)
+struct W { v: Vec<u64> }
+pub fn main() -> u8 { let v: Vec<u64> = [1, 2, 3]
+ let a: W = W { v: v }
+ let b = a
+ b.v[0] = 77
+ a.v[0].to_u8() }
+=== copy_derive_vec_deeper | invalid_copy
+@derive(Copy)
+struct W { v: Vec<u64> }
+@derive(Copy)
+struct Q { w: W }
+pub fn main() -> u8 { let v: Vec<u64> = [1, 2, 3]
+ let a: Q = Q { w: W { v: v } }
+ let b = a
+ b.w.v[0] = 77
+ a.w.v[0].to_u8() }
+=== copy_enum_plain | invalid_copy
+enum E { A, B }
+@derive(Copy)
+struct W { x: E }
+fn take(move a: W) -> u8 { 3 }
+fn main() -> u8 {
+ let a: W = W { x: E.A }
+ take(a) + take(a)
+}
+=== copy_enum_copy | accept
+@derive(Copy)
+enum E { A, B }
+@derive(Copy)
+struct W { x: E }
+fn take(move a: W) -> u8 { 3 }
+fn main() -> u8 {
+ let a: W = W { x: E.A }
+ take(a) + take(a)
+}
+=== copy_option_plain | accept
+@derive(Copy)
+struct W { x: Option<u64> }
+fn take(move a: W) -> u8 { 3 }
+fn main() -> u8 {
+ let a: W = W { x: .Some(1u64) }
+ take(a) + take(a)
+}
+=== copy_option_str | invalid_copy
+@derive(Copy)
+struct W { x: Option<str> }
+fn take(move a: W) -> u8 { 3 }
+fn main() -> u8 {
+ let a: W = W { x: .None }
+ take(a) + take(a)
+}
+=== copy_array | accept
+@derive(Copy)
+struct W { x: [u64; 2] }
+fn take(move a: W) -> u8 { 3 }
+fn main() -> u8 {
+ let a: W = W { x: [1, 2] }
+ take(a) + take(a)
+}
+=== copy_array_str | invalid_copy
+@derive(Copy)
+struct W { x: [str; 1] }
+fn take(move a: W) -> u8 { 3 }
+fn main() -> u8 {
+ let a: W = W { x: ["a"] }
+ take(a) + take(a)
+}
+=== copy_tuple | accept
+@derive(Copy)
+struct W { x: (u64, u8) }
+fn take(move a: W) -> u8 { 3 }
+fn main() -> u8 {
+ let a: W = W { x: (1u64, 2u8) }
+ take(a) + take(a)
+}
+=== copy_generic_str | use_after_move
+@derive(Copy)
+struct W<T> { x: T }
+fn take(move a: W<str>) -> u8 { 3 }
+fn main() -> u8 {
+ let a: W<str> = W { x: "a" }
+ take(a) + take(a)
+}
+=== copy_generic_in | accept
+@derive(Copy)
+struct I<T> { x: T }
+@derive(Copy)
+struct W { x: I<u64> }
+fn take(move a: W) -> u8 { 3 }
+fn main() -> u8 {
+ let a: W = W { x: I { x: 1u64 } }
+ take(a) + take(a)
+}
+=== copy_generic_in_str | invalid_copy
+@derive(Copy)
+struct I<T> { x: T }
+@derive(Copy)
+struct W { x: I<str> }
+fn take(move a: W) -> u8 { 3 }
+fn main() -> u8 {
+ let a: W = W { x: I { x: "a" } }
+ take(a) + take(a)
+}
+=== copy_generic_through | accept
+@derive(Copy)
+struct I<T> { x: T }
+@derive(Copy)
+struct W<T> { x: I<T> }
+fn take(move a: W<u64>) -> u8 { 3 }
+fn main() -> u8 {
+ let a: W<u64> = W { x: I { x: 1u64 } }
+ take(a) + take(a)
+}
+=== copy_generic_plain_in | invalid_copy
+struct I<T> { x: T }
+@derive(Copy)
+struct W<T> { x: I<T> }
+fn take(move a: W<u64>) -> u8 { 3 }
+fn main() -> u8 {
+ let a: W<u64> = W { x: I { x: 1u64 } }
+ take(a) + take(a)
+}
+=== copy_slice | accept
+@derive(Copy)
+struct W { x: [str] }
+fn take(move a: W) -> u8 { 3 }
+fn go(v: [str]) -> u8 { let a: W = W { x: v }
+ take(a) + take(a) }
+fn main() -> u8 { 3 }
+=== copy_fallible_fn | accept
+@derive(Copy)
+struct W { x: fn(u64) -> u64 }
+fn id(x: u64) -> u64 { x }
+fn take(move a: W) -> u8 { 3 }
+fn main() -> u8 {
+ let a: W = W { x: id }
+ take(a) + take(a)
+}
+=== whole_struct_assigned | live_view
+struct W { s: [u64] }
+fn poke(mut w: W, move x: W) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: W = W { s: a[..] }
+ let x: W = W { s: a[..] }
+ w = x
+ a[0] = 5
+ let y = w
+ let z = y
+ 1
+}
+fn main() -> u8 { 3 }
+=== whole_struct_lent | live_view
+struct W { s: [u64] }
+fn poke(mut w: W, move x: W) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: W = W { s: a[..] }
+ let x: W = W { s: a[..] }
+ poke(mut w, x)
+ a[0] = 5
+ let y = w
+ let z = y
+ 1
+}
+fn main() -> u8 { 3 }
+=== whole_struct_lent_ok | accept
+struct W { s: [u64] }
+fn poke(mut w: W, move x: W) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: W = W { s: a[..] }
+ let x: W = W { s: a[..] }
+ poke(mut w, x)
+ let y = w
+ let z = y
+ 1
+}
+fn main() -> u8 { 3 }
+=== whole_struct_assigned_ok | accept
+struct W { s: [u64] }
+fn poke(mut w: W, move x: W) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: W = W { s: a[..] }
+ let x: W = W { s: a[..] }
+ w = x
+ let y = w
+ let z = y
+ 1
+}
+fn main() -> u8 { 3 }
+=== whole_option_assigned | live_view
+struct W { s: [u64] }
+fn poke(mut w: Option<[u64]>, move x: Option<[u64]>) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: Option<[u64]> = .Some(a[..])
+ let x: Option<[u64]> = .Some(a[..])
+ w = x
+ a[0] = 5
+ let y = w
+ let z = y
+ 1
+}
+fn main() -> u8 { 3 }
+=== whole_option_lent | live_view
+struct W { s: [u64] }
+fn poke(mut w: Option<[u64]>, move x: Option<[u64]>) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: Option<[u64]> = .Some(a[..])
+ let x: Option<[u64]> = .Some(a[..])
+ poke(mut w, x)
+ a[0] = 5
+ let y = w
+ let z = y
+ 1
+}
+fn main() -> u8 { 3 }
+=== whole_option_lent_ok | accept
+struct W { s: [u64] }
+fn poke(mut w: Option<[u64]>, move x: Option<[u64]>) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: Option<[u64]> = .Some(a[..])
+ let x: Option<[u64]> = .Some(a[..])
+ poke(mut w, x)
+ let y = w
+ let z = y
+ 1
+}
+fn main() -> u8 { 3 }
+=== whole_option_assigned_ok | accept
+struct W { s: [u64] }
+fn poke(mut w: Option<[u64]>, move x: Option<[u64]>) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: Option<[u64]> = .Some(a[..])
+ let x: Option<[u64]> = .Some(a[..])
+ w = x
+ let y = w
+ let z = y
+ 1
+}
+fn main() -> u8 { 3 }
+=== whole_tuple_assigned | live_view
+struct W { s: [u64] }
+fn poke(mut w: ([u64], u64), move x: ([u64], u64)) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: ([u64], u64) = (a[..], 1u64)
+ let x: ([u64], u64) = (a[..], 1u64)
+ w = x
+ a[0] = 5
+ let y = w
+ let z = y
+ 1
+}
+fn main() -> u8 { 3 }
+=== whole_tuple_lent | live_view
+struct W { s: [u64] }
+fn poke(mut w: ([u64], u64), move x: ([u64], u64)) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: ([u64], u64) = (a[..], 1u64)
+ let x: ([u64], u64) = (a[..], 1u64)
+ poke(mut w, x)
+ a[0] = 5
+ let y = w
+ let z = y
+ 1
+}
+fn main() -> u8 { 3 }
+=== whole_tuple_lent_ok | accept
+struct W { s: [u64] }
+fn poke(mut w: ([u64], u64), move x: ([u64], u64)) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: ([u64], u64) = (a[..], 1u64)
+ let x: ([u64], u64) = (a[..], 1u64)
+ poke(mut w, x)
+ let y = w
+ let z = y
+ 1
+}
+fn main() -> u8 { 3 }
+=== whole_tuple_assigned_ok | accept
+struct W { s: [u64] }
+fn poke(mut w: ([u64], u64), move x: ([u64], u64)) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: ([u64], u64) = (a[..], 1u64)
+ let x: ([u64], u64) = (a[..], 1u64)
+ w = x
+ let y = w
+ let z = y
+ 1
+}
+fn main() -> u8 { 3 }

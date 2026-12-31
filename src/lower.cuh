@@ -54,6 +54,8 @@ struct Lower:Job{
  // the function. Reading a record from a place then has to copy it.
  // On the way back up it holds ~n when a Member or Call refers to n, see struct Node.
  int owning=0;
+ int typeSteps=0,callSite=0; // per-function budget for recursive type walks and intrinsic error site
+ short sizeCacheCap=0,sizeCacheUsed=0;
  D void refer(int n){owning=~n;}
  bool guard=false; // inside a match guard or a rule, which only reads
  bool captures=false; // the last closure used its parent's locals
@@ -775,7 +777,7 @@ struct Lower:Job{
  int count=0;for(int z=arms;z;z=node(z).next)count++;
  if(count<2)return;
  int slots=1;while(slots<count*2)slots*=2;
- if(slots>h->ops/2){fail(8,node(arms).pos);return;}
+ if(slots>(h->ops-2*sizeCacheCap)/2){fail(8,node(arms).pos);return;}
  int*tab=h->pc;
  for(int i=0;i<slots;i++)tab[2*i]=0;
  for(int z=arms;z&&!r->error;z=node(z).next){
@@ -842,7 +844,7 @@ struct Lower:Job{
  b=types.a(q);}
  int first=nominal(a);
  if(first<0||d[first].tag!=Enum)return false;
- int n=d[first].count;if(!n||3*n>h->ops)return false;
+ int n=d[first].count;if(!n||3*n>h->ops-2*sizeCacheCap)return false;
  U all=members(n),done=0,right=0;
  if(pair){
  int second=nominal(b);if(second<0||d[second].tag!=Enum)return false;
@@ -1545,7 +1547,7 @@ D __noinline__ int Lower::invoke(int dest,int x,int a,int service,int receiver,i
  emit(CallSlot,n+1,target.slot);
  if(target.intrinsic){end=emit(Jump);patch(direct);emit(Invoke,dest,n+1);patch(end);}}
  else if(target.intrinsic&&!target.count&&targetIntrinsic(target.intrinsic,target.ret));
- else if(target.intrinsic)expandIntrinsic(*this,target,bound,target.intrinsic,BufOf);
+ else if(target.intrinsic){callSite=x;expandIntrinsic(*this,target,bound,target.intrinsic,BufOf);}
  else emit(Invoke,dest,n);
  if(target.fallible&&(!target.forwardRow||row||spliced))emit(PushError);
  if(spliced)passInline(*this,spliced,x);

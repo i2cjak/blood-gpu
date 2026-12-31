@@ -41,9 +41,21 @@ struct Frame{Flow saved,exit,back;U needs,reads,spoils;int kind,start,outer;}; /
 // took: where the holder was consumed, or -1. suspect: where the holder was used after the lender was named, or 0.
 // named: where that was. read: the lender is read again after that, so it was only copied. whole: more than this place was named.
 struct Entry{int holder,creator,took,suspect,named;bool read,whole;Place place;};
+// What Decl::facts keeps, each once it is known. Below Known: see stores().
+constexpr U Known=1ull<<32,Sound=1ull<<33,AllBits=1ull<<35; // the bit above the last two: known not to be so
+constexpr unsigned Behind=0xffff0000;
+// A long function asks about the same few types again and again, so it remembers its
+// answers, in a table with a place for every 8 to 16 nodes, so that more types do not wear it out.
+// what: for plain, copies and linear one bit that the answer is known and above it the answer.
+struct Seen{int ty,what;};
+constexpr int LongBody=1024;
+D int answersRoom(int nodes){return nodes>LongBody?2<<(28-__clz(nodes)):0;}
+struct Holder{int decl;const Holder*up;};
+struct Learning{int n,decl[32];unsigned set[32];};
 struct Owner:Job{
  Function*h;Decl*self;int*ctx,*role;Item*items;int n,room;
  unsigned copied; // bit i: type parameter i is Copy
+ int steps; // taken through types, see far()
  // Where a local is last named, or -1 when that is in a loop, a closure or a deferred action, or null
  // without room for it. It lies where the last items would be.
  int*until;
@@ -84,67 +96,128 @@ struct Owner:Job{
  D __noinline__ bool plain(int ty){
  ty=base(ty);
  if(ty<Named)return param(ty)?copied>>(ty-Param)&1:ty!=Str;
- return (ty>=Composite&&copiesParts(ty,0))||bits(ty);}
- // open: inside a generic type, whose own parameters stand for arguments already looked at.
- D __noinline__ bool bits(int ty,int level=0,bool open=false){
+ return remembers(ty)?recall(ty,0):plainAll(ty);}
+ D bool plainAll(int ty){return (ty>=Composite&&copiesParts(ty,0))||walk(ty,true,nullptr,0);}
+ // The table lies between role and the items. Its first entry counts the others. It takes the first
+ // types asked about until it is three quarters full and drops none: numbers of types differ from run
+ // to run, so nothing the bound below depends on may follow from where a type lies.
+ D bool remembers(int ty){return h->nn>=LongBody&&ty>=Composite;}
+ // The answer for plain, copiesParts or linear, bit 0, 2 or 4. Apart from them, because most functions
+ // are short and must not pay for it.
+ D __noinline__ bool recall(int ty,int bit){
+ Seen*all=(Seen*)(role+h->nn+1),*s=nullptr;int shift=4+__clz(h->nn+1),mask=~0u>>shift;
+ for(int q=ty*0x9E3779B1u>>shift;;q=q+1&mask){
+ if(!q)continue;
+ if(!all[q].ty&&all->what<mask-mask/4){all->what++;all[q].ty=ty;}
+ if(all[q].ty==ty)s=all+q;
+ if(s||!all[q].ty)break;}
+ if(s&&s->what>>bit&1)return s->what>>bit&2;
+ bool yes=!bit?plainAll(ty):bit==2?copiesAll(ty,0):linearAll(ty,0);
+ if(s&&!r->error)s->what|=(1|yes<<1)<<bit;
+ return yes;}
+ // What a declaration is does not depend on who asks, so it is found once and kept in Decl::facts. Types
+ // may name themselves or fan out widely; without that, a walk would take each path through them.
+ // Only what is nested absurdly deep or wide is refused, never answered wrongly. free: inside a
+ // declaration, where another function may have been first, so the steps are not counted.
+ D bool far(int level,bool free=false){
+ if(level<=70&&(free||++steps<(1<<16)+16*min(h->nn,1<<26)))return false; // ordinary lines take up to 3 a node
+ fail(8,self->name);return true;}
+ // all: a value of type ty is nothing but bits. Otherwise: ty may lie in a type that is copied, so it is
+ // copied as well, and copying comes to an end, because no such type stores itself. A derive that says
+ // otherwise is wrong and has no effect here. up: the declarations around ty, whose own parameters
+ // stand for arguments already looked at.
+ D __noinline__ bool walk(int ty,bool all,const Holder*up,int level){
  ty=base(ty);
- if(ty<Composite){
- if(param(ty))return open;
- if(ty<Named)return ty!=Str;
- if(level>6)return false;
- Decl&v=d[ty-Named];if(v.flags&Copied)return true;if(v.flags&Linear)return false;
- int count=v.tag==Struct?v.count:v.arity;Members&parts=v.tag==Struct?v.types:v.params;
- for(int q=0;q<count;q++)if(!bits(parts[q],level+1,open))return false;
- return true;}
+ if(ty<Named)return param(ty)?!all||up:ty!=Str;
+ if(ty<Composite)return declared(ty-Named,all,up,level);
+ if(far(level,up))return false;
  int kind=types.kind(ty);
  if(kind==FnOf||kind==SimdOf)return true;
- if(level>6)return false;
- if(kind==ArrayOf||kind==OptionOf)return bits(types.a(ty),level+1,open);
- if(kind==ResultOf)return bits(types.a(ty),level+1,open)&&bits(types.b(ty),level+1,open);
- if(kind!=TupleOf&&kind!=Instance)return false;
- unsigned held=kind==Instance?stored(d[types.a(ty)-Named],false,0):~0u;
- for(int q=kind==Instance?types.b(ty):types.a(ty);q;q=types.b(q),held=kind==Instance?held>>1:held)if(held&1&&!bits(types.a(q),level+1,open))return false;
- return kind==TupleOf||bits(types.a(ty),level+1,true);}
- // The type parameters whose values lie in a value of type ty, as bits. A parameter that no field uses is
- // not among them. slices: those behind a slice as well.
- D __noinline__ unsigned stores(int ty,bool slices,int level=0){
- if(ty<Composite)return param(ty)?1u<<(ty-Param):0;
- if(level>7)return 0;
- int kind=types.kind(ty);unsigned set=0;
- if(kind==TupleOf){for(int q=types.a(ty);q;q=types.b(q))set|=stores(types.a(q),slices,level+1);return set;}
+ if(kind==ArrayOf||kind==OptionOf||kind==ResultOf)
+ return walk(types.a(ty),all,up,level+1)&&(kind!=ResultOf||walk(types.b(ty),all,up,level+1));
+ if(kind!=TupleOf&&kind!=Instance)return !all&&(kind==SliceOf||kind==Failing);
+ unsigned held=~0u;
  if(kind==Instance){
- unsigned held=stored(d[types.a(ty)-Named],slices,level);
- for(int q=types.b(ty);q;q=types.b(q),held>>=1)if(held&1)set|=stores(types.a(q),slices,level+1);
+ int decl=types.a(ty)-Named;if(!declared(decl,all,up,level))return false;
+ held=storedBy(decl);}
+ for(int q=kind==Instance?types.b(ty):types.a(ty);q;q=types.b(q),held=kind==Instance?held>>1:held)if(held&1&&!walk(types.a(q),all,up,level+1))return false;
+ return true;}
+ D __noinline__ bool declared(int decl,bool all,const Holder*up,int level){
+ Decl&v=d[decl];
+ if(v.flags&Copied)all=false;
+ else if(!all)return false;
+ else if(v.flags&Linear)return false;
+ U yes=all?AllBits:Sound,no=yes<<1,known=v.facts;
+ if(known&(yes|no))return known&yes;
+ for(const Holder*p=up;p;p=p->up)if(p->decl==decl)return false;
+ if(far(level,true))return false;
+ Holder here{decl,up};
+ int count=v.tag==Struct?v.count:v.arity;Members&parts=v.tag==Struct?v.types:v.params;
+ for(int q=0;q<count;q++)if(!walk(parts[q],all,&here,level+1)){if(!r->error)atomicOr(&v.facts,no);return false;}
+ atomicOr(&v.facts,yes);return true;}
+ // The type parameters whose values lie in a value of type ty, a bit each, and 16 bits further up those
+ // that lie in it or behind a slice in it. A parameter that no field uses is in neither.
+ // open: the declarations being worked out, or null.
+ D __noinline__ unsigned stores(int ty,Learning*open=nullptr,int level=0){
+ if(ty<Composite)return param(ty)?0x10001u<<(ty-Param):0;
+ if(far(level,open))return 0;
+ int kind=types.kind(ty);unsigned set=0;
+ if(kind==TupleOf){for(int q=types.a(ty);q;q=types.b(q))set|=stores(types.a(q),open,level+1);return set;}
+ if(kind==Instance){
+ unsigned held=storedBy(types.a(ty)-Named,open);
+ for(int q=types.b(ty);q;q=types.b(q),held=held>>1&0x7fff7fff)if(held&0x10001)set|=stores(types.a(q),open,level+1)&(held&1?~0u:Behind);
  return set;}
- if(kind!=OptionOf&&kind!=ResultOf&&kind!=ArrayOf&&!(slices&&kind==SliceOf))return 0;
- return stores(types.a(ty),slices,level+1)|(kind==ResultOf?stores(types.b(ty),slices,level+1):0);}
- D unsigned stored(Decl&v,bool slices,int level){
- unsigned set=0;int count=v.tag==Struct?v.count:v.arity;Members&parts=v.tag==Struct?v.types:v.params;
- for(int q=0;q<count;q++)if(parts[q]<Named||parts[q]>=Composite)set|=stores(parts[q],slices,level+1);
- return set;}
+ if(kind==SliceOf)return stores(types.a(ty),open,level+1)&Behind;
+ if(kind!=OptionOf&&kind!=ResultOf&&kind!=ArrayOf)return 0;
+ return stores(types.a(ty),open,level+1)|(kind==ResultOf?stores(types.b(ty),open,level+1):0);}
+ // The same for the type parameters of a declaration and a value of it.
+ D unsigned storedBy(int decl,Learning*open=nullptr){
+ U known=d[decl].facts;if(known&Known)return known;
+ if(!open)return learn(decl);
+ for(int q=0;q<open->n;q++)if(open->decl[q]==decl)return open->set[q];
+ if(open->n==32){fail(8,self->name);return 0;}
+ open->decl[open->n]=decl;open->set[open->n++]=0;return 0;}
+ // Declarations may name each other, so the sets of all of them grow together until none does.
+ D __noinline__ unsigned learn(int decl){
+ Learning open;open.n=1;open.decl[0]=decl;open.set[0]=0;
+ for(bool more=true;more&&!r->error;){
+ int n=open.n;more=false;
+ for(int i=n;i--;){
+ Decl&v=d[open.decl[i]];unsigned set=0;
+ int count=v.tag==Struct?v.count:v.arity;Members&parts=v.tag==Struct?v.types:v.params;
+ for(int q=0;q<count;q++)if(parts[q]<Named||parts[q]>=Composite)set|=stores(parts[q],&open,1);
+ if(set!=open.set[i]){open.set[i]=set;more=true;}}
+ if(open.n>n)more=true;}
+ if(!r->error)for(int i=0;i<open.n;i++)atomicOr(&d[open.decl[i]].facts,Known|open.set[i]);
+ return open.set[0];}
  // Passing or storing one of these leaves the original usable. A struct says so itself, and a generic
  // one is copied only when the arguments it stores are.
  D bool copies(int ty,int level=0){
  ty=base(ty);
  if(ty<Named)return plain(ty);
- return ty<Composite?d[ty-Named].flags&Copied:copiesParts(ty,level);}
+ if(ty<Composite)return d[ty-Named].flags&Copied&&declared(ty-Named,false,nullptr,0);
+ return copiesParts(ty,level);}
  D __noinline__ bool copiesParts(int ty,int level){
+ return !level&&remembers(ty)?recall(ty,2):copiesAll(ty,level);}
+ D bool copiesAll(int ty,int level){
+ if(far(level))return false;
  int kind=types.kind(ty);
- if(kind==OptionOf||kind==ResultOf)return level<8&&copies(types.a(ty),level+1)&&(kind==OptionOf||copies(types.b(ty),level+1));
+ if(kind==OptionOf||kind==ResultOf)return copies(types.a(ty),level+1)&&(kind==OptionOf||copies(types.b(ty),level+1));
  if(kind==TupleOf||kind==Instance){
  unsigned held=~0u;
- if(kind==Instance){Decl&v=d[types.a(ty)-Named];if(!(v.flags&Copied))return false;held=stored(v,false,0);}
- if(level>7)return false;
+ if(kind==Instance){int decl=types.a(ty)-Named;if(!(d[decl].flags&Copied)||!declared(decl,false,nullptr,0))return false;held=storedBy(decl);}
  for(int q=kind==Instance?types.b(ty):types.a(ty);q;q=types.b(q),held=kind==Instance?held>>1:held)if(held&1&&!copies(types.a(q),level+1))return false;
  return true;}
  return kind==SliceOf||kind==FnOf||kind==SimdOf||(kind==ArrayOf&&plain(types.a(ty)));}
  // What the caller lent, passed to a move parameter without `move`, needs a type known to be copied.
  D bool unwritten(int j){
- int id=root(j);return id<self->count&&!(self->moves>>id&1)&&role[j]<0&&node(-role[j]).op==Call&&(types.isSlice(node(j).ty)||stores(node(j).ty,true));}
- D __noinline__ bool linear(int ty,int level=0){
+ int id=root(j);return id<self->count&&!(self->moves>>id&1)&&role[j]<0&&node(-role[j]).op==Call&&(types.isSlice(node(j).ty)||stores(node(j).ty)&Behind);}
+ D __noinline__ bool linear(int ty,int level=0){return !level&&remembers(ty)?recall(ty,4):linearAll(ty,level);}
+ D bool linearAll(int ty,int level){
  int kind=types.kind(ty);
- if(kind==OptionOf||kind==ArrayOf)return level<8&&linear(types.a(ty),level+1);
- if(kind==TupleOf&&level<8)for(int q=types.a(ty);q;q=types.b(q))if(linear(types.a(q),level+1))return true;
+ if(kind&&far(level))return false;
+ if(kind==OptionOf||kind==ArrayOf)return linear(types.a(ty),level+1);
+ if(kind==TupleOf)for(int q=types.a(ty);q;q=types.b(q))if(linear(types.a(q),level+1))return true;
  if(kind==Instance)ty=types.a(ty);
  return ty>=Named&&ty<Composite&&d[ty-Named].flags&Linear;}
  D Place where(const Item&i){
@@ -232,7 +305,8 @@ struct Owner:Job{
  auto name=[&](int id,int j){if(until&&id>=0&&(late||!until[id]))until[id]=deep?-1:j;};
  put(h->root,Yield);
  for(int j=h->nn;j>0;j--){
- node(j).ty=base(node(j).ty);Node v=node(j);int m=mode(j),about=aux(j);
+ if(int ty=base(node(j).ty);ty!=node(j).ty)node(j).ty=ty;
+ Node v=node(j);int m=mode(j),about=aux(j);
  if(j<deep){deep=0;late=false;}
  if(!deep&&(deep=body(v)))late=v.op==Defer||v.op==Rule;
  // A slot for a view takes what any branch shows, so nothing blends.
@@ -520,7 +594,7 @@ struct Owner:Job{
  if(isPlace(j)){
  // `view [T]` takes a slice. An array or a Vec does not become one there.
  if(v.c&Viewed&&v.op!=Call&&fate(j).viewed)fail(4,v.pos);
- if(m==Lend)written(j,true);
+ if(m==Lend&&(step(v.op)||types.isSlice(v.ty)))written(j,true); // a plain local is no slice and in none
  if(m==BindUse){
  Node to=node(aux(j));int id=to.c-1;
  if(id<0)continue;
@@ -916,7 +990,7 @@ struct Owner:Job{
  // a group needs only the statements in between. Where that is not so, it walks the whole function.
  int*since,*last,*stmt,*begins;
  D __noinline__ bool plan(){
- int nodes=h->nn+1,nl=h->nl,have=h->ops+1-2*nodes-5*n;
+ int nodes=h->nn+1,nl=h->nl,have=h->ops+1-2*nodes-answersRoom(nodes)-5*n;
  if(have<n+2*nl+2*nodes)return false;
  // since, last: where a local is declared and last named. since is -1 when it matters everywhere.
  // stmt: the statement around a node, but for a statement the block it is in. begins: where a statement begins, else 0.
@@ -978,9 +1052,10 @@ KERNEL void own(Job g,int part){
  Function*h=g.f+i;bool impl=d.owner>=0&&d.tag==Fn;
  if(!h->owns&&!impl)return;
  // pc is free until generate writes it.
- int nodes=h->nn+1,spare=h->ops+1-2*nodes;
+ int nodes=h->nn+1,known=answersRoom(nodes),spare=h->ops+1-2*nodes-known;
  if(spare<0){g.fail(8,d.name);return;}
- Owner o{g,h,&d,h->pc,h->pc+nodes,(Item*)(h->pc+2*nodes),0,spare/5,d.copied|(d.owner>=0?g.d[d.owner].copied:0),nullptr};
+ Owner o{g,h,&d,h->pc,h->pc+nodes,(Item*)(h->pc+2*nodes+known),0,spare/5,d.copied|(d.owner>=0?g.d[d.owner].copied:0),0,nullptr};
+ for(int q=0;q<known;q++)h->pc[2*nodes+q]=0;
  if(impl)o.implResult();
  if(!h->owns||g.r->error)return;
  if(int kept=(h->nl+4)/5;kept<o.room){o.room-=kept;o.until=(int*)(o.items+o.room);}

@@ -1,0 +1,9 @@
+// GAP: a value of 4096 words passed directly; upstream takes it, our lowering has no room for its words
+struct W0 { f0: u64, f1: u64, f2: u64, f3: u64, f4: u64, f5: u64, f6: u64, f7: u64 }
+struct W1 { f0: W0, f1: W0, f2: W0, f3: W0, f4: W0, f5: W0, f6: W0, f7: W0 }
+struct W2 { f0: W1, f1: W1, f2: W1, f3: W1, f4: W1, f5: W1, f6: W1, f7: W1 }
+struct W3 { f0: W2, f1: W2, f2: W2, f3: W2, f4: W2, f5: W2, f6: W2, f7: W2 }
+fn look(x: W3) -> u64 { x.f1.f1.f1.f1 }
+fn pass(move x: W3) -> W3 { let y = x
+  y }
+pub fn main() -> u8 { 3 }

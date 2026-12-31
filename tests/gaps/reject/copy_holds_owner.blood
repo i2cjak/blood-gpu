@@ -1,0 +1,7 @@
+// GAP: @derive(Copy) on a struct that holds a struct with a str; upstream answers invalid_copy, we ignore the derive and move the value
+struct Q { s: str }
+@derive(Copy)
+struct W { x: Q }
+fn go(move a: W) -> u8 { take(a) }
+ fn take(move a: W) -> u8 { 3 }
+fn main() -> u8 { go(W { x: Q { s: "a" } }) }

@@ -1,0 +1,5 @@
+@repr(C) struct S16 { a: u64, b: u64 }
+@repr(C) struct Wrap4G { x: [S16; 268435457] }
+pub fn main() -> u8 {
+    if std.mem.size_of<Wrap4G>() > 0u64 { 0 } else { 1 }
+}

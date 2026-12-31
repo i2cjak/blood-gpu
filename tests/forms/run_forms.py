@@ -1,4 +1,4 @@
-"""Oracle-verified differential fixture runner & frontend parity matrix for tests/forms/."""
+"""Oracle-verified differential fixture runner and parity matrix for tests/forms/."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
@@ -183,7 +183,7 @@ def run_gpu_differential(cases, gpu_bin: Path, oracle_results: dict):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Frontend forms oracle verifier & parity matrix")
+    ap = argparse.ArgumentParser(description="Forms oracle verifier & parity matrix")
     ap.add_argument("--oracle-only", action="store_true", help="Only validate fixtures against .local/blood")
     ap.add_argument("--skip-oracle", action="store_true", help="Skip CPU oracle (use --oracle-cache if present)")
     ap.add_argument("--oracle-cache", type=Path, default=None, help="Read/write oracle results JSON cache")
@@ -234,7 +234,7 @@ def main():
             st[1] += 1
             if r["gpu_ok"]:
                 st[0] += 1
-        print("\n=== Frontend GPU Parity Matrix (tests/forms) ===")
+        print("\n=== GPU Parity Matrix (tests/forms) ===")
         for cat, (p, t) in sorted(by_cat.items()):
             print(f"  {cat:<14} {p}/{t}")
         tot_p = sum(1 for r in gpu_results if r["gpu_ok"])

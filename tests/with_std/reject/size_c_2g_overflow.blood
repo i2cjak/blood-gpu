@@ -1,0 +1,4 @@
+@repr(C) struct Over2G { a: [u64; 268435456] }
+pub fn main() -> u8 {
+    if std.mem.size_of<Over2G>() > 0u64 { 0 } else { 1 }
+}

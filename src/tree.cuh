@@ -92,6 +92,7 @@ struct Decl:Head{
  Members labels; // enum payload word i: its field name, or 0
  int need[MaxNeeds];
  int bound[MaxNeeds]; // trait bounds, see boundType. An impl passes its own to its operations
+ U facts; // what the ownership pass found out about a struct or enum, see own.cuh
  D int width(int i)const{return (i+1<count?types[i+1]:arity)-types[i];}
  // Arguments, one dictionary per bound, one provider per needed service, layout words, then an operation's
  // own provider record or dictionary.
@@ -604,7 +605,7 @@ KERNEL void items(Job g,int*pool){
  int first=g.heads[i];if(first<0)first=~first;
  if(d.tag==Struct||d.tag==Enum||((d.tag==Fn||d.tag==Sig)&&(d.body?d.body:d.end)-first>64))place(g.d[i],d,pool,first);
  if(g.keeps())d.failure=*failure;
- (Head&)g.d[i]=d;}
+ g.d[i].facts=0;(Head&)g.d[i]=d;}
 // The operation of a service or layer with this name, or -1.
 D int operation(Job&g,int owner,int name){
  for(int j=owner+1;j<=owner+g.d[owner].ops;j++)if(g.same(g.d[j].name,name))return j;

@@ -1,0 +1,8 @@
+// GAP: @derive(Copy) on a type that holds a str or a std.Vec; upstream answers invalid_copy, we ignore the derive and move the value
+@derive(Copy)
+enum X { Leaf { v: u64 }, N { a: str } }
+fn take(move a: X) -> u8 { 3 }
+fn main() -> u8 {
+ let a: X = X.Leaf { v: 1 }
+ take(a)
+}

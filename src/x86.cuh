@@ -95,8 +95,14 @@ struct Writer{
  else if(u.val<=0x7fffffff){byte(0x68);word(u.val);}
  else{ins(0x48b8);quad(u.val);byte(0x50);}
  break;
- case Load:local(h.locals[a],a,false);byte(0x50);break;
- case Store:byte(0x58);local(h.locals[a],a,true);break;
+ case Load:case Store:{
+ // The operand stack is the interface between operations. Transfer one
+ // word directly, using only rbp-relative spills or callee-saved registers.
+ int reg=h.locals[a].reg;
+ bool store=u.op==Store;
+ if(reg){if(reg>=8)byte(0x41);byte((store?0x58:0x50)+(reg&7));}
+ else{ins(store?0x8f85:0xffb5);word(-40-8*a);}
+ break;}
  case Drop:byte(0x58);break;
  case PushError:byte(0x52);break;
  case Ret:case RetOk:case RetError:

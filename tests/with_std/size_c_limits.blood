@@ -1,0 +1,41 @@
+@repr(C) struct S16 { a: u64, b: u64 }
+@repr(C) struct Three { x: [S16; 3] }
+@repr(C) struct Padded { tag: u8, val: u64, tail: u16 }
+@repr(C) struct AfterBig { pad: [u8; 100000000], tail: u64 }
+@repr(C) struct AfterNear2G {
+    a: [u8; 268435455], b: [u8; 268435455], c: [u8; 268435455], d: [u8; 268435455],
+    e: [u8; 268435455], f: [u8; 268435455], g: [u8; 268435455], h: [u8; 268435440],
+    tail: u64
+}
+@repr(C) struct NearMax { a: [u64; 268435455] }
+@repr(C) struct ExactMax {
+    a: [u8; 268435455], b: [u8; 268435455], c: [u8; 268435455], d: [u8; 268435455],
+    e: [u8; 268435455], f: [u8; 268435455], g: [u8; 268435455], h: [u8; 268435455],
+    tail: [u8; 7]
+}
+@repr(C) struct L0 { f0: u8, f1: u8, f2: u8, f3: u8, f4: u8, f5: u8, f6: u8, f7: u8, f8: u8, f9: u8, f10: u8, f11: u8, f12: u8, f13: u8, f14: u8, f15: u8 }
+@repr(C) struct L1 { f0: L0, f1: L0, f2: L0, f3: L0, f4: L0, f5: L0, f6: L0, f7: L0, f8: L0, f9: L0, f10: L0, f11: L0, f12: L0, f13: L0, f14: L0, f15: L0 }
+@repr(C) struct L2 { f0: L1, f1: L1, f2: L1, f3: L1, f4: L1, f5: L1, f6: L1, f7: L1, f8: L1, f9: L1, f10: L1, f11: L1, f12: L1, f13: L1, f14: L1, f15: L1 }
+@repr(C) struct L3 { f0: L2, f1: L2, f2: L2, f3: L2, f4: L2, f5: L2, f6: L2, f7: L2, f8: L2, f9: L2, f10: L2, f11: L2, f12: L2, f13: L2, f14: L2, f15: L2 }
+
+pub fn main() -> u8 {
+    assert std.mem.size_of<S16>() == 16u64
+    assert std.mem.align_of<S16>() == 8u64
+    assert std.mem.size_of<Three>() == 48u64
+    assert std.mem.align_of<Three>() == 8u64
+    assert std.mem.size_of<Padded>() == 24u64
+    assert std.mem.align_of<Padded>() == 8u64
+    assert std.mem.size_of<AfterBig>() == 100000008u64
+    assert std.mem.align_of<AfterBig>() == 8u64
+    assert std.mem.size_of<AfterNear2G>() == 2147483640u64
+    assert std.mem.align_of<AfterNear2G>() == 8u64
+    assert std.mem.size_of<NearMax>() == 2147483640u64
+    assert std.mem.align_of<NearMax>() == 8u64
+    assert std.mem.size_of<[u64; 268435455]>() == 2147483640u64
+    assert std.mem.align_of<[u64; 268435455]>() == 8u64
+    assert std.mem.size_of<ExactMax>() == 2147483647u64
+    assert std.mem.align_of<ExactMax>() == 1u64
+    assert std.mem.size_of<L3>() == 65536u64
+    assert std.mem.align_of<L3>() == 1u64
+    0
+}

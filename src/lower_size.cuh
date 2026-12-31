@@ -29,9 +29,9 @@ D __noinline__ void emitLayout(Lower&l,int ty,int x,int mode){
  else if(t.kind(ty)==SliceOf){size=16;alignment=8;}
  else {
  int align=1,bytes=l.sizeC(ty,align);
- if(bytes<0){l.fail(5,x);return;}
+ if(bytes<0){if(!l.r->error)l.fail(5,x);return;}
  size=bytes;alignment=align;}
- if(size&&count>((~0ull>>8)/size)){l.fail(5,x);return;}
+ if(size&&(count>((~0ull>>8)/size)||size*count>0x7fffffffULL)){l.fail(5,x);return;}
  size*=count;
  l.emit(Push,0,mode==LayoutSize?size:mode==LayoutAlign?alignment:(size<<8)|alignment);}
 D __noinline__ int layoutArguments(Lower&l,unsigned mask,const int*bound,int x){

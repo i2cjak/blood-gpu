@@ -1,0 +1,10 @@
+enum X<T> { Leaf { v: T }, N0 { a: X<T>, b: X<T> }, N1 { a: X<T>, b: X<T> }, N2 { a: X<T>, b: X<T> }, N3 { a: X<T>, b: X<T> }, N4 { a: X<T>, b: X<T> }, N5 { a: X<T>, b: X<T> }, N6 { a: X<T>, b: X<T> }, N7 { a: X<T>, b: X<T> } }
+fn keep<T>(move x: X<T>) -> X<T> { x }
+fn eat(move x: X<u64>) -> u64 { match x { .Leaf { v: v } => v
+ _ => 0u64 } }
+fn peek(x: X<u64>) -> u64 { match x { .Leaf { v: v } => v
+ _ => 0u64 } }
+pub fn main() -> u8 { let a: X<u64> = X.Leaf { v: 7 }
+ let n = peek(a)
+ let b = keep(move a)
+ (n * 5u64 + eat(move b)).to_u8() }

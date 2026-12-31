@@ -81,18 +81,16 @@ Results for the current revision against Blood 0.0.26. They count the test progr
 
 | Suite | Agreement |
 |---|---:|
-| Programs and rejections, `--dev` and `--release` (`verify.py --llvm`) | 617 of 617 |
+| Programs and rejections, `--dev` and `--release` (`verify.py --llvm`) | 619 of 619 |
 | Language fixtures (`tests/run_frontend.py`) | 97 of 97 |
-| Programs using the upstream standard library (`tests/with_std.py`) | 129 of 129 |
+| Programs using the upstream standard library (`tests/with_std.py`) | 135 of 135 |
 
 These suites check known disagreements too, and expect them to stay as recorded. They are in [tests/gaps](tests/gaps) and [tests/with_std/gaps](tests/with_std/gaps), each with its reason. Expression nesting is limited to about 40 levels and input to 128 MiB.
 
 ### Known problems
 
-- **Wrong result: `@derive(Copy)` on a struct that holds a `Vec`.** Blood refuses the derive; this compiler accepts it, at any depth. After `let b = a` both names share one `Vec`, so a write through one shows up in the other.
 - **Wrong result: a read-only slice inside a `mut` argument.** A struct or tuple that holds a slice the caller only lent for reading can be passed as `mut` to a function that writes through that slice. The write changes the caller's data. Blood refuses the call.
-- **Wrong result: sizes over 4 GB.** `std.mem.size_of` counts in 32 bits for a `@repr(C)` struct with a fixed array larger than that, so the size wraps around. Blood refuses such a type.
-- **A compile that may not end.** The ownership check takes exponential time for a generic type that contains itself directly many times, or for structs with many fields nested several levels deep. Other passes also repeat work for very large nested types: one type doubled 12 times and used 100 times in a function takes about 0.4 s, and each further doubling multiplies that. A small program can hold the GPU for a very long time. Don't compile untrusted code.
+- **Very slow compiles.** Passes other than the ownership check repeat work for very large nested types: a type doubled 12 times and used 100 times in one function took about 0.4 s, and each further doubling multiplies that. A small program can hold the GPU for a very long time. Don't compile untrusted code.
 
 ## Tests
 

@@ -1,0 +1,8 @@
+// GAP: @derive(Copy) on a type that holds a closure; upstream answers invalid_copy, we accept the derive
+@derive(Copy)
+enum X { Leaf { v: u64 }, N { a: (X) -> u64 } }
+fn take(move a: X) -> u8 { 3 }
+fn main() -> u8 {
+ let a: X = X.Leaf { v: 1 }
+ take(a) + take(a)
+}

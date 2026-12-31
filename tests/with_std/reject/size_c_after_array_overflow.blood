@@ -1,0 +1,8 @@
+@repr(C) struct AfterOverflow {
+    a: [u8; 268435455], b: [u8; 268435455], c: [u8; 268435455], d: [u8; 268435455],
+    e: [u8; 268435455], f: [u8; 268435455], g: [u8; 268435455], h: [u8; 268435448],
+    tail: u64
+}
+pub fn main() -> u8 {
+    if std.mem.size_of<AfterOverflow>() > 0u64 { 0 } else { 1 }
+}

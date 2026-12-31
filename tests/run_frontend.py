@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential runner for frontend fixture suites (ownfix, parity, modules, forms).
+"""Differential runner for the front-end fixture suites (ownfix, parity, modules, forms).
 
 Compares a blood-gpu binary (default: build/blood-gpu) against .local/blood 0.0.26.
 """
@@ -34,7 +34,7 @@ for _name, _folder in dict(
     p.mkdir(parents=True, exist_ok=True)
     os.environ[_name] = str(p)
 
-CORE_OWNFIX = {
+WAVE0_OWNFIX = {
     "move_once",
     "move_then_reassign",
     "move_if_both_then_reassign",
@@ -50,7 +50,7 @@ CORE_OWNFIX = {
 }
 
 
-def collect_cases(suite: str, core_only: bool):
+def collect_cases(suite: str, wave0_only: bool):
     cases = []
     lang = ROOT / "tests/language"
 
@@ -58,13 +58,13 @@ def collect_cases(suite: str, core_only: bool):
         own = lang / "ownfix"
         if own.is_dir():
             for f in sorted(own.glob("*.blood")):
-                if core_only and f.stem not in CORE_OWNFIX:
+                if wave0_only and f.stem not in WAVE0_OWNFIX:
                     continue
                 cases.append((f"ownfix/{f.stem}", [f], True, "build"))
             rej = own / "reject"
             if rej.is_dir():
                 for f in sorted(rej.glob("*.blood")):
-                    if core_only and f.stem not in CORE_OWNFIX:
+                    if wave0_only and f.stem not in WAVE0_OWNFIX:
                         continue
                     cases.append((f"ownfix/reject/{f.stem}", [f], False, "build"))
 
@@ -117,10 +117,10 @@ def run_oracle(folder: Path, mode: str):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Frontend differential test runner")
+    ap = argparse.ArgumentParser(description="Front-end differential test runner")
     ap.add_argument("--gpu", type=Path, default=DEFAULT_GPU, help="Path to blood-gpu binary")
     ap.add_argument("--suite", choices=["all", "ownfix", "parity", "forms"], default="all")
-    ap.add_argument("--core", action="store_true", help="Only run core ownfix cases")
+    ap.add_argument("--wave0", action="store_true", help="Only run Wave 0 ownfix cases")
     ap.add_argument("--filter", type=str, default=None, help="Substring filter on case name")
     ap.add_argument("--skip-oracle", action="store_true", help="Skip re-running CPU oracle (use expected accept/reject)")
     ap.add_argument("--json", type=Path, default=None, help="Write JSON summary")
@@ -129,7 +129,7 @@ def main():
     if not args.gpu.exists():
         sys.exit(f"blood-gpu binary not found: {args.gpu}")
 
-    cases = collect_cases(args.suite, args.core)
+    cases = collect_cases(args.suite, args.wave0)
     if args.filter:
         cases = [c for c in cases if args.filter in c[0]]
 
@@ -188,7 +188,7 @@ def main():
         server.stdin.close()
         server.wait(timeout=10)
 
-    print(f"\nFrontend runner: {passed}/{len(results)} passed ({len(results) - passed} failed)")
+    print(f"\nFixture runner: {passed}/{len(results)} passed ({len(results) - passed} failed)")
     if args.json:
         args.json.write_text(json.dumps(dict(passed=passed, total=len(results), results=results), indent=2) + "\n")
     sys.exit(0 if passed == len(results) else 1)

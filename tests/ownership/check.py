@@ -7,7 +7,7 @@ cases.txt holds small programs under `=== name | verdict` lines, where verdict i
   check.py --oracle      ask .local/blood again and rewrite the verdicts
   check.py --new         ask it only about cases whose verdict is still ?
 """
-import argparse, os, re, subprocess as sp, sys, tempfile
+import argparse, os, re, subprocess as sp, sys, tempfile, threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -23,6 +23,21 @@ def load():
         name, _, verdict = head.partition("|")
         out.append([name.strip(), verdict.strip(), src])
     return out
+
+
+def long_functions():
+    """6,000 lines that copy a nested tuple, or 20 wide ones in turn, too long to list. The pass counts its steps through types
+    in each function, and the bound has to grow with the function."""
+    ty = "(u64, (u64, (u64, (u64, u64))))"
+    head = ("struct R { s: str }\nfn pass<T>(move x: T) -> T { x }\nfn eat(move r: R) -> u8 { 1 }\nfn main() -> u8 {\n"
+            f" let r = R {{ s: \"a\" }}\n let a: {ty} = (1u64, (2u64, (3u64, (4u64, 5u64))))\n" + " a = pass(a)\n" * 6000)
+    few = "(Option<u64>, Option<u64>, Option<u64>, Option<%s>)"
+    names = [f"({few % a}, {few % b}, " + ", ".join([few % "u64"] * 6) + ")" for a in ("u8", "u16", "u32", "i64", "bool") for b in ("u8", "u16", "u32", "bool")]
+    none = "(" + ", ".join(["(.None, .None, .None, .None)"] * 8) + ")"
+    wide = ("fn pass<T>(move x: T) -> T { x }\nfn main() -> u8 {\n" + "".join(f" let a{i}: {t} = {none}\n" for i, t in enumerate(names))
+            + "".join(f" a{i % 20} = pass(a{i % 20})\n" for i in range(6000)) + " 3\n}\n")
+    return [["long_wide_copies", "accept", wide], ["long_copies", "accept", head + " eat(move r)\n}\n"],
+            ["long_copies_twice", "use_after_move", head + " eat(move r) + eat(move r)\n}\n"]]
 
 
 def ask(source):
@@ -56,10 +71,13 @@ def gpu(cases, binary, show):
             server.stdin.write(f"{d}/out\t{src}\n")
             server.stdin.flush()
             said = ""
+            late = threading.Timer(60, server.kill)
+            late.start()
             while not (line := server.stdout.readline()).strip().isdigit():
                 if not line:
-                    sys.exit(f"{name}: the compiler died: {said}")
+                    sys.exit(f"{name}: the compiler died or took a minute: {said}")
                 said += line.strip()
+            late.cancel()
             ok = line.strip() == "0"
             if ok != (verdict == "accept"):
                 bad.append(name)
@@ -90,7 +108,7 @@ def main():
                 case[1] = verdict
         CASES.write_text("".join(f"=== {n} | {v}\n{s}" for n, v, s in cases))
     if o.gpu:
-        sys.exit(gpu([c for c in cases if o.filter in c[0]], o.gpu, o.v))
+        sys.exit(gpu([c for c in cases + long_functions() if o.filter in c[0]], o.gpu, o.v))
 
 
 if __name__ == "__main__":

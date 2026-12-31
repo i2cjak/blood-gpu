@@ -1,0 +1,10 @@
+// GAP: writes to a slice of the caller through a struct that holds it; upstream answers cannot_mutate_immutable_borrow at the call
+struct W { s: [u64] }
+fn dent(mut w: W) { w.s[0] = 1 }
+fn go(v: [u64]) -> u64 {
+ let w: W = W { s: v }
+ dent(mut w)
+ v[0]
+}
+pub fn main() -> u8 { let a: [u64; 1] = [7]
+ go(a[..]).to_u8() }

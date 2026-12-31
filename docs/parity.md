@@ -220,6 +220,10 @@ Programs in `tests/gaps/` that Blood and `blood-gpu` judge differently. `verify.
 | Program | Blood | `blood-gpu` | Gap |
 |---|---|---|---|
 | `attribute_label` | rejects | accepts | the arguments of an attribute are not parsed, so a label that is no name is accepted. |
+| `copy_holds_function` | rejects | accepts | @derive(Copy) on a type that holds a closure; upstream answers invalid_copy, we accept the derive |
+| `copy_holds_owner` | rejects | accepts | @derive(Copy) on a struct that holds a struct with a str; upstream answers invalid_copy, we ignore the derive and move the value |
+| `copy_holds_str` | rejects | accepts | @derive(Copy) on a type that holds a str or a std.Vec; upstream answers invalid_copy, we ignore the derive and move the value |
+| `copy_holds_struct` | rejects | accepts | @derive(Copy) on a struct that holds a struct without it; upstream answers invalid_copy, we ignore the derive and move the value |
 | `derive_unknown` | rejects | accepts | a @derive of a name that nothing declares; blood-gpu ignores derives it does not know |
 | `enum_default_range` | rejects | accepts | the default of a payload field is out of range, and nothing reads it |
 | `extern_list_of_views` | rejects | accepts | deliberate extension: an extern service takes a list of borrowed byte slices ([[u8]], as std.os.Libc.writev declares); Blood calls this unsupported so far |
@@ -229,6 +233,8 @@ Programs in `tests/gaps/` that Blood and `blood-gpu` judge differently. `verify.
 | `struct_default_type` | rejects | accepts | the default of a struct field has the wrong type, and nothing reads it |
 | `trait_default_discard` | rejects | accepts | a trait default gives Self, which may be linear, to a type parameter that needs Discard |
 | `tuple_literal_spelling` | rejects | accepts | Tuple coverage compares integer spellings, so 1 and 0x1 count as distinct patterns. |
+| `write_through_struct` | rejects | accepts | writes to a slice of the caller through a struct that holds it; upstream answers cannot_mutate_immutable_borrow at the call |
+| `write_through_tuple` | rejects | accepts | writes to a slice of the caller through a tuple that holds it; upstream answers cannot_mutate_immutable_borrow at the call |
 | `break_element` | accepts | rejects | break takes an element of a list out of the loop, which Blood allows |
 | `break_element_loop` | accepts | rejects | break takes a text field of an indexed element out of the loop |
 | `clone_generic_branching` | accepts | rejects | a branching chain of generic structs holding buf<T> is unrolled inline and hits the arena limit |
@@ -251,6 +257,8 @@ Programs in `tests/gaps/` that Blood and `blood-gpu` judge differently. `verify.
 | `refined_known_local` | accepts | rejects | a check in the surrounding code proves the rule of a refined type, in a form we do not follow |
 | `slice_from_moved_array` | accepts | rejects | a slice cannot take over an array that is moved into it |
 | `trait_default_field` | accepts | rejects | Blood checks a default body for each impl, so this one may read a field; here Self is abstract |
+| `tuple_doubled` | accepts | rejects | a tuple that doubles six times, 64 words, goes beyond the room for the code of the function; five times fits |
+| `value_4096_words` | accepts | rejects | a value of 4096 words passed directly; upstream takes it, our lowering has no room for its words |
 
 With `--std`, these parts of std's runtime answer differently from Blood's build:
 

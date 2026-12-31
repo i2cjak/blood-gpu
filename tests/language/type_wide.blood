@@ -1,0 +1,15 @@
+// Seven types of 16 fields each: 16^7 paths, but only seven types to look at.
+struct W0 { f0: u64, f1: u64, f2: u64, f3: u64, f4: u64, f5: u64, f6: u64, f7: u64, f8: u64, f9: u64, f10: u64, f11: u64, f12: u64, f13: u64, f14: u64, f15: u64 }
+struct W1 { f0: W0, f1: W0, f2: W0, f3: W0, f4: W0, f5: W0, f6: W0, f7: W0, f8: W0, f9: W0, f10: W0, f11: W0, f12: W0, f13: W0, f14: W0, f15: W0 }
+struct W2 { f0: W1, f1: W1, f2: W1, f3: W1, f4: W1, f5: W1, f6: W1, f7: W1, f8: W1, f9: W1, f10: W1, f11: W1, f12: W1, f13: W1, f14: W1, f15: W1 }
+struct W3 { f0: W2, f1: W2, f2: W2, f3: W2, f4: W2, f5: W2, f6: W2, f7: W2, f8: W2, f9: W2, f10: W2, f11: W2, f12: W2, f13: W2, f14: W2, f15: W2 }
+struct W4 { f0: W3, f1: W3, f2: W3, f3: W3, f4: W3, f5: W3, f6: W3, f7: W3, f8: W3, f9: W3, f10: W3, f11: W3, f12: W3, f13: W3, f14: W3, f15: W3 }
+struct W5 { f0: W4, f1: W4, f2: W4, f3: W4, f4: W4, f5: W4, f6: W4, f7: W4, f8: W4, f9: W4, f10: W4, f11: W4, f12: W4, f13: W4, f14: W4, f15: W4 }
+struct W6 { f0: W5, f1: W5, f2: W5, f3: W5, f4: W5, f5: W5, f6: W5, f7: W5, f8: W5, f9: W5, f10: W5, f11: W5, f12: W5, f13: W5, f14: W5, f15: W5 }
+fn take(move x: [W6]) -> u64 { x.len }
+fn look(x: [W6], i: u64) -> u64 {
+ let y = x
+ let n = x[i].f1.f1.f1.f1.f1.f1.f1
+ n + x.len + take(y)
+}
+pub fn main() -> u8 { 42 }

@@ -1,0 +1,9 @@
+// GAP: @derive(Copy) on a struct that holds a struct without it; upstream answers invalid_copy, we ignore the derive and move the value
+struct Q { n: u64 }
+@derive(Copy)
+struct W { x: Q }
+fn take(move a: W) -> u8 { 3 }
+fn main() -> u8 {
+ let a: W = W { x: Q { n: 1 } }
+ take(a)
+}

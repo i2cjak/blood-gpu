@@ -79,7 +79,7 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
    // Application calls stay refused until std.dbg and its diagnostic-callee rule are implemented.
    if(l.eq(x,"site_here")&&r==U64&&l.keeps()){l.emit(Push,0,0);return;}
    if((l.eq(x,"size_of")||l.eq(x,"align_of"))&&r==U64&&d.generics==1&&bound&&bound[0]){
-     emitLayout(l,bound[0],x,l.eq(x,"size_of")?LayoutSize:LayoutAlign);return;
+     emitLayout(l,bound[0],l.callSite,l.eq(x,"size_of")?LayoutSize:LayoutAlign);return;
    }
    l.fail(5,x);return;
  }

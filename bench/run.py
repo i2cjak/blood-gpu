@@ -232,7 +232,7 @@ def benchmark_workload(
             gpu_cold = V.measured(lambda i: V.run([str(gpu_bin), "gpu", *map(str, files)], folder), 3)
             with V.server_process(gpu_bin) as server:
                 assert V.resident(server, files) == 0
-                gpu_resident = V.measured(lambda _: _assert_zero(V.resident(server, files)), 15)
+                gpu_resident = V.measured(lambda _: _assert_zero(V.resident_quick(server, files)), 15)
             sample_load()
             prof = profile_resident(gpu_bin, files, runs=15) if has_profile else None
             rc, _, _ = V.observe(folder / "gpu")
@@ -296,7 +296,7 @@ def benchmark_workload(
                 assert V.resident(server, files) == 0
                 for r_idx in range(rounds):
                     sample_load()
-                    gpu_resident.extend(V.measured(lambda _: _assert_zero(V.resident(server, files)), 3))
+                    gpu_resident.extend(V.measured(lambda _: _assert_zero(V.resident_quick(server, files)), 3))
                     cpu_dev_repeat.extend(V.measured(lambda _: V.run(V.oracle(db="db_warm", mode="dev"), folder), 1))
                     gpu_cold.extend(V.measured(lambda _: V.run([str(gpu_bin), "gpu", *map(str, files)], folder), 1))
                     cpu_dev_fresh.extend(V.measured(lambda _: V.run(V.oracle(db=f"db_dev_{r_idx}", mode="dev"), folder), 1))
@@ -329,7 +329,7 @@ def benchmark_workload(
 
             with V.server_process(gpu_bin) as server:
                 assert V.resident(server, files) == 0
-                gpu_resident = V.measured(lambda _: _assert_zero(V.resident(server, files)), 15)
+                gpu_resident = V.measured(lambda _: _assert_zero(V.resident_quick(server, files)), 15)
             V.compare(folder, "cpu_dev")
             sample_load()
 

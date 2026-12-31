@@ -40,13 +40,53 @@ D __noinline__ int Lower::sizeC(int ty,int&align,int level){
  if(ty==Bool)return align=1;
  if(integer(ty)||floating(ty))return align=widthOf(ty);
  if(level>4)return -1;
- if(types.kind(ty)==ArrayOf){int one=sizeC(types.a(ty),align,level+1);return one<0?-1:one*types.b(ty);}
- int args[MaxFields]={},decl=nominal(ty,args),size=0;align=1;
- if(decl<0||d[decl].tag!=Struct||!(d[decl].flags&(LikeC|Bare)))return -1;
- for(int j=0;j<d[decl].count;j++){
- int own=1,one=sizeC(types.subst(d[decl].types[j],args),own,level+1);if(one<0)return -1;
- size=(size+own-1)/own*own+one;if(own>align)align=own;}
- return (size+align-1)/align*align;}
+ int span=self&&self->end>self->begin?self->end-self->begin:0;
+ if(span>(1<<24))span=1<<24;
+ if(++typeSteps>65536+16*span){fail(8,self->name);return -1;}
+ // Per-function open-addressed cache in the top of h->pc (disjoint from pc[0..192) scratch).
+ // Probes until match or empty, never evicts, stops inserting at 3/4 full so verdicts depend
+ // only on program order, never on type ID scheduling.
+ if(!sizeCacheCap&&h&&h->pc&&h->ops>=320){
+  int cap=h->ops>=1024?256:(h->ops>=512?128:64);
+  int*tab=h->pc+h->ops-2*cap;
+  for(int q=0;q<2*cap;q+=2)tab[q]=0;
+  sizeCacheCap=(short)cap;sizeCacheUsed=0;}
+ int*tab=sizeCacheCap?h->pc+h->ops-2*sizeCacheCap:nullptr;
+ unsigned mask=(unsigned)sizeCacheCap-1;
+ if(tab){
+  unsigned idx=((unsigned)ty*2654435761u)&mask;
+  for(int probe=0;probe<sizeCacheCap;probe++,idx=(idx+1)&mask){
+   int key=tab[2*idx];
+   if(!key)break;
+   if((key>>2)==ty){align=1<<(key&3);return tab[2*idx+1];}}}
+ int res=-1;
+ if(types.kind(ty)==ArrayOf){
+  int one=sizeC(types.a(ty),align,level+1);if(one<0)return -1;
+  U total=(U)one*(U)types.b(ty);
+  if(total>0x7fffffffULL)return -1;
+  res=(int)total;
+ }else{
+  int args[MaxFields]={},decl=nominal(ty,args);align=1;
+  if(decl<0||d[decl].tag!=Struct||!(d[decl].flags&(LikeC|Bare)))return -1;
+  U size=0;
+  int prevTy=0,prevSize=0,prevAlign=1;
+  for(int j=0;j<d[decl].count;j++){
+   int ft=types.subst(d[decl].types[j],args),own=1,one;
+   if(j>0&&ft==prevTy){own=prevAlign;one=prevSize;}
+   else{one=sizeC(ft,own,level+1);if(one<0)return -1;prevTy=ft;prevSize=one;prevAlign=own;}
+   size=(size+(U)own-1)/(U)own*(U)own+(U)one;
+   if(size>0x7fffffffULL)return -1;
+   if(own>align)align=own;}
+  size=(size+(U)align-1)/(U)align*(U)align;
+  if(size>0x7fffffffULL)return -1;
+  res=(int)size;}
+ if(tab&&sizeCacheUsed*4<sizeCacheCap*3){
+  unsigned idx=((unsigned)ty*2654435761u)&mask;
+  for(int probe=0;probe<sizeCacheCap;probe++,idx=(idx+1)&mask){
+   int key=tab[2*idx];
+   if(!key){tab[2*idx]=(ty<<2)|(__ffs(align)-1);tab[2*idx+1]=res;sizeCacheUsed++;break;}
+   if((key>>2)==ty)break;}}
+ return res;}
 // Copies the record in local `record` to the C struct in local `memory`, or back.
 D __noinline__ void Lower::copyC(int record,int memory,int ty,int at,bool back,int x,int rows,int stride){
  int args[MaxFields]={},decl=nominal(ty,args);
@@ -54,7 +94,10 @@ D __noinline__ void Lower::copyC(int record,int memory,int ty,int at,bool back,i
  Decl&e=d[decl];
  for(int j=0,run=1;j<e.count&&!r->error;j+=run){
  int part=types.subst(e.types[j],args),align=1,size=sizeC(part,align),word=j,from=record;run=1;
- at=(at+align-1)/align*align;
+ if(size<0){if(!r->error)fail(5,x);return;}
+ U off=((U)at+(U)align-1)/(U)align*(U)align;
+ if(off+(U)size>0x7fffffffULL){fail(8,x);return;}
+ at=(int)off;
  bool list=types.kind(part)==ArrayOf;
  int one=list?types.a(part):part,count=list?types.b(part):1;
  if(size>0){

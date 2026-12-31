@@ -1,0 +1,14 @@
+// Blood rejects the mutable closure alias passed to the trait call.
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: Vec<F>, n: u64 }
+
+trait Eval { fn run(a: Self, f: (F) -> u64) -> u64 }
+impl Eval for F { fn run(a: F, f: (F) -> u64) -> u64 { f(a) } }
+fn apply(v: [F], f: (F) -> u64) -> u64 { Eval.run(v[2],f) }
+fn main() -> u8 {
+ let s = S { v: [F { x: x } for x in 40u64..45], n: 0 }
+ let i: u64 = 2
+ (apply(s.v[..], |a: F| -> u64 { s.v[2].x = 0
+ a.x })).to_u8()
+}

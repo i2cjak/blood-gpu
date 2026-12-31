@@ -1,0 +1,12 @@
+@derive(Copy)
+struct F { x: u64, t: (u64, u64) }
+struct S { v: Vec<F>, n: u64 }
+fn g(mut s: S, a: F) -> u64 { let j: u64 = 0
+ while j < 5000 { s.v.push(F { x: 0, t: (0, 0) })
+ j = j + 1 }
+ s.v[2] = F { x: 0, t: (0, 0) }
+ a.t.0 + a.x - 42 }
+fn h(f: (mut S, F) -> u64) -> u64 { let s = S { v: [F { x: x, t: (x, x) } for x in 40..45], n: 0 }
+ let i: u64 = 2
+ f(mut s, s.v[i]) }
+fn main() -> u8 { h(g).to_u8() }

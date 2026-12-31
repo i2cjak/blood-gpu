@@ -271,6 +271,9 @@ Programs in `tests/gaps/` that Blood and `blood-gpu` judge differently. `verify.
 | `extern_move_record` | accepts | rejects | Blood passes a moved record to C by value: this closes descriptor 1. |
 | `extern_unused_str` | accepts | rejects | Blood checks an extern service only when reachable code calls it. We check every one. |
 | `field_default_namespace` | accepts | rejects | the default of a struct field is read in the namespace of the literal, not in that of the struct |
+| `indexed_sibling_33` | accepts | rejects | Blood returns 42. A write to another field still triggers the 32-type limit for this indexed argument. |
+| `indexed_write_33` | accepts | rejects | Blood returns 42. The indexed argument can be overwritten and its Copy check exceeds 32 distinct types. |
+| `indexed_write_34` | accepts | rejects | Blood returns 42. The indexed argument can be overwritten and its Copy check exceeds 32 distinct types. |
 | `layer_defer` | accepts | rejects | a defer in the state of a layer is not supported |
 | `layer_rest` | accepts | rejects | `..` at the end of a layer does not yet hand the missing operations to the outer layer |
 | `nested_catches` | accepts | rejects | 40 nested catches go beyond our stack; 28 fit |

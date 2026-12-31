@@ -1,0 +1,9 @@
+@derive(Copy)
+struct F { x: u64, t: (u64, u64) }
+struct S { v: [F; 5], n: u64 }
+fn g(mut s: S, a: F) -> u64 { s.v[2].t = (0, 0)
+ a.t.0 + a.x - 42 }
+fn h(f: (mut S, F) -> u64) -> u64 { let s = S { v: [F { x: 40, t: (40, 40) }, F { x: 41, t: (41, 41) }, F { x: 42, t: (42, 42) }, F { x: 43, t: (43, 43) }, F { x: 44, t: (44, 44) }], n: 0 }
+ let i: u64 = 2
+ f(mut s, s.v[i]) }
+fn main() -> u8 { h(g).to_u8() }

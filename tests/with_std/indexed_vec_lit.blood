@@ -1,0 +1,6 @@
+struct S { v: [(u64, u64); 2] }
+fn zero(mut s: S) -> (u64, u64) { s.v[1].0 = 0
+    (0, 0) }
+pub fn main() -> u8 { let s = S { v: [(1, 1), (42, 2)] }
+    let t: Vec<(u64, u64)> = [s.v[1], zero(mut s)]
+    (t[0].0 + t[1].0).to_u8() }

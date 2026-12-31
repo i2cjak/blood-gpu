@@ -1,0 +1,8 @@
+struct S { v: [[u64; 3]; 4] }
+fn g(mut s: S, a: [u64]) -> u64 { s.v[3][0] = 0
+ a[0] }
+fn main() -> u8 {
+ let s = S { v: [[1,2,3],[42,2,3],[3,2,1],[4,3,2]] }
+ let i = 1u64
+ g(mut s, s.v[i]).to_u8()
+}

@@ -1,0 +1,10 @@
+@derive(Copy)
+struct F { x: u64 }
+struct T { a: [F; 2] }
+struct S { t: T, n: u64 }
+fn g(mut s: S, a: F) -> u64 { s.t.a[1].x = 0
+ a.x }
+fn apply(f: (mut S, F) -> u64) -> u8 { let s = S { t: T { a: [F { x: 1 }, F { x: 42 }] }, n: 0 }
+ f(mut s, s.t.a[1]).to_u8() }
+
+fn main() -> u8 { apply(g) }

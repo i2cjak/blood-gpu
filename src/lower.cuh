@@ -584,6 +584,12 @@ struct Lower:Job{
  D __noinline__ int slicing(Node&v);
  D __noinline__ int pathMember(int a,int x,int want,int own);
  D __noinline__ int pick(int ty,int x,int own);
+ // Only an indexed read can acquire a new value this way. Explicit moves,
+ // mutable places and a plain field keep their usual ownership rules.
+ D __noinline__ bool indexedCopyType(int ty);
+ D __noinline__ void isolateRead(int j,int dest,int later);
+ D void indexedArgument(int j,int dest){
+ if(node(j).op==Index||node(j).op==Member)isolateRead(j,dest,node(j).next);}
  D __noinline__ int plainCall(int dest,int j,int want);
  D bool local(int name){
  if(spelled&mark(name))for(int j=live-1;j>=floor;j--)if(same(name,h->locals[scope[j]].name))return true;
@@ -1147,6 +1153,77 @@ D __noinline__ int Lower::pick(int ty,int x,int own){
  int slot=0;
  if((ty==Str||types.elem(ty))&&eq(x,"len")){length(ty);return U64;}
  ty=select(ty,x,slot);emit(Field,slot);owned(ty,own);given(ty,own);refer(slot);return ty;}
+// Replace this bounded walk with Lower::copyable and setCopy when slice
+// copying lands. Visit each distinct type once, including immutable payloads. Walking the
+// expanded tree would double the work at each level of a pair of pairs.
+D __noinline__ bool Lower::indexedCopyType(int ty){
+ int work[32],n=0;
+ auto add=[&](int q){
+ if(q<Named)return param(q)?whole(q):scalarType(q);
+ for(int i=0;i<n;i++)if(work[i]==q)return true;
+ if(n==32){fail(8,self->name);return false;}
+ work[n++]=q;return true;};
+ if(!add(ty))return false;
+ for(int i=0;i<n;i++){
+ int q=work[i],k=types.kind(q);
+ if(k==SimdOf)continue;
+ if(k==ResultOf||k==OptionOf||k==ArrayOf){
+ if(!add(types.a(q))||(k==ResultOf&&!add(types.b(q))))return false;
+ continue;}
+ if(k==TupleOf){
+ for(int t=types.a(q);t;t=types.b(t))if(!add(types.a(t)))return false;
+ continue;}
+ int decl=nominal(q);
+ if(decl<0||!(d[decl].flags&Copied)||d[decl].flags&Linear||d[decl].views)return false;
+ bool variant=d[decl].tag==Enum;
+ if(!variant&&d[decl].tag!=Struct)return false;
+ for(int j=0;j<(variant?d[decl].arity:d[decl].count);j++){
+ int field=variant?d[decl].params[j]:d[decl].types[j];
+ if(!add(k==Instance?instantiate(field,q):field))return false;}}
+ return true;}
+// The argument is still on top of the stack. Save it before a later
+// expression or a borrowed writer can change its source. dest is a
+// declaration, -1 for a service, -2 for comparison, or a negated FnOf.
+// A function value by itself cannot capture a mutable alias of the list:
+// the caller would have to lend it twice.
+D __noinline__ void Lower::isolateRead(int j,int dest,int later){
+ if(r->error)return;
+ // Plain and function-value calls have already coerced the node to
+ // the formal type. Receivers and inference check slice formals at the
+ // call site, since their node can still carry the source array type.
+ int ty=node(j).ty;
+ while(node(j).op==Member)j=node(j).a;
+ if(node(j).op!=Index||!whole(ty))return;
+ if(dest!=-1&&(dest<0||!d[dest].muts)){
+ bool possible=false;
+ auto callback=[&](int arg){
+ int kind=types.kind(arg);
+ return param(arg)||kind==FnOf||kind==Failing;};
+ if(dest<=-Composite){
+ for(int list=types.a(-dest);list;list=types.b(list))
+ if(types.kind(list)==ConsMut||callback(types.a(list))){possible=true;break;}}
+ for(int i=0;dest>=0&&i<d[dest].count;i++){
+ int arg=d[dest].types[i];
+ if(arg==SelfType&&d[dest].owner>=0&&d[d[dest].owner].tag==Trait)continue;
+ if(callback(arg)){possible=true;break;}}
+ // A simple operator is harmless both as an argument and as the
+ // subscript in a later argument, e.g. cmp(v[j], v[j-gap]).
+ auto simple=[&](int z){
+ int op=node(z).op;
+ if(op==Var||op==Literal||op==Empty)return true;
+ if(op=='+'||op=='-'||op=='*'||op=='/'||op=='%'||op=='&'||op=='|'||op=='^'||
+ op==Num::Shl||op==Num::Shr||op==Eq||op==Ne||op==Le||op==Ge||op=='<'||op=='>'){
+ int left=node(node(z).a).op,right=node(node(z).b).op;
+ return (left==Var||left==Literal)&&(right==Var||right==Literal);}
+ return false;};
+ for(int q=later;q&&!possible;q=node(q).next){
+ int z=q;
+ while(node(z).op==Member||node(z).op==Index){
+ if(node(z).op==Index&&!simple(node(z).b)){possible=true;break;}
+ z=node(z).a;}
+ possible=possible||!simple(z);}
+ if(!possible)return;}
+ if(indexedCopyType(ty))duplicate(ty);}
 D __noinline__ int Lower::plainCall(int dest,int j,int want){
  if(r->error)return Bottom;
  Node&v=node(j);int x=v.pos,base=pending,n=0;
@@ -1160,7 +1237,9 @@ D __noinline__ int Lower::plainCall(int dest,int j,int want){
  if(n>=f.count){fail(4,x);break;}
  int op=node(z).op;bool mut=f.muts>>n&1;if(mut)h->owns=1;
  if(mut!=(op==Mut)||(op==Move&&!(f.moves>>n&1)))fail(4,node(z).pos);
- direct=op==Closure||op==Move;owning=f.moves>>n&1;if(owning&&types.isSlice(f.types[n]))handed(z,f.types[n]);else lower(z,f.types[n]);n++;owning=0;}
+ direct=op==Closure||op==Move;owning=f.moves>>n&1;if(owning&&types.isSlice(f.types[n]))handed(z,f.types[n]);else lower(z,f.types[n]);
+ if(!(f.moves>>n&1))indexedArgument(z,dest);
+ n++;owning=0;}
  if(n!=f.count)fail(4,x);
  if(f.rules&&!r->error&&f.count>0&&h->no==argBase+f.count)checkRequires(dest,x,argBase);
  for(int q=0;q<f.needs;q++)authority(f.need[q],x);
@@ -1330,7 +1409,9 @@ D __forceinline__ int Lower::operation(Node&v,int want){
  if(!hint&&bare(a)&&!bare(v.b)){
  // Reserve the left operand until the right one has given it a type.
  int j=emit(Push);pending++;ty=under(lower(v.b));int end=h->no;h->no=j;lower(a,ty);h->no=end;}
- else{ty=under(lower(a,hint));if(types.kind(ty)==SimdOf)return simdOperation(*this,op,ty,v.b,x);lower(v.b,ty);}
+ else{ty=under(lower(a,hint));if(types.kind(ty)==SimdOf)return simdOperation(*this,op,ty,v.b,x);
+ if(cmp&&(node(a).op==Index||node(a).op==Member))isolateRead(a,-2,v.b);
+ lower(v.b,ty);}
  ty=under(settle(ty));
  bool bits=op=='&'||op=='|'||op=='^'||op==Num::Shl||op==Num::Shr;
  if(op==Eq||op==Ne){alike(ty,x);if(op==Ne)emit(Not);return Bool;}
@@ -1399,7 +1480,8 @@ D __noinline__ int Lower::call(Node&u,int want){
  if(!q){fail(4,x);return Bottom;}
  bool mut=types.kind(q)==ConsMut;
  if(mut!=(node(z).op==Mut))fail(4,node(z).pos);
- lower(z,types.a(q));q=types.b(q);n++;}
+ lower(z,types.a(q));if(types.kind(q)!=ConsMove)indexedArgument(z,-fn);
+ q=types.b(q);n++;}
  if(q)fail(4,x);
  load(id);emit(CallSlot,n,0);
  if(kind==Failing){emit(PushError);raised=types.b(ty);}
@@ -1471,6 +1553,7 @@ D __noinline__ int Lower::call(Node&u,int want){
  h->no=start;live=names;pending=base;if(!writable(b))fail(4,x);coercePlace(d[dest].types[0],place(b));}
  else if(dest>=0){
  if(d[dest].moves&1)owned(receiver,1);
+ else if((node(b).op==Index||node(b).op==Member)&&d[dest].count&&!types.isSlice(d[dest].types[0]))isolateRead(b,dest,a);
  if(d[dest].count)coerce(d[dest].types[0],receiver);} // an array may be the receiver of a method of slices
  pending=base+1;b=0;}
  // A type decides which methods there are, so a build does not report this one in a test.
@@ -1534,6 +1617,7 @@ D __noinline__ int Lower::invoke(int dest,int x,int a,int service,int receiver,i
  direct=true;
  if(target.moves>>n&1&&!target.generics&&target.tag==Fn&&types.isSlice(target.types[n]))handed(z,target.types[n]);
  else argument(z,target.types[n],bound,target.generics,target.moves>>n&1);
+ if(!(target.moves>>n&1)&&!types.isSlice(target.types[n]))indexedArgument(z,service>=0?-1:dest);
  if(target.forwardRow&&!r->error&&types.kind(target.types[n])==Failing){
  // With an error of its own the callee returns either kind, and its row lists both.
  int&out=(target.flags&InlineHint)&&!types.b(target.fails)&&node(z).op==Closure?spliced:row;

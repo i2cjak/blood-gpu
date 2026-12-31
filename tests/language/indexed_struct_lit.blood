@@ -1,0 +1,7 @@
+struct S { v: [(u64, u64); 2] }
+struct T { a: (u64, u64), b: u64 }
+fn zero(mut s: S) -> u64 { s.v[1].0 = 0
+    0 }
+pub fn main() -> u8 { let s = S { v: [(1, 1), (42, 2)] }
+    let t = T { a: s.v[1], b: zero(mut s) }
+    (t.a.0 + t.b).to_u8() }

@@ -1,0 +1,10 @@
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: Vec<F>, n: u64 }
+fn S.g(mut s: S, a: F) -> u64 { s.v[2].x = 0
+ a.x }
+fn main() -> u8 {
+ let s = S { v: [F { x: x } for x in 40u64..45], n: 0 }
+ let i: u64 = 2
+ s.g(s.v[i]).to_u8()
+}

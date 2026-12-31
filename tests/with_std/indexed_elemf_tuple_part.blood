@@ -1,0 +1,7 @@
+struct S { v: Vec<(u64, u64)>, n: u64 }
+fn g(mut s: S, a: (u64, u64)) -> u64 { s.v[2].0 = 0
+ a.0 }
+fn h(f: (mut S, (u64, u64)) -> u64) -> u64 { let s = S { v: [(x, x) for x in 40..45], n: 0 }
+ let i: u64 = 2
+ f(mut s, s.v[i]) }
+fn main() -> u8 { h(g).to_u8() }

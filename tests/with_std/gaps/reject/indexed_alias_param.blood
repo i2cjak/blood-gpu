@@ -1,0 +1,12 @@
+// Blood refuses the closure because it writes through the other argument.
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: Vec<F>, n: u64 }
+
+fn apply(s: S, f: (F) -> u64) -> u64 { f(s.v[2]) }
+fn main() -> u8 {
+ let s = S { v: [F { x: x } for x in 40u64..45], n: 0 }
+ let i: u64 = 2
+ (apply(s, |a: F| -> u64 { s.v[2].x = 0
+ a.x })).to_u8()
+}

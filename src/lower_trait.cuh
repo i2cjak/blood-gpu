@@ -207,6 +207,7 @@ D __noinline__ int Lower::traitCall(int sig,int x,int&args,int receiver,int ty,i
  if(!v.count){fail(4,x);return Bottom;}
  if(v.muts&1){if(!writable(receiver))fail(4,x);ty=place(receiver);}
  else if(v.moves&1)owned(ty,1);
+ else if((node(receiver).op==Index||node(receiver).op==Member)&&!types.isSlice(v.types[0]))isolateRead(receiver,sig,args);
  if(!types.unify(v.types[0],ty,bound))fail(4,x);
  pending=base+1;n=1;}
  else if(want&&open(v.ret,bound)&&!types.unify(v.ret,want,bound))bound[MaxFields-1]=0;
@@ -215,7 +216,9 @@ D __noinline__ int Lower::traitCall(int sig,int x,int&args,int receiver,int ty,i
  if(v.generics&&!params&&bound[MaxFields-1])params=receiverArgs(*this,v.owner,bound[MaxFields-1],bound,x);
  if(n>=v.count){fail(4,x);return Bottom;}
  if((v.muts>>n&1)!=(node(z).op==Mut))fail(4,node(z).pos);
- argument(z,v.types[n],bound,1,v.moves>>n&1);n++;}
+ argument(z,v.types[n],bound,1,v.moves>>n&1);
+ if(!(v.moves>>n&1)&&!types.isSlice(v.types[n]))indexedArgument(z,sig);
+ n++;}
  target=bound[MaxFields-1];
  if(n!=v.count||!target){fail(4,x);return Bottom;}
  for(int q=0;q<v.needs;q++)authority(v.need[q],x);

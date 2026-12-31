@@ -1,0 +1,13 @@
+// Blood returns 42. Check that the item still contains 40 after the change and before break.
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: Vec<F>, n: u64 }
+fn change(mut s: S) -> () { s.v[0].x = 0 }
+fn main() -> u8 {
+ let s = S { v: [F { x: x } for x in 40u64..45], n: 0 }
+ let k = 0u64
+ for e in s.v { s.v.push(F { x: 1 })
+ k = e.x
+ break }
+ (k + 2).to_u8()
+}

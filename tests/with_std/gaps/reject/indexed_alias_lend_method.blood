@@ -1,0 +1,9 @@
+// Blood rejects lending an array as a slice alongside its mutable owner.
+struct S { v: [[u64; 3]; 4] }
+fn S.g(mut s: S, a: [u64]) -> u64 { s.v[1][0] = 0
+ a[0] }
+fn main() -> u8 {
+ let s = S { v: [[1,2,3],[42,2,3],[3,2,1],[4,3,2]] }
+ let i = 1u64
+ s.g(s.v[i]).to_u8()
+}

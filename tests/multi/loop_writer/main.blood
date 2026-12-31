@@ -1,0 +1,7 @@
+fn main() -> u8 { let n: u64 = 0
+    for i in 0..4 { i.bump()
+        n = n + i }
+    for i in 0..4 { i.later()
+        n = n + i.look() }
+    if pad7(1) != 4 { return 1 }
+    n.to_u8() }

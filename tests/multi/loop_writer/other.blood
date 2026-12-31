@@ -1,0 +1,911 @@
+// The methods that main calls on its loop variables are declared here, behind many functions.
+fn pad0(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad1(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad2(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad3(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad4(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad5(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad6(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad7(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad8(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad9(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad10(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad11(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad12(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad13(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad14(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad15(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad16(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad17(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad18(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad19(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad20(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad21(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad22(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad23(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad24(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad25(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad26(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad27(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad28(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad29(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad30(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad31(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad32(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad33(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad34(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad35(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad36(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad37(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad38(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad39(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad40(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad41(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad42(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad43(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad44(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad45(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad46(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad47(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad48(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad49(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad50(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad51(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad52(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad53(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad54(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad55(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad56(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad57(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad58(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad59(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad60(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad61(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad62(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad63(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad64(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad65(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad66(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad67(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad68(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad69(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad70(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad71(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad72(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad73(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad74(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad75(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad76(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad77(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad78(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad79(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad80(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad81(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad82(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad83(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad84(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad85(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad86(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad87(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad88(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad89(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad90(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad91(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad92(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad93(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad94(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad95(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad96(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad97(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad98(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad99(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad100(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad101(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad102(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad103(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad104(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad105(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad106(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad107(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad108(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad109(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad110(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad111(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad112(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad113(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad114(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad115(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad116(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad117(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad118(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad119(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad120(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad121(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad122(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad123(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad124(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad125(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad126(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad127(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad128(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad129(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad130(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad131(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad132(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad133(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad134(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad135(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad136(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad137(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad138(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad139(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad140(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad141(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad142(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad143(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad144(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad145(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad146(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad147(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad148(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad149(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad150(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad151(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad152(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad153(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad154(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad155(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad156(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad157(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad158(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad159(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad160(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad161(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad162(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad163(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad164(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad165(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad166(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad167(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad168(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad169(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad170(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad171(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad172(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad173(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad174(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad175(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad176(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad177(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad178(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad179(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad180(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad181(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad182(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad183(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad184(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad185(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad186(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad187(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad188(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad189(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad190(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad191(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad192(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad193(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad194(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad195(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad196(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad197(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad198(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad199(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad200(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad201(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad202(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad203(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad204(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad205(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad206(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad207(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad208(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad209(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad210(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad211(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad212(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad213(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad214(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad215(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad216(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad217(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad218(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad219(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad220(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad221(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad222(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad223(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad224(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad225(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad226(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad227(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad228(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad229(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad230(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad231(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad232(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad233(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad234(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad235(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad236(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad237(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad238(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad239(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad240(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad241(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad242(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad243(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad244(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad245(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad246(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad247(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad248(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad249(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad250(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad251(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad252(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad253(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad254(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad255(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad256(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad257(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad258(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad259(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad260(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad261(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad262(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad263(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad264(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad265(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad266(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad267(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad268(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad269(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad270(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad271(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad272(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad273(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad274(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad275(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad276(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad277(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad278(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad279(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad280(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad281(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad282(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad283(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad284(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad285(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad286(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad287(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad288(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad289(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad290(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad291(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad292(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad293(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad294(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad295(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad296(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad297(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad298(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+fn pad299(x: u64) -> u64 { let n = x
+    for i in 0..3 { n = n + i.look() }
+    n }
+trait Bump {
+    fn bump(mut s: Self)
+    fn look(s: Self) -> u64
+    fn later(mut s: Self) { s.bump()
+        s.bump() }
+}
+impl Bump for u64 {
+    fn bump(mut s: Self) { s += 3 }
+    fn look(s: Self) -> u64 { s }
+}

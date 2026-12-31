@@ -1,0 +1,62 @@
+// The else of a for is outside the loop: a name there is the one from before it.
+fn over_range() -> u64 {
+    let i: u64 = 90
+    let n: u64 = 0
+    for i in 0..3 { n = n + i } else { n = n + i }
+    n
+}
+fn written() -> u64 {
+    let i: u64 = 90
+    let n: u64 = 0
+    for i in 0..3 {
+        i = i + 10
+        n = n + i
+    } else {
+        n = n + i
+        i = 5
+    }
+    n + i
+}
+fn over_list() -> u64 {
+    let x: u64 = 90
+    let a: [u64; 3] = [1, 2, 3]
+    let n: u64 = 0
+    for x in a { n = n + x } else { n = n + x }
+    n
+}
+fn over_kept_range() -> u64 {
+    let r = 0..4
+    let i: u64 = 100
+    let n: u64 = 0
+    for i in r { n = n + i } else { n = n + i }
+    n
+}
+// The first value is not the end here, so reading the counter or its end would show.
+fn never_runs() -> u64 {
+    let i: u64 = 90
+    let n: u64 = 0
+    for i in 7..3 { n = i } else { n = i }
+    for i in 4..4 { i = 1 } else { i = i + 1 }
+    n + i
+}
+fn kept_never_runs() -> u64 {
+    let r = 7..3
+    let i: u64 = 90
+    let n: u64 = 0
+    for i in r { n = i } else { n = i }
+    n
+}
+fn a_value() -> u8 {
+    let i: u8 = 90
+    for i in 0..3 { if i == 7 { break 1 } } else { i }
+}
+fn main() -> u8 {
+    if over_range() != 93 { return 1 }
+    if written() != 128 { return 2 }
+    if over_list() != 96 { return 3 }
+    if over_kept_range() != 106 { return 4 }
+    if a_value() != 90 { return 5 }
+    if never_runs() != 181 { return 6 }
+    if kept_never_runs() != 90 { return 7 }
+    42
+}

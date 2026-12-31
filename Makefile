@@ -10,7 +10,7 @@ test: build/blood-gpu
 bench: build/blood-gpu
 	python3 verify.py --bench
 
-.PHONY: resources gate guard wide
+.PHONY: resources gate guard wide scopes
 gate:
 	python3 bench/gate.py
 resources:
@@ -18,5 +18,7 @@ resources:
 # Not part of the gate: guard builds the compiler twice more.
 guard:
 	python3 tests/guard.py "$(NVCC)" $(FLAGS)
+scopes: build/blood-gpu
+	bench/gpu.sh check python3 tests/random_scopes.py --oracle 40
 wide: build/blood-gpu
 	bench/gpu.sh check python3 tests/wide.py

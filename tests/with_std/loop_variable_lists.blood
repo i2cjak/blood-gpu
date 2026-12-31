@@ -1,0 +1,17 @@
+// The item and the condition of a comprehension may write its variable. The loop goes on from the counter.
+fn bump(mut x: u64) -> u64 { x = x + 3
+    x }
+fn condition() -> u64 { let n: u64 = 0
+    let v = [i * 2 for i in 0..5 if bump(mut i) > 4]
+    for x in v { n = n + x }
+    n }
+fn item() -> u64 { let n: u64 = 0
+    let v = [{ i = i + 2
+        i } for i in 0..4]
+    for x in v { n = n + x }
+    n }
+pub fn main() -> u8 {
+    if condition() != 36 { return 1 }
+    if item() != 14 { return 2 }
+    42
+}

@@ -232,6 +232,7 @@ Programs in `tests/gaps/` that Blood and `blood-gpu` judge differently. `verify.
 | `intrinsic_in_application` | rejects | accepts | Blood allows @intrinsic only in its own library; blood-gpu accepts it anywhere |
 | `linear_enum_match_move` | rejects | accepts | a linear enum is matched with match move |
 | `literal_zero_divisor` | rejects | accepts | Blood refuses a literal zero as divisor; here / and % compile and trap when they run |
+| `loop_item_assigned` | rejects | accepts | the item of a for over a list is borrowed, so upstream refuses to assign it; we accept it, and the list stays as it was |
 | `loop_item_of_temporary_named` | rejects | accepts | an element of a temporary list is moved out of the loop through a second name |
 | `overflow_unknown` | rejects | accepts | @overflow takes only wrap or trap; here any word is accepted |
 | `struct_default_type` | rejects | accepts | the default of a struct field has the wrong type, and nothing reads it |
@@ -264,6 +265,7 @@ Programs in `tests/gaps/` that Blood and `blood-gpu` judge differently. `verify.
 | `trait_default_field` | accepts | rejects | Blood checks a default body for each impl, so this one may read a field; here Self is abstract |
 | `tuple_doubled` | accepts | rejects | a tuple that doubles six times, 64 words, goes beyond the room for the code of the function; five times fits |
 | `value_4096_words` | accepts | rejects | a value of 4096 words passed directly; upstream takes it, our lowering has no room for its words |
+| `inclusive_top` | runs | differs | the end of `..=` is kept as the value after it, so a loop up to the largest value of its type traps before it starts |
 
 With `--std`, these parts of std's runtime answer differently from Blood's build:
 

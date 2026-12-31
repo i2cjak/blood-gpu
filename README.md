@@ -81,16 +81,16 @@ Results for the current revision against Blood 0.0.26. They count the test progr
 
 | Suite | Agreement |
 |---|---:|
-| Programs and rejections, `--dev` and `--release` (`verify.py --llvm`) | 619 of 619 |
+| Programs and rejections, `--dev` and `--release` (`verify.py --llvm`) | 627 of 627 |
 | Language fixtures (`tests/run_frontend.py`) | 97 of 97 |
-| Programs using the upstream standard library (`tests/with_std.py`) | 142 of 142 |
+| Programs using the upstream standard library (`tests/with_std.py`) | 143 of 143 |
 
 These suites check known disagreements too, and expect them to stay as recorded. They are in [tests/gaps](tests/gaps) and [tests/with_std/gaps](tests/with_std/gaps), each with its reason. Expression nesting is limited to about 40 levels and input to 128 MiB.
 
 ### Known problems
 
-- **Wrong result: changing the variable of a `for` loop over a range.** Assigning to it, as in `for i in 0..3 { i = i + 5 }`, or passing it as a `mut` argument changes the loop's own counter, so the loop runs fewer or more times than it should. In Blood each pass gets its own copy of `i`.
-- **Wrong result: the loop variable's name in the `else` of a `for` over a range.** After `let i = 90`, the `else` of `for i in 0..3 { } else { n = i }` reads the loop's counter instead of the outer `i`, and an assignment to `i` there does not reach the outer one. Without an outer `i`, Blood refuses the program and it compiles here. If the outer `i` has another type, a valid program can be refused.
+- **Wrong result in valid programs: a field's default that shares a name with a local.** With `const n: u8 = 42` and `struct S { a: u8 = n }`, writing `S {}` where a local or a parameter is also called `n` takes the default from that local. Blood takes the constant. If the local has another type, or the default calls a function of that name, the program is refused instead. Defaults of function parameters were right in the case tried.
+- **Wrong result: alternatives of a pattern that name different variables.** In `match e { .A { x, .. } | .B { z: y, .. } => x, _ => 1u8 }` the arm reads `x` also when `e` is a `.B`, where `x` was never set. The same happens with `.A(x) | .C` and with `is`. Blood refuses these programs. Alternatives that name the same variables, in any order, work.
 - **Wrong result: a read-only slice inside a `mut` argument.** A struct or tuple that holds a slice the caller only lent for reading can be passed as `mut` to a function that writes through that slice. The write changes the caller's data. Blood refuses the call.
 - **Wrong result: a view passed before the list it looks into.** After `let v: [u8] = a[..]`, the call `both(v, mut a)` compiles, and the function reads through `v` what it has just written to `a`. The same happens when a struct, a tuple or a closure holds the view. Blood refuses the call. The other order, `both(mut a, v)`, and `both(a[..], mut a)` are refused here too.
 - **Wrong result: a method's `mut` receiver and its own field.** In a call like `h.go(h.block)`, where `go` takes its receiver as `mut`, the method can write through the receiver and then read the changed value through the other argument. Blood refuses the call; the check here does not look at the receiver.

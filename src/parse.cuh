@@ -16,6 +16,17 @@ struct Parser:Cursor{
  int basis=0; // see fields
  // False in the head of if, while, for and match, where a brace opens the body.
  bool cons=true,quoting=false;
+ // The loops over a range around p, the innermost first. unwritten has the marks of those whose variable
+ // nothing has written yet, writers those of Report.
+ struct Counter{int name;bool written;Counter*outer;}*counters=0;
+ U unwritten=0,writers=0;
+ D __noinline__ void opened(){unwritten=0;for(Counter*c=counters;c;c=c->outer)if(!c->written)unwritten|=mark(c->name);}
+ D __noinline__ void writes(int name){
+ Counter*c=counters;while(c&&!same(c->name,name))c=c->outer;
+ if(c&&!c->written){c->written=true;opened();}}
+ D void maybeWrites(int name){if(unwritten&&unwritten&mark(name))writes(name);}
+ // A method may take its receiver, node j, as mut, which the call does not show.
+ D void asks(int j,int method){if(writers&&unwritten&&node(j).op==Var&&writers&mark(method)&&unwritten&mark(node(j).pos))writes(node(j).pos);}
  D __noinline__ int spliceVal(){
  if(take('(')){bool old=quoting;quoting=false;int v=open();expect(')');quoting=old;return v;}
  int x=expect('a');return add(Var,x);}
@@ -197,7 +208,7 @@ struct Parser:Cursor{
  int x=p;U w=end==')'?word(p):0;
  if(at(Range)&&quoting&&k(p+1)=='$'){p+=2;push(l,add(SpliceList,x,spliceVal()));}
  else if(end==')'&&at('a')&&k(p+1)==':'){int base,v=fields(end,base);push(l,add(Build,x,v,base,-1));break;}
- else if(w==W("mut")){p++;push(l,add(Mut,x,expr()));}
+ else if(w==W("mut")){p++;int v=expr();if(node(v).op==Var)maybeWrites(node(v).pos);push(l,add(Mut,x,v));}
  else if(w==W("move")){p++;push(l,add(Move,x,expr()));}
  else push(l,expr());
  if(!comma()){expect(end);break;}}
@@ -390,7 +401,12 @@ D __noinline__ int Parser::loopFor(int item){
  int b=header(Coalesce);if(closed)b=inclusive(y,b);
  if(access||(node(pat).op!=PatBind&&node(pat).op!=PatWild)){fail(4,x);return 0;}
  if(ty>0)a=add(Typed,y,a,ty);
- j=add(For,node(pat).pos,a,b,item?grow(item):block());
+ // Each pass has a variable of its own, so writing it never moves the counter. Only a loop that
+ // writes it pays for that: its node has the type Unit, and Lower::loops makes the copy.
+ Counter here{node(pat).pos,node(pat).op!=PatBind,counters};counters=&here;opened();
+ int body=item?grow(item):block();counters=here.outer;opened();
+ j=add(For,here.name,a,b,body);
+ if(here.written&&node(pat).op==PatBind)node(j).ty=Unit;
  }else{
  if(ty>0)node(pat).next=ty;
  if(access)a=add(access,y,a);
@@ -539,7 +555,7 @@ D __noinline__ int braces(Parser&c,int j){
 // After j.name comes a list of type arguments. Not in operators, whose frame every nested expression pays for.
 D __noinline__ int Parser::typed(int j,int name,bool call){
  // The receiver is in no list, so its next holds the type arguments written after the name.
- if(call){int l=typeList();expect('(');node(j).next=l;return add(Call,name,list(')'),j);}
+ if(call){asks(j,name);int l=typeList();expect('(');node(j).next=l;return add(Call,name,list(')'),j);}
  // a.b.Name<T> before .Variant, .function or { is a type, like Name<T> alone. Parentheses would
  // leave more than two tokens for a part.
  int z=j,parts=1;while(node(z).op==Member){z=node(z).a;parts++;}
@@ -564,7 +580,7 @@ D __noinline__ int Parser::operators(int minp){
  if(at('0')){j=add(Member,p++,j);continue;}
  int name=expect('a');
  if(at('<'))if(int next=typeArgs()){j=typed(j,name,next=='(');continue;}
- if(!line(p)&&take('('))j=add(Call,name,list(')'),j);
+ if(!line(p)&&take('(')){asks(j,name);j=add(Call,name,list(')'),j);}
  else j=add(Member,name,j);
  continue;}
  if(c=='?'){if(k(p+1)=='?'&&adjacent(p))break;p++;j=add(Propagate,y,j);continue;}
@@ -604,7 +620,7 @@ D __noinline__ int Parser::operators(int minp){
  int b=expr(Coalesce);j=add(Span,y,j,b,closed);if(at(Range))fail(3,p);}
  else if(store){
  p+=width;int v=expr(),place=node(j).pos;
- if(node(j).op==Var){if(op!='=')v=add(op,y,j,v);j=add(Assign,place,v);}
+ if(node(j).op==Var){maybeWrites(place);if(op!='=')v=add(op,y,j,v);j=add(Assign,place,v);}
  else j=add(Set,y,j,v,op=='='?0:op);}}
  depth--;return j;}
 // Layout edges borrow IR until resolve. The first generics words hold
@@ -841,7 +857,7 @@ KERNEL void __maxnreg__(64) parse(Job g,int part){
  if(!ok){g.fail(9,d.name);return;}}
  // The header stays in this worker: every node counts in it.
  Function own=g.f[i],*f=&own;f->nn=0;f->tree[0]={};
- Parser c{{g,d.body,&d},f,0};c.enter(i);if(impl)c.self=g.d[d.owner].types[0];
+ Parser c{{g,d.body,&d},f,0};c.writers=g.r->shared->writers;c.enter(i);if(impl)c.self=g.d[d.owner].types[0];
  if(d.standard()&&g.d[d.owner].tag==Trait)c.self=SelfType;
  if(d.optional)checkDefaults(c,d);
  if(bare){g.f[i].nodes=own.nodes;return;}

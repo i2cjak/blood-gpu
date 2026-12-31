@@ -1,0 +1,60 @@
+// A let may take the name of an earlier one in the same block, also with another type. What was
+// written with the old name keeps the old variable.
+struct P { x: u64, y: u8 }
+fn run(f: () -> u64) -> u64 { f() }
+fn types() -> u64 {
+    let a: u64 = 300
+    let a: u8 = (a % 256).to_u8()
+    let a: str = "${a}!"
+    let a = P { x: a.len(), y: 9 }
+    let a = (a.y, a.x)
+    let a: [u64; 2] = [a.1, a.0.to_u64()]
+    a[0] * 100 + a[1]
+}
+fn deferred(mut out: u64) {
+    let a: u64 = 5
+    defer { out = out * 10 + a }
+    let a: u64 = 7
+    defer { out = out * 10 + a }
+    a = a + 1
+}
+fn captured() -> u64 {
+    let a: u64 = 3
+    let n = run(|| { a = a + 1
+        a })
+    let old = a
+    let a: u64 = n + a
+    let k = run(|| { let a: u64 = a * 2
+        a = a + 1
+        a })
+    k * 100 + a * 10 + old
+}
+fn narrowed(v: Option<u64>) -> u64 {
+    let .Some(v) = v else { return 1 }
+    let v: u8 = v.to_u8()
+    let v = match Option.Some(v) { .Some(v) if v > 100 => v - 100, .Some(v) => v + 1, .None => 0 }
+    v.to_u64()
+}
+fn in_loop() -> u64 {
+    let n: u64 = 0
+    for i in 0..3 {
+        let n: u8 = i.to_u8()
+        let n: u64 = n.to_u64() + 1
+        let i: u8 = 2
+        n = n * i.to_u64()
+    }
+    let i: u8 = 4
+    n + i.to_u64()
+}
+fn main() -> u8 {
+    let d: u64 = 0
+    deferred(mut d)
+    if types() != 309 { return 1 }
+    if d != 85 { return 2 }
+    if captured() != 1784 { return 3 }
+    if narrowed(Option.Some(150)) != 50 { return 4 }
+    if narrowed(Option.Some(7)) != 8 { return 5 }
+    if narrowed(Option.None) != 1 { return 6 }
+    if in_loop() != 4 { return 7 }
+    42
+}

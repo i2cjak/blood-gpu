@@ -1,0 +1,53 @@
+// After an inner loop with the same name, the name means the outer pass's own variable again, as it was
+// written, not the counter. A defer and a closure see it as well.
+fn run(f: () -> u64) -> u64 { f() }
+fn inner_loop() -> u64 {
+    let n: u64 = 0
+    for i in 0..3 {
+        i = i + 10
+        for i in 0..2 {
+            i = i + 50
+            n = n + i
+        } else { n = n + i * 1000 }
+        n = n + i * 100000
+    }
+    n
+}
+fn in_defer() -> u64 {
+    let n: u64 = 0
+    for i in 0..5 {
+        defer { n = n * 3 + i }
+        i = i + 1
+        if i == 2 { continue }
+        for i in 0..4 {
+            i = i + 1
+            defer { n = n + i }
+            if i == 2 { break }
+        }
+        if i == 4 { break }
+    } else { n = 0 }
+    n
+}
+fn in_closure() -> u64 {
+    let i: u64 = 7
+    let n: u64 = 0
+    for i in 0..3 {
+        i = i + 20
+        let k = run(|| {
+            for i in 0..3 {
+                i = i + 1
+                if i == 2 { continue }
+                n = n + i
+            } else { i = i + 1 }
+            i
+        })
+        n = n + k + i
+    } else { n = n * 10 + i }
+    n
+}
+fn main() -> u8 {
+    if inner_loop() != 3333303 { return 1 }
+    if in_defer() != 337 { return 2 }
+    if in_closure() != 1447 { return 3 }
+    42
+}

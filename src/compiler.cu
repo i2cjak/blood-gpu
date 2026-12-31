@@ -43,7 +43,7 @@ static const char prelude[]=
  "@prelude enum std.Option<T>{None,Some{value:T}}@prelude enum std.Result<T,E>{Ok{value:T},Err{error:E}}\n";
 // What the server keeps on the card between requests: the text, tokens, items, names and types of
 // everything loaded before the first one. Requests only read it, and continue behind it.
-static struct{int bytes=0,tokens=0,items=0,names=0,types=0;std::vector<int> files;}kept;
+static struct{int bytes=0,tokens=0,items=0,names=0,types=0;U writers=0;std::vector<int> files;}kept;
 // Appends every file and a newline after each. Returns the size, or 0 after reporting an error.
 size_t load(const std::vector<string>&args){
  size_t n=0;starts.clear();
@@ -83,7 +83,7 @@ bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured,bool che
  Source text{s,t,report.get<Report>(1),heads.get<int>(cap)-I,(int*)(s+P+files),P+n,cap,total,I,T,P};
  Source part=text;part.s+=P;part.t+=T;part.n=n; // what the frontend reads
  GPU(cudaMemcpy(part.s,source.data,bytes,cudaMemcpyHostToDevice));
- auto reset=[&]{r={};r.entry=checking?CheckPackage:-1;GPU(cudaMemcpy(text.r,&r,sizeof r,cudaMemcpyHostToDevice));};
+ auto reset=[&]{r={};r.writers=kept.writers;r.entry=checking?CheckPackage:-1;GPU(cudaMemcpy(text.r,&r,sizeof r,cudaMemcpyHostToDevice));};
  reset(); // a blocking copy, so before the device timer starts
  profile.host("upload");profile.mark("begin");
  // Waiting for the exact item count idles the device, so only sources too large for buffers
@@ -299,7 +299,7 @@ void keep(std::vector<string> files){
  for(int j=0;j<r.nf;j++)if(blocked[j]&&!failed[j]){
  line(log,tokens[items[j].name].pos);log<<": waits for ";line(log,blocked[j]>>32);log<<"\n";}}
  if(log)log<<files.size()<<" files, "<<r.nf<<" items, "<<own<<" failed, "<<all<<" unusable\n";}
- kept.files=starts;kept.bytes=n;kept.tokens=r.nt+After;kept.items=r.nf;kept.names=g.names.mask+1;kept.types=g.types.mask+1;
+ kept.files=starts;kept.bytes=n;kept.tokens=r.nt+After;kept.items=r.nf;kept.names=g.names.mask+1;kept.types=g.types.mask+1;kept.writers=r.writers;
  return;}}
 int compile(const std::vector<string>&args){
  if(args.size()<2){std::cerr<<"usage: blood-gpu [--profile] [--std DIR] (OUTPUT | --check) INPUT.blood [...] or --server (tab-separated requests)\n";return 2;}

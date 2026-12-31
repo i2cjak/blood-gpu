@@ -1,0 +1,158 @@
+// Each pass of a for over a range has a variable of its own: writing it, in any way, does not move the loop.
+// The result is 42, or the number of the last function in main that is wrong.
+fn after_() -> u8 { let n: u64 = 0
+    for i in 0..4 { let k = i * 10
+        i = i + 7
+        n = n + k + i
+        if n > 60 { break } } else { n = 1 }
+    n.to_u8() }
+fn back_() -> u8 { let n: u8 = 0
+    for i in 0..5 { n = n + 1
+        if n < 20 { i = 0 } }
+    n }
+fn brk_() -> u8 { let n: u64 = 0
+    let got = for i in 0..9 { i = i + 3
+        if i > 6 { break i }
+        n = n + 1 } else { 100 }
+    (got * 10 + n).to_u8() }
+fn run_clos(f: () -> u64) -> u64 { f() }
+fn clos_() -> u8 { let n: u64 = 0
+    for i in 0..4 { let k = run_clos(|| { i = i + 7
+            i })
+        n = n + k }
+    n.to_u8() }
+fn cont_() -> u8 { let n: u8 = 0
+    for i in 0..4 { i += 2
+        n = n + 1
+        if n > 0 { continue } }
+    n }
+fn deferd_() -> u8 { let n: u64 = 0
+    for i in 0..4 { defer { n = n + i }
+        i = i + 5
+        if i == 6 { continue }
+        n = n + 1 }
+    n.to_u8() }
+fn empty_() -> u8 { let n: u8 = 7
+    for i in 5..5 { i = i + 1
+        n = 1 }
+    for i in 6..2 { i = i + 1
+        n = 2 }
+    n }
+fn iff_() -> u8 { let n: u64 = 0
+    for i in 0..6 { if i % 2 == 0 { i = i + 100 } else { match i { 1 => { i = 7 }, _ => { i = 9 } } }
+        n = n + i % 13 }
+    n.to_u8() }
+fn incl_() -> u8 { let n: u8 = 0
+    for i in 0..=3 { i = i + 5
+        n = n + 1 }
+    n }
+fn inner_() -> u8 { let n: u64 = 0
+    for i in 0..4 { for j in i..6 { i = i + 2
+            j = j + i
+            n = n + 1 } }
+    n.to_u8() }
+fn tick_interp(mut x: u64) -> u64 { x = x + 3
+    x }
+fn interp_() -> u8 { let n: u64 = 0
+    for i in 0..5 { n = n + "${tick_interp(mut i)}!".len()
+        n = n + i }
+    n.to_u8() }
+fn mutel_() -> u8 { let a: [u64; 3] = [1, 2, 3]
+    let n: u64 = 0
+    for x in mut a { x = x + 5 }
+    for x in a { n = n + x }
+    n.to_u8() }
+fn bump_mutref(mut x: u64) { x = x + 9 }
+fn mutref_() -> u8 { let n: u8 = 0
+    for i in 0..4 { bump_mutref(mut i)
+        n = n + 1 }
+    n }
+fn neg_() -> u8 { let n: i32 = 0
+    let lo: i32 = -3
+    for i in lo..3 { n = n + i * i
+        i -= 40 }
+    n.to_u8() }
+fn nested3_() -> u8 { let n: u64 = 0
+    for i in 0..3 { for j in 0..3 { for k in 0..3 { i = i + 1
+                k = k + i
+                n = n + k } }
+        j2(mut n) }
+    (n % 251).to_u8() }
+fn j2(mut x: u64) { x = x + 1 }
+fn range_() -> u8 { let n: u8 = 0
+    for i in 0..3 { i = i + 5
+        n = n + 1 }
+    n }
+trait Next {
+    fn to_u8(mut s: Self)
+}
+impl Next for u32 {
+    fn to_u8(mut s: Self) { s += 9 }
+}
+fn named_like_a_conversion() -> u8 {
+    let n: u8 = 0
+    let end: u32 = 4
+    for i in 0..end { i.to_u8()
+        n = n + 1 }
+    n
+}
+fn recv2_() -> u8 {
+    let n: u8 = 0
+    for i in 0..4 { Bump.bump(mut i)
+        n = n + 1 }
+    n
+}
+trait Bump {
+    fn bump(mut s: Self)
+}
+impl Bump for u64 {
+    fn bump(mut s: Self) { s += 9 }
+}
+fn recv_() -> u8 {
+    let n: u8 = 0
+    for i in 0..4 { i.bump()
+        n = n + 1 }
+    n
+}
+fn same_() -> u8 { let n: u64 = 0
+    for i in 0..3 { i = i + 10
+        for i in 0..i { i = i * 2
+            n = n + 1 }
+        n = n + i }
+    n.to_u8() }
+fn small_() -> u8 { let n: u8 = 0
+    let lo: u8 = 250
+    for i in lo..255 { i = 3
+        n = n + 1 }
+    n }
+fn to_254() -> u8 { let n: u64 = 0
+    let lo: u8 = 250
+    for i in lo..=254 { n = n + i.to_u64() % 7
+        i = 1 }
+    n.to_u8() }
+fn main() -> u8 {
+    let bad: u8 = 0
+    if after_() != 94 { bad = 1 }
+    if back_() != 5 { bad = 2 }
+    if brk_() != 74 { bad = 3 }
+    if clos_() != 34 { bad = 4 }
+    if cont_() != 4 { bad = 7 }
+    if deferd_() != 29 { bad = 8 }
+    if empty_() != 7 { bad = 9 }
+    if iff_() != 45 { bad = 10 }
+    if incl_() != 4 { bad = 11 }
+    if inner_() != 18 { bad = 12 }
+    if interp_() != 35 { bad = 13 }
+    if mutel_() != 21 { bad = 14 }
+    if mutref_() != 4 { bad = 15 }
+    if neg_() != 19 { bad = 16 }
+    if nested3_() != 192 { bad = 17 }
+    if range_() != 3 { bad = 18 }
+    if recv2_() != 4 { bad = 19 }
+    if recv_() != 4 { bad = 20 }
+    if same_() != 66 { bad = 21 }
+    if small_() != 5 { bad = 22 }
+    if to_254() != 14 { bad = 23 }
+    if named_like_a_conversion() != 4 { bad = 99 }
+    if bad == 0 { 42 } else { bad }
+}

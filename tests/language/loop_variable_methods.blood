@@ -1,0 +1,47 @@
+// A method can write the variable of a for over a range without a mut at the call: through
+// a default of the trait, or one that a bound names. Each pass still has its own variable.
+trait Step {
+    fn by(mut s: Self, k: u64)
+    fn twice(mut s: Self) { s.by(4)
+        s.by(5) }
+    fn seen(s: Self) -> u64
+}
+impl Step for u64 {
+    fn by(mut s: Self, k: u64) { s += k }
+    fn seen(s: Self) -> u64 { s }
+}
+fn default_method() -> u64 {
+    let n: u64 = 0
+    for i in 0..4 { i.twice()
+        n = n + i }
+    n
+}
+fn only_read() -> u64 {
+    let n: u64 = 0
+    for i in 0..4 { n = n + i.seen() + i.to_u8().to_u64() }
+    n
+}
+fn bounded<T: Step>(v: T) -> u64 {
+    let n = v.seen()
+    for i: u64 in 0..3 { i.by(7)
+        lent(mut i)
+        n = n + i }
+    n
+}
+fn lent<T: Step>(mut v: T) { v.by(1) }
+fn nested() -> u64 {
+    let n: u64 = 0
+    for i in 0..3 { for j in 0..3 { for i in 0..2 { i.by(5)
+                n = n + i }
+            i.by(1)
+            j.twice() }
+        n = n + i }
+    n
+}
+fn main() -> u8 {
+    if default_method() != 42 { return 2 }
+    if only_read() != 12 { return 3 }
+    if bounded(10u64) != 37 { return 4 }
+    if nested() != 111 { return 5 }
+    42
+}

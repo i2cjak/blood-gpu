@@ -693,6 +693,11 @@ D __noinline__ void failures(Cursor&c,Decl&d){
  if(!c.comma()&&!c.at('}'))c.fail(3,c.p);}
  if(d.forwardRow&&!found)c.fail(3,c.p);
  while(n--)d.fails=c.types.make(Cons,q[n],d.fails);}
+// Whether the receiver of d can be a number: its own type, that of a blanket impl, or Self in a default.
+D __noinline__ bool takesNumber(Job&g,Decl&d){
+ int ty=d.types[0];if(ty==SelfType)return d.standard();
+ if(ty>=Named&&ty<Open)return g.d[ty-Named].tag==Refined;
+ return ty<Named;} // the type parameters are among these
 KERNEL void signatures(Job g){
  WORK;
  // Before parse, reserve one reverse-list head per generic parameter
@@ -765,6 +770,7 @@ KERNEL void signatures(Job g){
  if(c.eat(W("fails"))){failures(c,d);if(g.r->error)return;}
  if(d.forwardRow)d.fails=c.made(Cons,RowE,d.fails);
  d.fallible=d.fails!=0;
+ if(d.muts&1&&(d.owner>=0||d.member)&&takesNumber(g,d))atomicOr(&g.r->shared->writers,g.mark(d.name));
  if(d.tag==Sig&&g.d[d.owner].tag==Service){
  if(isExtern(g,d.owner)!=(d.intrinsic!=0))g.fail(3,c.p);
  if(d.intrinsic){if(d.intrinsic!=d.name)c.expect('=');c.p=d.end;}}

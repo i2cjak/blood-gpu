@@ -39,7 +39,9 @@ struct alignas(8) Report{
  int features=0;
  U grid=0;
  Report*shared=nullptr;
- U*own=nullptr; // keeps the error of this worker's item, while the kept part is compiled
+ union{
+ U*own=nullptr; // of a worker: keeps the error of its item, while the kept part is compiled
+ U writers;};   // of the shared one: Source::mark of each method that takes a number as mut
  // Request a full pass for special strings or delimiter nesting beyond 127 levels.
  int special=0;
  bool started=false,quiet=false; // started: main has a core, see headStart; quiet: test body
@@ -95,6 +97,8 @@ struct Source{
  if(!k(i))return false;
  auto a=t[i];for(int j=0;j<a.len;j++)if(!p[j]||p[j]!=s[a.pos+j])return false;
  return !p[a.len];}
+ // One bit for the spelling of token name.
+ D U mark(int name){Token v=t[name];return 1ull<<((s[v.pos]*5+s[v.pos+v.len-1]*3+v.len)&63);}
  D bool same(int i,int j){
  if(!k(i)||!k(j)||t[i].len!=t[j].len)return false;
  for(int z=0;z<t[i].len;z++)if(s[t[i].pos+z]!=s[t[j].pos+z])return false;

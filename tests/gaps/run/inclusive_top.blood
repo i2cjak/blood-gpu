@@ -1,0 +1,7 @@
+// GAP: the end of `..=` is kept as the value after it, so a loop up to the largest value of its type traps before it starts
+fn main() -> u8 {
+    let n: u64 = 0
+    let lo: u8 = 250
+    for i in lo..=255 { n = n + i.to_u64() % 7 }
+    n.to_u8()
+}

@@ -93,14 +93,15 @@ struct Lower:Job{
  // guardedValue scans backwards before the back edge is emitted. Keep
  // a barrier at loop entry even when no local is available for a mark.
  if(h->nl+4>=h->names){emit(HeapNop);return -1;}
- int id=bind(-1,U64);h->locals[id].weight=Pinned;h->mark=1;emit(HeapMark,id,h->nl);return id;}
+ int id=hidden(U64);h->locals[id].weight=Pinned;h->mark=1;emit(HeapMark,id,h->nl);return id;}
  D void repeat(int start,int mark){if(mark>=0)emit(HeapReset,mark);emit(Jump,start);}
  U spelled=0; // one bit per spelling bound so far, so most other names need no scan
- D U mark(int name){Token v=t[name];return 1ull<<((s[v.pos]*5+s[v.pos+v.len-1]*3+v.len)&63);}
  D int bind(int name,int ty,int ref=0){
  if(h->nl>=h->names){fail(8,name);return 0;}
  if(name>=0){spelled|=mark(name);if(linear(ty))h->owns=1;}
  int j=h->nl++;scope[live++]=j;h->locals[j]={name,ty,thunk?Pinned:1,0,ref};return j;}
+ // A local that code reaches by its number alone. It stays out of the scope, where every lookup would pass it.
+ D int hidden(int ty){int old=live,j=bind(-1,ty);live=old;return j;}
  // The local at scope position j. A closure reads its parent's frame, whoever calls it.
  D int reach(int j){
  for(Thunk*q=thunk;q&&j<q->base;q=q->outer){q->captured=true;h->locals[scope[j]].weight=Pinned;}
@@ -578,6 +579,7 @@ struct Lower:Job{
  D __noinline__ int loops(Node&v);
  D __noinline__ int overList(Node&v);
  D __noinline__ int ended(LoopScope&here,int old,int other);
+ D __noinline__ void ownPass(int id);
  D __noinline__ int variantOf(Node&v,int want);
  D __noinline__ int slicing(Node&v);
  D __noinline__ int pathMember(int a,int x,int want,int own);
@@ -1071,23 +1073,30 @@ D __noinline__ int Lower::leaveLoop(Node&v){
  for(int n=loop->base;n<pending;n++)emit(Drop);
  int&link=op==Break?loop->exits:loop->continues;
  link=emit(Jump,link);return Bottom;}
+// The variable of one pass of a loop whose body writes it. It takes the place of the counter, local id, in
+// the scope.
+D __noinline__ void Lower::ownPass(int id){
+ if(r->error)return;
+ Local v=h->locals[id];live--;int own=bind(v.name,v.ty);emit(Load,id);emit(Store,own);}
 D __noinline__ int Lower::loops(Node&v){
- int x=v.pos,a=v.a,b=v.b,c=v.c,op=v.op,other=orElse;orElse=0;
+ // c is negative if the body writes the variable: one more value kept over the calls would cost nesting depth.
+ int x=v.pos,a=v.a,b=v.b,op=v.op,c=op==For&&v.ty?-v.c:v.c,other=orElse;orElse=0;
  LoopScope scopeHere{-1,-1,pending,live};LoopScope*outer=loop;
  int old=live,id=0,limit=0;
- if(other){scopeHere.result=bind(-1,U64);scopeHere.ty=orWant;}
+ if(other){scopeHere.result=hidden(U64);scopeHere.ty=orWant;}
  int over=U64;
  if(op==For){
  int end=node(b).op==Upto?node(b).a:b;
  if(bare(a)&&!bare(end)){ // the end decides the type of the start
  over=lower(b);if(!integer(over))fail(4,x);
- lower(a,over);limit=bind(-1,over);id=bind(x,over);emit(Store,id);emit(Store,limit);} // a literal has no effects
+ lower(a,over);limit=hidden(over);id=bind(x,over);emit(Store,id);emit(Store,limit);} // a literal has no effects
  else{
  over=lower(a,bare(a)?U64:0);if(!integer(over))fail(4,x);
- lower(b,over);limit=bind(-1,over);id=bind(x,over);emit(Store,limit);emit(Store,id);}}
+ lower(b,over);limit=hidden(over);id=bind(x,over);emit(Store,limit);emit(Store,id);}}
  int mark=heapMark(),start=h->no;
  if(op==For){emit(Load,id);emit(Load,limit);emit('<',over);}else lower(a,Bool);
  int z=emit(Zero,0,op==While?a:0);pending=scopeHere.base;loop=&scopeHere;
+ if(c<0){c=-c;ownPass(id);}
  lower(op==For?c:b,Bottom);emit(Drop);loop=outer;
  patchChain(scopeHere.continues);
  if(op==For){emit(Load,id);emit(Push,0,1);emit('+',over);emit(Store,id);}
@@ -1095,7 +1104,7 @@ D __noinline__ int Lower::loops(Node&v){
 // The end of a for loop, where only the exit without a break arrives. other is its else block.
 D __noinline__ int Lower::ended(LoopScope&here,int old,int other){
  if(!other){patchChain(here.exits);emit(Push);live=old;return Unit;}
- pending=here.base;owning=1;
+ live=old;pending=here.base;owning=1; // it sees no name of the loop
  int ty=lower(other,here.ty);
  if(ty!=Bottom){
  if(here.ty&&!agree(here.ty,ty))fail(4,node(other).pos);
@@ -1251,8 +1260,8 @@ D __forceinline__ int Lower::visit(Node&v,int want,int own){
  case ForIn:return overList(v);
  case ForElse:{
  // The loop takes both of these before it lowers anything else.
- h->owns=1;orElse=b;orWant=want;Node&u=node(a);u.ty=Unit;
- return u.op==For?loops(u):overList(u);}
+ h->owns=1;orElse=b;orWant=want;Node&u=node(a);
+ int ty=u.op==For?loops(u):overList(u);u.ty=Unit;return ty;} // loops reads the type the parser left
  case Variant:return variantOf(v,want);
  case Range:if(own)h->owns=1;return slicing(v);
  case Member:{

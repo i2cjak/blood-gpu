@@ -1,0 +1,43 @@
+// Methods that only read, whose names share the mark of one that writes (Source::mark). Values must not change.
+trait Bump {
+    fn bump(mut s: Self)
+    fn aeadiq(s: Self) -> u64
+    fn aer(s: Self) -> u64
+    fn beap(s: Self) -> u64
+    fn ceadn(s: Self) -> u64
+    fn deadil(s: Self) -> u64
+    fn dem(s: Self) -> u64
+}
+impl Bump for u64 {
+    fn bump(mut s: Self) { s += 3 }
+    fn aeadiq(s: Self) -> u64 { s * 2 }
+    fn aer(s: Self) -> u64 { s * 3 }
+    fn beap(s: Self) -> u64 { s * 4 }
+    fn ceadn(s: Self) -> u64 { s * 5 }
+    fn deadil(s: Self) -> u64 { s * 6 }
+    fn dem(s: Self) -> u64 { s * 7 }
+}
+fn main() -> u8 { let n: u64 = 0
+    let v: u64 = 2
+    for i in 0..4 { n = n + i.aeadiq() + v.aeadiq()
+        if i == 0 { continue }
+        n = n + 1 }
+    for i in 0..4 { n = n + i.aer() + v.aer()
+        if i == 1 { continue }
+        n = n + 1 }
+    for i in 0..4 { n = n + i.beap() + v.beap()
+        if i == 2 { continue }
+        n = n + 1 }
+    for i in 0..4 { n = n + i.ceadn() + v.ceadn()
+        if i == 3 { continue }
+        n = n + 1 }
+    for i in 0..4 { n = n + i.deadil() + v.deadil()
+        if i == 0 { continue }
+        n = n + 1 }
+    for i in 0..4 { n = n + i.dem() + v.dem()
+        if i == 1 { continue }
+        n = n + 1 }
+    for i in 0..3 { let f = i.aeadiq()
+        i.bump()
+        n = n + f + i }
+    (n % 251).to_u8() }

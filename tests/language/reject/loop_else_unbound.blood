@@ -1,0 +1,6 @@
+// The variable of a loop ends with it; its else does not see it.
+fn main() -> u8 {
+    let n: u64 = 0
+    for i in 0..3 { n = n + i } else { n = i }
+    n.to_u8()
+}

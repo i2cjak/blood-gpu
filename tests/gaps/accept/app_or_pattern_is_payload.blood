@@ -1,0 +1,6 @@
+// GAP: or-pattern with struct payload bindings in `is` expression; blocks blood-sd
+enum E { A { x: u8, y: u8 }, B { z: u8, w: u8 }, C }
+pub fn main() -> u8 {
+    let e = E.B { z: 42u8, w: 0u8 }
+    if e is .A { x, .. } | .B { z: x, .. } { x } else { 1u8 }
+}

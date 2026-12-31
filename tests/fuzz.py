@@ -120,22 +120,27 @@ def main():
         from feature_fuzz import compare_features
         return compare_features(a, request)
     rng = random.Random(a.seed)
-    seeds = [(f.read_text(), "with_std" in f.parts) for f in sorted(Path("tests").rglob("*.blood"))
+    # tests/gaps/run records wrong results. A mutant that shows one again is counted, not failed.
+    seeds = [(f.read_text(), "with_std" in f.parts, "gaps" in f.parts and "run" in f.parts)
+             for f in sorted(Path("tests").rglob("*.blood"))
              if "multi" not in str(f.parent) and "reject" not in str(f) and f.stat().st_size < 6000]
     # Blood allows @intrinsic only in its own library, so mutants of such a file say nothing
     # new. tests/gaps/reject records that blood-gpu accepts it.
     # The same goes for names Blood keeps to std; those files state their exit code as "// want N".
     seeds = [s for s in seeds if "@intrinsic" not in s[0] and not s[0].startswith("// want ")]
-    pool = [t for s, _ in seeds for t in TOKEN.findall(s)]
+    pool = [t for s, *_ in seeds for t in TOKEN.findall(s)]
     keep = ROOT / "build/fuzz"
     keep.mkdir(parents=True, exist_ok=True)
     log = open(keep / f"{a.seed}.log", "w+b")
     start = lambda std: sp.Popen([a.gpu, *(["--std", v.library()] if std else []), "--server"],
                                  stdin=sp.PIPE, stdout=sp.PIPE, stderr=log)
     servers, results, bad = {std: start(std) for std in (False, True)}, [], 0
+    known = set()
     for n in range(a.count):
         file = keep / f"{a.seed}_{n}.blood"
-        text, std = rng.choice(seeds)
+        text, std, recorded = rng.choice(seeds)
+        if recorded:
+            known.add(file)
         file.write_text(mutate(rng, text, pool))
         server = servers[std]
         r = request(server, file.with_suffix(".out"), file)
@@ -183,6 +188,9 @@ def main():
             elif r == 0 and cpu:
                 bad += 1
                 print("too permissive", file.name, why[:170], flush=True)
+            elif ran == "different" and file in known:
+                tally["known gap"] = tally.get("known gap", 0) + 1
+                print("known gap, other result", file.name, detail, flush=True)
             elif ran == "different":
                 bad += 1
                 print("wrong result", file.name, detail, flush=True)

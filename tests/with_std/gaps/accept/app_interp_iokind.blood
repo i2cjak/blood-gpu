@@ -1,0 +1,6 @@
+// GAP: string interpolation of std.sys.IoKind (Show); blocks blood-tools, bhash
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let k = std.sys.IoKind.NotFound
+    let s = "err: $k"
+    if s.len() > 0u64 { 42u8 } else { 1u8 }
+}

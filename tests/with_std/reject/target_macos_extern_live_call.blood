@@ -1,0 +1,9 @@
+// @target(os: "macos") extern service op called unconditionally on Linux must be refused.
+extern service MacOnly {
+    @target(os: "macos")
+    fn nonexistent_mac_sym(x: i32) -> i32 = "nonexistent_mac_sym"
+}
+pub fn main() -> u8 {
+    let _ = provide { MacOnly } { MacOnly.nonexistent_mac_sym(0i32) }
+    42u8
+}

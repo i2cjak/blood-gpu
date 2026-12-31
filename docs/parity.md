@@ -94,40 +94,45 @@
 | `top3.blood` | 85 | FAIL (1) | PASS | `not_run` | `type:std:Map` | L7:29 `pub fn totals(text: str) -> Map<str, i64> fails { std.Malfor` |
 | `tour.blood` | 127 | FAIL (1) | PASS | `not_run` | `test_only_no_main` | L2:1 `namespace tour` |
 
-## 5. Upstream Packages (`examples/`, `apps/`, `std/`, `compiler/`)
+## 5. Upstream Packages (`examples/`, `apps/`)
 
-| Suite | Package | Src Files (All) | Size (KiB) | GPU | First Blocker | First Failing Location |
-|---|---|---:|---:|---|---|---|
-| `examples` | `c-host` | 1 (1) | 2.1 | FAIL (1) | `test_only_no_main` | `examples/c-host/words.blood:2:1` |
-| `examples` | `c-library` | 1 (1) | 1.4 | FAIL (1) | `type:std:Vec` | `examples/c-library/main.blood:29:17` |
-| `examples` | `easyracer` | 16 (17) | 23.8 | FAIL (1) | `type_mismatch:ClientReactorConfig` | `examples/easyracer/src/main.blood:8:51` |
-| `examples` | `llm-gateway` | 1 (1) | 32.4 | FAIL (1) | `syntax:attr:@cli` | `examples/llm-gateway/src/main.blood:35:5` |
-| `apps` | `bawk2` | 37 (53) | 1,181.1 | FAIL (1) | `type:std:Vec` | `apps/bawk2/array.blood:53:21` |
-| `apps` | `bbat` | 23 (28) | 430.9 | FAIL (1) | `syntax:attr:@cli` | `apps/bbat/cli.blood:13:5` |
-| `apps` | `bbench` | 18 (19) | 397.6 | FAIL (1) | `type:std:Vec` | `apps/bbench/baseline.blood:30:16` |
-| `apps` | `bcsv` | 8 (10) | 250.6 | FAIL (1) | `type:std:Vec` | `apps/bcsv/index.blood:50:14` |
-| `apps` | `bdev` | 88 (122) | 2,109.5 | FAIL (1) | `type:std:Vec` | `apps/bdev/ab/main.blood:18:17` |
-| `apps` | `bdiff` | 10 (12) | 96.9 | FAIL (1) | `type:std:Bytes` | `apps/bdiff/brief.blood:7:26` |
-| `apps` | `bdu` | 15 (23) | 490.6 | FAIL (1) | `type:std:Bytes` | `apps/bdu/fmt.blood:33:94` |
-| `apps` | `bfd` | 12 (18) | 414.0 | FAIL (1) | `type_mismatch:Timestamp` | `apps/bfd/changed.blood:172:59` |
-| `apps` | `bfzf` | 1 (4) | 95.2 | FAIL (1) | `type:qualified_std_path` | `apps/bfzf/main.blood:41:24` |
-| `apps` | `bgrep` | 43 (57) | 1,413.2 | FAIL (1) | `type:std:Vec` | `apps/bgrep/alt/plan.blood:4:36` |
-| `apps` | `bhash` | 3 (4) | 64.5 | FAIL (1) | `type:std:Bytes` | `apps/bhash/check.blood:13:21` |
-| `apps` | `bjq` | 60 (77) | 1,392.1 | FAIL (1) | `arena_or_nesting_limit` | `apps/bjq/builtins/dates.blood:56:5` |
-| `apps` | `blood-loc` | 5 (6) | 236.2 | FAIL (1) | `arena_or_nesting_limit` | `apps/blood-loc/lang.blood:10:26` |
-| `apps` | `blood-sd` | 8 (16) | 181.8 | FAIL (1) | `type:std:Bytes` | `apps/blood-sd/class.blood:105:78` |
-| `apps` | `blood-tools` | 2 (3) | 60.6 | FAIL (1) | `type_mismatch:FileId` | `apps/blood-tools/main/shim_status.blood:16:27` |
-| `apps` | `bmd` | 1 (2) | 13.7 | FAIL (1) | `syntax:attr:@cli` | `apps/bmd/main.blood:9:5` |
-| `apps` | `bpm` | 11 (13) | 167.4 | FAIL (1) | `type:std:Bytes` | `apps/bpm/esc.blood:21:44` |
-| `apps` | `bproto` | 4 (23) | 88.7 | FAIL (1) | `type:std:Vec` | `apps/bproto/export.blood:4:49` |
-| `apps` | `bsed` | 19 (25) | 392.9 | FAIL (1) | `type:std:Vec` | `apps/bsed/bre/compile.blood:70:92` |
-| `apps` | `bsort` | 19 (22) | 435.4 | FAIL (1) | `arena_or_nesting_limit` | `apps/bsort/cli.blood:80:5` |
-| `apps` | `bsqlite` | 1 (2) | 6.1 | FAIL (1) | `syntax:attr:@cli` | `apps/bsqlite/main.blood:12:5` |
-| `apps` | `bterm` | 14 (25) | 784.9 | FAIL (1) | `type_mismatch:ThemeKind` | `apps/bterm/args.blood:34:24` |
-| `apps` | `btoml` | 1 (3) | 39.5 | FAIL (1) | `type_mismatch:Error` | `apps/btoml/main.blood:20:36` |
-| `apps` | `bwc` | 5 (8) | 171.6 | FAIL (1) | `arena_or_nesting_limit` | `apps/bwc/count/max_line.blood:11:81` |
-| `std` | `std` | 390 (679) | 11,711.4 | FAIL (1) | `lexer:unbalanced_delimiter` | `std/asserts.blood:24:6` |
-| `compiler` | `compiler` | 1133 (2418) | 37,612.6 | FAIL (1) | `lexer:unbalanced_delimiter` | `compiler/bir/operands.blood:690:9` |
+Measured on commit `752b9d7` (2026-12-31) with `--std ref/blood/std` across all 28 packages in `ref/blood/examples/` (4) and `ref/blood/apps/` (24). `examples/easyracer` and `examples/llm-gateway` sit outside `ref/blood/workspace.blood`, so Blood gets them in a temporary workspace with `pkg/**`. (The earlier 30-package total also included `std` and `compiler`; this section covers the example and application packages only.)
+
+- **Passes `--check`:** 1 (library packages without a runnable `main`, such as `examples/c-host`)
+- **Compiles:** 0
+- **Runs with same exit code and output as Blood:** 0
+- **Refused by Blood itself:** 0 of 28 (27 pass `blood check` and build with `--dev` and `--release`, 1 without an entry, where only `blood check` ran)
+
+| Suite | Package | Own Files/Lines | All Files/Lines | Uses `std.tasks` | Uses `cli.Command` | Status | First Cause | First Failing Location |
+|---|---|---:|---:|---|---|---|---|---|
+| `apps` | `bawk2` | 37/27535 | 83/58523 | no | no | refused (1) | `arena or nesting limit` | `apps/bawk2/ir.blood:105:5` |
+| `apps` | `bbat` | 23/11215 | 65/35569 | no | yes | refused (1) | `arena or nesting limit` | `pkg/walk/darwin_bulk.blood:312:9` |
+| `apps` | `bbench` | 18/10079 | 29/19738 | no | yes | refused (1) | `type mismatch` | `pkg/binfmt/codesign.blood:33:40` |
+| `apps` | `bcsv` | 8/6563 | 15/11265 | yes | yes | refused (1) | `syntax` | `pkg/csv/csv.blood:875:42` |
+| `apps` | `bdev` | 88/50359 | 103/60938 | no | yes | refused (1) | `service or failure mismatch` | `apps/bdev/bench/bsqlite_native/run.blood:293:11` |
+| `apps` | `bdiff` | 10/2338 | 25/9673 | yes | yes | refused (1) | `syntax` | `apps/bdiff/main.blood:296:122` |
+| `apps` | `bdu` | 15/9423 | 59/37828 | yes | yes | refused (1) | `arena or nesting limit` | `pkg/walk/darwin_bulk.blood:312:9` |
+| `apps` | `bfd` | 12/9370 | 99/63577 | yes | yes | refused (1) | `arena or nesting limit` | `pkg/walk/darwin_bulk.blood:312:9` |
+| `apps` | `bfzf` | 1/1922 | 3/7212 | yes | yes | refused (1) | `syntax` | `apps/bfzf/main.blood:1910:31` |
+| `apps` | `bgrep` | 43/30015 | 103/67981 | yes | yes | refused (1) | `arena or nesting limit` | `pkg/walk/darwin_bulk.blood:312:9` |
+| `apps` | `bhash` | 3/1279 | 3/1279 | yes | yes | refused (1) | `syntax` | `apps/bhash/check.blood:383:31` |
+| `apps` | `bjq` | 60/35471 | 106/66459 | no | yes | refused (1) | `arena or nesting limit` | `apps/bjq/query.blood:322:5` |
+| `apps` | `blood-loc` | 5/4928 | 19/11906 | yes | yes | refused (1) | `arena or nesting limit` | `pkg/walk/darwin_bulk.blood:312:9` |
+| `apps` | `blood-sd` | 8/3899 | 54/34887 | no | yes | refused (1) | `syntax` | `pkg/regex/pcre/search.blood:342:38` |
+| `apps` | `blood-tools` | 2/1554 | 2/1554 | no | yes | refused (1) | `type mismatch` | `apps/blood-tools/main/shim_status.blood:573:45` |
+| `apps` | `bmd` | 1/391 | 31/22265 | no | yes | refused (1) | `syntax` | `pkg/html/interpolator.blood:1462:27` |
+| `apps` | `bpm` | 11/3838 | 77/43320 | no | yes | refused (1) | `arena or nesting limit` | `pkg/ui/tokens/rich_text.blood:83:26` |
+| `apps` | `bproto` | 4/2124 | 26/14514 | no | no | refused (1) | `type mismatch` | `pkg/proto/writer/packed.blood:341:76` |
+| `apps` | `bsed` | 19/9946 | 65/40934 | no | no | refused (1) | `syntax` | `apps/bsed/io.blood:1036:1` |
+| `apps` | `bsort` | 19/10294 | 19/10294 | yes | no | refused (1) | `syntax` | `apps/bsort/main.blood:27:25` |
+| `apps` | `bsqlite` | 1/128 | 148/115035 | no | yes | refused (1) | `syntax` | `pkg/bsqlite/functions/json1/tvf.blood:225:11` |
+| `apps` | `bterm` | 14/20284 | 474/284044 | yes | no | refused (1) | `unsupported item or item limit` | `pkg/http/client/live.blood:872:1` |
+| `apps` | `btoml` | 1/941 | 18/10703 | no | yes | refused (1) | `syntax` | `pkg/toml/parse/value/fast.blood:421:55` |
+| `apps` | `bwc` | 5/3902 | 5/3902 | yes | yes | refused (1) | `syntax` | `apps/bwc/main.blood:525:125` |
+| `examples` | `c-host` | 1/74 | 1/74 | no | no | checks, not run | — | — |
+| `examples` | `c-library` | 1/40 | 1/40 | no | no | refused (1) | `unsupported item or item limit` | `examples/c-library/main.blood:6:34` |
+| `examples` | `easyracer` | 16/591 | 176/101602 | yes | no | refused (1) | `unsupported item or item limit` | `pkg/http/client/live.blood:872:1` |
+| `examples` | `llm-gateway` | 1/763 | 161/101774 | yes | yes | refused (1) | `unsupported item or item limit` | `pkg/http/client/live.blood:872:1` |
 
 ## 6. Standard Library Breakdown (`ref/blood/std/`)
 
@@ -241,6 +246,19 @@ Programs in `tests/gaps/` that Blood and `blood-gpu` judge differently. `verify.
 | `tuple_literal_spelling` | rejects | accepts | Tuple coverage compares integer spellings, so 1 and 0x1 count as distinct patterns. |
 | `write_through_struct` | rejects | accepts | writes to a slice of the caller through a struct that holds it; upstream answers cannot_mutate_immutable_borrow at the call |
 | `write_through_tuple` | rejects | accepts | writes to a slice of the caller through a tuple that holds it; upstream answers cannot_mutate_immutable_borrow at the call |
+| `app_bundle_item` | accepts | rejects | pub bundle declaration is unsupported; blocks bterm, easyracer and llm-gateway |
+| `app_enum_17_fields` | accepts | rejects | enum variant with more than 16 payload fields hits MaxFields limit; blocks blood-loc, bbat, bdu, bfd, bgrep |
+| `app_enum_65_variants` | accepts | rejects | enum with more than 64 variants hits MaxMembers limit; blocks bawk2, bjq |
+| `app_extern_f64_slice` | accepts | rejects | extern service operation taking a typed slice [f64] is unsupported; blocks examples/c-library |
+| `app_if_ident_quote` | accepts | rejects | identifier named `quote` before `{` in if/match header parsed as quote macro; blocks btoml, bcsv, bmd |
+| `app_multi_bound_infer` | accepts | rejects | generic type inference across multiple parameterized trait bounds S: E<T> + Z<T, V>; blocks bproto |
+| `app_needs_empty` | accepts | rejects | empty needs { } clause; blocks bsqlite |
+| `app_needs_layer_group` | accepts | rejects | layer group name in needs { ... } clause; blocks bdev |
+| `app_needs_trailing_comma` | accepts | rejects | trailing comma in needs { ... } clause; blocks bsed |
+| `app_or_pattern_is_payload` | accepts | rejects | or-pattern with struct payload bindings in `is` expression; blocks blood-sd |
+| `app_provide_dotted_service` | accepts | rejects | dotted service path on the left of `=` in provide { a.S = a.L }; blocks bhash, bwc, bfzf, bdiff, bsort |
+| `app_struct_defaults_short_caller` | accepts | rejects | expanding struct field defaults into a short caller exhausts the caller's parsed node arena; blocks bpm |
+| `app_target_macos_extern_unused` | accepts | rejects | @target(os: "macos") extern service op is refused outside std even when uncalled; affects pkg/walk/darwin_bulk.blood |
 | `break_element` | accepts | rejects | break takes an element of a list out of the loop, which Blood allows |
 | `break_element_loop` | accepts | rejects | break takes a text field of an indexed element out of the loop |
 | `clone_generic_branching` | accepts | rejects | a branching chain of generic structs holding buf<T> is unrolled inline and hits the arena limit |

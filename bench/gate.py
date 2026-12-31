@@ -26,6 +26,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "bench"), str(ROOT / "tests")]
 import feature_fuzz  # noqa: E402
+import gpu_busy  # noqa: E402
 import run as B  # noqa: E402
 import verify as V  # noqa: E402
 
@@ -99,6 +100,8 @@ def correctness(candidate):
     report(label, code, [x for x in out if x.startswith("FAIL ")] or out[-8:])
     label, code, out = mutants.result()
     report(label, code, out[-8:])
+    if not code:
+        print("\n".join("     " + x for x in out if x.startswith("known gap") or "compared:" in x), flush=True)
     label, code, out = separators.result()
     report(label, code, out[-12:])
     label, code, out = paired.result()
@@ -136,6 +139,10 @@ class Watch:
     def sample(self):
         me = str(os.getpid())
         while not self.stop.is_set():
+            # nvidia-smi says nothing when its version differs from the kernel module's, so /proc is read too.
+            for _, share, _, command in gpu_busy.busy(ignore=os.getpid()):
+                name = command.split()[0].rsplit("/", 1)[-1] if command else "?"
+                self.peak[name] = max(self.peak.get(name, 0), share)
             out = sp.run(["nvidia-smi", "pmon", "-c", "1"], capture_output=True, text=True).stdout
             for line in out.splitlines():
                 f = line.split()
@@ -563,7 +570,9 @@ def main():
     if not report["quiet"]:
         print(f"note: not a quiet host (load {load:.1f}, other GPU work {watch.peak or 'none'}); do not publish CPU ratios from this run")
     verdict = "FAIL" if bad else "UNCLEAR" if watch.peak else "FAIL" if slow else "PASS"
-    print("\n  ".join([f"GATE {verdict}", *bad, *slow]), flush=True)
+    # A build that is wrong stays FAIL, but its timings are as doubtful beside another program.
+    beside = f": {', '.join(sorted(watch.peak))} on the GPU as well" if watch.peak else ""
+    print("\n  ".join([f"GATE {verdict}{beside}", *bad, *slow]), flush=True)
     if verdict == "UNCLEAR":
         print("another program computed on the card during the timing, so run this again without it")
     return dict(PASS=0, FAIL=1, UNCLEAR=2)[verdict]

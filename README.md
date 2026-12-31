@@ -75,7 +75,7 @@ What to know before quoting these:
 
 The test programs cover structs, enums, generics, traits, closures, pattern matching, integers and floats, services and layers, typed failures, `defer`, contracts, namespaces and SIMD. Arithmetic overflow, division by zero and out-of-bounds access trap as they do in Blood.
 
-Real Blood code mostly doesn't compile yet. When last measured, a few hundred changes ago, of the 3,708 `.blood` files in the upstream repository, tried one at a time, one builds: `hello.blood`. Another 3,521 are libraries or tests with no `main`, so they stop at that error and say little either way. None of the 30 upstream packages builds. [docs/parity.md](docs/parity.md) lists what each one hits first.
+Real Blood code mostly doesn't compile yet. When last measured, a few hundred changes ago, of the 3,708 `.blood` files in the upstream repository, tried one at a time, one builds: `hello.blood`. Another 3,521 are libraries or tests with no `main`, so they stop at that error and say little either way. None of the 28 upstream example and app packages compiles: Blood accepts all of them, and here one, a library without a `main`, passes `--check`. [docs/parity.md](docs/parity.md) lists what each one hits first, and `tools/packages.py` repeats the measurement.
 
 Results for the current revision against Blood 0.0.26. They count the test programs in this repository, not the language, so they don't mean parity with Blood:
 
@@ -83,13 +83,14 @@ Results for the current revision against Blood 0.0.26. They count the test progr
 |---|---:|
 | Programs and rejections, `--dev` and `--release` (`verify.py --llvm`) | 627 of 627 |
 | Language fixtures (`tests/run_frontend.py`) | 97 of 97 |
-| Programs using the upstream standard library (`tests/with_std.py`) | 143 of 143 |
+| Programs using the upstream standard library (`tests/with_std.py`) | 150 of 150 |
 
 These suites check known disagreements too, and expect them to stay as recorded. They are in [tests/gaps](tests/gaps) and [tests/with_std/gaps](tests/with_std/gaps), each with its reason. Expression nesting is limited to about 40 levels and input to 128 MiB.
 
 ### Known problems
 
 - **Wrong result in valid programs: a field's default that shares a name with a local.** With `const n: u8 = 42` and `struct S { a: u8 = n }`, writing `S {}` where a local or a parameter is also called `n` takes the default from that local. Blood takes the constant. If the local has another type, or the default calls a function of that name, the program is refused instead. Defaults of function parameters were right in the case tried.
+- **Wrong result in valid programs: a list element passed to a call that changes it.** In `f(mut s, s.v[2])`, where `f` is a function value and the element is a tuple or a struct with `@derive(Copy)`, the callee's argument changes when it writes `s.v[2].x`. The same happens in method and trait calls, and when a closure in the same call writes the element. Blood passes a copy. Putting the element in a `let` first, or replacing it whole, gives the right result.
 - **Wrong result: alternatives of a pattern that name different variables.** In `match e { .A { x, .. } | .B { z: y, .. } => x, _ => 1u8 }` the arm reads `x` also when `e` is a `.B`, where `x` was never set. The same happens with `.A(x) | .C` and with `is`. Blood refuses these programs. Alternatives that name the same variables, in any order, work.
 - **Wrong result: a read-only slice inside a `mut` argument.** A struct or tuple that holds a slice the caller only lent for reading can be passed as `mut` to a function that writes through that slice. The write changes the caller's data. Blood refuses the call.
 - **Wrong result: a view passed before the list it looks into.** After `let v: [u8] = a[..]`, the call `both(v, mut a)` compiles, and the function reads through `v` what it has just written to `a`. The same happens when a struct, a tuple or a closure holds the view. Blood refuses the call. The other order, `both(mut a, v)`, and `both(a[..], mut a)` are refused here too.

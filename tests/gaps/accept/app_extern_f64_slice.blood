@@ -1,0 +1,5 @@
+// GAP: extern service operation taking a typed slice [f64] is unsupported; blocks examples/c-library
+extern service Stats {
+    fn mean(xs: [f64]) -> f64 = "stats_mean"
+}
+pub fn main() -> u8 { 42u8 }

@@ -1,0 +1,5 @@
+// GAP: identifier named `quote` before `{` in if/match header parsed as quote macro; blocks btoml, bcsv, bmd
+pub fn main() -> u8 {
+    let quote: bool = true
+    if quote { 42u8 } else { 1u8 }
+}

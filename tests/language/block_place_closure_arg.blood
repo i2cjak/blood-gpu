@@ -1,0 +1,6 @@
+fn go(f: (mut u64) -> (), mut n: u64) { f(mut { n }) }
+pub fn main() -> u8 {
+    let n = 7u64;
+    go(|mut v: u64| -> () { v = 42 }, mut n);
+    n.to_u8()
+}

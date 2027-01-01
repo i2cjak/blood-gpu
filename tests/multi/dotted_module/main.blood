@@ -1,0 +1,1 @@
+pub fn main() -> u8 { let k: M.Key = M.Key { word: 42 }; k.raw().to_u8() }

@@ -1,0 +1,32 @@
+// Floats at their borders, alone and inside derived types and containers.
+@derive(std.Show)
+struct Ff64 { x: f64, y: f64 }
+@derive(std.Show)
+enum Gf64 { A(f64), B }
+@derive(std.Show)
+struct Ff32 { x: f32, y: f32 }
+@derive(std.Show)
+enum Gf32 { A(f32), B }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let zero: f64 = 0.0
+    let zero32: f32 = 0.0
+    let listf64: [f64; 19] = [0.0, -0.0, 1.0, 0.1, 1.0 / zero, zero / zero, 1e15, 1e16, 1e17, 1e21, 1e22, 123456789012345680.0, 1.7976931348623157e308, 2.2250738585072014e-308, 5e-324, 1e-5, 1e-7, 3.0000000000000004, 0.30000000000000004]
+    for x in listf64 {
+        std.sys.Stdio.write_out("$x ${Ff64 { x: x, y: -x }} ${Gf64.A(x)} ${(x, true)}\n")?
+        let o: Option<f64> = .Some(x)
+        let v: Vec<f64> = Vec.new()
+        v.push(x)
+        v.push(-x)
+        std.sys.Stdio.write_out("$o $v\n")?
+    }
+    let listf32: [f32; 17] = [0.0, -0.0, 1.0, 0.1, 1.0 / zero32, zero32 / zero32, 1e7, 1e8, 16777216.0, 1e16, 1e17, 3.4028235e38, 1.1754944e-38, 1e-45, 1e-5, 1e-7, 0.3]
+    for x in listf32 {
+        std.sys.Stdio.write_out("$x ${Ff32 { x: x, y: -x }} ${Gf32.A(x)} ${(x, true)}\n")?
+        let o: Option<f32> = .Some(x)
+        let v: Vec<f32> = Vec.new()
+        v.push(x)
+        v.push(-x)
+        std.sys.Stdio.write_out("$o $v\n")?
+    }
+    0
+}

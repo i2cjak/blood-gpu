@@ -1,0 +1,8 @@
+linear struct Hold { v: u64 }
+enum Bad { No }
+fn make(v: u64) -> Result<Hold, Bad> { .Ok(Hold { v: v }) }
+fn end(move h: Hold) -> u64 { let Hold { v } = move h; v }
+pub fn main() -> u8 {
+    let h = match make(42) { .Ok(t) => { t }, .Err(_) => return 1 }
+    end(move h).to_u8()
+}

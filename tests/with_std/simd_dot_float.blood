@@ -1,0 +1,63 @@
+// Exercises dot-callable SIMD methods on float vectors (f16x{2,4,8}, f32x{2,4,8}, f64x{2,4})
+// including NaN and -0.0 for min/max, plus user function & trait method name collisions.
+
+trait MyReduce {
+    fn reduce_add(self_v: Self) -> u64
+}
+
+struct Boxed { v: u64 }
+
+impl MyReduce for Boxed {
+    fn reduce_add(self_v: Boxed) -> u64 { self_v.v + 7u64 }
+}
+
+fn reduce_add(x: u64) -> u64 { x + 11u64 }
+
+fn say(s: str) needs { std.sys.Stdio } {
+    let _ = try { std.sys.Stdio.write_out("${s}\n")? } catch { _ => {} }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let nan32 = 0.0f32 / 0.0f32
+    let neg0_32 = -0.0f32
+    let pos0_32 = 0.0f32
+
+    // f32x2
+    let f2 = std.simd.f32x2.from_array([-4.0f32, 9.0f32])
+    say("f32x2_abs_sqrt=${f2.abs().sqrt().lane(0u64).to_bits()},${f2.abs().sqrt().lane(1u64).to_bits()}")
+    say("f32x2_tof16=${f2.to_f16().to_f32().lane(0u64).to_bits()}")
+
+    // f32x4: min/max with -0.0 and NaN, add/sub/mul/div/neg/abs/fma/to_i32/to_u32
+    let f4a = std.simd.f32x4.from_array([neg0_32, nan32, -3.5f32, 4.0f32])
+    let f4b = std.simd.f32x4.from_array([pos0_32, 2.0f32, 1.5f32, 2.0f32])
+    let f4c = std.simd.f32x4.splat(1.0f32)
+    say("f32x4_min0=${f4a.min(f4b).lane(0u64).to_bits()} max0=${f4a.max(f4b).lane(0u64).to_bits()}")
+    say("f32x4_minnan=${f4a.min(f4b).lane(1u64).to_bits()} maxnan=${f4a.max(f4b).lane(1u64).to_bits()}")
+    say("f32x4_arith=${f4b.add(f4c).lane(2u64).to_bits()},${f4b.sub(f4c).lane(2u64).to_bits()},${f4b.mul(f4b).lane(2u64).to_bits()},${f4b.div(f4b).lane(2u64).to_bits()}")
+    say("f32x4_neg=${f4b.neg().lane(2u64).to_bits()} fma=${f4b.fma(f4c, f4c).lane(2u64).to_bits()}")
+    say("f32x4_toint=${f4b.to_i32().lane(1u64)},${f4b.to_u32().lane(1u64)}")
+
+    // f32x8
+    let f8 = std.simd.f32x8.splat(2.5f32)
+    say("f32x8_radd=${f8.reduce_add().to_bits()}")
+
+    // f64x2 & f64x4 with -0.0 and NaN
+    let nan64 = 0.0 / 0.0
+    let d2a = std.simd.f64x2.from_array([-0.0, nan64])
+    let d2b = std.simd.f64x2.from_array([0.0, 5.0])
+    say("f64x2_min0=${d2a.min(d2b).lane(0u64).to_bits()} max0=${d2a.max(d2b).lane(0u64).to_bits()}")
+    say("f64x2_minnan=${d2a.min(d2b).lane(1u64).to_bits()} maxnan=${d2a.max(d2b).lane(1u64).to_bits()}")
+    let d4 = std.simd.f64x4.splat(4.0)
+    say("f64x4_sqrt_radd=${d4.sqrt().reduce_add().to_bits()}")
+
+    // f16x2, f16x4, f16x8
+    let h2 = std.simd.f32x2.splat(1.5f32).to_f16()
+    let h4 = std.simd.f32x4.splat(2.0f32).to_f16()
+    let h8 = std.simd.f32x8.splat(0.5f32).to_f16()
+    say("f16_radd=${h2.abs().reduce_add().to_bits()},${h4.neg().abs().reduce_add().to_bits()},${h8.reduce_add().to_bits()}")
+
+    // User function & trait method name collision
+    let bx = Boxed { v: 35u64 }
+    say("collision=${reduce_add(31u64)},${bx.reduce_add()}")
+    0u8
+}

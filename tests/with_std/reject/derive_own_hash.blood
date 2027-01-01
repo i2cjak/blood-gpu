@@ -1,0 +1,5 @@
+namespace other
+pub trait Hash { fn hash(x: Self) -> u64; }
+@derive(Hash)
+struct P { n: u64 }
+pub fn main() -> u8 { let p = P { n: 5 }; if p.hash() == p.hash() { 42 } else { 1 } }

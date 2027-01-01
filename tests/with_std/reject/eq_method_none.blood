@@ -1,0 +1,5 @@
+struct N { a: u64 }
+fn main() needs { std.sys.Stdio } {
+    let b: bool = N { a: 1 }.eq(N { a: 1 })
+    std.sys.Stdio.eprintln("${b}")
+}

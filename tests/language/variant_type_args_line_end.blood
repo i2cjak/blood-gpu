@@ -1,0 +1,2 @@
+fn main() -> u8 { let v = Option.None<u64>
+ if v is .None { 42 } else { 1 } }

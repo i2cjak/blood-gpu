@@ -1,0 +1,24 @@
+// The value under the lock of a shared box, in its one word.
+struct Count { n: u64, last: str }
+
+fn main() -> u8 {
+    let s = std.sync.Shared.new_mutex<Count>(Count { n: 0, last: "" })
+    let other = s.share()
+    for i in 0u64..10 {
+        s.with_mutex(|mut c: Count| { c.n = c.n + i })
+        other.with_mutex(|mut c: Count| { c.last = "${c.n}" })
+    }
+    let seen = other.with_mutex(|mut c: Count| -> u64 { c.n })
+    let held = s.strong_count()
+    other.release_mutex()
+    match s.try_unwrap_mutex() {
+        .Ok(c) => if held != 2 || seen != 45 || c.n != 45 || c.last != "45" { return 3 },
+        .Err(back) => { back.release_mutex(); return 2 },
+    }
+    let b = std.sync.Shared.new_mutex<u8>(250)
+    b.with_mutex(|mut v: u8| { v = v + 5 })
+    match b.try_unwrap_mutex() {
+        .Ok(v) => if v == 255 { 42 } else { 5 },
+        .Err(back) => { back.release_mutex(); 4 },
+    }
+}

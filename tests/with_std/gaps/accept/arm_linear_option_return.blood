@@ -1,0 +1,12 @@
+// Blood accepts an arm that returns early beside one that hands on a linear value.
+linear struct Files { v: Vec<u8>, n: u8 }
+fn owner(n: u8) -> u8 {
+    let r: Option<Files> = if n == 0 { .None } else { .Some(Files { v: [n, 2], n }) }
+    let f: Files = match r { .Some(value) => value, .None => return 4 }
+    let Files { v, n: k } = move f
+    v.push(k)
+    v[0] + v[2]
+}
+pub fn main() -> u8 {
+    if owner(5) == 10 && owner(0) == 4 { 42 } else { 1 }
+}

@@ -21,7 +21,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import verify as V
 
-LIBRARIES = ["trait_defaults"]
+LIBRARIES = ["trait_defaults", "dotted_open"]
+STD_LIBRARIES = ["generic_impl_layouts"]
+
+
+def observe(exe):
+    """A trap counts by its category: Blood's --dev message adds the place and a backtrace."""
+    code, out, err = V.observe(exe)
+    return code, out, b"blood trap: " + V.trap_category(err).encode() if code == 101 and V.trap_category(err) else err
 
 
 def wanted(folder, f):
@@ -50,7 +57,7 @@ def wanted(folder, f):
         built = V.run(V.oracle(db=f"store_{mode}", mode=mode), folder, False)
         if built.returncode:
             return f"Blood --{mode} refuses it: {built.stderr.decode(errors='replace')[:200]}"
-        seen.append(V.observe(folder / name))
+        seen.append(observe(folder / name))
     return seen[0] if seen[0] == seen[1] else f"Blood's builds differ: {seen}"
 
 
@@ -76,7 +83,7 @@ def main():
             sys.exit(f"the server answered {len(codes)} of {len(files)} requests: {server.stderr[:400]}")
         for f, folder, code, want in zip(files, folders, codes, wants):
             want = want.result()
-            got = V.observe(folder / "gpu") if code == "0" else f"refused with {code}"
+            got = observe(folder / "gpu") if code == "0" else f"refused with {code}"
             rel = f.parent.relative_to(here).as_posix()
             refused = rel == "refused"
             gap = refused or rel.startswith("gaps")
@@ -114,7 +121,25 @@ def main():
             got = V.observe(out) if built.returncode == 0 else built.stderr[:200]
             bad += got != want
             print(f"{'ok' if got == want else 'FAIL'} library {name}: {got}" + ("" if got == want else f", wanted {want}"), flush=True)
-    total = len(files) + len(LIBRARIES)
+        for name in STD_LIBRARIES:
+            home = ROOT / "tests/with_std/multi" / name
+            lib, out = Path(tmp, name), Path(tmp, name + "-gpu")
+            lib.mkdir()
+            for entry in V.library().iterdir():
+                (lib / entry.name).symlink_to(entry)
+            for f in home.glob("*.blood"):
+                if f.name != "main.blood":
+                    (lib / f.name).write_bytes(f.read_bytes())
+            built = subprocess.run([gpu, "--std", lib, out, home / "main.blood"], capture_output=True, text=True, timeout=60)
+            folder = Path(tmp, name + "-cpu")
+            folder.mkdir()
+            V.package(folder, {f.name: f.read_bytes() for f in home.glob("*.blood")})
+            V.run(V.oracle(db="store_dev", mode="dev"), folder, False)
+            want = V.observe(folder / "cpu_dev")
+            got = V.observe(out) if built.returncode == 0 else built.stderr[:200]
+            bad += got != want
+            print(f"{'ok' if got == want else 'FAIL'} std library {name}: {got}" + ("" if got == want else f", wanted {want}"), flush=True)
+    total = len(files) + len(LIBRARIES) + len(STD_LIBRARIES)
     print(f"with_std: {total - bad}/{total} as expected")
     return bad > 0
 

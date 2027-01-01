@@ -1,0 +1,17 @@
+// The widest tuples that std compares, and a wider one in a struct that is never compared.
+@derive(Copy, Eq, Ord)
+struct Wide { a: (u64, u64, u64, u64, u64) }
+@derive(Copy, Eq, Ord)
+struct Four { a: (u64, u64, u64, u64) }
+fn main() -> u8 {
+    let wide = Wide { a: (1, 2, 3, 4, 5) }
+    let x = Four { a: (1, 2, 3, 4) }
+    let y = Four { a: (1, 2, 3, 5) }
+    let s = 0u8
+    if x < y { s += 1 }
+    if x == y { s += 2 }
+    if x == x { s += 4 }
+    if (1u64, true, 2.0f64, 3u8) < (1u64, true, 2.0f64, 4u8) { s += 8 }
+    if wide.a.4 == 5 { s += 16 }
+    s
+}

@@ -37,7 +37,7 @@ template<class T> T* managed(int n=1){
 }
 int main(){
  Job g{};g.d=managed<Decl>();g.r=managed<Report>();g.t=managed<Token>();
- g.s=managed<char>(64);g.f=managed<Function>();g.types=reserveTypes(1024,g.r);
+ g.s=managed<char>(64);g.f=managed<Function>();g.types=reserveTypes(1024,1,g.r);
  Function&f=*g.f;f.ops=32;f.names=16;f.ir=managed<Op>(32);
  f.locals=managed<Local>(f.names);f.scope=managed<int>(f.names);int*handled=managed<int>();
  auto check=[&](const char*name,int op,int element,int result,unsigned muts,unsigned moves,

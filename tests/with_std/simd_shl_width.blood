@@ -1,0 +1,5 @@
+// << by the lane width on simd<u32, 4> traps shift_out_of_bounds.
+pub fn main() -> u8 {
+    let r = std.simd.u32x4.splat(3u32) << std.simd.u32x4.splat(32u32)
+    if r.lane(0u64) == 0u32 { 42 } else { 7 }
+}

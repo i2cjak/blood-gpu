@@ -1,0 +1,5 @@
+enum E { A { x: u8, y: u8 }, B { z: u8, w: u8 }, C, D(u8), F(u8, u8) }
+fn f(move e: E) -> u8 {
+    match Option.Some(move e) { .Some(.A { x, .. } | .B { z: y, .. }) => 1u8, _ => 42u8 }
+}
+pub fn main() -> u8 { f(move E.B { z: 42u8, w: 7u8 }) }

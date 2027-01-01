@@ -997,6 +997,8 @@ def render_markdown(report: dict[str, Any]) -> str:
 
     lines.append("## 8. Known Gaps")
     lines.append("")
+    lines.append("An early return skips the loop's heap reset. In a test with one million calls that each copied one two-word item before returning, peak resident memory reached about 23 MiB, the same as with an explicit tuple copy.")
+    lines.append("")
     lines.append("Programs in `tests/gaps/` that Blood and `blood-gpu` judge differently. `verify.py` fails when one closes, so this list stays true.")
     lines.append("")
     lines.append("| Program | Blood | `blood-gpu` | Gap |")
@@ -1015,6 +1017,8 @@ def render_markdown(report: dict[str, Any]) -> str:
         "| Room in a string | `std.text.with_capacity` and `reserve` keep no room, so a push makes a new string; what a program reads is the same |",
         "| Dynamic symbols | std's optional `dlopen` and `dlsym` lookups find nothing, because a program has no dynamic linker |",
         "| Lock diagnostics | std's own lock checker gets no hook at the exit of a thread or in a forked child |",
+        "| Very large C blocks | `calloc` and `realloc` of std give 0, and `posix_memalign` ENOMEM, for more than 16 GiB, which is the most the heap can hold. Blood does so only for what the system cannot map, which depends on the machine: with 60 GiB of memory it still got 64 GiB, but not 256 GiB. A large `calloc` also takes its memory at once, since the block is cleared; glibc leaves that to the first use |",
+        "| A full heap | when a smaller block no longer fits, the program stops with `heap_exhaustion`; in Blood the same call may succeed or give 0. std's own `rt_alloc` stops at every size it cannot serve, where Blood gives 0 to a caller that then stops |",
         "",
     ]
     lines.append("---")

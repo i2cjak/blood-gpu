@@ -1,0 +1,6 @@
+struct P { n: u64 }
+impl std.Show for P { fn show(x: Self, mut s: str) fails { std.Malformed } { fail std.Malformed { at: 1 } } }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let p = P { n: 5 }
+    std.sys.Stdio.write_out("${p}\n")?
+    0 }

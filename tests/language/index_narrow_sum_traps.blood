@@ -1,0 +1,4 @@
+fn main() -> u8 { let a: [u8; 3] = [1, 42, 3]
+ let i: u8 = 200
+ let j: u8 = 57
+ a[i + j] }

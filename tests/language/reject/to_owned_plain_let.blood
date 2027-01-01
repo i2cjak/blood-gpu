@@ -1,0 +1,3 @@
+fn main() -> u8 { let s = "abc"
+ let t = s.to_owned()
+ t.len.to_u8() }

@@ -1,0 +1,5 @@
+const n: u8 = 40
+struct S { a: u8 = n, b: u8 }
+fn g(n: u8) -> u8 { let s = S { b: n }
+ s.a + s.b }
+fn main() -> u8 { g(2) }

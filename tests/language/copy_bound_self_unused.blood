@@ -1,0 +1,4 @@
+@derive(Copy)
+struct R<T> { x: T, next: Option<R<T>> }
+fn f<T: std.Copy>(x: T) -> u64 { 7 }
+pub fn main() -> u8 { 7 }

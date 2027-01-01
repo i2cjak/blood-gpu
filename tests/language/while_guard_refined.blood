@@ -1,0 +1,14 @@
+// The condition of a while loop proves the refinement of a value that its body passes on.
+type Nz = u64 where self != 0
+fn take(v: Nz) -> u8 { if v == 0 { 1 } else { 42 } }
+fn once(x: u64) -> u8 {
+    let s: u8 = 0
+    let n: u64 = 0
+    while x != 0 {
+        s = take(x)
+        n += 1
+        if n == 2 { break }
+    }
+    s
+}
+fn main() -> u8 { once(1) }

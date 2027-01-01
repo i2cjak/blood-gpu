@@ -1,0 +1,9 @@
+// Struct holding a fn(...) field without @derive(Copy) is moved on first move in Blood;
+// blood-gpu currently treats fn(...) fields as plain/copied.
+struct BoxFn { f: fn(u8) -> u8 }
+fn id(x: u8) -> u8 { x }
+fn take(move b: BoxFn) -> u8 { (b.f)(21) }
+pub fn main() -> u8 {
+  let b: BoxFn = BoxFn { f: id }
+  take(b) + take(b)
+}

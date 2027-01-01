@@ -1,0 +1,39 @@
+// `==` on structs with a derived Eq, nested 9 levels deep, in one line.
+@derive(Eq, Ord)
+struct S0 { n: u8 }
+@derive(Eq, Ord)
+struct S1 { n: S0, k: u8 }
+@derive(Eq, Ord)
+struct S2 { n: S1, k: u8 }
+@derive(Eq, Ord)
+struct S3 { n: S2, k: u8 }
+@derive(Eq, Ord)
+struct S4 { n: S3, k: u8 }
+@derive(Eq, Ord)
+struct S5 { n: S4, k: u8 }
+@derive(Eq, Ord)
+struct S6 { n: S5, k: u8 }
+@derive(Eq, Ord)
+struct S7 { n: S6, k: u8 }
+@derive(Eq, Ord)
+struct S8 { n: S7, k: u8 }
+@derive(Eq, Ord)
+struct S9 { n: S8, k: u8 }
+fn mk(n: u8) -> S9 {
+    let v0 = S0 { n }
+    let v1 = S1 { n: v0, k: 1 }
+    let v2 = S2 { n: v1, k: 1 }
+    let v3 = S3 { n: v2, k: 1 }
+    let v4 = S4 { n: v3, k: 1 }
+    let v5 = S5 { n: v4, k: 1 }
+    let v6 = S6 { n: v5, k: 1 }
+    let v7 = S7 { n: v6, k: 1 }
+    let v8 = S8 { n: v7, k: 1 }
+    let v9 = S9 { n: v8, k: 1 }
+    v9
+}
+pub fn main() -> u8 {
+    let a = mk(1)
+    let b = mk(2)
+    if a == b { 1 } else { 42 }
+}

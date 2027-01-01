@@ -1,0 +1,8 @@
+linear struct Tok { id: u64 }
+fn drop_tok(move t: Tok) -> u64 { let Tok { id } = move t; id }
+
+pub fn main() -> u8 {
+ let opt: Option<Tok> = .Some(Tok { id: 1 })
+ let .Some(v) = move opt else { return 1 }; let _ = drop_tok(move v)
+ 42
+}

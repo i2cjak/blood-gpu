@@ -1,0 +1,8 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = move f
+ n }
+struct L { dir: Result<view Fd, u8>, k: u8 }
+fn p(move l: L) -> u8 { let L { k, .. } = move l
+ k }
+pub fn main() -> u8 { let n = p(L { dir: .Err(1), k: 42 })
+ n }

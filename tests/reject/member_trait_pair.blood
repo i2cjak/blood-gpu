@@ -1,0 +1,5 @@
+struct P { x: u64 }
+trait S { junk + fn b(a: Self) -> u64 }
+impl S for P { fn b(a: P) -> u64 { a.x } }
+pub fn main() -> u8 { let p = P { x: 42 }
+ p.b().to_u8() }

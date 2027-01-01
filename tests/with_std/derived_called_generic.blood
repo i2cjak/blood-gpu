@@ -1,0 +1,19 @@
+// Operations of derived and written impls, called by name on enums and generic types.
+@derive(std.Eq, std.Ord)
+enum E { A, B(u64) }
+@derive(std.Eq)
+struct Q<T> { v: T }
+impl std.Ord for Q<u64> { fn cmp(a: Self, b: Self) -> Ordering { if a.v > b.v { .Less } else if a.v < b.v { .Greater } else { .Equal } }
+ fn unordered(a: Self) -> bool { false } }
+fn same<T: std.Eq>(a: T, b: T) -> bool { a.eq(b) }
+fn main() -> u8 {
+    let r: u8 = 0
+    if E.A.eq(E.A) { r += 1 }
+    if !E.B(3).eq(E.B(4)) { r += 2 }
+    if E.B(3).cmp(E.B(4)) is .Less { r += 4 }
+    let q = Q { v: 1u64 }
+    if q.eq(Q { v: 1u64 }) { r += 8 }
+    if q.cmp(Q { v: 2u64 }) is .Greater { r += 16 }
+    if same(q, Q { v: 1u64 }) { r += 32 }
+    r
+}

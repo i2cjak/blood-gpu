@@ -1,0 +1,12 @@
+struct Bad { code: u8 }
+linear struct H { n: u8 }
+fn open() -> Result<H, Bad> { .Ok(H { n: 42 }) }
+fn take() -> H fails { Bad } {
+    match open() {
+        Result.Ok(h) => h,
+        Result.Err(e) => fail e,
+    }
+}
+fn main() -> u8 { let h = take() catch { Bad { code } => return code }
+ let H { n } = move h
+ n }

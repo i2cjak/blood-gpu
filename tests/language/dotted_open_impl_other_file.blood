@@ -1,0 +1,10 @@
+namespace html
+pub struct Css { n: u64 }
+pub struct Css.Value { priv n: u64 }
+pub trait G { fn g(a: Self) -> u64 }
+namespace html
+impl G for Css.Value { fn g(a: Css.Value) -> u64 { Css.Value { n: a.n }.n } }
+pub fn go() -> u64 { let s = Css.Value { n: 42 }
+ s.g() }
+namespace demo
+fn main() -> u8 { html.go().to_u8() }

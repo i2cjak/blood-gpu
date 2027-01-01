@@ -1,0 +1,8 @@
+// The same when the loop is left by return.
+struct S { v: [(u64, u64); 2] }
+fn main() -> u8 {
+    let s = S { v: [(42, 1), (2, 2)] }
+    for e in s.v {
+        s.v[0].0 = 9
+        return e.0.to_u8() }
+    7 }

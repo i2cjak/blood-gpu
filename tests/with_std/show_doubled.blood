@@ -1,0 +1,20 @@
+// Four doublings, 16 values. show_doubled_32.blood has one more.
+@derive(std.Show, Copy)
+struct T0 { v: u8 }
+@derive(std.Show, Copy)
+struct T1 { a: T0, b: T0 }
+@derive(std.Show, Copy)
+struct T2 { a: T1, b: T1 }
+@derive(std.Show, Copy)
+struct T3 { a: T2, b: T2 }
+@derive(std.Show, Copy)
+struct T4 { a: T3, b: T3 }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let t0 = T0 { v: 1 }
+    let t1 = T1 { a: t0, b: t0 }
+    let t2 = T2 { a: t1, b: t1 }
+    let t3 = T3 { a: t2, b: t2 }
+    let t4 = T4 { a: t3, b: t3 }
+    std.sys.Stdio.write_out("${t4}\n")?
+    0
+}

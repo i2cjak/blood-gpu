@@ -1,0 +1,2 @@
+@overflow(wrap)
+pub fn main() -> u8 { let x = 42u8; if x == 0 { x = x / (255u8 + 1u8) }; x }

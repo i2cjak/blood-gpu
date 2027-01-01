@@ -21,7 +21,7 @@ enum PlaceOp{
  LeaveClosure,  // a=the same slot, val: 0 value, 1 error, 2 value of a fallible closure
  ImplTable=776, // -> static record of the code of each operation, for impl a without bounds
  Slot=777,      // -> address of the word that belongs to item a, zero at start
- Constant=773,  // -> static string "true" or "false"
+ Constant=773,  // -> static string of a characters, at most 8, which are in val
  // A slice is a buffer header {data, len, cap} that borrows the storage it covers.
  ViewArray, // array record -> slice of all its elements
  ViewAddr}; // slice, index -> address. Traps outside the bounds
@@ -45,7 +45,20 @@ struct Handler;
 enum {ByAddress=1,Alias,Each,EachFresh};
 constexpr int Pinned=-(1<<30); // weight of a local that must stay in the frame
 #include "lower_vec.cuh"
+constexpr int ShortBody=101;
+D __noinline__ void lowerFailure(Report*r,Token*t,int n,int code,int i){
+ int pos=t[i].k?t[i].pos:n;
+ if(code==ShortBody)shortBody(r,pos);else r->reduce(code,pos);}
+struct Lower;
+D __noinline__ bool clonable(Lower&,int);
 struct Lower:Job{
+ // Recursive lowering keeps a frame per expression. Comparing one byte
+ // at a time here keeps the two unaligned word loads out of those frames.
+ D bool same(int i,int j){
+ if(!k(i)||!k(j)||t[i].len!=t[j].len)return false;
+ for(int z=0;z<t[i].len;z++)if(s[t[i].pos+z]!=s[t[j].pos+z])return false;
+ return true;}
+ D void fail(int code,int i){lowerFailure(r,t,n,code,i);}
  Function*h;Decl*self;int depth,*scope,live,pending;
  U top=stackAt(); // where this worker started
  LoopScope*loop=nullptr;
@@ -59,7 +72,9 @@ struct Lower:Job{
  D void refer(int n){owning=~n;}
  bool guard=false; // inside a match guard or a rule, which only reads
  bool captures=false; // the last closure used its parent's locals
+ bool passing=false; // inside an argument of a call
  bool direct=false; // the next expression is an argument, where a closure may capture
+ bool gives=false; // some callback may return a view, see Owner::callbacks()
  // Scope index of the first name bound by an or-pattern. Later alternatives reuse it.
  int reuse=-1;
  // Failures: lower_fail.cuh. accept is set for a call whose error the parent handles. The call
@@ -72,14 +87,17 @@ struct Lower:Job{
  D void patchChain(int link){
  while(link>=0&&!r->error){int prev=h->ir[link].a;patch(link);link=prev;}}
  D int emit(int op,int a=0,U value=0){
- if(h->no>=h->ops){fail(8,self->name);return 0;}
+ if(h->no>=h->ops){fail(ShortBody,self->name);return 0;}
  int j=h->no++;h->ir[j]={op,a,value};return j;}
  // An operator of the source. Under @overflow(wrap) it wraps, and shifts mask their count.
  D void arithmetic(int op,int ty){
- if(self->flags&Wraps&&!floating(ty)){
- int w=op=='+'?Num::WrapAdd:op=='-'?Num::WrapSub:op=='*'?Num::WrapMul:op==Neg?Num::WrapNeg:op==Num::Shl?Num::WrapShl:op==Num::Shr?Num::WrapShr:-1;
- if(w>=0){emit(Num::Intrinsic,settle(ty),w);return;}}
+ if(self->flags&Wraps&&wrapped(op,ty))return;
  emit(op,ty);}
+ D __noinline__ bool wrapped(int op,int ty){
+ if(floating(ty))return false;
+ int w=op=='+'?Num::WrapAdd:op=='-'?Num::WrapSub:op=='*'?Num::WrapMul:op==Neg?Num::WrapNeg:op==Num::Shl?Num::WrapShl:op==Num::Shr?Num::WrapShr:-1;
+ if(w<0)return false;
+ emit(Num::Intrinsic,settle(ty),w);return true;}
  D void patch(int j){h->ir[j].a=h->no;}
  // Copying a scalar can break no ownership rule. Anything else calls for own.cuh.
  D bool scalarType(int ty){ty=under(ty);return loose(ty)||(ty>0&&ty<Named&&ty!=Str&&!param(ty));}
@@ -97,7 +115,7 @@ struct Lower:Job{
  D void repeat(int start,int mark){if(mark>=0)emit(HeapReset,mark);emit(Jump,start);}
  U spelled=0; // one bit per spelling bound so far, so most other names need no scan
  D int bind(int name,int ty,int ref=0){
- if(h->nl>=h->names){fail(8,name);return 0;}
+ if(h->nl>=h->names){fail(ShortBody,self->name);return 0;}
  if(name>=0){spelled|=mark(name);if(linear(ty))h->owns=1;}
  int j=h->nl++;scope[live++]=j;h->locals[j]={name,ty,thunk?Pinned:1,0,ref};return j;}
  // A local that code reaches by its number alone. It stays out of the scope, where every lookup would pass it.
@@ -117,23 +135,27 @@ struct Lower:Job{
  else{h->locals[id].weight=Pinned;emit(LocalAddr,id);}}
  D Node&node(int j){return h->tree[j];}
  // Adds the names of a dotted expression to q, unless it starts at a local.
- D bool dotted(int j,Path&q){
- int names[16];
- for(int n=0;n<16;j=node(j).a){
+ // Out of line and not unrolled: with its hash loops it is most of any function that it is inlined into.
+ D __noinline__ bool dotted(int j,Path&q){
+ int names[16],n=0;
+#pragma unroll 1
+ for(;;j=node(j).a){
+ if(n==16)return false;
  int x=node(j).pos;names[n++]=x;
- if(node(j).op==Var){
- if(local(x))return false;
- if(self->owner>=0&&stateful(x))return false;
- while(n)q.add(*this,names[--n]);return true;}
+ if(node(j).op==Var){if(valued(x))return false;break;}
  if(node(j).op!=Member)return false;}
- return false;}
+#pragma unroll 1
+ for(;n;)q.add(*this,names[--n]);
+ return true;}
+ // Whether name x is a local, or a parameter or let of the layer around.
+ D bool valued(int x){return local(x)||(self->owner>=0&&stateful(x));}
  D bool stateful(int x){
  Decl&l=d[self->owner];if(l.tag==Layer&&!floor)for(int j=0;j<l.count+l.slot;j++)if(same(l.fields[j],x))return true;
  return false;}
  // Function x declared on type decl: in the namespace of the type, or in this one.
  D int method(int decl,int x){
  int j=entry(d[decl].name,x,d[decl].space);
- return j<0&&home!=d[decl].space?entry(d[decl].name,x,home):j;}
+ return j<0&&home!=d[decl].space&&!dottedType(decl)?entry(d[decl].name,x,home):j;}
  // The same for x.name() on a value of the type. Blood finds none that a priv type of another file declares, nor
  // one of a priv type outside every namespace, even in its own file. Those of its traits it does find.
  D int dotMethod(int decl,int x){return d[decl].flags&Priv&&(!d[decl].space||foreign(decl))?-1:method(decl,x);}
@@ -151,11 +173,14 @@ struct Lower:Job{
  return -1;}
  // The declaration that expression j names, -2 when it starts at a local, or -1.
  // Out of line: calls nest, and its paths would stay in the frame of each.
+ // The name serviceTarget has just looked up for call(): its node, or -1, and what it means.
+ int headNode=-1,headIs=0;
  D __noinline__ int head(int j){
+ if(j==headNode){headNode=-1;return headIs;}
  if(node(j).op==TypeName)return nominal(node(j).a);
  Path q;
  if(node(j).op==Member){if(!dotted(node(j).a,q))return -2;}
- else{Path local;if(node(j).op!=Var)return -1;if(!dotted(j,local))return -2;}
+ else{if(node(j).op!=Var)return -1;if(valued(node(j).pos))return -2;}
  int f=q.find(*this,node(j).pos);
  return f<0&&node(j).op==Member&&upper(node(node(j).a).pos)?nested(j):f;}
  // The service or type T.Name.
@@ -164,7 +189,18 @@ struct Lower:Job{
  if(node(a).op==Member&&!dotted(node(a).a,above))return -2;
  return above.find(*this,node(a).pos,node(j).pos);}
  // Function x of the namespace that expression j names, -1 without one, -2 when j is a value.
- D __noinline__ int pathCall(int j,int x){Path q;if(!dotted(j,q))return -2;int f=q.find(*this,x);return f<0?-1:f;}
+ D __noinline__ int pathCall(int j,int x){
+ Path q;if(!dotted(j,q))return -2;
+ int f=q.find(*this,x);return f<0?-1:f;}
+ // Release the namespace lookup frame before looking up a variant's type.
+ D __forceinline__ int pathOrValue(int j,int x){
+ int f=pathCall(j,x);if(f!=-1||node(j).op!=Member)return f;
+ int of=head(node(j).a);if(of>=0&&d[of].tag==Enum)return -2; // a variant is a value
+ // So is a field of a constant, at any depth.
+ for(j=node(j).a;;j=node(j).a){
+ if(of>=0)return d[of].tag==Const?-2:-1;
+ if(node(j).op!=Member)return -1;
+ of=head(node(j).a);}}
  // The declaration behind a struct or enum type, and its type arguments.
  D __noinline__ int nominal(int ty,int*args=nullptr){
  if(types.kind(ty)==Instance){
@@ -183,6 +219,7 @@ struct Lower:Job{
  // The list of type arguments of a type, or 0.
  D int applied(int ty){int k=types.kind(ty);return k==Instance?types.b(ty):k==OptionOf?types.make(Cons,types.a(ty)):k==ResultOf?types.make(Cons,types.a(ty),types.make(Cons,types.b(ty))):0;}
  D int instance(int decl,const int*args,int x){
+ if(d[decl].copied)copyable(d[decl],args,x);
  int list=0;
  for(int q=d[decl].generics-1;q>=0;q--){
  if(!args[q]){fail(4,x);return Bottom;}
@@ -194,16 +231,27 @@ struct Lower:Job{
  D int fieldOf(int decl,int name,int tag){
  if(decl>=0){
  Decl&v=d[decl];
- if(v.tag==tag)for(int j=0;j<v.count;j++)if(same(v.fields[j],name)){
- if(tag==Enum&&v.privs>>j&1&&outside(decl))fail(10,name);
+ int j=v.tag==tag?memberOf(*this,v,name):-1;
+ if(j>=0){
+ if(tag==Enum&&privMember(*this,v,j)&&outside(decl))fail(10,name);
  return j;}}
  fail(4,name);return -1;}
  // True when a private field of struct j may not be changed here.
- D bool sealed(int j,U slots){return d[j].privs&slots&&outside(j);}
+ D bool sealed(int j,int slot){return privMember(*this,d[j],slot)&&outside(j);}
+ // The namespace whose code may open e: that of a.Key for a.Key.Raw. Without a namespace it is the path before
+ // the name, which for a method is the name too, less the declared types at its end: M for M.of and M.Key.
+ D U realm(const Decl&e){
+ int x=e.name,q=x;while(k(q-1)=='.'&&k(q-2)=='a')q-=2;
+ U space=upper(q)?e.inside:0,own=0;
+ for(;q<x&&!upper(q);q+=2)space=Names::extend(*this,space,q);
+ if(space||e.space&&q==x)return q<x?space:e.space;
+ for(;q<x||(q==x&&e.member);q+=2){bool type=entry(q,0,space)>=0;space=Names::extend(*this,space,q);if(!type)own=space;}
+ return own;}
  // Whether this code is outside the namespace of j. The path of the function that is read counts,
  // not the namespace of its file: a.mk is in namespace a.
  D __noinline__ bool outside(int j){
- Decl&o=d[reads<0?~reads:reads];return (o.owner<0?o.space:d[o.owner].space)!=d[j].space;}
+ Decl&o=d[reads<0?~reads:reads],&e=o.owner<0?o:d[o.owner];
+ return (e.member||e.space!=d[j].space)&&realm(e)!=realm(d[j]);}
  // True when struct j may not be built or matched here: it is linear or has a priv field. For a priv
  // variant see fieldOf().
  D bool closed(int j){return (d[j].privs||d[j].flags&Linear)&&outside(j);}
@@ -220,20 +268,27 @@ struct Lower:Job{
  return d[decl].generics?instantiate(d[decl].types[slot],ty):d[decl].types[slot];}
  // Type part of a generic declaration as it is in ty.
  D __noinline__ int instantiate(int part,int ty){int args[MaxFields]={};nominal(ty,args);return types.subst(part,args);}
- // Turns the value on the stack into the wanted type. Only an array or a Vec changes, into a slice.
+ // Element type lent by a collection to a slice. Strings use a separate read-only conversion.
+ D int loanElement(int want,int ty){
+ if(want<Composite||ty<Named||!types.isSlice(want))return 0;
+ return lentElement(ty);}
+ // Keep the Vec and Bytes lookup off the recursive expression path.
+ D __noinline__ int lentElement(int ty){
+ if(types.isArray(ty))return types.a(ty);
+ if(types.kind(ty)==Instance)return vecElement(*this,ty);
+ return ty>=Named&&ty<Open&&bytesOwner(*this,ty)?Byte:0;}
  D void coerce(int want,int ty){
- if(!types.isSlice(want))return;
+ if(want>=Composite&&ty!=want&&types.isSlice(want))emitSlice(ty);}
+ D __noinline__ void emitSlice(int ty){
  if(types.isArray(ty))emit(ViewArray);
  else if(types.kind(ty)==Instance)emit(Field,0); // a Vec holds the header that a slice is
- else if(ty!=want&&under(ty)==Str)emit(RtOp,RtStrWords);}
- // Whether a place of type ty lends its elements where want is wanted.
- D bool lends(int want,int ty){return types.isSlice(want)&&(types.isArray(ty)||types.kind(ty)==Instance);}
- // The same for a mut argument: the address of an array becomes the address of a slice of it.
+ else if(under(ty)==Str)emit(RtOp,RtStrWords);
+ else if(ty>=Named&&ty<Open&&bytesOwner(*this,ty))bytesView(*this,ty);}
+ // A mut argument needs the address of the borrowed header.
  D int coercePlace(int want,int ty){
- if(!lends(want,ty))return ty;
- int vec=types.isArray(ty)?0:vecElement(*this,ty);if(!vec&&!types.isArray(ty))return ty;
- int list=types.slice(vec?vec:types.a(ty)),id=bind(-1,list);
- emit(LoadInd);if(vec)emit(Field,0);else emit(ViewArray);emit(Store,id);address(id);return list;}
+ int elem=loanElement(want,ty);if(!elem)return ty;
+ int list=types.slice(elem),id=hidden(list);
+ emit(LoadInd);coerce(list,ty);emit(Store,id);address(id);return list;}
  // Operations on the elements of an array, slice, or buffer.
  D void at(int list,bool address=false){
  if(types.isArray(list))emit(address?(int)IndexAddr:(int)Index);
@@ -345,7 +400,7 @@ struct Lower:Job{
  if(loose(ty)){
  if(!number(want))return false;
  h->ir[ty-Open].a=want;return true;}
- return types.accepts(want,ty)||(lends(want,ty)&&vecElement(*this,ty)==types.a(want));}
+ return types.accepts(want,ty)||(types.isSlice(want)&&loanElement(want,ty)==types.a(want));}
  D __noinline__ void close(){
  int end=h->no;
  if(proofs){
@@ -368,10 +423,15 @@ struct Lower:Job{
  Op&u=h->ir[j];if(u.op!=Push||!u.a)continue;
  u.a=settle(Open+j);if(loose(u.a)){fail(4,(int)u.val);return;}}
  for(int j=0;j<end;j++){
- Op u=h->ir[j];if(u.op!=Push||!u.a)continue;
+ Op u=h->ir[j];
+ // By this point every earlier literal in a deferred divisor is concrete.
+ if(divisors&&(u.op=='/'||u.op=='%')&&u.val){
+ h->no=j;checkDivisor(int(u.val),u.a,int(u.val>>32));h->ir[j].val=0;continue;}
+ if(u.op!=Push||!u.a)continue;
  h->no=j;literal((int)u.val,u.a,u.val>>32);}
  h->no=end;}
  bool opened=false,proofs=false;
+ bool divisors=false; // some / or % keeps its divisor for close(), see checkedDivision
  int rules=0; // Rule list with an ensures clause
  // A decimal, hex or binary integer, or a float. Emits exactly one Push.
  D __noinline__ int literal(int x,int want,bool negative=false){
@@ -434,6 +494,14 @@ struct Lower:Job{
  if(len!=3)return 0;
  int v=(z[1]-'0')*10+z[2]-'0';char c=z[0];
  return v==16?c=='u'?U16:c=='i'?I16:0:v==32?c=='u'?U32:c=='i'?I32:c=='f'?F32:0:v==64?c=='u'?U64:c=='i'?I64:c=='f'?F64:0:0;}
+ // Conversion lookup must follow receiver resolution. Keep it out of
+ // the recursive call frame while the receiver's rollback state is live.
+ D __noinline__ int conversionMethod(int ty,int x){
+ const char*z=s+t[x].pos;
+ if(z[0]!='t'||z[1]!='o'||z[2]!='_')return 0;
+ int to=scalar(z+3,t[x].len-3);if(!to)return 0;
+ if(guard&&(floating(ty)||floating(to)))fail(5,x);
+ if(ty!=to)emit(Convert,ty,to);return to;}
  // An integer or float literal without a suffix takes its type from the other operand.
  D bool bare(int j){
  while(node(j).op==Neg)j=node(j).a;
@@ -444,11 +512,17 @@ struct Lower:Job{
  if(len>2&&z[1]=='x')return true;
  for(int q=0;q<len;q++)if(z[q]=='u'||z[q]=='i'||z[q]=='f')return false;
  return true;}
+ D void fixed(const char*text){int n=0;U all=0;for(;text[n];n++)all|=U((unsigned char)text[n])<<8*n;emit(Constant,n,all);}
+ D void showInto(int ty,int x,int level=0);
+ D void showPiece(Node&v,int ty,bool first);
+ D void joinPart(Node&v);
+ // Whether show() has the text of a type. Others need an operation, see lower_show.cuh.
+ D bool shown(int ty){return integer(ty)||floating(ty)||ty==Bool||ty==Str;}
  D void show(int ty,int x){
  if(integer(ty))emit(Show,isSigned(ty)?I64:U64);
  else if(floating(ty)&&ty!=F16)emit(Show,ty);
  else if(ty==Bool){
- int no=emit(Zero);emit(Constant,1);int end=emit(Jump);patch(no);emit(Constant,0);patch(end);}
+ int no=emit(Zero);fixed("true");int end=emit(Jump);patch(no);fixed("false");patch(end);}
  else if(ty!=Str)fail(4,x);}
  // CStr is the library's single-variant enum Raw { addr: u64 }. Resolve it
  // by its qualified spelling even when the literal has no contextual type.
@@ -472,8 +546,9 @@ struct Lower:Job{
  if(!some)return want;
  emit(FieldAddr,1);return types.array(Byte,n);} // an array record is the tail of a fresh slice: length, words
  // Part: a and b describe a block string, see quoted(). c chains the loads of its $names for own.cuh:
- // 1 + the last one, whose val is 1 + the one before.
- D void part(Node&v){
+ // 1 + the last one, whose val is 1 + the one before. With `joined` there is a text before it on the
+ // stack, and it becomes true when that text is part of the result: an operation of Show gets all of it.
+ D __noinline__ void part(Node&v,bool*joined=nullptr){
  v.c=0;
  int x=v.pos,a=t[x].pos,end=a+(k(x)==Text?t[x].len:0),pieces=0;
  if(end>a&&t[x].mate==1){emit(Bytes,a,U(end-a)|RawBytes);return;}
@@ -510,7 +585,11 @@ struct Lower:Job{
  if(ty||!in)break;}}
  if(!ty){fail(10,x);return;}
  if(id>=0){int z=h->no;load(id);if(!r->error){h->ir[z].val=v.c;v.c=z+1;}}
- show(ty,x);emit(Cat);a=z;j=z-1;}
+ if(shown(ty)||loose(ty)||r->error){show(ty,x);emit(Cat);}
+ else{
+ if(joined&&!*joined){*joined=true;int value=bind(-1,ty);emit(Store,value);emit(Cat);emit(Load,value);live--;}
+ showInto(ty,x);}
+ a=z;j=z-1;}
  emit(Bytes,a,U(end-a)|indent);if(pieces)emit(Cat);}
  // Services: lower_service.cuh
  D bool provider(int need);
@@ -548,12 +627,14 @@ struct Lower:Job{
  emit(Store,id);contract(list,id);emit(Load,id);rules=list;live=old;}
  if(thunk)emit(LeaveClosure,thunk->save,error?1:thunk->fallible?2:0);
  else emit(error?(int)RetError:self->fallible?(int)RetOk:(int)Ret);}
- // Only a local, a mut or a move parameter can be written, directly or in part.
- D bool writable(int j){
+ D bool writableLocal(int id){return id>=self->count||((self->muts|self->moves)>>id&1);}
+ // Only a local, a mut or a move parameter can be written, directly or in part. A call may also get a
+ // temporary as mut; an assignment may not, as nothing could read what it wrote.
+ D bool writable(int j,bool temporary=true){
  for(;;){Node&v=node(j);
  if(v.op==Member||v.op==Index||v.op==Mut||v.op==Move){j=v.a;continue;}
- if(v.op!=Var)return true;
- int id=lookup(v.pos);return id>=self->count||((self->muts|self->moves)>>id&1);}}
+ if(v.op!=Var)return temporary;
+ return writableLocal(lookup(v.pos));}}
  // Emits the address of a place and returns the type stored there.
  D __noinline__ int place(int j){
  Node v=node(j);int x=v.pos,base=pending;
@@ -561,11 +642,11 @@ struct Lower:Job{
  if(v.op==Var){int id=lookup(x);address(id);node(j).b=id+1;return node(j).ty=settle(h->locals[id].ty);}
  if(v.op==Member){
  int slot=0,of=lower(v.a),ty=select(of,x,slot),decl=nominal(of);
- if(decl>=0&&sealed(decl,1ull<<slot))fail(10,x);
+ if(decl>=0&&sealed(decl,slot))fail(10,x);
  emit(FieldAddr,slot);pending=base;node(j).c=slot+1;return node(j).ty=ty;}
  if(v.op==Index){
  int list=collectionType(*this,lower(v.a)),k=types.kind(list),ty=(k==ArrayOf||k==SliceOf||k==BufOf)?types.a(list):0;if(!ty)fail(4,x);
- lower(v.b,U64);emit(k==ArrayOf?(int)IndexAddr:(int)ViewAddr);pending=base;return ty;}
+ index(v.b);emit(k==ArrayOf?(int)IndexAddr:(int)ViewAddr);pending=base;return ty;}
  // A temporary lives in a hidden local, so writes to it are lost.
  int ty=lower(j),id=bind(-1,ty);emit(Store,id);address(id);pending=base;return ty;}
  // Variables and literals are about half of all nodes. They must not pay for the frame of deep().
@@ -574,22 +655,71 @@ struct Lower:Job{
  Node&v=node(j);int op=v.op;if(op==Var||op==Literal)return leaf(j,want);
  if(op==Call&&!v.b){int dest=plainTarget(v.pos);if(dest>=0)return plainCall(dest,j,want);}
  return deep(j,want);}
+ // Whether string j, already lowered, was declared `view str`. A type does not say so, so this follows the
+ // value to its declaration. A name bound by a pattern, a loop or a closure is taken for a view.
+ D __noinline__ bool viewed(int j){
+ for(int n=0;n<32&&j;n++){
+ Node&v=node(j);
+ if(v.op==Var){
+ int id=v.b-1,z=1;if(id<0)return false;
+ if(id<self->count)return self->views>>min(id,60)&1;
+ while(z<=h->nn&&(node(z).op!=Let||node(z).c!=v.b))z++;
+ if(z>h->nn)return true;
+ int q=node(z).pos+1;
+ if(k(q)==':'){for(;k(q)!='='&&!line(q+1);q++)if(eq(q+1,W("view")))return true;return false;}
+ j=node(z).a;continue;}
+ if(v.op==Call)return v.b!=-1&&v.c>0&&d[v.c-1].tag==Fn&&d[v.c-1].views>>ViewNamed;
+ if(v.op==Member){
+ int decl=nominal(node(v.a).ty);if(decl<0||d[decl].tag!=Struct)return decl<0;
+ int slot=fieldOf(decl,v.pos,Struct);return slot>=0&&viewField(d[decl],slot);}
+ if(v.op!=Propagate&&v.op!=Default&&v.op!=Index&&v.op!=Move)return false;
+ j=v.a;}
+ return false;}
+ // Whether j is an empty list, perhaps in braces, so that only another branch can tell its type.
+ D bool hollow(int j){
+ while(node(j).op==Block&&node(j).a&&!node(node(j).a).next)j=node(j).a;
+ return node(j).op==Vector&&!node(j).a;}
  D __noinline__ int leaf(int j,int want);
  D __noinline__ int leaveLoop(Node&v);
  D __noinline__ int loops(Node&v);
  D __noinline__ int overList(Node&v);
+ D __noinline__ void isolateItem(Node&v,int elem);
  D __noinline__ int ended(LoopScope&here,int old,int other);
  D __noinline__ void ownPass(int id);
+ D __noinline__ int upTo(int end,int ty);
  D __noinline__ int variantOf(Node&v,int want);
  D __noinline__ int slicing(Node&v);
  D __noinline__ int pathMember(int a,int x,int want,int own);
  D __noinline__ int pick(int ty,int x,int own);
- // Only an indexed read can acquire a new value this way. Explicit moves,
+ // Indexed reads and choices can require a private value. Explicit moves,
  // mutable places and a plain field keep their usual ownership rules.
- D __noinline__ bool indexedCopyType(int ty);
- D __noinline__ void isolateRead(int j,int dest,int later);
- D void indexedArgument(int j,int dest){
- if(node(j).op==Index||node(j).op==Member)isolateRead(j,dest,node(j).next);}
+ D __noinline__ bool safeArgumentType(int ty,bool indexed);
+ D __noinline__ void isolateRead(int j,int dest,int later,const int*bound=nullptr);
+ // Until lowering assigns its type, a marked node needs isolation on
+ // this path. The mark is local to the current expression tree.
+ enum {ChosenArm=-3,InnerArm=-4}; // InnerArm: an if or match that is itself an arm
+ D __noinline__ bool canChange(int dest,int later,const int*bound,bool choice);
+ D __noinline__ void markArms(Node&v);
+ // Only choice nodes pay for the arm walk. An inferred type, a type
+ // parameter or a discarded result (Bottom) can still hide an owner.
+ D void prepareArms(Node&v,int want,int own){
+ if(!own&&v.ty!=ChosenArm&&v.ty!=InnerArm)return;
+ if(want>0&&want<Named&&want!=Bottom&&!param(want)){v.ty=0;return;}
+ markArms(v);}
+ D int armPlace(Node&v,int ty){
+ if(v.ty==ChosenArm)cloneArm(settle(ty),v.pos);
+ return ty;}
+ D __noinline__ void chooseArgument(int j,int dest,int later,const int*bound);
+ D __noinline__ void cloneArm(int ty,int x);
+ D void prepare(int j,int dest,const int*bound=nullptr){
+ int op=node(j).op;
+ if(op==If||op==Match||op==Default||op==Block)chooseArgument(j,dest,node(j).next,bound);}
+ // A number is copied with its word, so isolateRead has nothing to do. Most such arguments are numbers.
+ D bool mayAlias(int j){
+ int op=node(j).op,ty=node(j).ty;
+ return (op==Member||op==Index||op==If||op==Match||op==Default||op==Block)&&!(ty>0&&ty<Named&&!param(ty));}
+ D void readArgument(int j,int dest,const int*bound=nullptr){
+ if(mayAlias(j))isolateRead(j,dest,node(j).next,bound);}
  D __noinline__ int plainCall(int dest,int j,int want);
  D bool local(int name){
  if(spelled&mark(name))for(int j=live-1;j>=floor;j--)if(same(name,h->locals[scope[j]].name))return true;
@@ -605,13 +735,14 @@ struct Lower:Job{
  int got=consume(j,0);if(got!=want&&got!=Bottom)fail(4,node(j).pos);}
  // Whether what only reads may not call f.
  D __noinline__ bool barred(Decl&f){
- bool bad=f.fails||f.needs||f.io;for(int q=0;q<f.count&&!bad;q++)bad=callable(*this,f.types[q]);
+ bool bad=f.fails||f.needs||f.io;for(int q=0;q<f.count&&!bad;q++)bad=holds(*this,f.types[q],false,true);
  return bad;}
  // The function a bare name calls when nothing about the call has to be inferred, or -1.
  D __noinline__ int plainTarget(int x){
  if(spelled&mark(x))return -1;
  int j=find(x);if(j<0)return -1;
- Decl&f=d[j];return f.tag==Fn&&!f.generics&&!f.bounds&&!f.intrinsic&&!f.forwardRow&&!guard?j:-1;}
+ // Tests joined with | and & on the path of every call: the fields load together, and there is one branch.
+ Decl&f=d[j];bool plain=(f.tag==Fn)&!f.generics&!f.bounds&!f.intrinsic&!f.forwardRow&!guard;return plain?j:-1;}
  D __noinline__ bool guardedValue(int want,int ty);
  // want after agreeing with ty, or -1. By value, so that callers keep want in a register.
  D __noinline__ int agreed(int want,int ty,bool exact){
@@ -619,26 +750,53 @@ struct Lower:Job{
  if(exact||want<Named||want>=Open||!guardedValue(want,ty))return -1;}
  coerce(want,ty);return want;}
  D __noinline__ int deep(int j,int want);
+ // An index or the bound of a slice: any unsigned number. Its arithmetic stays in its own type, and only
+ // the result widens. The one past an inclusive end is u64, so that ..=255 works with a u8.
+ D __noinline__ void index(int j){
+ Node&v=node(j);
+ if(v.op==Upto){index(v.a);v.ty=U64;emit(Push,0,1);emit('+',U64);return;}
+ int ty=lower(j,v.op==Literal&&bare(j)?U64:0);if(ty==U64)return;
+ int from=under(ty);if(from!=Byte&&from!=U16&&from!=U32&&agreed(U64,ty,false)<0)fail(4,v.pos);}
  D __noinline__ int distant(int x,int want,int own);
- D __forceinline__ int visit(Node&v,int want,int own);
+ D __forceinline__ int visit(Node&v,int want,int own,bool argument);
  D __noinline__ int extended(Node v,int want,int own);
  D __noinline__ int build(Node&v,int want);
+ D __noinline__ void fieldDefault(int j,int decl,int ty,int*bound,bool generic);
  D __noinline__ int buildGeneric(Node&v,int want,int j);
  D __forceinline__ int fields(Node&v,int j,int*bound);
  D __noinline__ int wide(Node&v,int j,int*bound);
- D __noinline__ void spread(Node&v,int j,int*bound,int first,U given);
+ D __noinline__ int fieldLocals(Node&v,int j);
+ D __noinline__ void storeField(int first,int slot);
+ D __noinline__ void spread(Node&v,int j,int*bound,int first);
  D __noinline__ U rest(Node&v,int j,int*bound,U slots,int n,unsigned seen);
  D __noinline__ void reorder(U slots,int n){int a[MaxFields];for(int q=0;q<n;q++)a[q]=slots>>4*q&15;arrange(a,n);}
  D __noinline__ int tuple(Node&v,int want);
  D __noinline__ int match(Node v,int want,int own);
+ template<int Words>D __forceinline__ int arms(Node&v,int want,int own,int id,int ty);
+ D __noinline__ int manyArms(Node&v,int want,int own,int id,int ty);
+ // Only live from the final store in call() to the snapshot at entry
+ // to invoke(). A receiver can recurse before that store, and arguments
+ // can recurse after the load. Neither needs a record per nesting level.
+ struct TargetCall{int dest,x,a,service,receiver,explicitArgs,want;bool handled;};
+ TargetCall targetCall;
+ enum {InvokeTarget=INT_MIN}; // type IDs are nonnegative
  D __noinline__ int call(Node&u,int want);
+ D __forceinline__ int callExpression(Node&u,int want){
+ if(u.op==Call&&u.b>0){int dest=serviceTarget(u);if(dest>=0)return serviceCall(dest,u);}
+ int ty=call(u,want);if(ty!=InvokeTarget)return ty;
+ return invoke();}
+ D __noinline__ int serviceTarget(Node&v);
+ D __noinline__ int serviceCall(int dest,Node&v);
  D __noinline__ void supply(int dest,int&args,int given);
  D __noinline__ int fetch(int dest,int first,int end);
  D __noinline__ void unbound(int count);
- D __noinline__ int invoke(int dest,int x,int a,int service,int receiver,int explicitArgs,int want,bool handled);
+ D __noinline__ int invoke();
  D __noinline__ int closure(Node v,int params,int ret,bool fallible=false,int errors=0);
- D __noinline__ int functionValue(int dest,int x,int want);
+ D __noinline__ int functionValue(int dest,int x,int want);D __noinline__ bool function(int j);
+ D __noinline__ void widenShift(int rty,int ty,int x);
+ D __noinline__ void shiftCount(int j,int ty,int x);
  D __forceinline__ int operation(Node&v,int want);
+ D __noinline__ int unary(Node&v,int want);
  // P(x) traps unless the rule holds, P.check(x) gives an Option. 0 when it is another call.
  D __noinline__ int refined(int j,int x,int a,int b){
  int ty=j+Named;
@@ -675,6 +833,8 @@ struct Lower:Job{
      if(sb==0||(sa==lo&&sb==-1))return false;
      out=(U)(op=='/'?sa/sb:sa%sb);return true;
     case '&':out=(U)(sa&sb);return true;case '|':out=(U)(sa|sb);return true;case '^':out=(U)(sa^sb);return true;
+    case Num::Shl:if(b>=(U)w)return false;out=(U)((long long)(a<<(64-w+b))>>(64-w));return true;
+    case Num::Shr:if(b>=(U)w)return false;out=(U)(sa>>b);return true;
     default:return false;}
   }else{
    U mask=w==64?~0ull:(1ull<<w)-1;
@@ -689,6 +849,49 @@ struct Lower:Job{
     case Num::Shl:if(b>=(U)w)return false;out=(a<<b)&mask;return true;
     case Num::Shr:if(b>=(U)w)return false;out=a>>b;return true;
     default:return false;}}
+ }
+ // Match the literal expression against its postfix instructions, right child first.
+ // A folded name or call can also emit Push, but is a dynamic divisor in the language.
+ D __noinline__ void checkDivisor(int j,int ty,int at){
+ int width=intBits(ty);
+ if(!width||r->error)return;
+ int pc=h->no,depth=0,fuel=128;
+ U value=0,mask=~0ull>>(64-width);
+ bool wrap=self->flags&Wraps;
+ for(;;){
+ if(!fuel--||depth>16||!pc)return;
+ Node v=node(j);int op=sourceOp(v.op);
+ if(op==Block&&v.a&&!node(v.a).next){j=v.a;continue;}
+ Op ins=h->ir[--pc];
+ if(op==Literal||(op==Neg&&node(v.a).op==Literal)){
+ if(ins.op!=Push||ins.a)return;
+ value=ins.val;}
+ else{
+ bool unary=op==Neg||op=='~';
+ if(!unary&&op!='+'&&op!='-'&&op!='*'&&op!='/'&&op!='%'&&op!='&'&&op!='|'&&op!='^'&&op!=Num::Shl&&op!=Num::Shr)return;
+ if(ins.op!=op&&!(wrap&&ins.op==Num::Intrinsic))return;
+ // The low scratch words are free during expression lowering. A negative
+ // index means that the right operand is saved alongside its parent.
+ if(3*depth+3>h->ops)return;
+ h->pc[3*depth++]=j;j=unary?v.a:v.b;continue;}
+ while(depth){
+ int*frame=h->pc+3*(depth-1);
+ int parent=frame[0];Node p=node(parent<0?-parent:parent);
+ int code=sourceOp(p.op);
+ if(parent>0&&code!=Neg&&code!='~'){
+ frame[0]=-parent;frame[1]=(int)value;frame[2]=(int)(value>>32);j=p.a;break;}
+ depth--;
+ if(code=='~')value=~value;
+ else{
+ U a=code==Neg?0:value,b=code==Neg?value:(unsigned)frame[1]|((U)(unsigned)frame[2]<<32);
+ if(code==Neg)code='-';
+ if(wrap&&(code=='+'||code=='-'||code=='*'))value=code=='+'?a+b:code=='-'?a-b:a*b;
+ else{
+ if(wrap&&(code==Num::Shl||code==Num::Shr))b&=width-1;
+ if(!evalBinOp(code,ty,a,b,value))return;}}
+ value&=mask;
+ if(intSigned(ty)&&(value>>(width-1)))value|=~mask;}
+ if(!depth){if(!value)fail(4,at);return;}}
  }
  // Evaluates pure constant integer IR in h->ir[0..h->no) using h->pc as a zero-frame scratch stack.
  D void checkConst(int at){
@@ -764,6 +967,13 @@ struct Lower:Job{
  D int known(Node&v){
  if(v.op!=PatBind||!upper(v.pos))return -1;
  int j=find(v.pos);return j>=0&&d[j].tag==Const?j:-1;}
+ // Check the qualifier too, so A.Key and B.Key are distinct in patterns.
+ D __noinline__ bool patternType(int x,int decl){
+ if(!same(x,d[decl].name))return false;
+ if(k(x-1)!='.'&&!dottedType(decl))return true;
+ int first=x;while(k(first-1)=='.'&&k(first-2)=='a')first-=2;
+ Path q;for(;first<x;first+=2)q.add(*this,first);
+ return q.find(*this,x)==decl;}
  // `space.Name { .. }` parses as a variant until its path names a struct.
  D bool record(Node&v){
  if(v.op!=PatVariant||!(v.c&2)||v.b<0)return false;
@@ -785,7 +995,7 @@ struct Lower:Job{
  int count=0;for(int z=arms;z;z=node(z).next)count++;
  if(count<2)return;
  int slots=1;while(slots<count*2)slots*=2;
- if(slots>(h->ops-2*sizeCacheCap)/2){fail(8,node(arms).pos);return;}
+ if(slots>(h->ops-2*sizeCacheCap)/2){fail(ShortBody,node(arms).pos);return;}
  int*tab=h->pc;
  for(int i=0;i<slots;i++)tab[2*i]=0;
  for(int z=arms;z&&!r->error;z=node(z).next){
@@ -852,10 +1062,10 @@ struct Lower:Job{
  b=types.a(q);}
  int first=nominal(a);
  if(first<0||d[first].tag!=Enum)return false;
- int n=d[first].count;if(!n||3*n>h->ops-2*sizeCacheCap)return false;
+ int n=d[first].count;if(!n||n>64||3*n>h->ops-2*sizeCacheCap)return false;
  U all=members(n),done=0,right=0;
  if(pair){
- int second=nominal(b);if(second<0||d[second].tag!=Enum)return false;
+ int second=nominal(b);if(second<0||d[second].tag!=Enum||d[second].count>64)return false;
  right=members(d[second].count);if(!right)return false;}
  for(int i=0;i<3*n;i++)h->pc[i]=0;
  for(int arm=arms;arm;arm=node(arm).next){
@@ -883,7 +1093,7 @@ struct Lower:Job{
  if(which&&which!=slot+1)return false;
  which=slot+1;
  int inner=instantiate(d[first].params[d[first].types[tag]+slot],a),decl=nominal(inner);
- if(decl<0||d[decl].tag!=Enum)return false;
+ if(decl<0||d[decl].tag!=Enum||d[decl].count>64)return false;
  need=members(d[decl].count);mask=wholeTags(sub,inner,need);}
  if(!mask||!rows)return false;
  while(rows){
@@ -895,6 +1105,154 @@ struct Lower:Job{
  }
  if(!fresh)return false;}
  return done==all;}
+ // The rest is reached only when enumCoverage could not prove a match, so other programs do not pay for it.
+ // The values are split by one test after another, `this place holds that variant or literal`, first
+ // yes, then no, until the first arm that takes them is known. A place is its slots from the root, six
+ // bits per digit. Slots from 62 on use more than one digit. All ones means overflow. h->pc keeps
+ // [count, comparisons done, current arm, size of a small table, a mark per arm, five such tables, then per
+ // test: place and value, low and high, twice the arm that asked and one more while the answer is yes]. An arm that is not taken stays so when
+ // a test is added, and no arm before the asking one depends on the answer, so the walk goes on at that arm.
+ // Text is compared by its spelling, value is then the PatLit node.
+ // Every result: 1 taken, 0 not taken, -1 the next test is written behind the others, -2 given up: a limit.
+ // A text is a Part, or its parts joined by Cat, the last one outermost.
+ D __noinline__ bool sameText(int i,int j){
+ for(;;i=node(i).a,j=node(j).a){
+ h->pc[1]++;bool more=node(i).op==Cat;if(more!=(node(j).op==Cat))return false;
+ int a=more?node(i).b:i,b=more?node(j).b:j;
+ if(node(a).op!=Part||node(b).op!=Part||!same(node(a).pos,node(b).pos))return false;
+ if(!more)return true;}}
+ // The newest answers are read first: the last yes is what most arms ask about.
+ D __noinline__ int asked(int base,U place,U value,int total){
+ if(!~place)return -2;
+ int n=h->pc[0],out=0,mask=h->pc[3]-1,*tab;
+ if(base+5*n+5>h->ops-2*sizeCacheCap){fail(ShortBody,self->name);return -2;}
+ // Two small tables remember where a yes of this place and an answer about this value were found. They
+ // may be out of date, so what they name is compared like any other test.
+ U hash=place*0x9E3779B97F4A7C15ull;
+ int*yes=h->pc+base-2*mask-2+int(hash>>40&mask),*known=h->pc+base-mask-1+int((hash^value*0xC2B2AE3D27D4EB4Full)>>40&mask);
+ for(int i=n+2;i--;){
+ int at=i==n+1?*yes:i==n?*known:i;
+ h->pc[1]++;
+ if(unsigned(at)>=unsigned(n))continue;
+ tab=h->pc+base+5*at;
+ if(unsigned(tab[0])!=unsigned(place)||unsigned(tab[1])!=unsigned(place>>32))continue;
+ U old=unsigned(tab[2])|U(unsigned(tab[3]))<<32;
+ bool equal=old==value||(total<0&&sameText(node(int(old)).a,node(int(value)).a));
+ if(tab[4]&1){*yes=at;return equal;}
+ if(equal){*known=at;return 0;}
+ if(i<n)out++;}
+ if(total>0&&out==total-1)return 1; // every other value is ruled out
+ *yes=*known=n;tab=h->pc+base+5*n;
+ tab[0]=int(place);tab[1]=int(place>>32);tab[2]=int(value);tab[3]=int(value>>32);tab[4]=2*h->pc[2]+1;return -1;}
+ // The value of a literal or a plain const in a pattern. pattern() has checked both.
+ D __noinline__ U patternValue(int j,int ty){
+ int at=h->no,q=node(j).a,c=known(node(j));
+ if(c>=0)constant(c,0);
+ else{bool minus=node(q).op==Neg;literal(node(minus?node(q).a:q).pos,ty,minus);}
+ U value=h->ir[h->no-1].val;h->no=at;return value;}
+ // A match on an enum searches only the variants that no single arm settles, so 242 variants with 16 tested more deeply
+ // stay well below. Behind a tuple or a field all variants are searched.
+ static constexpr int coverSteps=50000;
+ // What was read for a pattern: its value or tag, or for minus a pattern the type and slot of its place.
+ D int*noted(int base,int key,bool&known){
+ int size=h->pc[3],*e=h->pc+base-5*size+3*int((unsigned(key)*0x9E3779B1u>>12)&(size-1));
+ known=e[0]==key;e[0]=key;return e+1;}
+ // Every digit 63 stands for 62 more slots and is followed by another digit. The last digit is never 0 or 63, so
+ // no path is the start of another and none is all ones.
+ D static U coverSlot(U place,int slot){
+ for(;;slot-=62){
+ if(place>>58)return ~0ull;
+ if(slot<62)return place<<6|(slot+1);
+ place=place<<6|63;}}
+ D __noinline__ int taken(int base,int j,int ty,U place){
+ Node&v=node(j);int n=0,got=1;bool old;
+ if(++h->pc[1]>coverSteps||stackLow(top))return -2;
+ if(v.op==PatWild||(v.op==PatBind&&known(v)<0))return 1;
+ if(v.op==PatOr){
+ for(int q=v.a;q;q=node(q).next)if((got=taken(base,q,ty,place)))return got;
+ return 0;}
+ if((v.op==PatBind||v.op==PatLit)&&floating(ty)){fail(4,v.pos);return -2;}
+ if((v.op==PatBind||v.op==PatLit)&&ty==Str)return asked(base,place,j,-1);
+ if(v.op==PatBind||v.op==PatLit){
+ int*e=noted(base,j,old);
+ if(!old){U value=patternValue(j,ty);e[0]=int(value);e[1]=int(value>>32);}
+ return asked(base,place,unsigned(e[0])|U(unsigned(e[1]))<<32,ty==Bool?2:0);}
+ if(v.op==PatTuple){
+ int e=types.a(ty);
+ for(int q=v.a;q&&e&&got==1;q=node(q).next,e=types.b(e)){
+ got=taken(base,q,types.a(e),coverSlot(place,n++));}
+ return got;}
+ if(v.op!=PatVariant&&v.op!=PatStruct)return -2;
+ int decl=nominal(ty),*e=noted(base,j,old);if(decl<0)return -2;
+ if(!old)e[0]=v.op==PatStruct||record(v)?-1:field(ty,v.pos,Enum);
+ int tag=e[0];bool whole=tag<0;if(r->error)return -2;
+ if(!whole)got=asked(base,place,tag,d[decl].count);
+ for(int q=v.a;q&&got==1;q=node(q).next,n++){
+ int sub=node(q).op==PatField?node(q).a:q;if(!sub)continue;
+ e=noted(base,-sub,old);
+ if(!old){
+ int slot=e[1]=whole?field(ty,node(q).pos,Struct):v.c&2?label(d[decl],tag,node(q).pos):n;if(slot<0)return -2;
+ e[0]=instantiate(whole?d[decl].types[slot]:d[decl].params[d[decl].types[tag]+slot],ty);}
+ got=taken(base,sub,e[0],coverSlot(place,e[1]));}
+ return got;}
+ // Sorts the variants of a matched enum. One that its first arm takes whole needs no search, and that arm is marked:
+ // match() has refused an arm that repeats it. The others go to deep. 1, or 0 when there is another pattern among
+ // the arms, or -1 when no arm names some variant.
+ D __noinline__ int sortVariants(int arms,int decl,Marks<MemberWords>&deep){
+ Marks<MemberWords>simple;int i=0,last=-1,*mark=h->pc+4;
+ for(int arm=arms;arm;arm=node(arm).next,i++){
+ Node&a=node(arm);bool either=node(a.b).op==PatOr;
+ for(int q=either?node(a.b).a:a.b;q;q=either?node(q).next:0){
+ if(irrefutable(q))continue; // behind a guard, or match() would have closed here
+ Node&p=node(q);if(p.op!=PatVariant||record(p)){for(;i>=0;i--)mark[i]=0;return 0;}
+ int tag=fieldOf(decl,p.pos,Enum);if(tag<0)return -1;
+ if(simple.has(tag)||deep.has(tag))continue;
+ bool whole=!a.c;
+ for(int z=p.a;z&&whole;z=node(z).next){int sub=node(z).op==PatField?node(z).a:z;whole=!sub||irrefutable(sub);}
+ if(!whole){deep.add(tag);continue;}
+ simple.add(tag);mark[i]=1;last=i;}}
+ // A guarded arm for every variant sees those that only a later arm takes.
+ i=0;for(int arm=arms;i<last;arm=node(arm).next,i++){
+ Node&a=node(arm);bool either=node(a.b).op==PatOr;
+ for(int q=either?node(a.b).a:a.b;q;q=either?node(q).next:0)if(irrefutable(q))mark[i]=1;}
+ simple.join(deep);
+ return simple.covers(Marks<MemberWords>(d[decl].count))?1:-1;}
+ // Goes through the values that the first `fixed` tests leave, and marks each arm that takes one.
+ D __noinline__ bool search(int arms,int ty,int base,int fixed){
+ int*mark=h->pc+4;h->pc[2]=0;
+ for(int q=arms;;){
+ int got=0;
+ for(;q;q=node(q).next,h->pc[2]++){
+ got=taken(base,node(q).b,ty,0);
+ if(got<0)break;
+ if(got)mark[h->pc[2]]=1;
+ if(got&&!node(q).c)break; // a guard may let the value through
+ got=0;}
+ if(got==-1){h->pc[0]++;continue;}
+ if(got==-2&&!r->error)fail(8,node(arms).pos);
+ if(got!=1)return false;
+ int n=h->pc[0];while(n>fixed&&!(h->pc[base+5*n-1]&1))n--;
+ h->pc[0]=n;if(n==fixed)return true;
+ int i=h->pc[2]=--h->pc[base+5*n-1]/2;
+ for(q=arms;i--;)q=node(q).next;}}
+ // Whether the arms take every value, and each arm takes one that no arm before it does. In a match on an enum
+ // only the variants that need it are searched, one after the other, as if their test had been answered with yes.
+ D __noinline__ bool coverage(int arms,int ty){
+ int count=0;for(int q=arms;q;q=node(q).next)count++;
+ int room=h->ops-2*sizeCacheCap,size=1,base=4+count,*mark=h->pc+4;
+ while(size<512&&16*size<room)size*=2;
+ base+=5*size;
+ if(base+5>room){fail(ShortBody,node(arms).pos);return false;}
+ for(int i=0;i<base;i++)h->pc[i]=0;
+ h->pc[3]=size;
+ Marks<MemberWords>deep;int decl=nominal(ty),sorted=decl>=0&&d[decl].tag==Enum?sortVariants(arms,decl,deep):0;
+ if(sorted<0)return false;
+ if(!sorted){if(!search(arms,ty,base,0))return false;}
+ else for(int tag=0;tag<d[decl].count;tag++)if(deep.has(tag)){
+ int*test=h->pc+base;test[0]=test[1]=test[3]=0;test[2]=tag;test[4]=1;h->pc[0]=1;
+ if(!search(arms,ty,base,1))return false;}
+ for(int q=arms;q;q=node(q).next)if(!*mark++){fail(4,node(q).pos);return false;}
+ return true;}
  D void equal(int ty,int x){
  if(ty==Str)emit(RtOp,RtStrEq);else if(number(ty)||ty==Bool||loose(ty))emit(Eq,ty);else fail(4,x);}
  // Traits: lower_trait.cuh
@@ -906,8 +1264,10 @@ struct Lower:Job{
  D bool targetIntrinsic(int x,int ret);
  D int targeted(int j);
  D bool targetDead();
+ D bool settled(int j);
  D void external();
  D void runJob(int x);
+ D void callback(int name);
  D __noinline__ int sizeC(int ty,int&align,int level=0);
  D __noinline__ void copyC(int record,int memory,int ty,int at,bool back,int x,int rows=0,int stride=0);
  D int handleWord(int ty);
@@ -915,7 +1275,8 @@ struct Lower:Job{
  D bool held(int key);
  D void separate(int ty,int x);
  D bool separable(int ty);
- D void copier(int ty,int x);
+ D void copier(int ty,int x,bool checked=false);
+ D void copyable(Decl&target,const int*args,int x);
  D void apply(int trait,int slot,int ty,int count,int x,int level=0,int params=0);
  D int traitMethod(int ty,int name);
  D __noinline__ int boundReceiver(int name);
@@ -932,6 +1293,10 @@ struct Lower:Job{
  emit(Load,id);emit(Field,slot);
  if(op==PatBind&&known(node(j))<0){node(j).b=name(node(j).pos,ty);return;}
  int part=bind(-1,ty);emit(Store,part);pattern(j,part,ty,miss);}
+ // Whether an entry of the list before q has the name of q.
+ D __noinline__ bool repeated(int list,int q){
+ for(;list!=q;list=node(list).next)if(same(node(list).pos,node(q).pos))return true;
+ return false;}
  // A pattern need not name every field, with or without `..`.
  // Tests local id and binds names. Failed tests join the miss chain. sure skips the
  // outermost variant test when no other variant is left.
@@ -964,11 +1329,11 @@ struct Lower:Job{
  if(q)fail(4,x);break;}
  case PatStruct:{
  int args[MaxFields]={},decl=nominal(ty,args);U seen=0;
- if(decl<0||d[decl].tag!=Struct||!same(x,d[decl].name)){fail(4,x);break;}
+ if(decl<0||d[decl].tag!=Struct||!patternType(x,decl)){fail(4,x);break;}
  if(closed(decl)){fail(10,x);break;}
  for(int q=v.a;q&&!r->error;q=node(q).next){
  int slot=field(ty,node(q).pos,Struct);if(slot<0)break;
- if(seen>>slot&1)fail(4,node(q).pos);seen|=1ull<<slot;
+ if(slot<64?seen>>slot&1:repeated(v.a,q))fail(4,node(q).pos);if(slot<64)seen|=1ull<<slot;
  int part=types.subst(d[decl].types[slot],args);
  if(node(q).a)component(node(q).a,id,slot,part,miss);
  else{emit(Load,id);emit(Field,slot);node(q).b=name(node(q).pos,part);}}
@@ -976,13 +1341,13 @@ struct Lower:Job{
  case PatVariant:{
  int args[MaxFields]={},decl=nominal(ty,args),tag=field(ty,x,Enum);if(tag<0)break;
  Decl&e=d[decl];
- if(v.b>=0&&!same(v.b,e.name)){fail(4,v.b);break;}
+ if(v.b>=0&&!patternType(v.b,decl)){fail(4,v.b);break;}
  if(!sure){emit(Load,id);if(e.arity)emit(Field,0);emit(Push,0,tag);emit(Eq,U64);miss=emit(Zero,miss);}
- int n=0,width=e.width(tag);unsigned seen=0;
+ int n=0,width=e.width(tag);U seen=0;
  for(int q=v.a;q&&!r->error;q=node(q).next){
  int slot=v.c&2?label(e,tag,node(q).pos):n;
  if(slot<0||slot>=width||seen>>slot&1){fail(4,node(q).pos);break;}
- seen|=1u<<slot;n++;
+ seen|=1ull<<slot;n++;
  int part=types.subst(e.params[e.types[tag]+slot],args),sub=v.c&2?node(q).a:q;
  if(sub)component(sub,id,slot+1,part,miss);
  else{emit(Load,id);emit(Field,slot+1);node(q).b=name(node(q).pos,part);}}
@@ -999,6 +1364,41 @@ struct Lower:Job{
  int tag=field(ty,name,Enum);if(tag<0)return Bottom;
  if(d[decl].width(tag))return payload<2>(ty,name,args,call,want); // every field has a default, or it is an error
  emit(Push,0,tag);if(d[decl].arity)emit(Pack,1);return decl+Named;}
+ // Named values arrive in source order. As in wide(), reserve their destinations
+ // before lowering any expression, so nested calls cannot split the local range.
+ D __noinline__ int widePayload(int decl,int tag,int name,int args,int call,int*bound){
+ Decl&e=d[decl];int count=e.width(tag),offset=e.types[tag],first=h->nl,n=0;
+ bool named=call!=1;U seen=0;
+ static_assert(MaxPayload<=64);
+ if(named){
+ if(count>h->names-first){fail(ShortBody,name);return Bottom;}
+ for(int k=0;k<count;k++)hidden(U64);}
+ emit(Push,0,tag);pending++;
+ for(int z=args;z&&!r->error;z=node(z).next){
+ if(n>=count){fail(4,name);return Bottom;}
+ int slot=n,value=z;
+ if(named){
+ slot=label(e,tag,node(z).pos);value=node(z).a;
+ if(slot<0||seen>>slot&1){fail(4,node(z).pos);return Bottom;}
+ seen|=1ull<<slot;}
+ argument(value,e.params[offset+slot],bound,e.generics);
+ if(named){emit(Store,first+slot);pending--;}
+ n++;}
+ if(named&&e.optional&&n<count){
+ int start=1;
+ for(int word=0;word<offset+count&&!r->error;word++){
+ int end=e.types[e.count+word];if(!end)continue;
+ if(word>=offset&&!(seen>>(word-offset)&1)){
+ int z=fetch(decl,start,end);if(!z)return Bottom;
+ argument(z,e.params[word],bound,e.generics);
+ emit(Store,first+word-offset);pending--;n++;}
+ start=end+1;}}
+ if(r->error)return Bottom;
+ if(n!=count){fail(4,name);return Bottom;}
+ if(named)for(int k=0;k<count;k++){emit(Load,first+k);pending++;}
+ emit(Pack,count+1);
+ if(!named)refer(decl);
+ return instance(decl,bound,name);}
  // Max is the most type arguments. These nest, as in .Some(.Some(x)), and Option and Result have two.
  template<int Max>D __noinline__ int payload(int ty,int name,int args,int call,int want){
  int bound[Max]={},decl=nominal(ty,bound);
@@ -1009,6 +1409,9 @@ struct Lower:Job{
  if(ty<Composite&&want&&nominal(want)==decl)nominal(want,bound);
  // .None {} is .None, and a variant whose fields all have a default needs no braces.
  if(count?call==0&&!e.labels[e.types[tag]]:call==1||args){fail(4,name);return Bottom;}
+ if(count>MaxFields)return widePayload(decl,tag,name,args,call,bound);
+ // n is zero-based when writing a four-bit slot, including the last of 16.
+ static_assert(4*(MaxFields-1)<64);
  emit(Push,0,tag);pending++;
  int n=0;U slots=0;unsigned seen=0; // four bits a slot, as in fields
  for(int z=args;z&&!r->error;z=node(z).next){
@@ -1046,12 +1449,13 @@ struct Lower:Job{
  int want=unknown?0:types.subst(ty,bound);
  int got=take?consume(j,want):lower(j,want);
  if(unknown){
- int elem=lends(ty,got)?vecElement(*this,got):0;
+ int elem=loanElement(ty,got);
+ if(Node&u=node(j);elem&&types.isArray(got)&&(u.op==Var||u.op==Member||u.op==Index)){u.c|=Viewed;h->owns=1;} // as where the type is known
  if(elem?!types.unify(types.a(ty),elem,bound):!types.unify(ty,got,bound))fail(4,node(j).pos);if(node(j).op==Mut)coercePlace(ty,got);else coerce(ty,got);}}
  D __noinline__ void inferClosure(int j,int ty,int*bound){
  int kind=types.kind(ty),fn=kind==Failing?types.a(ty):ty;
- if(types.kind(fn)!=FnOf||open(types.a(fn),bound)){fail(4,node(j).pos);return;}
- int base=pending,got=closure(node(j),types.subst(types.a(fn),bound),0,kind==Failing,kind==Failing?types.b(ty):0);
+ if(!types.isFn(fn)||open(types.a(fn),bound)){fail(4,node(j).pos);return;}
+ int base=pending,got=closure(node(j),types.subst(types.a(fn),bound),0,kind==Failing,kind==Failing?types.b(ty):(types.kind(fn)==BareFnOf?-1:0));
  pending=base+1;
  if(!types.unify(types.b(fn),got,bound))fail(4,node(j).pos);}
 };
@@ -1085,29 +1489,43 @@ D __noinline__ int Lower::leaveLoop(Node&v){
 D __noinline__ void Lower::ownPass(int id){
  if(r->error)return;
  Local v=h->locals[id];live--;int own=bind(v.name,v.ty);emit(Load,id);emit(Store,own);}
+// The comparison for an inclusive end of a loop, whose value was just made. A literal below the largest
+// value of its type becomes the value after it, which costs a pass nothing.
+D __noinline__ int Lower::upTo(int end,int ty){
+ if(r->error||!integer(ty)||node(end).op!=Literal)return Le;
+ int bits=8*widthOf(ty);U most=isSigned(ty)?(1ull<<(bits-1))-1:bits==64?~0ull:(1ull<<bits)-1;
+ Op&u=h->ir[h->no-1];if(u.op!=Push||u.val==most)return Le;
+ emit(Push,0,1);emit('+',ty);return '<';}
 D __noinline__ int Lower::loops(Node&v){
  // c is negative if the body writes the variable: one more value kept over the calls would cost nesting depth.
  int x=v.pos,a=v.a,b=v.b,op=v.op,c=op==For&&v.ty?-v.c:v.c,other=orElse;orElse=0;
  LoopScope scopeHere{-1,-1,pending,live};LoopScope*outer=loop;
  int old=live,id=0,limit=0;
  if(other){scopeHere.result=hidden(U64);scopeHere.ty=orWant;}
- int over=U64;
+ int over=U64,less='<';
  if(op==For){
  int end=node(b).op==Upto?node(b).a:b;
  if(bare(a)&&!bare(end)){ // the end decides the type of the start
- over=lower(b);if(!integer(over))fail(4,x);
+ over=lower(end);if(!integer(over))fail(4,x);if(end!=b)less=Le;
  lower(a,over);limit=hidden(over);id=bind(x,over);emit(Store,id);emit(Store,limit);} // a literal has no effects
  else{
  over=lower(a,bare(a)?U64:0);if(!integer(over))fail(4,x);
- lower(b,over);limit=hidden(over);id=bind(x,over);emit(Store,limit);emit(Store,id);}}
+ lower(end,over);if(end!=b)less=upTo(end,over);limit=hidden(over);id=bind(x,over);emit(Store,limit);emit(Store,id);}}
  int mark=heapMark(),start=h->no;
- if(op==For){emit(Load,id);emit(Load,limit);emit('<',over);}else lower(a,Bool);
- int z=emit(Zero,0,op==While?a:0);pending=scopeHere.base;loop=&scopeHere;
+ if(op==For){emit(Load,id);emit(Load,limit);emit(less,over);}else lower(a,Bool);
+ int z=emit(Zero,-1,op==While?a:0);pending=scopeHere.base;loop=&scopeHere;
  if(c<0){c=-c;ownPass(id);}
  lower(op==For?c:b,Bottom);emit(Drop);loop=outer;
  patchChain(scopeHere.continues);
- if(op==For){emit(Load,id);emit(Push,0,1);emit('+',over);emit(Store,id);}
- repeat(start,mark);patch(z);return ended(scopeHere,old,other);}
+ if(op==For){
+ // An inclusive end may be the largest value of its type, so the loop ends before it counts past it,
+ // and what the last pass allocated is released before that.
+ if(!r->error&&h->ir[start+2].op==Le){
+ if(mark>=0)emit(HeapReset,mark);
+ mark=-1;
+ int last=emit(Load,id);emit(Load,h->ir[start+1].a);emit('<',over);emit(Zero,z);z=last+3;start+=4;}
+ emit(Load,id);emit(Push,0,1);emit('+',over);emit(Store,id);}
+ repeat(start,mark);patchChain(z);return ended(scopeHere,old,other);}
 // The end of a for loop, where only the exit without a break arrives. other is its else block.
 D __noinline__ int Lower::ended(LoopScope&here,int old,int other){
  if(!other){patchChain(here.exits);emit(Push);live=old;return Unit;}
@@ -1124,7 +1542,7 @@ D __noinline__ int Lower::ended(LoopScope&here,int old,int other){
 D __noinline__ int Lower::variantOf(Node&v,int want){
  int x=v.pos,a=v.a,b=v.b,c=v.c;
  int from=want;
- if(c)from=node(c).op==TypeName?node(c).a:Named+head(c);
+ if(c)from=node(c).op==TypeName?node(c).a:node(c).next?applied(head(c),node(c).next,x):Named+head(c);
  if(nominal(from)<0||d[nominal(from)].tag!=Enum){fail(4,x);return Bottom;}
  return variant(from,x,a,b,want);}
 D __noinline__ int Lower::slicing(Node&v){
@@ -1132,14 +1550,14 @@ D __noinline__ int Lower::slicing(Node&v){
  int src=lower(a);
  if(under(src)==Str){
   int old=live,xs=bind(-1,Str);emit(Store,xs);emit(Load,xs);
-  if(b)lower(b,U64);else{emit(Push);pending++;}
-  if(c)lower(c,U64);else{emit(Load,xs);emit(Length);}
+  if(b)index(b);else{emit(Push);pending++;}
+  if(c)index(c);else{emit(Load,xs);emit(Length);}
   emit(RtOp,RtStrSlice);live=old;return Str;}
  int list=collectionType(*this,src),ty=types.elem(list),old=live;if(!ty)fail(4,x);
  coerce(types.slice(ty),list);list=types.slice(ty);
  int xs=bind(-1,list);emit(Store,xs);emit(Load,xs);
- if(b)lower(b,U64);else {emit(Push);pending++;}
- if(c)lower(c,U64);else{emit(Load,xs);emit(BufOp,BufLen);}
+ if(b)index(b);else {emit(Push);pending++;}
+ if(c)index(c);else{emit(Load,xs);emit(BufOp,BufLen);}
  emit(BufOp,BufSlice);live=old;return list;}
 D __noinline__ int Lower::pathMember(int a,int x,int want,int own){
  if(node(a).op==TypeName)return variant(node(a).a,x,0,0,want);
@@ -1147,54 +1565,49 @@ D __noinline__ int Lower::pathMember(int a,int x,int want,int own){
  if(j>=0){int k=method(j,x);if(k>=0&&d[k].tag==Const)return constant(k,own);}
  if(j>=0&&d[j].tag==Enum)return variant(j+Named,x,0,false,want);
  if(j==-1&&(node(a).op==Var||node(a).op==Member)){
- Path q;if(dotted(a,q)){int k=q.find(*this,x);if(k>=0&&d[k].tag==Const)return constant(k,own);}}
+ Path q;if(dotted(a,q)){int k=q.find(*this,x);
+ if(k>=0&&d[k].tag==Const)return constant(k,own);
+ if(k>=0&&d[k].tag==Fn&&d[k].owner<0)return functionValue(k,x,want);}}
  return 0;}
 // Reads member x of the value of type ty on the stack.
 D __noinline__ int Lower::pick(int ty,int x,int own){
  int slot=0;
  if((ty==Str||types.elem(ty))&&eq(x,"len")){length(ty);return U64;}
  ty=select(ty,x,slot);emit(Field,slot);owned(ty,own);given(ty,own);refer(slot);return ty;}
-// Replace this bounded walk with Lower::copyable and setCopy when slice
+// For indexed inputs require Copy. For a result require that no view
+// or function can escape. Owned str has immutable bytes. Lists are safe
+// only if their elements are safe. An incomplete walk never proves safety.
+// Replace the indexed check with Lower::copyable and setCopy when slice
 // copying lands. Visit each distinct type once, including immutable payloads. Walking the
 // expanded tree would double the work at each level of a pair of pairs.
-D __noinline__ bool Lower::indexedCopyType(int ty){
+D __noinline__ bool Lower::safeArgumentType(int ty,bool indexed){
  int work[32],n=0;
  auto add=[&](int q){
- if(q<Named)return param(q)?whole(q):scalarType(q);
+ if(!indexed)q=under(q);
+ if(q<Named)return indexed?(param(q)?whole(q):scalarType(q)):
+ integer(q)||floating(q)||q==Unit||q==Bool||q==Str;
  for(int i=0;i<n;i++)if(work[i]==q)return true;
- if(n==32){fail(8,self->name);return false;}
+ if(n==32){if(indexed)fail(8,self->name);return false;}
  work[n++]=q;return true;};
  if(!add(ty))return false;
  for(int i=0;i<n;i++){
  int q=work[i],k=types.kind(q);
  if(k==SimdOf)continue;
- if(k==ResultOf||k==OptionOf||k==ArrayOf){
+ if(k==ResultOf||k==OptionOf||k==ArrayOf||(!indexed&&k==BufOf)){
  if(!add(types.a(q))||(k==ResultOf&&!add(types.b(q))))return false;
  continue;}
  if(k==TupleOf){
  for(int t=types.a(q);t;t=types.b(t))if(!add(types.a(t)))return false;
  continue;}
  int decl=nominal(q);
- if(decl<0||!(d[decl].flags&Copied)||d[decl].flags&Linear||d[decl].views)return false;
+ if(decl<0||(indexed&&!(d[decl].flags&Copied))||d[decl].flags&Linear||d[decl].views)return false;
  bool variant=d[decl].tag==Enum;
  if(!variant&&d[decl].tag!=Struct)return false;
  for(int j=0;j<(variant?d[decl].arity:d[decl].count);j++){
  int field=variant?d[decl].params[j]:d[decl].types[j];
  if(!add(k==Instance?instantiate(field,q):field))return false;}}
  return true;}
-// The argument is still on top of the stack. Save it before a later
-// expression or a borrowed writer can change its source. dest is a
-// declaration, -1 for a service, -2 for comparison, or a negated FnOf.
-// A function value by itself cannot capture a mutable alias of the list:
-// the caller would have to lend it twice.
-D __noinline__ void Lower::isolateRead(int j,int dest,int later){
- if(r->error)return;
- // Plain and function-value calls have already coerced the node to
- // the formal type. Receivers and inference check slice formals at the
- // call site, since their node can still carry the source array type.
- int ty=node(j).ty;
- while(node(j).op==Member)j=node(j).a;
- if(node(j).op!=Index||!whole(ty))return;
+D __noinline__ bool Lower::canChange(int dest,int later,const int*bound,bool choice){
  if(dest!=-1&&(dest<0||!d[dest].muts)){
  bool possible=false;
  auto callback=[&](int arg){
@@ -1219,12 +1632,84 @@ D __noinline__ void Lower::isolateRead(int j,int dest,int later){
  return false;};
  for(int q=later;q&&!possible;q=node(q).next){
  int z=q;
+ while(node(z).op==Block&&node(z).a&&!node(node(z).a).next)z=node(z).a;
  while(node(z).op==Member||node(z).op==Index){
  if(node(z).op==Index&&!simple(node(z).b)){possible=true;break;}
  z=node(z).a;}
  possible=possible||!simple(z);}
- if(!possible)return;}
- if(indexedCopyType(ty))duplicate(ty);}
+ // A mut formal (including a receiver) already counts as a writer.
+ // Only a choice needs the additional result check on a read-only call.
+ if(!possible&&choice){
+ if(dest>=0){
+ Decl&f=d[dest];
+ possible=(f.views>>ViewHeld)||!safeArgumentType(bound?types.subst(f.ret,bound):f.ret,false);}
+ else if(dest<=-Composite)possible=!safeArgumentType(types.b(-dest),false);}
+ return possible;}
+ return true;}
+
+// Follow only value-producing edges. A block ending in a place by
+// itself is a borrow, not a choice. Move and fresh expressions stop here.
+D int armValue(Lower&l,int j){
+ while(j&&l.node(j).op==Block){
+ j=l.node(j).a;
+ while(j&&l.node(j).next)j=l.node(j).next;}
+ return j;}
+D __noinline__ void Lower::chooseArgument(int j,int dest,int later,const int*bound){
+ j=armValue(*this,j);if(!j)return;
+ int op=node(j).op;
+ if((op==If||op==Match||op==Default)&&canChange(dest,later,bound,true))node(j).ty=ChosenArm;}
+D __noinline__ void Lower::markArms(Node&v){
+ auto samePlace=[&](int a,int b){
+ while(a&&b&&node(a).op==Member&&node(b).op==Member){
+ if(!same(node(a).pos,node(b).pos))return false;
+ a=node(a).a;b=node(b).a;}
+ return a&&b&&node(a).op==Var&&node(b).op==Var&&same(node(a).pos,node(b).pos);};
+ auto mark=[&](int z){
+ if(!z)return;
+ int k=node(z).op;
+ if(k==Var||k==Member||k==Index||k==If||k==Match||k==Default)node(z).ty=k==If||k==Match?InnerArm:ChosenArm;};
+ bool inner=v.ty==InnerArm; // another arm may lie elsewhere, so the same place is copied too
+ if(v.op==Default){
+ int op=node(v.a).op;
+ if(op==Var||op==Member||op==Index)v.ty=ChosenArm;
+ else v.ty=0;
+ mark(armValue(*this,v.b));return;}
+ v.ty=0;
+ if(v.op==If){
+ int a=armValue(*this,v.b),b=armValue(*this,v.c);
+ if(!a||!b||(!inner&&samePlace(a,b)))return;
+ auto leaves=[&](int z){int op=node(z).op;return op==Return||op==Break||op==Continue||op==Fail;};
+ if(leaves(a)||leaves(b))return;
+ mark(a);mark(b);return;}
+ if(!v.b)return;
+ int first=armValue(*this,node(v.b).a);
+ for(int z=node(v.b).next;z;z=node(z).next)if(inner||!samePlace(first,armValue(*this,node(z).a))){
+ for(int p=v.b;p;p=node(p).next)mark(armValue(*this,node(p).a));
+ return;}}
+// The argument is still on top of the stack. Save it before a later
+// expression or a borrowed writer can change its source. dest is a
+// declaration, -1 for a service, -2 for comparison, or a negated FnOf.
+// A function value by itself cannot capture a mutable alias of the list:
+// the caller would have to lend it twice.
+D __noinline__ void Lower::isolateRead(int j,int dest,int later,const int*bound){
+ if(r->error)return;
+ // Plain and function-value calls have already coerced the node to
+ // the formal type. Receivers and inference check slice formals at the
+ // call site, since their node can still carry the source array type.
+ int ty=node(j).ty;
+ if(!whole(ty))return;
+ // A one-expression block preserves its place. A choice or the
+ // result of a sequence is a value, even when it selects a plain field.
+ for(;;){
+ if(node(j).op==Member){j=node(j).a;continue;}
+ if(node(j).op==Block&&node(j).a&&!node(node(j).a).next){j=node(j).a;continue;}
+ break;}
+ int op=node(j).op;
+ if(op!=Index&&op!=If&&op!=Match&&op!=Default&&op!=Block)return;
+ if(!canChange(dest,later,bound,op!=Index))return;
+ // A branch can yield a plain record without a Copy bound. Only
+ // duplicate records whose storage has no owned buffers or views.
+ if(op==Index?safeArgumentType(ty,true):param(ty)||clonable(*this,ty))duplicate(ty);}
 D __noinline__ int Lower::plainCall(int dest,int j,int want){
  if(r->error)return Bottom;
  Node&v=node(j);int x=v.pos,base=pending,n=0;
@@ -1232,18 +1717,19 @@ D __noinline__ int Lower::plainCall(int dest,int j,int want){
  bool handled=accept;accept=false;owning=0;
  want=want==Bottom?0:want?settle(want):0;
  Decl&f=d[dest];if(f.optional)supply(dest,v.a,0);
- if(f.io&~self->io||(f.fails&&!handled))fail(9,x);
- int argBase=h->no;
+ if(((f.io&~self->io)!=0)|((f.fails!=0)&!handled))fail(9,x);
+ int argBase=h->no;bool outer=passing;passing=true;
  for(int z=v.a;z&&!r->error;z=node(z).next){
  if(n>=f.count){fail(4,x);break;}
- int op=node(z).op;bool mut=f.muts>>n&1;if(mut)h->owns=1;
- if(mut!=(op==Mut)||(op==Move&&!(f.moves>>n&1)))fail(4,node(z).pos);
- direct=op==Closure||op==Move;owning=f.moves>>n&1;if(owning&&types.isSlice(f.types[n]))handed(z,f.types[n]);else lower(z,f.types[n]);
- if(!(f.moves>>n&1))indexedArgument(z,dest);
+ int op=node(z).op;bool mut=f.muts>>n&1,moves=f.moves>>n&1;if(mut)h->owns=1;
+ if((mut!=(op==Mut))|((op==Move)&!moves))fail(4,node(z).pos);
+ direct=(op==Closure)|(op==Move);owning=moves;if(owning&&types.isSlice(f.types[n]))handed(z,f.types[n]);else{if(!owning)prepare(z,dest);lower(z,f.types[n]);}
+ if(!(f.moves>>n&1))readArgument(z,dest);
  n++;owning=0;}
- if(n!=f.count)fail(4,x);
+ passing=outer;if(n!=f.count)fail(4,x);
+ if((f.rules!=0)|(f.needs>0)){
  if(f.rules&&!r->error&&f.count>0&&h->no==argBase+f.count)checkRequires(dest,x,argBase);
- for(int q=0;q<f.needs;q++)authority(f.need[q],x);
+ for(int q=0;q<f.needs;q++)authority(f.need[q],x);}
  emit(Invoke,dest,n+f.needs);if(f.fallible)emit(PushError);
  raised=f.fails;if(linear(f.ret)||f.views>>ViewHeld)h->owns=1;
  int ty=settle(f.ret);depth--;direct=false;pending=base+1;v.c=dest+1;
@@ -1261,10 +1747,11 @@ D __noinline__ int Lower::leaf(int j,int want){
  if(id<0)ty=distant(x,loose(want)?0:want,own);
  else{
  load(id);v.b=id+1;Local&l=h->locals[id];ty=settle(l.ty);given(ty,own);
- if(own==1||l.ref||l.weight<0)owned(ty,own);}} // a dying local gives its record away
+ if((own==1)|(l.ref!=0)|(l.weight<0))owned(ty,own);} // a dying local gives its record away
+ if(v.ty==ChosenArm)cloneArm(ty,x);}
  ty=settle(ty);pending=base+1;
  if(want&&want!=ty){
- if(!number&&lends(want,ty)){v.c|=Viewed;h->owns=1;}
+ if(!number&&loanElement(want,ty)){v.c|=Viewed;h->owns=1;}
  want=agreed(want,ty,number);if(want<0)fail(4,x);else if(ty!=Bottom)ty=want;}
  v.ty=ty;return ty;}
 // A name that is no local: a function, layer parameter or constant.
@@ -1274,7 +1761,9 @@ D __noinline__ int Lower::distant(int x,int want,int own){
  if(!ty)fail(10,x);else owned(ty,own);return ty?ty:(int)Bottom;}
 D __noinline__ int Lower::deep(int j,int want){
  if(r->error)return Bottom;
- Node&v=node(j);bool argument=direct;direct=false;
+ Node&v=node(j);
+ if((v.op==If||v.op==Match)&&keeps()&&settled(j))return lower(j,want);
+ bool argument=direct;direct=false;
  if(++depth>200||stackLow(top)){fail(8,v.pos);return Bottom;}
  // Every expression leaves one operand on fallthrough. A loop exit
  // must discard any partially evaluated call, binary or aggregate.
@@ -1282,16 +1771,14 @@ D __noinline__ int Lower::deep(int j,int want){
  // A want of Bottom means nobody uses the value. The branches of v may then differ in type.
  if(want==Bottom){if(v.op!=If&&v.op!=Match&&v.op!=Block)want=0;}
  else if(want)want=settle(want);
- int ty=settle(visit(v,loose(want)?0:v.op==Neg?under(want):want,own));depth--;
- if(v.op==Closure&&!argument&&captures)fail(4,v.pos);pending=base+1;
- // Moving a number does something, except as an argument.
- if(v.op==Move&&!(argument&&node(v.a).op==Var&&scalarType(ty)))h->owns=1;
+ int ty=settle(visit(v,loose(want)?0:v.op==Neg?under(want):want,own,argument));depth--;
+ pending=base+1;
  if(owning<0){if(v.op==Member||v.op==Call)v.c=-owning;owning=0;}
  if(want&&want!=Bottom&&want!=ty){
- if((v.op==Member||v.op==Index)&&lends(want,ty)){v.c|=Viewed;h->owns=1;}
+ if((v.op==Member||v.op==Index)&&loanElement(want,ty)){v.c|=Viewed;h->owns=1;}
  want=agreed(want,ty,v.op==Neg&&node(v.a).op==Literal);if(want<0)fail(4,v.pos);else if(ty!=Bottom)ty=want;}
  v.ty=ty;return ty;}
-D __forceinline__ int Lower::visit(Node&v,int want,int own){
+D __forceinline__ int Lower::visit(Node&v,int want,int own,bool argument){
  // Read again after a recursive call: a copy would lie on the stack of every level.
  int&x=v.pos,&a=v.a,&b=v.b,&c=v.c,&op=v.op;
  switch(op){
@@ -1301,8 +1788,13 @@ D __forceinline__ int Lower::visit(Node&v,int want,int own){
  if(form==2)return byteString(x,want);
  if(form==3)return cString(x);
  part(v);return Str;}
- case Show:show(lower(a),x);return Str;
- case Cat:lower(a,Str);lower(b,Str);emit(Cat);return Str;
+ // Numbers, bool and str come first: they are common, and nothing about them needs a check.
+ case Show:{int ty=lower(a);if(shown(ty))show(ty,x);else showPiece(v,ty,true);return Str;}
+ case Cat:lower(a,Str);if(node(b).op==Show){
+ int ty=lower(node(b).a);node(b).ty=Str;
+ if(shown(ty)){show(ty,node(b).pos);emit(Cat);}else showPiece(node(b),ty,false);}
+ else if(node(b).op==Part&&t[node(b).pos].mate<2)joinPart(node(b));
+ else{lower(b,Str);emit(Cat);}return Str;
  case Block:{
  int old=live,ty=Unit;if(!a)emit(Push);
  for(int z=a;z&&!r->error;z=node(z).next){
@@ -1317,26 +1809,42 @@ D __forceinline__ int Lower::visit(Node&v,int want,int own){
  if(ty!=Bottom)unwind(old,false);
  live=old;return ty;}
  case Let:{
- int names=live,ty=consume(a,b);live=names;
- int id=bind(x,b?b:ty);v.c=id+1;emit(Store,id);emit(Push);return Unit;}
+ int names=live,ty=consume(a,b),lt=b?b:ty;live=names;
+ if(types.isClosure(lt))fail(4,x);
+ if(!b&&types.kind(ty)==BareFnOf&&function(a))fail(5,x); // a function by its name needs a written type here
+ int id=bind(x,lt);v.c=id+1;emit(Store,id);emit(Push);return Unit;}
  case Assign:{
  int id=lookup(x);if(id<self->count&&!((self->muts|self->moves)>>id&1))fail(4,x);
+ if(thunk||passing)h->owns=1; // a view may stand beside this closure or block
  bool ref=h->locals[id].ref==ByAddress;if(ref){emit(Load,id);pending++;}
  consume(a,h->locals[id].ty);if(ref)emit(StoreInd,h->locals[id].ty);else emit(Store,id);
  v.c=id+1;emit(Push);return Unit;}
- case Move:owning=1;return lower(a,want);
+ // Keep the argument flag live across recursion only for moves and closures.
+ case Move:{
+ owning=1;int ty=lower(a,want);
+ if(!(argument&&node(a).op==Var&&scalarType(settle(ty))))h->owns=1;
+ return ty;}
+ case Closure:{
+ int ty=extended(v,want,own);
+ if(!argument&&captures)fail(4,x);
+ return ty;}
  case Return:consume(a,thunk?thunk->ret:self->ret,2);finish();return Bottom;
  case If:{
- if(keeps())if(int q=targeted(a);q>=0){owning=own;return lower(q?b:c,want);}
+ prepareArms(v,want,own);
  int names=live;
- lower(a,Bool);int z=emit(Zero,0,a);pending--;owning=own;
+ lower(a,Bool);
+ if(!want&&c&&live==names&&hollow(b)&&!hollow(c)){ // the other branch first, which gives the list its type
+ emit(Not);int z=emit(Zero);pending--;owning=own;
+ int ty=lower(c);int end=emit(Jump);patch(z);pending--;
+ live=names;owning=own;lower(b,ty==Bottom?0:ty);patch(end);return ty==Bottom?node(b).ty:ty;}
+ int z=emit(Zero,0,a);pending--;owning=own;
  // Both unpatched edges carry the condition for targetDead().
  int ty=lower(b,want);int end=emit(Jump,0,a);patch(z);pending--;
  live=names;owning=own;
  int other=lower(c,ty==Bottom||want==Bottom?want:ty);patch(end);
  if(want==Bottom)return ty==Bottom&&other==Bottom?Bottom:Unit;
  return ty==Bottom?other:ty;}
- case Match:return match(v,want,own);
+ case Match:prepareArms(v,want,own);return match(v,want,own);
  case Break:case Continue:return leaveLoop(v);
  case While:case For:return loops(v);
  case ForIn:return overList(v);
@@ -1349,72 +1857,101 @@ D __forceinline__ int Lower::visit(Node&v,int want,int own){
  case Member:{
  int root=a;while(node(root).op==Member)root=node(root).a;
  // A path to a constant or variant never starts with a local.
- if(node(root).op==TypeName||(node(root).op==Var&&!local(node(root).pos))){int ty=pathMember(a,x,want,own);if(ty)return ty;}
- return pick(under(lower(a)),x,own);}
+ if(node(root).op==TypeName||(node(root).op==Var&&!local(node(root).pos))){int ty=pathMember(a,x,want,own);if(ty)return armPlace(v,ty);}
+ return armPlace(v,pick(under(lower(a)),x,own));}
  case Provide:return provide(x,a,b,want,own);
  case Fail:return failure(v);
  case Propagate:return propagate(v,want,own);
- case Default:return fallback(v,want,own);
+ case Default:prepareArms(v,want,own);return fallback(v,want,own);
  case Try:return attemptBlock(v,want,own);
  case Defer:return defer(v);
- case Call:case CallOf:return call(v,want);
+ case Call:case CallOf:{bool outer=passing;passing=true;int ty=callExpression(v,want);passing=outer;return ty;}
  case Vector:{
  if(int elem=types.kind(want)==Instance?vecElement(*this,want):!a&&types.isSlice(want)?-1:0)return vecLiteral(*this,a,want,elem);
  int ty=types.elem(want),n=0;
  for(int z=a;z&&!r->error;z=node(z).next){ty=consume(z,ty);n++;}
- int result=types.array(ty,n);if(!result||(!n&&!types.isArray(want)))fail(4,x);emit(Pack,n);return result;}
+ int result=types.array(ty,n);if(!result||types.isClosure(ty)||(!n&&!types.isArray(want)))fail(4,x);emit(Pack,n);return result;}
  case Index:{
- int list=collectionType(*this,lower(a)),ty=types.kind(list)==BufOf?types.a(list):types.elem(list);if(!ty)fail(4,x);lower(b,U64);at(list);owned(ty,own);given(ty,own);return ty;}
- case Not:lower(a,Bool);emit(Not);return Bool;
+ int list=collectionType(*this,lower(a)),ty=types.kind(list)==BufOf?types.a(list):types.elem(list);if(!ty)fail(4,x);index(b);at(list);owned(ty,own);given(ty,own);return armPlace(v,ty);}
  case And:case Or:{
  lower(a,Bool);if(op==Or)emit(Not);int z=emit(Zero);pending--;lower(b,Bool);int end=emit(Jump);patch(z);emit(Push,0,op==Or);patch(end);return Bool;}
  case Build:return build(v,want);
  case Tuple:return tuple(v,want);
- case Upto:case Typed:case Assert:case Repeat:case Span:case Is:case LetPat:case Set:case Loop:case Gather:case Grow:case Closure:case Mut:case Elsewhere:case Quote:
+ case DivCandidate:case RemCandidate:
+ case Upto:case Typed:case Assert:case Repeat:case Span:case Is:case LetPat:case Set:case Loop:case Gather:case Grow:case Mut:case Elsewhere:case Quote:
  return extended(v,want,own);
  default:return operation(v,want);
  }}
 #include "lower_simd.cuh"
 template<class L> D __noinline__ int projectComparison(L&,int,int,int,int,int&);
-D __noinline__ void unorderedValue(Lower&,int,int,int);
+D __noinline__ bool unorderedValue(Lower&,int,int,int);
+// A function gets few locals for its length. This gives back those from low on, unless a closure reads one, and returns
+// how many were in use at most.
+D __noinline__ int vacate(Lower&l,int low,int peak){
+ Function&h=*l.h;
+ if(h.nl>peak)peak=h.nl;
+ int j=low;while(j<h.nl&&(l.thunk||h.locals[j].weight>=0))j++;
+ if(j==h.nl)h.nl=low;
+ return peak;}
 // Unlike explicit Ord.cmp, relational operators return false on an
 // unordered operand. Preserve the evaluated values across both calls.
 D __noinline__ void relational(Lower&l,int ty,int x,int op){
- int old=l.live,skip=-1,level=0;
+ int old=l.live,skip=-1,level=0,peak=0;
  if(ty>=Named)ty=projectComparison(l,ty,x,OrdTrait,DeriveOrd,level);
  if(l.r->error)return;
  if(!integer(ty)&&ty!=Str&&ty!=Bool&&ty!=Unit){
    int right=l.bind(-1,ty),left=l.bind(-1,ty);
    l.emit(Store,right);l.emit(Store,left);
    for(int j=0;j<2;j++){
-     l.emit(Load,j?right:left);unorderedValue(l,ty,x,level);
-     l.emit(Not);skip=l.emit(Zero,skip);
+     int start=l.emit(Load,j?right:left);
+     if(unorderedValue(l,ty,x,level)){l.emit(Not);skip=l.emit(Zero,skip);}else l.h->no=start;
+     peak=vacate(l,left+1,peak);
    }
    l.emit(Load,left);l.emit(Load,right);l.live=old;
  }
- l.ordering(ty,x,level);l.emit(Push,0,op=='<'||op==Ge?0:2);
+ l.ordering(ty,x,level);if(l.h->nl<peak)l.h->nl=peak;
+ l.emit(Push,0,op=='<'||op==Ge?0:2);
  l.emit(op=='<'||op=='>'?(int)Eq:(int)Ne,U64);
  if(skip>=0){
    int end=l.emit(Jump);l.patchChain(skip);l.emit(Push);l.patch(end);
  }
 }
-// Arithmetic, bitwise operations and comparisons, with one or two operands.
-D __forceinline__ int Lower::operation(Node&v,int want){
+// Widen a non-matching unsigned shift count to match ty (called only when rty != ty).
+D __noinline__ void Lower::widenShift(int rty,int ty,int x){
+ if(r->error||rty==Bottom)return;
+ int w=ty;
+ if(agree(w,rty))return;
+ rty=under(settle(rty));
+ if(integer(rty)&&!isSigned(rty)&&widthOf(rty)<=widthOf(ty)){if(rty!=ty)emit(Convert,rty,ty);}
+ else fail(4,x);}
+// Lowers j, the count of a shift of a ty. An unsigned value takes a count of any unsigned type up to its own width.
+D __noinline__ void Lower::shiftCount(int j,int ty,int x){
+ int to=under(ty);bool widen=integer(to)&&!isSigned(to)&&!bare(j);
+ int from=under(lower(j,widen?0:ty));
+ if(widen&&from!=to)widenShift(from,to,x);}
+D __noinline__ int Lower::unary(Node&v,int want){
  int&x=v.pos,&a=v.a,&op=v.op;
  if(op==Neg){
  if(node(a).op==Literal)return literal(node(a).pos,want,true);
  int ty=under(lower(a,want));
  if(types.kind(ty)==SimdOf)return simdOperation(*this,Neg,ty,0,x);
  if(!isSigned(ty)&&!floating(ty)&&!loose(ty))fail(4,x);arithmetic(Neg,ty);return ty;}
- if(op=='~'){int ty=under(lower(a,want));if(!integer(ty))fail(4,x);emit('~',ty);return ty;}
+ if(op=='~'){int ty=under(lower(a,want));if(types.kind(ty)==SimdOf)return simdOperation(*this,'~',ty,0,x);if(!integer(ty))fail(4,x);emit('~',ty);return ty;}
+ int ty=under(lower(a));if(types.kind(ty)==SimdOf)return simdOperation(*this,Not,ty,0,x);if(ty!=Bool&&ty!=Bottom)fail(4,x);emit(Not);return Bool;}
+// Arithmetic, bitwise operations and comparisons. Inlined into deep(), so only what most operators need stands here.
+D __forceinline__ int Lower::operation(Node&v,int want){
+ int&x=v.pos,&a=v.a,&op=v.op;
+ if(op==Neg||op=='~'||op==Not)return unary(v,want);
  bool cmp=op==Eq||op==Ne||op==Le||op==Ge||op=='<'||op=='>';
  want=under(want);int hint=cmp||!number(want)?0:want,ty;
  if(!hint&&bare(a)&&!bare(v.b)){
  // Reserve the left operand until the right one has given it a type.
  int j=emit(Push);pending++;ty=under(lower(v.b));int end=h->no;h->no=j;lower(a,ty);h->no=end;}
- else{ty=under(lower(a,hint));if(types.kind(ty)==SimdOf)return simdOperation(*this,op,ty,v.b,x);
- if(cmp&&(node(a).op==Index||node(a).op==Member))isolateRead(a,-2,v.b);
- lower(v.b,ty);}
+ else{
+  ty=under(lower(a,hint));
+  if(types.kind(ty)==SimdOf)return simdOperation(*this,op,ty,v.b,x);
+  if(cmp&&mayAlias(a))isolateRead(a,-2,v.b);
+  if(op==Num::Shl||op==Num::Shr)shiftCount(v.b,ty,x);else lower(v.b,ty);}
  ty=under(settle(ty));
  bool bits=op=='&'||op=='|'||op=='^'||op==Num::Shl||op==Num::Shr;
  if(op==Eq||op==Ne){alike(ty,x);if(op==Ne)emit(Not);return Bool;}
@@ -1426,6 +1963,7 @@ D __forceinline__ int Lower::operation(Node&v,int want){
 #include "lower_intrinsic.cuh"
 #include "lower_str.cuh"
 #include "lower_clone.cuh"
+#include "lower_show.cuh"
 #include "lower_sys.cuh"
 #include "lower_target.cuh"
 #include "lower_extern.cuh"
@@ -1434,7 +1972,7 @@ D __forceinline__ int Lower::operation(Node&v,int want){
 // by shift. Returns the last one, or 0.
 D __noinline__ int Lower::fetch(int dest,int first,int end){
  Function&from=f[dest];int shift=h->nn+1-first,z=end+shift;
- if(z>=h->nodes){fail(8,self->name);return 0;}
+ if(z>=h->nodes){fail(ShortBody,self->name);return 0;}
  for(int q=first;q<=end;q++){
  Node&v=h->tree[++h->nn];v=from.tree[from.nodes-1+q];int op=v.op;
  if(v.next)v.next+=shift;
@@ -1467,23 +2005,20 @@ D __noinline__ int Lower::call(Node&u,int want){
  if(b==-1&&guard)fail(5,x);
  if(b==-1)return sysMethod(*this,v.c,x,a,handled);
  int explicitArgs=b<-1?-1-b:v.op==Call&&b>0?node(b).next:0;
- if(b>0&&!a&&!explicitArgs&&t[x].len>4&&t[x].len<7){
- const char*z=s+t[x].pos;
- int to=z[0]=='t'&&z[1]=='o'&&z[2]=='_'?scalar(z+3,t[x].len-3):0;
- if(to){int from=under(lower(b));if(!number(from))fail(4,x);if(guard&&(floating(from)||floating(to)))fail(5,x);if(from!=to)emit(Convert,from,to);return to;}}
  int callee=-1;
  if(v.op==CallOf){int ty=consume(a,0);a=b;b=0;callee=bind(-1,ty);emit(Store,callee);pending--;}
  if(!b){
  int id=callee<0?seek(x):callee,ty=id<0?0:h->locals[id].ty,kind=types.kind(ty),fn=kind==Failing?types.a(ty):ty;
  if(id>=0){
  if(guard)fail(5,x);
- if(types.kind(fn)!=FnOf||kind==Failing&&!handled){fail(4,x);return Bottom;}
+ if(!types.isFn(fn)||kind==Failing&&!handled){fail(4,x);return Bottom;}
  int n=1,q=types.a(fn);
  for(int z=a;z&&!r->error;z=node(z).next){
  if(!q){fail(4,x);return Bottom;}
- bool mut=types.kind(q)==ConsMut;
+ bool mut=types.kind(q)==ConsMut;if(mut)h->owns=1;
  if(mut!=(node(z).op==Mut))fail(4,node(z).pos);
- lower(z,types.a(q));if(types.kind(q)!=ConsMove)indexedArgument(z,-fn);
+ if(types.kind(q)!=ConsMove)prepare(z,-fn);
+ lower(z,types.a(q));if(types.kind(q)!=ConsMove)readArgument(z,-fn);
  q=types.b(q);n++;}
  if(q)fail(4,x);
  load(id);emit(CallSlot,n,0);
@@ -1491,7 +2026,9 @@ D __noinline__ int Lower::call(Node&u,int want){
  return types.b(fn);}}
  if(b<0)b=0;
  // Before the dot: a service, a type, or the value a method works on.
- int dest=b?head(b):find(x),service=dest,receiver=0;
+ // Only these three forms can name a declaration or a namespace.
+ int op=b?node(b).op:0;
+ int dest=!b?find(x):(op==Var||op==Member||op==TypeName)?head(b):-2,service=-1,receiver=0;
  if(b&&dest>=0&&d[dest].tag==Const)dest=-2; // a method of its value
  if(!b&&dest>=0&&d[dest].tag==Const){fail(5,x);return Bottom;}
  if(explicitArgs&&dest>=0&&d[dest].tag==Refined){fail(4,x);return Bottom;}
@@ -1503,8 +2040,11 @@ D __noinline__ int Lower::call(Node&u,int want){
  if(ty){
  int sig=traitMethod(ty,x);
  if(sig<0||explicitArgs){fail(sig==-1?10:4,x);return Bottom;}
- return traitCall(sig,x,args,0,0,want,handled,ty);}}
- if(b&&dest==-1){dest=pathCall(b,x);if(dest==-1){fail(10,node(b).pos);return Bottom;}
+ u.c=sig+1;return traitCall(sig,x,args,0,0,want,handled,ty);}}
+ if(b&&dest==-1){dest=pathOrValue(b,x);if(dest==-1){
+ int e=node(b).op==Member?head(node(b).a):-1; // T.Variant.method(..) works on the value T.Variant
+ for(int j=0;e>=0&&d[e].tag==Enum&&j<d[e].count;j++)if(same(d[e].fields[j],node(b).pos))dest=-2;
+ if(dest==-1){fail(10,node(b).pos);return Bottom;}}
  if(dest>=0){b=0;
  if(d[dest].tag==Refined){if(explicitArgs){fail(4,x);return Bottom;}return refined(dest,x,a,0);}}}
  if(b&&dest>=0){
@@ -1512,10 +2052,10 @@ D __noinline__ int Lower::call(Node&u,int want){
  // The one type argument in Trait.f<T>() is Self.
  if(explicitArgs&&(explicitArgs<0||node(explicitArgs).next)){fail(4,x);return Bottom;}
  int sig=::operation(*this,dest,x);if(sig<0){fail(10,x);return Bottom;}
- return traitCall(sig,x,args,0,0,want,handled,explicitArgs?node(explicitArgs).a:0);}
+ u.c=sig+1;return traitCall(sig,x,args,0,0,want,handled,explicitArgs?node(explicitArgs).a:0);}
  if(d[dest].tag==Service){
  // A plain function may be declared in the namespace of a service.
- int op=::operation(*this,dest,x);if(op<0){op=method(dest,x);b=0;}
+ int op=::operation(*this,dest,x);if(op<0){op=method(dest,x);b=0;}else service=dest;
  dest=op;}
  else{
  int f=method(dest,x);
@@ -1524,45 +2064,64 @@ D __noinline__ int Lower::call(Node&u,int want){
  if(int args=node(b).op==TypeName?applied(node(b).a):0){if(explicitArgs)fail(5,x);explicitArgs=-args;}
  dest=f;b=0;}}
  else if(b){
+ // Dynamic receiver lookup follows lowering, so its effects are unknown here.
+ prepare(b,-1);
  int start=h->no,base=pending,names=live;receiver=lower(b);
  // Ord for str delegates to the inherent cmp method. Resolving the trait
  // first would call Ord.cmp recursively instead of comparing the bytes.
  if(receiver==Str&&!explicitArgs&&eq(x,"cmp")){
  if(!a||node(a).next||node(a).op==Mut||node(a).op==Move){fail(4,x);return Bottom;}
  lower(a,Str);emit(RtOp,RtStrCmp);return Named+OrderingItem;}
- int sig=traitMethod(receiver,x);
- // A method of the type itself comes before those of its traits.
- if(sig!=-1){int decl=nominal(receiver);if(decl>=0&&dotMethod(decl,x)>=0)sig=-1;else if(sig==-2){fail(4,x);return Bottom;}}
+ // The conversions of a number, to_u8 and so on, come before a trait method of the same name.
+ if(!explicitArgs&&!a&&t[x].len>4&&t[x].len<7&&number(under(receiver)))
+ if(int to=conversionMethod(under(receiver),x))return to;
+ // A visible method of the type wins even if several traits offer it.
+ int decl=nominal(receiver);
+ dest=decl<0?-1:dotMethod(decl,x);
+ int sig=dest>=0?-1:traitMethod(receiver,x);
+ if(sig==-2){fail(4,x);return Bottom;}
  if(sig>=0){
  if(explicitArgs){fail(4,x);return Bottom;}
  if(d[sig].muts&1){h->no=start;live=names;pending=base;}
- return traitCall(sig,x,args,b,receiver,want,handled);}
- if(under(receiver)!=receiver){
- int f=dotMethod(receiver-Named,x);if(f<0)receiver=under(receiver);}
+ u.c=sig+1;return traitCall(sig,x,args,b,receiver,want,handled);}
+ if(dest<0&&under(receiver)!=receiver){
+ receiver=under(receiver);decl=nominal(receiver);
+ if(decl>=0)dest=dotMethod(decl,x);}
  // What the compiler provides itself takes no type arguments.
- // An immutable string already owns its bytes. Only an explicit view
- // parameter offers to_owned(), never a plain str or a shadowing local.
- if(receiver==Str&&!explicitArgs&&!a&&node(b).op==Var&&eq(x,"to_owned")){
- int id=node(b).b-1;
- if(unsigned(id)<unsigned(self->count)&&(self->views>>id&1))return Str;}
+ // An immutable string already owns its bytes. Only a view offers to_owned(), never a plain str.
+ if(receiver==Str&&!explicitArgs&&!a&&t[x].len==8&&eq(x,"to_owned")&&viewed(b))return Str;
  if(!explicitArgs&&!a&&t[x].len==5&&eq(x,"clone")&&cloned(*this,receiver,x))return receiver;
- if(!explicitArgs&&number(receiver))if(int ty=numericMethod(*this,receiver,x,a))return ty;
- int decl=nominal(receiver);dest=decl<0?builtin(receiver,x):dotMethod(decl,x);
+ if(!explicitArgs&&number(receiver)){
+  if(int ty=numericMethod(*this,receiver,x,a))return ty;}
+ if(decl<0)dest=builtin(receiver,x);
  if(dest<0&&!explicitArgs&&!a&&types.elem(receiver)&&eq(x,"len")){length(receiver);return U64;}
+ // Eq and Ord of built-in and derived types have no impl that traitMethod could find. A linear type derives nothing.
+ if(dest<0&&!explicitArgs&&types.kind(receiver)!=SimdOf&&!param(receiver)&&!linear(receiver)){
+ int of=eq(x,"eq")?EqTrait:eq(x,"cmp")||eq(x,"unordered")?OrdTrait:-1;
+ if(of>=0&&(of=::operation(*this,of,x))>=0)return traitCall(of,x,args,b,receiver,want,handled);}
  if(dest<0&&!explicitArgs&&receiver==Str)return strMethod(*this,x,a);
- if(dest<0&&!explicitArgs&&types.kind(receiver)==SimdOf)return simdMethod(*this,receiver,x,a);
+ if(dest<0&&!explicitArgs&&types.kind(receiver)==SimdOf){
+  if(int ty=simdMethod(*this,receiver,x,a))return ty;
+  dest=simdBuiltin(*this,receiver,x);}
  if(dest>=0&&d[dest].count&&d[dest].muts&1){
  // The callee writes through it, so pass its address instead.
- h->no=start;live=names;pending=base;if(!writable(b))fail(4,x);coercePlace(d[dest].types[0],place(b));}
+ h->no=start;live=names;pending=base;
+ // For a simple local, leaf already resolved the place and recorded its type.
+ int id=node(b).op==Var?node(b).b-1:-1;
+ if(unsigned(id)<unsigned(h->nl)){
+ if(!writableLocal(id))fail(4,x);
+ address(id);coercePlace(d[dest].types[0],node(b).ty);}
+ else{if(!writable(b))fail(4,x);coercePlace(d[dest].types[0],place(b));}}
  else if(dest>=0){
  if(d[dest].moves&1)owned(receiver,1);
- else if((node(b).op==Index||node(b).op==Member)&&d[dest].count&&!types.isSlice(d[dest].types[0]))isolateRead(b,dest,a);
+ else if(mayAlias(b)&&d[dest].count&&!types.isSlice(d[dest].types[0]))isolateRead(b,dest,a);
  if(d[dest].count)coerce(d[dest].types[0],receiver);} // an array may be the receiver of a method of slices
  pending=base+1;b=0;}
  // A type decides which methods there are, so a build does not report this one in a test.
  if(dest<0||(!b&&d[dest].tag!=Fn)){fail(r->quiet&&receiver?4:10,x);return 0;}
  if(d[dest].optional){supply(dest,args,receiver!=0);a=args;}
- return invoke(dest,x,a,b?service:-1,receiver,explicitArgs,want,handled);}
+ targetCall={dest,x,a,service,receiver,explicitArgs,want,handled};
+ return InvokeTarget;}
 #include "lower_generic_fail.cuh"
 // A build is silent about a type error in a test, see Report::quiet, but the error ends the worker.
 // This reports the first name in nodes 1 to count that neither the test nor the program declares.
@@ -1590,9 +2149,43 @@ D __noinline__ void Lower::unbound(int count){
  for(int q=0;q<self->count&&!known;q++)known=same(self->fields[q],x);
  if(!known)first=min(first,x);}
  if(first!=0x7fffffff)fail(10,first);}
+// The operation that Service.name(..) calls when nothing about the call has to be inferred, or -1.
+// What invoke() checks about certain services or closures has to be excluded here.
+D __noinline__ int Lower::serviceTarget(Node&v){
+ int b=v.b;headNode=-1;
+ if(guard||node(b).op!=Var||node(b).next||!upper(node(b).pos))return -1;
+ int s=head(b);
+ if(s>=0&&d[s].tag==Service){
+ int j=::operation(*this,s,v.pos);
+ if(j>=0){
+ Decl&f=d[j];
+ // Without short-circuit: the loads go out together, and there is one branch.
+ if(!(U(f.generics)|U(f.bounds)|U(f.intrinsic)|U(f.forwardRow)|f.moves|U(f.optional)|U(f.flags&OtherTarget))){
+ int z=v.a;while(z&&node(z).op!=Closure)z=node(z).next;
+ if(!z)return j;}}}
+ headNode=b;headIs=s;return -1;}
+// What call() and invoke() do for such an operation.
+D __noinline__ int Lower::serviceCall(int dest,Node&v){
+ int x=v.pos,n=0;bool handled=accept;accept=false;
+ Decl&f=d[dest];
+ if(f.io&~self->io||(f.fails&&!handled))fail(9,x);
+ for(int z=v.a;z&&!r->error;z=node(z).next){
+ if(n>=f.count){fail(4,x);return 0;}
+ int op=node(z).op;bool mut=f.muts>>n&1;if(mut)h->owns=1;
+ if(mut!=(op==Mut)||op==Move)fail(4,node(z).pos);
+ direct=false;prepare(z,-1);owning=0;lower(z,f.types[n]);owning=0;
+ if(!types.isSlice(f.types[n]))readArgument(z,-1);
+ n++;}
+ if(n!=f.count)fail(4,x);
+ for(int q=0;q<f.needs;q++)authority(f.need[q],x);
+ authority(f.owner,x);emit(CallSlot,n+f.needs+1,f.slot);
+ if(f.fallible)emit(PushError);
+ raised=f.fails;if(linear(f.ret)||f.views>>ViewHeld)h->owns=1;
+ refer(dest);return f.ret;}
 // Calls function dest. service is the one an operation belongs to, or -1. receiver is the type of
 // the value already on the stack, or 0. explicitArgs is a list of nodes, minus a list of types, or 0.
-D __noinline__ int Lower::invoke(int dest,int x,int a,int service,int receiver,int explicitArgs,int want,bool handled){
+D __noinline__ int Lower::invoke(){
+ auto [dest,x,a,service,receiver,explicitArgs,want,handled]=targetCall;
  Decl&target=d[dest];
  if(target.io&~self->io||(target.fails&&!target.forwardRow&&!handled))fail(9,x);
  // Every value is one word, so a generic body is compiled once, with rigid type
@@ -1619,8 +2212,9 @@ D __noinline__ int Lower::invoke(int dest,int x,int a,int service,int receiver,i
  if(mut!=(node(z).op==Mut)||(node(z).op==Move&&!(target.moves>>n&1)))fail(4,node(z).pos);
  direct=true;
  if(target.moves>>n&1&&!target.generics&&target.tag==Fn&&types.isSlice(target.types[n]))handed(z,target.types[n]);
- else argument(z,target.types[n],bound,target.generics,target.moves>>n&1);
- if(!(target.moves>>n&1)&&!types.isSlice(target.types[n]))indexedArgument(z,service>=0?-1:dest);
+ else{if(!(target.moves>>n&1))prepare(z,service>=0?-1:dest,bound);
+ argument(z,target.types[n],bound,target.generics,target.moves>>n&1);}
+ if(!(target.moves>>n&1)&&!types.isSlice(target.types[n]))readArgument(z,service>=0?-1:dest,bound);
  if(target.forwardRow&&!r->error&&types.kind(target.types[n])==Failing){
  // With an error of its own the callee returns either kind, and its row lists both.
  int&out=(target.flags&InlineHint)&&!types.b(target.fails)&&node(z).op==Closure?spliced:row;
@@ -1629,13 +2223,14 @@ D __noinline__ int Lower::invoke(int dest,int x,int a,int service,int receiver,i
  if(row&&!handled)fail(9,x);
  if(spliced&&row)fail(5,x); // mixed rows need separate exits to distinguish a spliced failure
  if(spliced)pending-=n;
- for(int q=0;q<target.generics;q++)if(!bound[q])fail(4,x);
+ // A literal may have found its type in a later argument.
+ for(int q=0;q<target.generics;q++)if(!(bound[q]=settle(bound[q])))fail(4,x);
  if(n!=target.count)fail(4,x);
  dictionaries(target,bound,x);
  if(guard&&(service>=0||barred(target)))fail(5,x);
  for(int q=0;q<target.needs;q++)authority(target.need[q],x);
  n+=target.bounds+target.needs;
- if(target.layouts)n+=layoutArguments(*this,dest,bound,x);
+ if(target.layouts|target.typeIds)n+=layoutArguments(*this,dest,bound,x);
  if(service>=0){
  if((target.flags&OtherTarget)&&!targetDead())fail(5,x);
  authority(service,x);int direct=-1,end=-1;
@@ -1652,18 +2247,16 @@ D __noinline__ int Lower::invoke(int dest,int x,int a,int service,int receiver,i
  raised=row;
  if(linear(target.ret)||target.views>>ViewHeld||(receiver&&(target.muts|target.moves)&1))h->owns=1;
  refer(dest);return target.generics?types.subst(target.ret,bound):target.ret;}
-D __noinline__ int Lower::match(Node v,int want,int own){
- int x=v.pos,ty=lower(v.a);pending--;
- int old=live,id=bind(-1,ty);emit(Store,id);
- if(types.kind(ty)==TupleOf)pairArms(v.b);
- int decl=nominal(ty),result=Bottom,end=-1;
+// The arms of a match on local id. Words: see Marks. Matches nest, so only many variants pay for more than one.
+template<int Words>D __forceinline__ int Lower::arms(Node&v,int want,int own,int id,int ty){
+ int x=v.pos,decl=nominal(ty),result=Bottom,end=-1;
  bool variants=decl>=0&&d[decl].tag==Enum,closed=false;
- U seen=0,all=variants?members(d[decl].count):3;
+ Marks<Words>seen,all(variants?d[decl].count:2);
  for(int arm=v.b;arm&&!r->error;arm=node(arm).next){
  Node pat=node(arm);int miss=-1,armScope=live;
  if(closed){fail(4,pat.pos);break;}
- // Record what this arm covers for certain.
- U covers=0;int plain=-1;bool either=node(pat.b).op==PatOr;
+ // Record what this arm covers for certain. An alternative may be covered already, but not all of them.
+ Marks<Words>covers;int plain=-1;bool either=node(pat.b).op==PatOr,fresh=!either;
  if(irrefutable(pat.b))covers=all;
  else for(int q=either?node(pat.b).a:pat.b;q;q=either?node(q).next:0){
  Node&p=node(q);
@@ -1674,28 +2267,43 @@ D __noinline__ int Lower::match(Node v,int want,int own){
  int sub=node(z).op==PatField?node(z).a:z;
  if(sub&&!irrefutable(sub)){whole=false;break;}}
  int tag=field(ty,p.pos,Enum);if(tag<0)break;
- if(seen>>tag&1){fail(4,p.pos);break;}
- if(whole)covers|=1ull<<tag;
+ if(seen.has(tag)){if(either)continue;fail(4,p.pos);break;}
+ if(whole)covers.add(tag);
  if(!either&&!p.a&&!p.c&&p.b<0)plain=tag;}
- else if(p.op==PatTuple&&types.kind(ty)==TupleOf)covers|=tupleCoverage(q,seen);
+ else if(p.op==PatTuple&&types.kind(ty)==TupleOf)covers.w[0]|=tupleCoverage(q,seen.w[0]);
  else if(p.op==PatLit&&ty==Bool&&node(p.a).op==Literal){
  U test=eq(node(p.a).pos,W("true"))?2:1;
- if(seen&test)fail(4,p.pos);
- covers|=test;}}
- if(pat.c)covers=0;
- bool sure=variants&&node(pat.b).op==PatVariant&&(seen|covers)==all;
+ if(seen.w[0]&test){if(either)continue;fail(4,p.pos);}
+ covers.w[0]|=test;}
+ fresh=true;}
+ if(!fresh)fail(4,pat.pos);
+ if(!pat.c)seen.join(covers);
+ bool sure=variants&&node(pat.b).op==PatVariant&&seen.covers(all);
  if(plain<0)pattern(pat.b,id,ty,miss,sure);
  else if(!sure){emit(Load,id);if(d[decl].arity)emit(Field,0);emit(Push,0,plain);emit(Eq,U64);miss=emit(Zero,miss);}
  if(pat.c){bool outer=guard;guard=true;lower(pat.c,Bool);guard=outer;pending--;miss=emit(Zero,miss);}
- seen|=covers;closed=(seen&all)==all;
+ closed=seen.covers(all);
  owning=own;
  int branch=lower(pat.a,result==Bottom||want==Bottom?want:result);pending--;
  if(want==Bottom&&branch!=Bottom)branch=Unit;
  live=armScope;if(result==Bottom)result=branch;
  if(miss>=0){end=emit(Jump,end);patchChain(miss);}
  else if(node(arm).next&&!closed)fail(4,pat.pos);}
- if(!v.b||(!closed&&!r->error&&!enumCoverage(v.b,ty)))fail(4,x);
- patchChain(end);live=old;return result;}
+ if(!v.b||(!closed&&!r->error&&!enumCoverage(v.b,ty)&&!coverage(v.b,ty)))fail(4,x);
+ patchChain(end);return result;}
+D __noinline__ int Lower::manyArms(Node&v,int want,int own,int id,int ty){return arms<MemberWords>(v,want,own,id,ty);}
+D __noinline__ int Lower::match(Node v,int want,int own){
+ int ty=lower(v.a);pending--;
+ int old=live,id=bind(-1,ty);emit(Store,id);
+ if(types.kind(ty)==TupleOf)pairArms(v.b);
+ int decl=nominal(ty);
+ int result=decl>=0&&d[decl].tag==Enum&&d[decl].count>64?manyArms(v,want,own,id,ty):arms<1>(v,want,own,id,ty);
+ live=old;return result;}
+D __noinline__ void Lower::fieldDefault(int j,int decl,int ty,int*bound,bool generic){
+ U space=home,names=spelled;int back=reads,below=floor,old=live;
+ enter(decl);floor=live+1;spelled=0;
+ argument(j,ty,bound,generic);
+ home=space;reads=back;floor=below;spelled=names;live=old;}
 // A struct literal. They nest deeply, so the arrays only some of them need are in the functions below.
 D __noinline__ int Lower::build(Node&v,int want){
  int c=v.c,x=v.pos,j=c>0?nominal(c):c<0?nominal(want):find(x);
@@ -1716,36 +2324,48 @@ D __forceinline__ int Lower::fields(Node&v,int j,int*bound){
  int slot=fieldOf(j,node(z).pos,Struct);
  if(slot<0||seen>>slot&1){fail(4,node(z).pos);return 0;}
  seen|=1u<<slot;slots|=(U)slot<<4*n++;
- argument(node(z).a,d[j].types[slot],bound,d[j].generics);}
+ if(node(z).b)fieldDefault(node(z).a,node(z).b-1,d[j].types[slot],bound,d[j].generics);
+ else argument(node(z).a,d[j].types[slot],bound,d[j].generics);}
  if(v.b){slots=rest(v,j,bound,slots,n,seen);if(r->error)return Bottom;n=d[j].count;}
  if(n!=d[j].count){fail(4,v.pos);return Bottom;}
  if(shuffled(slots,n))reorder(slots,n);
  emit(Pack,n);return instance(j,bound,v.pos);}
 // A record with more fields than slots has bits for. Every value waits in a local of its own. These
 // are made first, in the order of the fields, so no table of them stays on the stack while literals nest.
-D __noinline__ int Lower::wide(Node&v,int j,int*bound){
- int old=live;U given=0;
- for(int z=v.a;z;z=node(z).next){
+// Until spread() packs them, ref of such a local is its field, counted from FirstField.
+constexpr int FirstField=16;
+D __noinline__ int Lower::fieldLocals(Node&v,int j){
+ int first=h->nl,n=0;Marks<MemberWords>given;
+ for(int z=v.a;z;z=node(z).next,n++){
  int slot=fieldOf(j,node(z).pos,Struct);
- if(slot<0||given>>slot&1){fail(4,node(z).pos);return Bottom;}
- given|=1ull<<slot;}
- if(!v.b&&given!=members(d[j].count)){fail(4,v.pos);return Bottom;}
- int first=h->nl;for(U q=given;q;q&=q-1)bind(-1,U64);
+ if(slot<0||given.has(slot)){fail(4,node(z).pos);return 0;}
+ given.add(slot);}
+ if(!v.b&&n!=d[j].count){fail(4,v.pos);return 0;}
+ for(int slot=0;slot<d[j].count&&!r->error;slot++)if(given.has(slot))bind(-1,U64,FirstField+slot);
+ return first;}
+// Finds the local of the field by halving. The locals made after them have a smaller ref.
+D __noinline__ void Lower::storeField(int first,int slot){
+ for(int step=MaxMembers/2;step;step/=2)if(int q=first+step;q<h->nl){
+ int ref=h->locals[q].ref;if(ref>=FirstField&&ref<=FirstField+slot)first=q;}
+ emit(Store,first);pending--;}
+D __noinline__ int Lower::wide(Node&v,int j,int*bound){
+ int old=live,first=fieldLocals(v,j);
  for(int z=v.a;z&&!r->error;z=node(z).next){
  int slot=fieldOf(j,node(z).pos,Struct);
- argument(node(z).a,d[j].types[slot],bound,d[j].generics);
- emit(Store,first+__popcll(given&((1ull<<slot)-1)));pending--;}
+ if(node(z).b)fieldDefault(node(z).a,node(z).b-1,d[j].types[slot],bound,d[j].generics);
+ else argument(node(z).a,d[j].types[slot],bound,d[j].generics);
+ if(!r->error)storeField(first,slot);}
  if(r->error)return Bottom;
- spread(v,j,bound,first,given);live=old;
+ spread(v,j,bound,first);live=old;
  return r->error?Bottom:instance(j,bound,v.pos);}
 // Packs the values wide() has stored, with the fields that are not given from the base.
-D __noinline__ void Lower::spread(Node&v,int j,int*bound,int first,U given){
+D __noinline__ void Lower::spread(Node&v,int j,int*bound,int first){
  int base=-1,ty=0,from[MaxFields]={};
  if(v.b){
  h->owns=1;ty=lower(v.b,d[j].generics?0:j+Named);emit(Store,base=bind(-1,ty));pending--;
  if(nominal(ty,from)!=j){fail(4,v.pos);return;}}
  for(int slot=0;slot<d[j].count&&!r->error;slot++,pending++){
- if(given>>slot&1){emit(Load,first++);continue;}
+ if(first<h->nl&&h->locals[first].ref==FirstField+slot){h->locals[first].ref=0;emit(Load,first++);continue;}
  int part=types.subst(d[j].types[slot],from);
  if(bound&&open(d[j].types[slot],bound))types.unify(d[j].types[slot],part,bound);
  emit(Load,base);emit(Field,slot);owned(part,1);}
@@ -1766,13 +2386,55 @@ D __noinline__ int Lower::tuple(Node&v,int want){
  int n=0,q=types.kind(want)==TupleOf?types.a(want):0;
  for(int z=v.a;z&&!r->error;z=node(z).next){
  if(n++==MaxFields){fail(8,v.pos);return Bottom;}
- consume(z,q?types.a(q):0);if(q)q=types.b(q);}
+ if(types.isClosure(consume(z,q?types.a(q):0)))fail(4,node(z).pos);if(q)q=types.b(q);}
  if(r->error)return Bottom;
  // Each element left its type in the tree. The list is made from its end.
  int list=0;
  for(int j=n-1;j>=0;j--){int z=v.a;for(int k=0;k<j;k++)z=node(z).next;list=types.make(Cons,node(z).ty,list);}
  emit(Pack,n);return types.make(TupleOf,list);}
 // A for loop over the items of a list, or over a range that is a value.
+// Parser::loopFor emits the body between the iterable and the ForIn
+// node, including the filter and item of a comprehension. Check before
+// lowering it so the item is saved before any write takes place.
+D __noinline__ void Lower::isolateItem(Node&v,int elem){
+ if(r->error||!whole(elem))return;
+ int source=v.b,body=v.c;
+ auto root=[&](int j,int&field){
+ while(j>0&&(node(j).op==Member||node(j).op==Index||node(j).op==Range)){
+ field=node(j).op==Member?node(j).pos:-1;
+ j=node(j).a;}
+ return j>0&&node(j).op==Var?node(j).pos:-1;};
+ int field=-1,base=root(source,field);
+ for(int j=source+1;j<=body;j++){
+ Node&u=node(j);
+ // Function values can hide writes. A named place on a different
+ // root or a disjoint first field cannot change this collection.
+ if(u.op==Assign){if(base>=0&&!same(u.pos,base))continue;}
+ else if(u.op==CallOf||(u.op==Call&&local(u.pos))){}
+ else if(u.op==Move||u.op==Mut||u.op==Set||(u.op==Call&&u.b>0)){
+ int other=-1,name=root(u.op==Call?u.b:u.a,other);
+ if(name>=0&&base>=0&&!same(name,base))continue;
+ if(name>=0&&base>=0&&other>=0&&field>=0&&!same(field,other))continue;}
+ else continue;
+ // A completed let owns its value. Skip only simple initial bindings:
+ // a defer, closure or nested loop may read an earlier expression later.
+ // Keep the entire statement containing the first possible write.
+ if(node(v.a).op==PatBind&&node(body).op==Block){
+ int name=node(v.a).pos,start=source+1;
+ for(int q=node(body).a;q&&q<j&&node(q).op==Let&&!node(q).b;q=node(q).next){
+ int i=start;
+ for(;i<q;i++){
+ int op=node(i).op;
+ if(op!=Var&&op!=Member&&op!=Literal&&op!=Tuple)break;}
+ if(i!=q)break;
+ start=q+1;}
+ int i=start;
+ for(;i<=body;i++){
+ Node&use=node(i);
+ if((use.op==Var||use.op==Assign||use.op==Call)&&same(name,use.pos))break;}
+ if(i>body)return;}
+ if(safeArgumentType(elem,true))duplicate(elem);
+ return;}}
 D __noinline__ int Lower::overList(Node&v){
  int x=v.pos,a=v.a,b=v.b,c=v.c;
  h->owns=1;
@@ -1797,6 +2459,7 @@ D __noinline__ int Lower::overList(Node&v){
  pending=here.base;loop=&here;
  int names=live,miss=-1,named=!lasting(b)?EachFresh:node(b).op==Move&&list!=whole?Alias:Each; // a moved Vec gives its items away
  emit(Load,xs);emit(Load,id);at(list,mut);
+ if((elem>=Named||param(elem))&&!mut&&node(b).op!=Move)isolateItem(v,elem);
  if(node(a).op==PatBind){int item=bind(node(a).pos,elem,mut?ByAddress:named);node(a).b=item+1;emit(Store,item);}
  else{
  if(mut||!irrefutable(a))fail(4,x);
@@ -1806,9 +2469,20 @@ D __noinline__ int Lower::overList(Node&v){
  patchChain(here.continues);
  emit(Load,id);emit(Push,0,1);emit('+',U64);emit(Store,id);
  repeat(start,mark);patch(z);return ended(here,before,other);}
+D __noinline__ int checkedDivision(Lower&l,Node v,int want){
+ v.op=sourceOp(v.op);
+ int ty=l.operation(v,want);
+ if(l.r->error||!l.h->no)return ty;
+ int pc=l.h->no-1;
+ Op&ins=l.h->ir[pc];
+ if(ins.op!=v.op)return ty;
+ if(loose(ty)){ins.val=U(v.pos)<<32|unsigned(v.b);l.divisors=true;}
+ else{l.h->no=pc;l.checkDivisor(v.b,ty,v.pos);l.h->no=pc+1;}
+ return ty;}
 D __noinline__ int Lower::extended(Node v,int want,int own){
  int x=v.pos,a=v.a,b=v.b,c=v.c;
  switch(v.op){
+ case DivCandidate:case RemCandidate:return checkedDivision(*this,v,want);
  case Mut:{
  if(!writable(a))fail(4,x);
  int ty=place(a);if(types.isSlice(want)&&under(ty)==Str)fail(4,x); // text never lends its bytes
@@ -1823,7 +2497,7 @@ D __noinline__ int Lower::extended(Node v,int want,int own){
  int q=s[t[b].pos+j];if(q=='_')continue;
  if(q<'0'||q>'9'||n>HeapWords/10){fail(4,b);return Bottom;}
  n=n*10+q-'0';}
- int result=types.array(ty,n);if(!n||!result){fail(4,b);return Bottom;}
+ int result=types.array(ty,n);if(!n||!result||types.isClosure(ty)){fail(4,b);return Bottom;}
  emit(Fill,n);if(whole(ty))duplicate(result);return result;}
  case Span: // the prelude's Range, whose end is exclusive
  lower(a,U64);lower(b,U64);if(c){emit(Push,0,1);emit('+',U64);}
@@ -1850,7 +2524,7 @@ D __noinline__ int Lower::extended(Node v,int want,int own){
  if(miss>=0){
  if(!c){fail(4,x);return Bottom;}
  int names=live,count=names-old,cap=h->names,end=emit(Jump);
- if(h->nl+count>cap||names+count>cap){fail(8,x);return Bottom;}
+ if(h->nl+count>cap||names+count>cap){fail(ShortBody,x);return Bottom;}
  for(int k=0;k<count;k++)scope[cap-1-k]=scope[old+k];
  h->names=cap-count;patchChain(miss);live=old;
  if(lower(c)!=Bottom)fail(4,x);
@@ -1859,13 +2533,16 @@ D __noinline__ int Lower::extended(Node v,int want,int own){
  live=names;}
  emit(Push);return Unit;}
  case Set:{
- if(!writable(a))fail(4,x);
+ if(!writable(a,false))fail(4,x);if(thunk||passing)h->owns=1;
  int base=pending,ty=place(a);pending=base+1;
  if(c){
- int op=c==PlusEq?'+':c==MinusEq?'-':c;
+ int op=c==PlusEq?'+':c==MinusEq?'-':sourceOp(c);
  bool bits=op=='&'||op=='|'||op=='^'||op==Num::Shl||op==Num::Shr;
  ty=settle(ty);if(!loose(ty)&&(bits?!integer(ty):!number(ty)))fail(4,x);
- emit(Dup);emit(LoadInd);pending++;lower(b,ty);arithmetic(op,settle(ty));}
+ emit(Dup);emit(LoadInd);pending++;
+ if(op==Num::Shl||op==Num::Shr)shiftCount(b,ty,x);else lower(b,ty);
+ if(op=='/'||op=='%')checkDivisor(b,settle(ty),x);
+ arithmetic(op,settle(ty));}
  else consume(b,ty);
  emit(StoreInd,settle(ty));emit(Push);return Unit;}
  case Loop:{
@@ -1893,13 +2570,14 @@ D __noinline__ int Lower::extended(Node v,int want,int own){
  case Grow:return grow(*this,v);
  case Closure:{
  int kind=types.kind(want),fn=kind==Failing?types.a(want):want;
- if(types.kind(fn)!=FnOf){fail(4,x);return Bottom;}
- closure(v,types.a(fn),types.b(fn),kind==Failing,kind==Failing?types.b(want):0);return want;}
+ if(!types.isFn(fn)){fail(4,x);return Bottom;}
+ closure(v,types.a(fn),types.b(fn),kind==Failing,kind==Failing?types.b(want):(types.kind(fn)==BareFnOf?-1:0));return want;}
  }
  fail(5,x);return Bottom;}
 // Emits a body in line, skipped by a jump, and leaves its record on the stack.
 // ret=0 infers the result. Returns the result type.
 D __noinline__ int Lower::closure(Node v,int params,int ret,bool fallible,int errors){
+ bool bare=errors<0;if(bare)errors=0;
  // A result type written on the closure must be the one its context asks for.
  if(v.c){if(ret&&ret!=v.c)fail(4,v.pos);ret=v.c;}
  int skip=emit(Jump),entry=h->no,old=live,base=pending;
@@ -1920,18 +2598,28 @@ D __noinline__ int Lower::closure(Node v,int params,int ret,bool fallible,int er
  int got=lower(v.b,ret);
  if(got!=Bottom)finish();
  captures=here.captured;
+ if(bare&&here.captured)fail(4,v.pos);
  if(!here.captured)h->ir[enter].val|=OwnFrame;
  thunk=here.outer;loop=outer;handler=outside;acting=nested;live=old;pending=base;
  patch(skip);emit(CodeAddr,entry);emit(FramePtr);emit(Pack,2);
  if(fallible)raised=here.errors;
- return got==Bottom&&ret?ret:got;}
+ if(got==Bottom&&ret)got=ret;
+ gives|=got==Str||holds(*this,got,true);
+ return got;}
+// Whether the lowered expression j is the name of a function, with its namespaces or without.
+D __noinline__ bool Lower::function(int j){
+ int from=j,f=-1;while(node(from).op==Member)from=node(from).a;
+ if(node(from).op!=Var||node(from).b)return false;
+ if(from==j)f=find(node(j).pos);
+ else{Path q;if(dotted(node(j).a,q))f=q.find(*this,node(j).pos);}
+ return f>=0&&d[f].tag==Fn;}
 // A named function used as a value: a closure that only forwards its arguments.
 D __noinline__ int Lower::functionValue(int dest,int x,int want){
  Decl&f=d[dest];
  int kind=types.kind(want),fn=kind==Failing?types.a(want):want,list=0;
  if(f.intrinsic||f.generics||f.needs||f.io||f.forwardRow||(f.fails&&kind!=Failing)){fail(4,x);return Bottom;}
  for(int j=f.count-1;j>=0;j--)list=types.make(f.muts>>j&1?ConsMut:f.moves>>j&1?ConsMove:Cons,f.types[j],list);
- int ty=types.make(FnOf,list,f.ret);
+ int ty=types.make(want&&types.kind(fn)==FnOf?FnOf:BareFnOf,list,f.ret);
  if(want&&fn!=ty){fail(4,x);return Bottom;}
  int skip=emit(Jump),entry=h->no,old=live;
  Thunk here{0,live,f.ret,false,kind==Failing&&!f.fallible,thunk};thunk=&here;
@@ -1943,19 +2631,24 @@ D __noinline__ int Lower::functionValue(int dest,int x,int want){
  thunk=here.outer;live=old;patch(skip);
  emit(CodeAddr,entry);emit(FramePtr);emit(Pack,2);
  if(kind==Failing)raised=f.fails;
+ gives|=holds(*this,f.ret,true);
  return want?want:ty;}
 KERNEL void __maxnreg__(64) resolve(Job g,int part){
  INDEX+g.base;if(!g.mine(i,part))return;
  Decl&d=g.d[i];if((!d.code()&&d.tag!=Test)||(g.keeps()&&d.failure))return;
  // Only l gets the private report. With it in g too, the stack would hold the Job twice.
  Report localReport;Lower l{g,nullptr,&d,0,nullptr,0,0};if(!l.worker(localReport,true,Resolving))return;
+ localReport.special=~(i-g.base);
  if(g.keeps())localReport.own=&d.failure;
  // The header stays in this worker: every operation counts in it.
  Function own=g.f[i],*h=&own;h->nl=h->no=h->owns=h->mark=0;l.h=h;l.scope=h->scope;l.enter(i);
  for(int j=0;j<d.count;j++)l.bind(d.fields[j],d.types[j],d.muts>>j&1?ByAddress:d.moves>>j&1?0:Alias);
+ for(int j=0;j<d.count;j++){int ty=d.types[j];if(l.types.kind(ty)==Failing)ty=l.types.a(ty);if(l.types.isFn(ty)&&holds(g,l.types.b(ty),true))l.gives=true;}
  for(int j=0;j<d.bounds;j++)l.bind(-1,d.bound[j]);
  for(int j=0;j<d.needs;j++)l.bind(-1,Named+d.need[j]);
+ if(d.owner<0){
  for(unsigned mask=d.layouts;mask;mask&=mask-1)l.bind(-1,U64);
+ for(unsigned mask=d.typeIds;mask;mask&=mask-1){l.bind(-1,U64);l.bind(-1,U64);}}
  if(d.owner>=0)l.bind(-1,U64);
  if(i==g.r->entry&&d.slot){
  for(int j=0;j<d.slot&&!l.r->error;j++)l.standard(d.need[j]);
@@ -1988,6 +2681,7 @@ KERNEL void __maxnreg__(64) resolve(Job g,int part){
  int ty=l.consume(only?only:root,d.ret,2);v.ty=ty;
  if(d.tag==Const&&!l.r->error)l.checkConst(d.body);}
  l.leave();if(l.opened&&!l.r->error)l.close();
+ if(l.gives)h->owns|=3;
  g.f[i]=own;}
 // Counts uses near the worker. A global counter would make each use wait for the one before.
 struct Uses{

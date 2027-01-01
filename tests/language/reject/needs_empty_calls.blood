@@ -1,0 +1,4 @@
+service S { fn get() -> u8 }
+layer L: S { fn get() -> u8 { 42u8 } }
+fn f() -> u8 needs { } { S.get() }
+pub fn main() -> u8 { provide { L } { f() } }

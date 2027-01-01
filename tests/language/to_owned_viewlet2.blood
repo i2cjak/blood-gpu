@@ -1,0 +1,4 @@
+fn v(s: view str) -> view str { s }
+fn main() -> u8 { let x = v("abc")
+ let y = x
+ y.to_owned().len.to_u8() }

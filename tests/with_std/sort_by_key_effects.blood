@@ -1,0 +1,13 @@
+// A key function that prints: it runs once for each item, in order.
+@derive(Copy)
+struct Item { id: u32, weight: u32 }
+fn weight(i: Item, items: [u32]) -> u32 needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("key of ${i.id}")
+    items[i.weight.to_u64()]
+}
+pub fn main() needs { std.sys.Stdio } {
+    let table = [30u32, 10, 20]
+    let ok = [Item { id: 1, weight: 0 }, Item { id: 2, weight: 1 }, Item { id: 3, weight: 2 }, Item { id: 4, weight: 1 }]
+    ok.sort_by_key(|i| weight(i, table))
+    for i in ok { std.sys.Stdio.eprintln("${i.id}") }
+}

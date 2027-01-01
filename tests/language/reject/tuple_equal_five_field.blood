@@ -1,0 +1,4 @@
+// As tuple_equal_five, where a derived == comes to the tuple.
+@derive(Copy, Eq)
+struct S { a: (u64, u64, u64, u64, u64) }
+fn main() -> u8 { if (S { a: (1, 2, 3, 4, 5) }) == (S { a: (1, 2, 3, 4, 5) }) { 5 } else { 6 } }

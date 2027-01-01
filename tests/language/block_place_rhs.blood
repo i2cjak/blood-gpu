@@ -1,0 +1,28 @@
+struct P { x: u64 }
+fn advance(mut i: u64) -> u64 { i = 1; 4 }
+fn replace(mut p: P) -> u64 { p.x = 1; 42 }
+fn call(f: () -> u64) -> u64 { f() }
+
+pub fn main() -> u8 {
+    let n = 40u64;
+    { n } = n + 1;
+    { n } = { n } + 1;
+    assert n == 42;
+
+    let i = 0u64;
+    let a = [1u64, 2u64];
+    { a[i] } = advance(mut i);
+    assert i == 1;
+    assert a[0] == 4;
+    assert a[1] == 2;
+    let p = P { x: 3 };
+    { p }.x = replace(mut p);
+    assert p.x == 42;
+
+    { n } = { { n } = 39; n + 3 };
+    assert n == 42;
+    let m = 0u64;
+    { n } = call(|| -> u64 { { m } = 40; m + 2 });
+    assert m == 40;
+    n.to_u8()
+}

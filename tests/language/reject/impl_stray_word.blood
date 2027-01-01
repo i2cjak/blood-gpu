@@ -1,0 +1,4 @@
+struct A {}
+trait Y { fn v(a: Self) -> u64 }
+impl Y for A { extra fn v(a: A) -> u64 { 6 } }
+pub fn main() -> u8 { Y.v(A {}).to_u8() }

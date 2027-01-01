@@ -1,0 +1,42 @@
+// Same 3-level @derive(std.Eq) struct and comparison as gaps/accept/derive_eq_short_fn.blood,
+// accepted when the enclosing function is longer.
+@derive(std.Eq) struct Point { x: u64, y: u64 }
+@derive(std.Eq) struct Edge { a: Point, b: Point }
+@derive(std.Eq) struct Box2 { e0: Edge, e1: Edge }
+
+fn same(a: Box2, b: Box2) -> bool {
+    let t0: u64 = 0u64
+    let t1: u64 = 1u64
+    let t2: u64 = 2u64
+    let t3: u64 = 3u64
+    let t4: u64 = 4u64
+    let t5: u64 = 5u64
+    let t6: u64 = 6u64
+    let t7: u64 = 7u64
+    let t8: u64 = 8u64
+    let t9: u64 = 9u64
+    let t10: u64 = 10u64
+    let t11: u64 = 11u64
+    let t12: u64 = 12u64
+    let t13: u64 = 13u64
+    let t14: u64 = 14u64
+    let t15: u64 = 15u64
+    let t16: u64 = 16u64
+    let t17: u64 = 17u64
+    let t18: u64 = 18u64
+    let t19: u64 = 19u64
+    let _ = t0 + t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 + t14 + t15 + t16 + t17 + t18 + t19
+    a == b
+}
+
+pub fn main() -> u8 {
+    let x = Box2 {
+        e0: Edge { a: Point { x: 1u64, y: 2u64 }, b: Point { x: 3u64, y: 4u64 } },
+        e1: Edge { a: Point { x: 5u64, y: 6u64 }, b: Point { x: 7u64, y: 8u64 } },
+    }
+    let y = Box2 {
+        e0: Edge { a: Point { x: 1u64, y: 2u64 }, b: Point { x: 3u64, y: 4u64 } },
+        e1: Edge { a: Point { x: 5u64, y: 6u64 }, b: Point { x: 7u64, y: 8u64 } },
+    }
+    if same(x, y) { 42u8 } else { 1u8 }
+}

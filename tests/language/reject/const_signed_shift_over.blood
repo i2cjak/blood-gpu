@@ -1,0 +1,2 @@
+const M: i32 = 1i32 << 32
+fn main() -> u8 { if M == 0 { 42 } else { 1 } }

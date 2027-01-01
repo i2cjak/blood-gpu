@@ -1,5 +1,0 @@
-// GAP: pub bundle declaration is unsupported; blocks bterm, easyracer and llm-gateway
-service S { fn get() -> u8 }
-layer L: S { fn get() -> u8 { 42u8 } }
-pub bundle B = { L }
-pub fn main() -> u8 { provide { B } { S.get() } }

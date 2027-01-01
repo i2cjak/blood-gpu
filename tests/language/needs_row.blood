@@ -1,0 +1,15 @@
+// A needs row may be empty, end in a comma, and separate its entries by line breaks.
+service S { fn get() -> u8 }
+service T { fn t() -> u8 }
+layer L: S needs { T, } { fn get() -> u8 { T.t() } }
+layer M: T needs { } { fn t() -> u8 { 40u8 } }
+fn one() -> u8 needs { } { 1u8 }
+fn two() -> u8 needs {
+    std.sys.Stdio,
+    S,
+} { S.get() }
+fn three() -> u8 needs { std.sys.Stdio
+    S } { 1u8 }
+pub fn main() -> u8 needs { std.sys.Stdio, } {
+    provide { M } { provide { L } { one() + two() + three() } }
+}

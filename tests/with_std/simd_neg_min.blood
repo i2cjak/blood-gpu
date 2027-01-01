@@ -1,0 +1,6 @@
+// - of the smallest value on simd<i8, 16> traps integer_overflow.
+pub fn main() -> u8 {
+    let v = std.simd.i8x16.splat(std.i8.MIN)
+    let r = -v
+    r.lane(0u64).to_u8()
+}

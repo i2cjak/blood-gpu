@@ -1,0 +1,7 @@
+fn hex(x: u64, mut s: str) { s.push("hex") }
+@derive(std.Show)
+struct P { @other.Show(show: hex) n: u64 }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let p = P { n: 5 }
+    std.sys.Stdio.write_out("${p}\n")?
+    0 }

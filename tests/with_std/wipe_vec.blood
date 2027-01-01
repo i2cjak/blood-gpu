@@ -1,0 +1,9 @@
+pub fn main() -> u8 {
+ let v = std.Vec.new<u8>()
+ for i in 0u64..19u64 { v.push(i.to_u8()) }
+ v.truncate(3u64)
+ std.crypto.Wipe.wipe_in_place(mut v)
+ if v.len() != 0 { return 1 }
+ v.push(42u8)
+ v[0]
+}

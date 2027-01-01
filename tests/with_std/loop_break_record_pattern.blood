@@ -1,0 +1,12 @@
+// The names of a record pattern are copies when the item is.
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: Vec<F>, n: u64 }
+fn main() -> u8 {
+ let s = S { v: [F { x: x } for x in 40u64..45], n: 0 }
+ let k = 0u64
+ for F { x } in s.v { s.v[0].x = 0
+ k = x
+ break }
+ (k + 2).to_u8()
+}

@@ -1,0 +1,4 @@
+@derive(Copy)
+struct S<T> { n: u64, x: Option<T> }
+fn f<T: std.Copy>(x: T) -> u64 { 1 }
+fn main() -> u8 { let v: S<str> = S { n: 1, x: .Some("a") }; f(v).to_u8() }

@@ -1,0 +1,7 @@
+enum L { L(u64), E }
+enum T { N(L, L), E }
+fn yes() -> bool { true }
+fn f(move v: T) -> u8 {
+ match v { .N(.L(1), .L(2)) => 42, .N(.E, _) => 2, .N(_, .E) => 3, .E => 4 }
+}
+fn main() -> u8 { f(move T.N(.L(1), .L(2))) }

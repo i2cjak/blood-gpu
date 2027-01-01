@@ -1,0 +1,7 @@
+struct M<T> { one: Option<T> }
+struct M.Key<T> { word: u64, one: Option<T> }
+fn M.Key.raw<T>(k: M.Key<T>) -> u64 { k.word }
+fn main() -> u8 {
+    let k: M.Key<u8> = M.Key<u8> { word: 42, one: .None }
+    k.raw().to_u8()
+}

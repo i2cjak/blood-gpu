@@ -1,0 +1,6 @@
+// Blood refuses @repr(C, nopad) on a struct whose C layout ends in 4 bytes of padding.
+@derive(Copy)
+@repr(C, nopad)
+struct A { a: u64, b: u32 }
+pub fn main() -> u8 { let a = A { a: 40, b: 2 }
+ (a.a + a.b.to_u64()).to_u8() }

@@ -1,0 +1,6 @@
+struct S { v: Vec<u8> }
+enum E { A { x: u8 }, B }
+fn has(s: S, x: u8) -> bool { match s.v.len() { 2 => x == 42, _ => false } }
+fn main() -> u8 { let e = E.A { x: 42 }
+ let s = S { v: [1, 42] }
+ match e { .A { x } if has(s, x) => x, _ => 1 } }

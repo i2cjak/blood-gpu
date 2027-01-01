@@ -261,6 +261,20 @@ def defaults(functions, lines):
     return {name: text.encode() for name, text in files.items()}
 
 
+def bounds(functions, calls):
+    """Every call passes type arguments that a Copy bound checks: a number, a struct, a tuple and a generic struct."""
+    files = {"types.blood": "@derive(Copy)\nstruct P { a: u64, b: u64 }\n@derive(Copy)\nstruct G<A, B> { a: A, b: Option<B>, c: (A, B) }\n"
+             "fn one<T: std.Copy>(x: T, n: u64) -> u64 { n }\nfn two<T: std.Copy, U: std.Copy>(x: T, y: U, n: u64) -> u64 { n + 1 }\n"}
+    for i in range(functions):
+        body = "".join(f"    s += one(x, {j}) + one(p, {i}) + two(p, (x, p), {j}) + two(g, x, {i + j})\n" for j in range(calls))
+        name = f"m{i // 32}.blood"
+        files[name] = files.get(name, "") + (f"fn g{i}(x: u64) -> u64 {{\n    let s: u64 = 0\n    let p = P {{ a: x, b: {i} }}\n"
+                                             f"    let g: G<P, u64> = G {{ a: p, b: .Some(x), c: (p, x) }}\n{body}    s\n}}\n")
+    calls = "".join(f"    t += g{i}({i % 7})\n" for i in range(0, functions, functions // 32))
+    files["main.blood"] = f"pub fn main() -> u8 {{\n    let t: u64 = 0\n{calls}    (t % 251).to_u8()\n}}\n"
+    return {name: text.encode() for name, text in files.items()}
+
+
 def workloads(quick):
     yield "tree-8192", B.generate_tree(13, 32)[0]
     yield "rich-1024", B.generate_rich(32, 32)
@@ -278,6 +292,12 @@ def workloads(quick):
 def later():
     """Programs the first baseline cannot compile yet, measured against library_revision."""
     yield "defaults-1024", defaults(1024, 40)
+
+
+def copying():
+    """Measured against copy_revision: library_revision copies only the address of a struct in a
+    generic call, so writing to the copy changes the original, and its times are too low."""
+    yield "bounds-1024", bounds(1024, 8)
 
 
 def with_library():
@@ -547,6 +567,9 @@ def main():
             later_rows, later_slow = perf(candidate, library_base, args.rounds, later())
             rows += later_rows
             slow += later_slow
+            copying_rows, copying_slow = perf(candidate, baseline_binary(LIMITS["copy_revision"]), args.rounds, copying())
+            rows += copying_rows
+            slow += copying_slow
             library_rows, library_slow = perf(candidate, library_base, args.rounds, with_library(), LIBRARY)
             report["library_start"], start_slow = library_start(candidate, library_base)
             rows += library_rows

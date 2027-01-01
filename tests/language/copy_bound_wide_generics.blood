@@ -1,0 +1,34 @@
+// Nine generic structs beside the argument in each tuple: more than the check remembers by itself.
+@derive(Copy)
+struct Mark { n: u8 }
+@derive(Copy)
+struct Q0<T> { n: (T, Mark) }
+@derive(Copy)
+struct Q1<T> { n: (T, Mark) }
+@derive(Copy)
+struct Q2<T> { n: (T, Mark) }
+@derive(Copy)
+struct Q3<T> { n: (T, Mark) }
+@derive(Copy)
+struct Q4<T> { n: (T, Mark) }
+@derive(Copy)
+struct Q5<T> { n: (T, Mark) }
+@derive(Copy)
+struct Q6<T> { n: (T, Mark) }
+@derive(Copy)
+struct Q7<T> { n: (T, Mark) }
+@derive(Copy)
+struct Q8<T> { n: (T, Mark) }
+@derive(Copy)
+struct W<T> {
+ x: Option<(T, Q0<u64>, Q1<u64>, Q2<u64>, Q3<u64>, Q4<u64>, Q5<u64>, Q6<u64>, Q7<u64>, Q8<u64>)>,
+ y: Option<(Q0<u64>, T, Q1<u64>, Q2<u64>, Q3<u64>, Q4<u64>, Q5<u64>, Q6<u64>, Q7<u64>, Q8<u64>)>,
+ z: Option<(Q0<u64>, Q1<u64>, Q2<u64>, Q3<u64>, Q4<u64>, Q5<u64>, Q6<u64>, Q7<u64>, Q8<u64>, T)>,
+}
+fn f<T: std.Copy>(x: T) -> u8 { 7 }
+fn main() -> u8 {
+ let w0: W<u64> = W { x: .None, y: .None, z: .None }
+ let w1: W<W<u64>> = W { x: .None, y: .None, z: .None }
+ let w2: W<W<W<u64>>> = W { x: .None, y: .None, z: .None }
+ f(w2)
+}

@@ -1,0 +1,4 @@
+@derive(std.Eq)
+struct P { n: u64 }
+impl std.Eq for P { fn eq(a: Self, b: Self) -> bool { true } }
+fn main() -> u8 { if (P { n: 5 }) == (P { n: 6 }) { 1 } else { 0 } }

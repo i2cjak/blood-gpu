@@ -1,0 +1,10 @@
+// A comprehension over lo..=hi takes the largest value of its type.
+fn count(lo: u8, hi: u8) -> u64 {
+    let xs = [i for i in lo..=hi]
+    xs.len()
+}
+fn main() -> u8 {
+    let ys = [i for i in 250u8..=255 if i != 252u8]
+    if count(250, 255) != 6 || count(0, 255) != 256 || count(9, 8) != 0 || ys.len() != 5 { return 1 }
+    42
+}

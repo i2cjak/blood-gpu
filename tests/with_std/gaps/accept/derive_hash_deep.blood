@@ -1,0 +1,41 @@
+// First refused linear nesting depth in this program for inline @derive(std.Hash): 17 structs (master @derive(std.Eq) first refuses 33 in this program).
+// Inline expansion hits the arena or nesting limit; per-type derived functions will close this gap.
+@derive(std.Hash) struct S0 { x: u64 }
+@derive(std.Hash) struct S1 { a: S0 }
+@derive(std.Hash) struct S2 { a: S1 }
+@derive(std.Hash) struct S3 { a: S2 }
+@derive(std.Hash) struct S4 { a: S3 }
+@derive(std.Hash) struct S5 { a: S4 }
+@derive(std.Hash) struct S6 { a: S5 }
+@derive(std.Hash) struct S7 { a: S6 }
+@derive(std.Hash) struct S8 { a: S7 }
+@derive(std.Hash) struct S9 { a: S8 }
+@derive(std.Hash) struct S10 { a: S9 }
+@derive(std.Hash) struct S11 { a: S10 }
+@derive(std.Hash) struct S12 { a: S11 }
+@derive(std.Hash) struct S13 { a: S12 }
+@derive(std.Hash) struct S14 { a: S13 }
+@derive(std.Hash) struct S15 { a: S14 }
+@derive(std.Hash) struct S16 { a: S15 }
+
+pub fn main() -> u8 {
+    let v0 = S0 { x: 1u64 }
+    let v1 = S1 { a: v0 }
+    let v2 = S2 { a: v1 }
+    let v3 = S3 { a: v2 }
+    let v4 = S4 { a: v3 }
+    let v5 = S5 { a: v4 }
+    let v6 = S6 { a: v5 }
+    let v7 = S7 { a: v6 }
+    let v8 = S8 { a: v7 }
+    let v9 = S9 { a: v8 }
+    let v10 = S10 { a: v9 }
+    let v11 = S11 { a: v10 }
+    let v12 = S12 { a: v11 }
+    let v13 = S13 { a: v12 }
+    let v14 = S14 { a: v13 }
+    let v15 = S15 { a: v14 }
+    let v16 = S16 { a: v15 }
+    let h = std.Hash.hash(v16)
+    if h != 0u64 { 42u8 } else { 1u8 }
+}

@@ -1,0 +1,5 @@
+enum E { A { x: u64, k: u64 }, B { y: u64, k: u64 }, C(u64), D(u64, bool), F }
+fn f(e: E) -> u64 {
+ if e is .A { x, .. } | .B { y: x, k } { x } else { 0 }
+}
+fn main() -> u8 { f(E.A { x: 42, k: 1 }).to_u8() }

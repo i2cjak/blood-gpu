@@ -1,0 +1,4 @@
+struct E {}
+fn v(s: view str) -> view str fails { E } { s }
+fn main() -> u8 { let t = try { v("abc")?.to_owned() } catch { E {} => "" }
+ t.len.to_u8() }

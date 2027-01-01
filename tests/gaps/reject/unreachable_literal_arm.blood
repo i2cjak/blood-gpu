@@ -1,0 +1,7 @@
+// GAP: an arm that repeats a literal of an earlier arm is unreachable, which Blood refuses
+enum A { P(u64), Q, R { x: bool, y: bool } }
+enum B { One(A), Two(A, A), Z }
+fn f(move v: B) -> u8 {
+ match v { .One(.P(7)) => 42, .One(.P(7)) => 3, .One(_) => 4, .Two(_, _) => 5, .Z => 42 }
+}
+fn main() -> u8 { f(move B.Z) }

@@ -1,0 +1,6 @@
+namespace demo
+fn main() -> u8 {
+    let v = html.px()
+    let t = html.open()
+    (v.len() + html.longer(v) + html.close(move t) + html.size(html.kind(14))).to_u8()
+}

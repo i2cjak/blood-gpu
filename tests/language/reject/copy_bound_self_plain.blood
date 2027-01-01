@@ -1,0 +1,5 @@
+@derive(Copy)
+struct P { x: u64, next: Option<P> }
+fn f<T: std.Copy>(x: T) -> u64 { 7 }
+pub fn main() -> u8 { let r = P { x: 1, next: .None }
+ f(r).to_u8() }

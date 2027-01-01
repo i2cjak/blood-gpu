@@ -1,0 +1,11 @@
+struct S { v: u64, xs: [u64; 2] }
+fn bump(mut s: S) { s.xs[1] += 1
+    (s).v = s.v + 1 }
+pub fn main() -> u8 { let s = S { v: 1, xs: [2, 3] }
+    let k: u64 = 0
+    (k) = 30
+    s.xs[0] = 5
+    (s).v += 1
+    { s.v } = s.v + 1
+    bump(mut s)
+    (k + s.v + s.xs[0] - s.xs[1] + 7).to_u8() }

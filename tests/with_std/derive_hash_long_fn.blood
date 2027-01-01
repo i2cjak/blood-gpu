@@ -1,0 +1,26 @@
+// Same 2-level @derive(std.Hash) struct and hash call as gaps/accept/derive_hash_short_fn.blood,
+// accepted when the enclosing function is longer.
+@derive(std.Hash) struct Cell { x: u64 }
+@derive(std.Hash) struct Pair { a: Cell, b: Cell }
+
+fn digest(p: Pair) -> u64 {
+    let t0: u64 = 0u64
+    let t1: u64 = 1u64
+    let t2: u64 = 2u64
+    let t3: u64 = 3u64
+    let t4: u64 = 4u64
+    let t5: u64 = 5u64
+    let t6: u64 = 6u64
+    let t7: u64 = 7u64
+    let t8: u64 = 8u64
+    let t9: u64 = 9u64
+    let t10: u64 = 10u64
+    let t11: u64 = 11u64
+    let _ = t0 + t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11
+    std.Hash.hash(p)
+}
+
+pub fn main() -> u8 {
+    let p = Pair { a: Cell { x: 1u64 }, b: Cell { x: 2u64 } }
+    if digest(p) != 0u64 { 42u8 } else { 1u8 }
+}

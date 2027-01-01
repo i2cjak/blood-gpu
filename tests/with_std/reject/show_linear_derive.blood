@@ -1,0 +1,10 @@
+// A linear type derives nothing.
+@derive(std.Show)
+linear struct P { n: u64 }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let p = P { n: 5 }
+    let s = "${p}\n"
+    let P { n } = p
+    std.sys.Stdio.write_out(s)?
+    (n + 37).to_u8()
+}

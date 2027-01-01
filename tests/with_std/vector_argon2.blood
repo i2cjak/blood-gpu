@@ -1,0 +1,19 @@
+// std functions that use integer vectors, where lane overflow traps outside @overflow(wrap).
+fn show(s: str) needs { std.sys.Stdio } { std.sys.Stdio.eprintln(s) }
+fn fill(n: u64, k: u64) -> Vec<u8> {
+    let v = Vec.new<u8>()
+    for i in 0..n { v.push(((i * k + 11 * (i / 7) + k) % 256).to_u8()) }
+    v
+}
+fn run() needs { std.sys.Stdio } {
+    for m in [8u32, 16, 32] {
+        for p in [1u32, 2] {
+            let t = try { std.enc.hex_str(std.crypto.argon2id("password", "somesalt", m * p, 2u32, p, 48u64)?.view_of()) } catch { _ => "refused" }
+            show(t)
+        }
+    }
+}
+fn main() -> u8 needs { std.sys.Stdio } {
+    run()
+    42
+}

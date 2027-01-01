@@ -1,0 +1,4 @@
+@derive(std.Nope)
+struct B { c: u64 }
+fn main() -> u8 { let b = B { c: 42 }
+ b.c.to_u8() }

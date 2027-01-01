@@ -1,0 +1,6 @@
+// An untyped integer literal as the first argument of a generic with a trait bound takes its type from the second argument.
+pub fn main() -> u8 {
+    let target: u64 = 84u64
+    let m = std.num.max(1, target / 2)
+    if m == 42u64 { 42u8 } else { 1u8 }
+}

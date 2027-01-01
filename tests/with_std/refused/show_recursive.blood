@@ -1,0 +1,7 @@
+// A type that contains itself has no end when it is written out in line.
+@derive(std.Show)
+enum L { End, More { v: u64, next: Box<L> } }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let p = L.More { v: 1, next: Box.new(L.More { v: 2, next: Box.new(L.End) }) }
+    std.sys.Stdio.write_out("${p}\n")?
+    0 }

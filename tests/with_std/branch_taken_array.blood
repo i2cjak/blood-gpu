@@ -1,0 +1,12 @@
+struct R { x: Vec<u64>, n: u64 }
+struct S { v: R, w: R }
+struct B { a: [u64; 2], x: Vec<u64> }
+fn mk() -> R { R { x: [7, 1], n: 1 } }
+fn s0() -> S { S { v: R { x: [42, 1], n: 42 }, w: R { x: [42, 1], n: 42 } } }
+fn main() -> u8 {
+ let c = mk().n == 1
+ let s = B { a: [42, 1], x: [1] }
+ let v = if c { s } else { B { a: [7, 1], x: [1] } }
+ v.a[0] = 0
+ s.a[0].to_u8()
+}

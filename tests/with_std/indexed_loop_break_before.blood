@@ -1,0 +1,15 @@
+// Blood returns 42. The mutation always leaves the loop through break.
+@derive(Copy)
+struct E { x: u64 }
+struct S { v: Vec<E> }
+fn main() -> u8 {
+ let s = S { v: [E { x: 42 }, E { x: 1 }] }
+ let result = 0u64
+ for e in s.v {
+  let k = e.x
+  s.v[0].x = 0
+  result = k
+  break
+ }
+ result.to_u8()
+}

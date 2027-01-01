@@ -1,0 +1,6 @@
+// A closure of a function without @overflow(wrap) checks its lanes.
+fn go(a: simd<i32, 4>, b: simd<i32, 4>) -> bool {
+    let once = [0u64]
+    once.any(|z| std.simd.i32x4.lane(a + b, 0) == -2147483648)
+}
+fn main() -> u8 { if go(std.simd.i32x4.splat(2147483647), std.simd.i32x4.splat(1)) { 7 } else { 8 } }

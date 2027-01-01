@@ -53,7 +53,7 @@ D __noinline__ int clonableKind(Lower&l,int ty){
  if(n==64)return 0;
  seen[n++]=part;}}
  return hasBuf?2:1;}
-// Marks a non-generic Struct/Enum to receive a generated clone function in its unused g.f[decl] slot.
+// Marks a non-generic Struct/Enum to receive a generated clone function in its g.f[decl] slot.
 D bool requestCloneFn(Lower&l,int decl){
  if(l.d[decl].flags&(HasCloneFn|NeedClone))return true;
  if(decl<l.base)return false;
@@ -224,10 +224,10 @@ D __noinline__ void Lower::separate(int ty,int x){
  if(param(ty)){copyOpen(ty);return;}
  int raw=types.kind(ty)==BufOf,elem=raw?types.a(ty):vecElement(*this,ty);
  if(elem){if(!cloneVec(*this,elem,x,raw,false))fail(5,x);}
- else if(record(ty))duplicate(ty);}
+ else if(record(ty)){if(!clonable(*this,ty)&&clonableKind(*this,ty)>=2)cloneDeep(*this,ty,x,0);else duplicate(ty);}}
 // Whether separate() can keep its word for ty. A type that is Copy needs no question.
 D __noinline__ bool Lower::separable(int ty){
- return param(ty)||!record(ty)||vecElement(*this,ty)||clonable(*this,ty);}
+ return param(ty)||!record(ty)||vecElement(*this,ty)||clonable(*this,ty)||clonableKind(*this,ty)>=2;}
 // The receiver is on the stack. Strings and enum payloads are never written in place, so they stay shared.
 D __noinline__ bool cloned(Lower&l,int ty,int x){
  int decl=l.nominal(ty);
@@ -240,3 +240,30 @@ D __noinline__ bool cloned(Lower&l,int ty,int x){
  if(!requestCloneFn(l,decl))return false;
  l.emit(Invoke,decl,1);return true;}
  cloneDeep(l,ty,x,0);return !l.r->error;}
+
+// True for a linear type, also as a part of a tuple, Result, Option or array. The linear() of the
+// ownership pass knows each of these, so it checks every value that this lets pass.
+D __noinline__ bool linearPart(Lower&l,int ty){
+ int todo[16],n=0;todo[n++]=ty;
+ while(n){
+ int q=todo[--n],k=l.types.kind(q);
+ if(l.linear(q))return true;
+ if(k==TupleOf){for(int z=l.types.a(q);z>0;z=l.types.b(z)){if(n==16)return false;todo[n++]=l.types.a(z);}}
+ else if(k==ResultOf){if(n>14)return false;todo[n++]=l.types.a(q);todo[n++]=l.types.b(q);}
+ else if(k==OptionOf||k==ArrayOf)todo[n++]=l.types.a(q);}
+ return false;}
+
+// Only the taken arm executes this code. Never call a user-defined
+// clone method for an implicit copy.
+D __noinline__ void Lower::cloneArm(int ty,int x){
+ if(r->error||!record(ty))return;
+ int ck=clonableKind(*this,ty);
+ if(ck==1)return;
+ int decl=nominal(ty);
+ // A linear arm moves its value: the ownership pass checks that every path consumes it exactly once,
+ // including paths that leave early. A Copy type with a view in it holds no buffer of its own.
+ if(!ck){if(linearPart(*this,ty))h->owns=1;else if(decl<0||!(d[decl].flags&Copied))fail(5,x);return;}
+ if(decl>=0&&!d[decl].generics&&(d[decl].tag==Struct||d[decl].tag==Enum)){
+ if(!requestCloneFn(*this,decl)){fail(5,x);return;}
+ emit(Invoke,decl,1);return;}
+ cloneDeep(*this,ty,x,0);}

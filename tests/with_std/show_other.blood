@@ -1,0 +1,26 @@
+// Another trait called Show is not the one of std. Its attribute on a field says nothing about the text.
+pub trait other.Show { fn show(x: Self, mut s: str); }
+fn hex(x: u64, mut s: str) { s.push("hex") }
+fn app.hex(x: u64, mut s: str) { s.push("app") }
+@derive(std.Show)
+struct A { @other.Show(show: hex) n: u64, m: u64 }
+@derive(std.Show)
+struct B { @other.Show(show: hex) @std.Show(show: hex) n: u64, m: u64 }
+@derive(Show)
+struct C { @Show(show: hex) n: u64, @other.Show(show: hex) pub m: u64 }
+// The function may have a path, and its name is looked up where the type stands.
+@derive(std.Show)
+struct D { @std.Show(show: app.hex) n: u64, m: u64 }
+@derive(std.Show)
+struct app.E { @std.Show(show: hex) n: u64, m: u64 }
+@derive(Copy, std.Show)
+enum F { One { @other.Show(show: hex) n: u64, @std.Show(show: app.hex) m: u64 }, Two }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let a = A { n: 1, m: 2 }
+    let b = B { n: 1, m: 2 }
+    let c = C { n: 1, m: 2 }
+    let d = D { n: 1, m: 2 }
+    let e = app.E { n: 1, m: 2 }
+    let f = F.One { n: 1, m: 2 }
+    std.sys.Stdio.write_out("${a}\n${b}\n${c}\n${d}\n${e}\n${f}\n")?
+    0 }

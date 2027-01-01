@@ -1,0 +1,10 @@
+struct R { x: Vec<u64> }
+struct S { v: R, w: R }
+fn view(a: R) -> ([u64], u64) { (a.x[..], 1) }
+fn main() -> u8 {
+ let s = S { v: R { x: [42, 1] }, w: R { x: [7, 2] } }
+ let c = s.v.x[0] == 42
+ let v = view(if c { s.v } else { s.w })
+ s.v.x[0] = 0
+ (v.0[0]).to_u8()
+}

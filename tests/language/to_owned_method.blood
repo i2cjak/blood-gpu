@@ -1,0 +1,5 @@
+struct U { text: str }
+fn U.as_str(u: U) -> view str { u.text }
+fn main() -> u8 { let u = U { text: "abc" }
+ let t = u.as_str().to_owned()
+ t.len.to_u8() }

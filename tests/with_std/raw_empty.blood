@@ -1,0 +1,9 @@
+pub fn main() -> u8 needs { std.sys.Fs } {
+    std.sys.write_text("empty.tmp", "") ?? return 1
+    let m = std.sys.Fs.mmap_ro_os(std.path.OsPath.from_str("empty.tmp")) ?? return 2
+    let dst: [u8; 1] = [77]
+    let ok = m.view_of().len == 0 && m.read_into(0, mut dst[1..1]) && !m.read_into(0, mut dst[..])
+    let _ = try std.ReadMap.close(move m)
+    std.sys.Fs.remove("empty.tmp") ?? return 3
+    if ok && dst[0] == 77 { 42 } else { 4 }
+}

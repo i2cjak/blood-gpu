@@ -1,0 +1,9 @@
+struct P { x: u64, y: u64 }
+fn g(a: P, b: u64) -> u64 { a.x + b }
+fn w(mut p: P) -> u64 { p.x = 0
+    0 }
+fn main() -> u8 {
+    let p = P { x: 42, y: 1 }
+    let q = P { x: 7, y: 1 }
+    let c = q.x == 7
+    g(if c { p } else { q }, w(mut p)).to_u8() }

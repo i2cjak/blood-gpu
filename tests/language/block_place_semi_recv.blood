@@ -1,0 +1,7 @@
+struct S { x: u64 }
+fn S.go(mut s: S) { s.x = 42 }
+pub fn main() -> u8 {
+    let n = S { x: 1 };
+    { n; }.go();
+    n.x.to_u8()
+}

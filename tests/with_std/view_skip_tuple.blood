@@ -1,0 +1,10 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = move f
+ n }
+struct L { dir: (view Fd, u8), k: u8 }
+fn p(move l: L) -> u8 { let L { dir: _, k } = move l
+ k }
+pub fn main() -> u8 { let f = Fd { n: 42 }
+ let n: u8 = 42
+ let c = close(move f)
+ if c == 42 { n } else { 2 } }

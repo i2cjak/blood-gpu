@@ -1,0 +1,166 @@
+const SHIFT_U32: u32 = 5u32;
+const SHIFT_U8: u8 = 3u8;
+
+struct ShiftBox {
+    v: u32
+}
+
+fn take_shift(b: ShiftBox) -> u32 {
+    b.v
+}
+
+fn apply_u32(f: u32 -> u32, k: u32) -> u32 {
+    f(k)
+}
+
+fn lhs_side(mut log: u64) -> u64 {
+    log = log * 10u64 + 1u64
+    2u64
+}
+
+fn rhs_side(mut log: u64) -> u32 {
+    log = log * 10u64 + 2u64
+    3u32
+}
+
+@overflow(wrap)
+fn wrap_shl64(x: u64, s: u32) -> u64 {
+    x << s
+}
+
+@overflow(wrap)
+fn wrap_shr64(x: u64, s: u8) -> u64 {
+    x >> s
+}
+
+@overflow(wrap)
+fn wrap_shl8(x: u8, s: u8) -> u8 {
+    x << s
+}
+
+@overflow(wrap)
+fn wrap_shr8(x: u8, s: u8) -> u8 {
+    x >> s
+}
+
+@overflow(wrap)
+fn wrap_shl16(x: u16, s: u8) -> u16 {
+    x << s
+}
+
+@overflow(wrap)
+fn wrap_shr16(x: u16, s: u8) -> u16 {
+    x >> s
+}
+
+@overflow(wrap)
+fn hash_factor(key: u32) -> u64 {
+    0x9e3779b97f4a7c15u64 << ((64u32 - key * 8u32) & 63u32)
+}
+
+pub fn main() -> u8 {
+    let s8: u8 = 3u8
+    let s16: u16 = 4u16
+    let s32: u32 = 5u32
+    let s64: u64 = 6u64
+    let x64: u64 = 1u64
+    if (x64 << s8) != 8u64 { return 1u8 }
+    if (x64 << s16) != 16u64 { return 2u8 }
+    if (x64 << s32) != 32u64 { return 3u8 }
+    if (x64 << s64) != 64u64 { return 44u8 }
+    if (64u64 >> s8) != 8u64 { return 4u8 }
+    if (64u64 >> s16) != 4u64 { return 5u8 }
+    if (64u64 >> s32) != 2u64 { return 6u8 }
+    if (64u64 >> s64) != 1u64 { return 45u8 }
+
+    let x32: u32 = 1u32
+    if (x32 << s8) != 8u32 { return 7u8 }
+    if (x32 << s16) != 16u32 { return 8u8 }
+    if (x32 << s32) != 32u32 { return 46u8 }
+    if (32u32 >> s8) != 4u32 { return 9u8 }
+    if (32u32 >> s16) != 2u32 { return 47u8 }
+    if (32u32 >> s32) != 1u32 { return 48u8 }
+
+    let x16: u16 = 1u16
+    if (x16 << s8) != 8u16 { return 10u8 }
+    if (x16 << s16) != 16u16 { return 49u8 }
+    if (16u16 >> s8) != 2u16 { return 11u8 }
+    if (16u16 >> s16) != 1u16 { return 50u8 }
+
+    let x8: u8 = 1u8
+    if (x8 << s8) != 8u8 { return 51u8 }
+    if (16u8 >> s8) != 2u8 { return 52u8 }
+
+    // Same-type signed shifts stay accepted
+    let si: i64 = 3i64
+    if (1i64 << si) != 8i64 { return 12u8 }
+    if (-16i64 >> si) != -2i64 { return 13u8 }
+
+    // Compound assignment <<= and >>=
+    let a64: u64 = 1u64
+    a64 <<= s32
+    if a64 != 32u64 { return 14u8 }
+    a64 >>= s8
+    if a64 != 4u64 { return 15u8 }
+    let a32: u32 = 1u32
+    a32 <<= s16
+    if a32 != 16u32 { return 16u8 }
+    let a16: u16 = 1u16
+    a16 <<= s8
+    if a16 != 8u16 { return 17u8 }
+    let ai64: i64 = -8i64
+    ai64 >>= 2i64
+    if ai64 != -2i64 { return 18u8 }
+    ai64 <<= 2i64
+    if ai64 != -8i64 { return 19u8 }
+
+    // Constants as shift amounts
+    if (1u64 << SHIFT_U32) != 32u64 { return 20u8 }
+    if (64u64 >> SHIFT_U8) != 8u64 { return 21u8 }
+    if (1u16 << SHIFT_U8) != 8u16 { return 22u8 }
+
+    // Parenthesised compound u32 shift expressions
+    let cmf: u32 = 0x78u32
+    let win: u64 = 1u64 << ((cmf >> 4) + 8)
+    if win != 32768u64 { return 23u8 }
+    if hash_factor(4u32) != (0x9e3779b97f4a7c15u64 << 32u64) { return 24u8 }
+
+    // @overflow(wrap): mask with 7 (u8), 15 (u16), 63 (u64)
+    if wrap_shl8(1u8, 8u8) != 1u8 { return 25u8 }
+    if wrap_shl8(1u8, 9u8) != 2u8 { return 26u8 }
+    if wrap_shr8(8u8, 10u8) != 2u8 { return 27u8 }
+    if wrap_shl16(1u16, 16u8) != 1u16 { return 28u8 }
+    if wrap_shl16(1u16, 17u8) != 2u16 { return 29u8 }
+    if wrap_shr16(8u16, 18u8) != 2u16 { return 30u8 }
+    if wrap_shl64(1u64, 64u32) != 1u64 { return 31u8 }
+    if wrap_shl64(1u64, 65u32) != 2u64 { return 32u8 }
+    if wrap_shr64(8u64, 66u8) != 2u64 { return 33u8 }
+
+    // Untyped literals inside compound, if, match, and block shift counts
+    let c: bool = true
+    if (1u8 << (1 + 2)) != 8u8 { return 34u8 }
+    if (1u8 << if c { 1 } else { 2 }) != 2u8 { return 35u8 }
+    if (1u8 << match c { true => 1, false => 2 }) != 2u8 { return 36u8 }
+    if (1u8 << { 1 + 2 }) != 8u8 { return 37u8 }
+    if (1u64 << if c { 1u32 } else { 2u32 }) != 2u64 { return 38u8 }
+    if (1u64 << match c { true => 1u8, false => 2u8 }) != 2u64 { return 39u8 }
+
+    // Capturing closure on the right side
+    let base: u32 = 1u32
+    if (1u64 << apply_u32({ k => k + base }, 2u32)) != 8u64 { return 40u8 }
+
+    // Moved non-Copy value on the right side
+    let b = ShiftBox { v: 4u32 }
+    if (1u64 << take_shift(b)) != 16u64 { return 41u8 }
+
+    // Untyped local takes the left operand's type
+    let n = 3
+    if (2u64 << n) != 16u64 { return 43u8 }
+
+    // Side-effecting shift count runs once, after the left side
+    let log: u64 = 0u64
+    if (lhs_side(mut log) << rhs_side(mut log)) != 16u64 { return 53u8 }
+    if log != 12u64 { return 54u8 }
+
+    42u8
+}

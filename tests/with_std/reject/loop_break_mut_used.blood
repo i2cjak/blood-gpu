@@ -1,0 +1,12 @@
+// An item that may be changed is a view of the list, so it may not be used after the change.
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: Vec<F>, n: u64 }
+fn main() -> u8 {
+ let s = S { v: [F { x: x } for x in 40u64..45], n: 0 }
+ let k = 0u64
+ for e in mut s.v { s.v[0].x = 0
+ k = e.x + 42
+ break }
+ k.to_u8()
+}

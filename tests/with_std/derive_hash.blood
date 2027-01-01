@@ -1,0 +1,65 @@
+@derive(Copy, std.Eq, std.Hash)
+struct Empty {}
+
+@derive(Copy, std.Eq, std.Hash)
+struct Pair { lo: u64, hi: u64 }
+
+@derive(Copy, std.Eq, std.Hash)
+enum Color { Red, Green, Blue }
+
+@derive(Copy, std.Eq, std.Hash)
+enum Solo { One }
+
+@derive(Copy, std.Eq, std.Hash)
+enum Shape { Dot, Line(u64), Rect { w: u64, h: u64 } }
+
+@derive(Copy, std.Eq, std.Hash)
+struct Gen<A, B> { a: A, b: B }
+
+@derive(Copy, std.Eq, std.Hash)
+struct Arr { xs: [u8; 3] }
+
+@derive(Copy, std.Eq, std.Hash)
+struct Nested { p: Pair, c: Color, s: Shape }
+
+fn generic_hash<T: std.Hash>(x: T) -> u64 { std.Hash.hash(x) }
+fn slice_eq_bound<X: std.Eq>(a: X, b: X) -> bool { std.Eq.eq(a, b) }
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let e = std.Hash.hash(Empty {});
+    let p = Pair { lo: 10u64, hi: 20u64 };
+    let hp = std.Hash.hash(p);
+    let hp_dot = p.hash();
+    let c0 = std.Hash.hash(Color.Red);
+    let c2 = std.Hash.hash(Color.Blue);
+    let s0 = std.Hash.hash(Solo.One);
+    let sh0 = std.Hash.hash(Shape.Dot);
+    let sh1 = std.Hash.hash(Shape.Line(7u64));
+    let sh2 = std.Hash.hash(Shape.Rect { w: 3u64, h: 4u64 });
+    let g = generic_hash(Gen { a: 10u64, b: 20u64 });
+    let ar = std.Hash.hash(Arr { xs: [1u8, 2u8, 3u8] });
+    let n = std.Hash.hash(Nested { p, c: Color.Green, s: Shape.Rect { w: 3u64, h: 4u64 } });
+
+    if hp != hp_dot || hp != g { return 1u8; }
+
+    // Map and Set with @derive(Eq, Hash) keys
+    let m: std.Map<Pair, u64> = std.Map.new();
+    m.insert(Pair { lo: 1u64, hi: 2u64 }, 100u64);
+    m.insert(Pair { lo: 3u64, hi: 4u64 }, 200u64);
+    if !(m.get_cloned(Pair { lo: 1u64, hi: 2u64 }) is .Some(v) && v == 100u64) { return 2u8; }
+    if m.get_cloned(Pair { lo: 9u64, hi: 9u64 }) is .Some(_) { return 3u8; }
+
+    let st: std.Set<Pair> = std.Set.new();
+    if !st.insert(Pair { lo: 5u64, hi: 6u64 }) { return 4u8; }
+    if st.insert(Pair { lo: 5u64, hi: 6u64 }) { return 5u8; }
+    if !st.contains(Pair { lo: 5u64, hi: 6u64 }) { return 6u8; }
+
+    // impl<T: std.Eq> std.Eq for [T] via std.slice.eq<T>
+    let a1: [u64; 3] = [1u64, 2u64, 3u64];
+    let a2: [u64; 3] = [1u64, 2u64, 3u64];
+    let a3: [u64; 3] = [1u64, 2u64, 4u64];
+    if !slice_eq_bound(a1, a2) || slice_eq_bound(a1, a3) { return 7u8; }
+
+    std.sys.Stdio.eprintln("$e $hp $c0 $c2 $s0 $sh0 $sh1 $sh2 $ar $n");
+    42u8
+}

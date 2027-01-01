@@ -1,0 +1,2 @@
+fn f<T: std.Copy>(x: [T]) -> u64 { x.len() }
+fn main() -> u8 { let v: [str; 2] = ["a", "b"]; f(v[0..2]).to_u8() }

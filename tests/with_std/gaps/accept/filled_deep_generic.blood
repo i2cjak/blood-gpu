@@ -1,0 +1,9 @@
+// Vec.filled of 16 nested generic structs that own a Vec. Ten levels are accepted.
+struct G<T> { v: T, n: u64 }
+pub fn main() -> u8 {
+    let g: Vec<G<G<G<G<G<G<G<G<G<G<G<G<G<G<G<G<Vec<u64>>>>>>>>>>>>>>>>>> = Vec.filled(2u64, G { v: G { v: G { v: G { v: G { v: G { v: G { v: G { v: G { v: G { v: G { v: G { v: G { v: G { v: G { v: G { v: Vec.filled(2u64, 1u64), n: 0 }, n: 1 }, n: 2 }, n: 3 }, n: 4 }, n: 5 }, n: 6 }, n: 7 }, n: 8 }, n: 9 }, n: 10 }, n: 11 }, n: 12 }, n: 13 }, n: 14 }, n: 15 })
+    g[0].v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v[0] = 9
+    if g[1].v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v[0] != 1 { return 3 }
+    if g[0].v.v.v.v.v.v.v.v.v.v.v.v.v.v.v.v[0] != 9 { return 4 }
+    42
+}

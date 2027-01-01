@@ -1,0 +1,11 @@
+struct R { x: Vec<Vec<u64>> }
+struct S { v: R, w: R }
+fn view(a: R) -> [u64] { a.x[0][..] }
+fn main() -> u8 {
+ let s = S { v: R { x: [[42, 1], [10, 2]] }, w: R { x: [[42, 1], [10, 2]] } }
+ let c = s.v.x[0][0] == 42
+ let o: Option<R> = .None
+ let v = view(o ?? s.v)
+ s.v.x[0][0] = 0
+ v[0].to_u8()
+}

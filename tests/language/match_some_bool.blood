@@ -1,0 +1,8 @@
+pub fn main() -> u8 {
+    let x: Option<bool> = .Some(false)
+    match x {
+        .Some(false) => 42u8,
+        .Some(true) => 1u8,
+        .None => 2u8,
+    }
+}

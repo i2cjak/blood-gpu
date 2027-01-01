@@ -1,0 +1,49 @@
+// Generic impls forwarding layout and type-id words (app-defined).
+pub trait Inspect {
+    fn size(x: Self) -> u64
+    fn tag(x: Self) -> u64
+    fn compare(x: Self) -> u64
+}
+
+impl<T: std.Eq + std.Hash> Inspect for [T] {
+    fn size(x: Self) -> u64 { std.mem.size_of<T>() * 100 + std.mem.align_of<T>() }
+    fn tag(x: Self) -> u64 { if std.mem.same_type<T, u8>() { 11 } else { 22 } }
+    fn compare(x: Self) -> u64 { if std.Eq.eq(x[0], x[1]) { 0 } else { std.Hash.hash(x[0]) } }
+}
+
+pub struct Bucket<T> { items: [T] }
+impl<T: std.Eq + std.Hash> Inspect for Bucket<T> {
+    fn size(x: Self) -> u64 { std.mem.size_of<T>() * 100 + std.mem.align_of<T>() }
+    fn tag(x: Self) -> u64 { if std.mem.same_type<T, u8>() { 11 } else { 22 } }
+    fn compare(x: Self) -> u64 { read<[T]>(x.items) }
+}
+
+pub struct Pair<A, B> { a: A, b: B }
+impl<A: std.Eq + std.Hash, B: std.Eq + std.Hash> Inspect for Pair<A, B> {
+    fn size(x: Self) -> u64 { std.mem.size_of<B>() * 100 + std.mem.align_of<A>() }
+    fn tag(x: Self) -> u64 { if std.mem.same_type<A, u8>() { 11 } else if std.mem.same_type<B, u8>() { 22 } else { 33 } }
+    fn compare(x: Self) -> u64 { std.Hash.hash(x.a) + std.Hash.hash(x.b) }
+}
+
+pub fn read<A: Inspect>(x: A) -> u64 { x.size() + x.tag() + x.compare() }
+pub fn probe<T: std.Eq + std.Hash>(x: [T]) -> u64 {
+    let b = Bucket { items: x }
+    let s = std.mem.size_of<T>()
+    if std.mem.same_type<T, u8>() { return s + read<Bucket<T>>(b) }
+    s + read<Bucket<T>>(b)
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let p0 = probe<u8>([1u8, 2u8])
+    let p1 = probe<u16>([1u16, 2u16])
+    let p2 = probe<u32>([1u32, 2u32])
+    let p3 = probe<u64>([1u64, 2u64])
+    let p4 = probe<u8>([1u8, 2u8])
+    let r0 = read<[u8]>([1u8, 2u8])
+    let r1 = read<[u64]>([1u64, 2u64])
+    let q0 = read<Pair<u8, u64>>(Pair { a: 2u8, b: 3u64 })
+    let q1 = read<Pair<u64, u8>>(Pair { a: 2u64, b: 3u8 })
+    let q2 = read<Pair<u32, u16>>(Pair { a: 2u32, b: 3u16 })
+    std.sys.Stdio.eprintln("$p0 $p1 $p2 $p3 $p4 $r0 $r1 $q0 $q1 $q2")
+    42u8
+}

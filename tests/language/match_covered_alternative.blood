@@ -1,0 +1,16 @@
+// An arm may name what an earlier arm takes, as long as one of its alternatives is new.
+enum E { A, B(u64), C }
+fn f(v: E) -> u8 { match v { .B(_) => 1, .A | .B(3) | .B(1) => 2, .B(4) | .C => 3 } }
+fn g(v: bool) -> u8 { match v { true => 1, true | false => 2 } }
+fn h(v: Option<bool>) -> u8 { match v { .Some(true) => 1, .None => 2, .None | .Some(true) | .Some(false) => 3 } }
+fn main() -> u8 {
+    if f(.A) != 2 { return 1 }
+    if f(.B(3)) != 1 { return 2 }
+    if f(.C) != 3 { return 3 }
+    if g(true) != 1 { return 4 }
+    if g(false) != 2 { return 5 }
+    if h(.Some(true)) != 1 { return 6 }
+    if h(.None) != 2 { return 7 }
+    if h(.Some(false)) != 3 { return 8 }
+    42
+}

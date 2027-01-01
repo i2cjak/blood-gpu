@@ -1,0 +1,36 @@
+struct BoxFn { f: fn(u8) -> u8 }
+@derive(Copy)
+struct CopyBoxFn { f: fn(u8) -> u8 }
+enum WrapFn { A(fn(u8) -> u8) }
+
+fn id(x: u8) -> u8 { x + 1 }
+fn same(x: u8) -> u8 { x }
+fn apply_fn(f: fn(u8) -> u8, x: u8) -> u8 { f(x) }
+fn apply_clo(f: u8 -> u8, x: u8) -> u8 { f(x) }
+fn pass_two(f: u8 -> u8, x: u8) -> u8 { apply_clo(f, x) }
+fn make_fn() -> fn(u8) -> u8 { |x| x + 2 }
+fn apply_gen_fn<T>(x: T, f: fn(T) -> T) -> T { f(x) }
+fn apply_gen_clo<T>(x: T, f: T -> T) -> T { f(x) }
+fn call_box(b: BoxFn) -> u8 { (b.f)(10) }
+fn take_copy_box(move b: CopyBoxFn) -> u8 { (b.f)(10) }
+
+pub fn main() -> u8 {
+  let k: u8 = 3
+  let f: fn(u8) -> u8 = |x| x + 1
+  let s = BoxFn { f: |x| x + 2 }
+  let e = WrapFn.A(|x| x + 3)
+  let ev = match e { .A(g) => g(1) }
+  let a = apply_fn(|x| x + 4, 1)
+  let b = apply_clo(|x| x + k, 1)
+  let c = pass_two(|x| x + k, 2)
+  let d = pass_two(|x| apply_clo(|y| x + y + k, 1), 2)
+  let g = make_fn()
+  let h = apply_clo(id, 1)
+  let m = apply_gen_fn(1u8, |x| x + 1)
+  let n = apply_gen_clo(1u8, |x| x + k)
+  let p = apply_gen_clo(1u8, id)
+  let bx = BoxFn { f: same }
+  let cx = CopyBoxFn { f: same }
+  let u = call_box(bx) + call_box(bx) + take_copy_box(cx) + take_copy_box(cx)
+  f(1) + (s.f)(1) + ev + a + b + c + d + g(1) + h + m + n + p + u
+}

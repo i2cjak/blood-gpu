@@ -1,0 +1,23 @@
+// The conversions of a number, refined or not, come before a trait method of the same name. A record, and a type
+// parameter with that bound, have only the trait method.
+trait Code {
+    fn to_u8(s: Self) -> u8
+}
+impl Code for u32 {
+    fn to_u8(s: Self) -> u8 { 30 }
+}
+type Small = u32 where self < 100
+impl Code for Small {
+    fn to_u8(s: Self) -> u8 { 90 }
+}
+struct P { x: u8 }
+impl Code for P {
+    fn to_u8(s: Self) -> u8 { s.x }
+}
+fn bound<T: Code>(x: T) -> u8 { x.to_u8() }
+fn main() -> u8 {
+    let n: u32 = 5
+    let p = P { x: 4 }
+    let m: Small = 3
+    n.to_u8() + m.to_u8() + p.to_u8() + bound(n)
+}

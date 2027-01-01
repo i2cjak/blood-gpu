@@ -1,0 +1,20 @@
+// What satisfies `T: Copy`: scalars, and tuples, arrays, options, slices, functions and structs of what does.
+@derive(Copy) struct P { a: u64 }
+@derive(Copy) struct Pair<A, B> { a: A, b: B }
+@derive(Copy) enum E<T> { None, One { x: T } }
+struct Held<T: std.Copy> { x: T }
+fn one<T: std.Copy>(x: T) -> u64 { 1 }
+fn count<T: std.Copy>(x: [T]) -> u64 { x.len() }
+fn inner<T: std.Copy>(x: T) -> u64 { one(x) + one((x, 1u64)) + one([x, x]) }
+fn main() -> u8 {
+    let a: [u64; 2] = [1, 2]
+    let p: [P; 3] = [P { a: 1 }, P { a: 2 }, P { a: 3 }]
+    let o: Option<P> = .Some(P { a: 1 })
+    let r: std.Result<u64, bool> = .Ok(1)
+    let e: E<P> = .One { x: P { a: 1 } }
+    let f: fn(u64) -> u64 = { x => x + 1 }
+    let h = Held { x: Pair { a: 1u8, b: P { a: 2 } } }
+    let n = one(1u64) + one(1.5f64) + one(true) + one(P { a: 1 }) + one((1u64, (true, P { a: 1 }))) + one(a) + one(p) + one(o) + one(r) + one(e)
+    let m = one(Pair { a: 1u64, b: (true, 2u8) }) + one(a[0..2]) + count(p) + count(a) + one(f) + inner(2u8) + inner(P { a: 1 }) + one(h.x)
+    (n * 16 + m).to_u8()
+}

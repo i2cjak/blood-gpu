@@ -1,0 +1,4 @@
+struct S { v: u64 }
+fn make() -> S { S { v: 1 } }
+pub fn main() -> u8 { make().v += 2
+    42 }

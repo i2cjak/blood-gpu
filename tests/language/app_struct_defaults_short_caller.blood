@@ -1,0 +1,25 @@
+struct Pt64 { pub raw: i64 }
+struct TokColor { pub v: u32 }
+const TOK_INK_TEXT: TokColor = TokColor { v: 1u32 }
+enum FontSlot { Ui, Mono }
+enum TextOverflow { Clip }
+enum TextWrap { Words }
+enum TextAlign { Start }
+enum TextDirection { Ltr }
+const TEXT_FLAG_NONE: u8 = 0u8
+pub struct TextStyle {
+    pub size: Pt64 = Pt64 { raw: 896 }
+    pub line_height: Pt64 = Pt64 { raw: 0 }
+    pub letter_spacing: Pt64 = Pt64 { raw: 0 }
+    pub color: TokColor = TOK_INK_TEXT
+    pub font: FontSlot = FontSlot.Ui
+    pub max_lines: u16 = 0
+    pub weight: u16 = 400
+    pub overflow: TextOverflow = TextOverflow.Clip
+    pub wrap: TextWrap = TextWrap.Words
+    pub align: TextAlign = TextAlign.Start
+    pub direction: TextDirection = TextDirection.Ltr
+    pub flags: u8 = TEXT_FLAG_NONE
+}
+fn mk() -> TextStyle { TextStyle {} }
+pub fn main() -> u8 { let t = mk(); (t.weight - 358u16).to_u8() }

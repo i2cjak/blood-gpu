@@ -1,0 +1,2 @@
+fn f(x: Option<view str>) -> str { match x { .Some(s) => s.to_owned(), .None => "" } }
+fn main() -> u8 { f(.Some("abc")).len.to_u8() }

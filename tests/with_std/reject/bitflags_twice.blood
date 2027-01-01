@@ -1,0 +1,8 @@
+@derive(Copy, std.BitFlags)
+enum B { X, Y }
+impl std.BitFlags for B {
+    fn to_mask(flag: B) -> u64 { 7 }
+    fn all_mask() -> u64 { 7 }
+}
+fn mask<E: std.BitFlags>(e: E) -> u64 { std.BitFlags.to_mask(e) }
+pub fn main() -> u8 { 0 }

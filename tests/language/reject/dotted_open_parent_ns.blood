@@ -1,0 +1,8 @@
+namespace a.html
+pub struct Css { n: u64 }
+pub struct Css.Value { priv text: str }
+namespace a
+pub fn go() -> u64 { let v = a.html.Css.Value { text: "abcd" }
+ v.text.len() }
+namespace demo
+fn main() -> u8 { a.go().to_u8() + 38 }

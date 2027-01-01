@@ -1,0 +1,11 @@
+// What C writes through `@ptr mut` [u64] is seen.
+extern service C {
+    fn two(nr: i64, ...flags: u32, @ptr mut words: [u64]) -> i64 fails { std.os.Errno } = "syscall";
+}
+fn main() needs { std.sys.Stdio } {
+    let r: [u64; 15] = [0; 15]
+    let b = provide { C } { try { C.two(425, 0, mut r)? } catch { std.os.Errno { code } => 1000 + code.to_i64() } }
+    let s: [u64; 15] = [0; 15]
+    let c = provide { C } { try { C.two(425, 4, mut s)? } catch { std.os.Errno { code } => 1000 + code.to_i64() } }
+    std.sys.Stdio.eprintln("${b} ${c} ${s[0]}")
+}

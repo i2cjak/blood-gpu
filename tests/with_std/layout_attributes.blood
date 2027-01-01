@@ -1,0 +1,40 @@
+// Source layouts of records with @repr(C) and @align(n), alone, together and
+// inside other types.
+@repr(C)
+@align(16)
+struct Cell { a: u8, b: u32, c: u8 }
+@align(16)
+@repr(C)
+struct Turned { a: u8, b: u32, c: u8 }
+@align(4)
+struct Low { a: u64, b: u8 }
+@align(1_6)
+struct Even { a: u8, b: u32 }
+@align(32)
+struct Far { a: u8 }
+struct Holds { i: Far, b: u64, c: u8 }
+struct Plain { a: u8, b: u64, c: u8 }
+@repr(C)
+struct Mixed { b: u8, i: Far, p: Plain, s: str, c: u8 }
+@repr(transparent)
+struct Text { a: str }
+@repr(C)
+@align(128)
+struct Line<T> { q: std.sync.Mutex<Vec<T>>, a: std.sync.Atomic<u32>, pad: [u64; 16], b: std.sync.Atomic<u32> }
+
+fn both<T: ?Discard>() -> u64 { std.mem.size_of<T>() * 1000 + std.mem.align_of<T>() }
+fn inner<T: ?Discard>() -> u64 { std.mem.size_of<Line<T>>() * 1000 + std.mem.align_of<Line<T>>() }
+fn cell<T>() -> u64 { std.mem.size_of<std.sync.Atomic<T>>() * 1000 + std.mem.align_of<std.sync.Atomic<T>>() }
+fn lock<T>() -> u64 { std.mem.size_of<std.sync.Mutex<T>>() * 1000 + std.mem.align_of<std.sync.Mutex<T>>() }
+
+fn main() -> u8 {
+    if both<Cell>() != 16016 || both<Turned>() != 16016 { return 1 }
+    if both<Low>() != 16008 || both<Even>() != 16016 { return 2 }
+    if both<Far>() != 32032 || both<Holds>() != 64032 || both<[Far; 3]>() != 96032 { return 3 }
+    if both<(u8, Far)>() != 64032 || both<Mixed>() != 128032 { return 4 }
+    if both<Text>() != 24008 { return 5 }
+    if inner<u8>() != 256128 || inner<str>() != 256128 { return 6 }
+    if cell<u8>() != 1001 || cell<u64>() != 8008 { return 7 }
+    if lock<u8>() != 24008 || lock<u64>() != 24008 || lock<str>() != 40008 { return 8 }
+    42
+}

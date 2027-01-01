@@ -1,0 +1,5 @@
+// A literal zero on the right of a vector is refused, as for numbers.
+fn main() -> u8 {
+    let r = std.simd.i32x4.splat(9) / 0
+    if r.lane(0) == 0 { 1 } else { 2 }
+}

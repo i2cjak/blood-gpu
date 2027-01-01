@@ -1,3 +1,0 @@
-// GAP: a @derive of a name that nothing declares; blood-gpu ignores derives it does not know
-@derive(Foo) struct B { c: u64 }
-pub fn main() -> u8 { 7 }

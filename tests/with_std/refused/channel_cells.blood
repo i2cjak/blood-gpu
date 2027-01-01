@@ -1,0 +1,76 @@
+// Items of every size through a channel: its ring (a capacity that is a power
+// of two), its locked queue (any other) and without a limit. Kept items must not
+// change when the sender goes on with its own, and records keep their fields.
+@derive(Copy)
+struct Pair { a: u8, b: u64 }
+@derive(Copy)
+struct Tiny { a: u8 }
+struct Named { name: str, n: u32 }
+
+fn trip<T: std.Copy + std.Portable + std.Eq>(cap: u64, x: T, y: T) -> u64 {
+    let ch = std.sync.Channel.new<T>(cap)
+    let good: u64 = 0
+    for round in 0u64..20 {
+        if ch.try_send(move x.clone()).is_ok() { good = good + 1 }
+        if ch.try_send(move y.clone()).is_ok() { good = good + 1 }
+        if ch.len() == 2 { good = good + 1 }
+        if ch.try_recv() is .Ok(got) { if got == x { good = good + 1 } }
+        if ch.try_recv() is .Ok(got) { if got == y { good = good + 1 } }
+        if ch.try_recv().is_err() { good = good + 1 }
+    }
+    ch.close()
+    if ch.is_closed() && ch.try_send(move x.clone()).is_err() { good = good + 1 }
+    ch.release()
+    good
+}
+
+fn records(cap: u64) -> u64 {
+    let ch = std.sync.Channel.new<Pair>(cap)
+    let p = Pair { a: 1, b: 10 }
+    let sum: u64 = 0
+    for i in 0u64..3 {
+        let _ = ch.try_send(p)
+        p.b = p.b + 1
+        p.a = 2
+    }
+    for i in 0u64..3 {
+        if ch.try_recv() is .Ok(got) { sum = sum * 100 + got.b + got.a.to_u64() }
+    }
+    ch.release()
+    sum
+}
+
+fn moved(cap: u64) -> u64 {
+    let ch = std.sync.Channel.new<Named>(cap)
+    let _ = ch.try_send(Named { name: "first", n: 7 })
+    let _ = ch.try_send(Named { name: "second", n: 9 })
+    let left = ch.into_vec()
+    let sum: u64 = 0
+    for one in left { sum = sum * 100 + one.name.len() * 10 + one.n.to_u64() }
+    sum
+}
+
+fn full() -> bool {
+    let ch = std.sync.Channel.new<u8>(2)
+    let first = ch.try_send(1).is_ok() && ch.try_send(2).is_ok()
+    let refused = ch.try_send(3).is_err()
+    let batch: std.Vec<u8> = []
+    let n = ch.drain(mut batch)
+    ch.release()
+    first && refused && n == 2 && batch[0] == 1 && batch[1] == 2
+}
+
+fn main() -> u8 {
+    for cap in [4u64, 3, 0, 64] {
+        if trip<u8>(cap, 255, 1) != 121 { return 1 }
+        if trip<u32>(cap, 4000000000, 2) != 121 { return 2 }
+        if trip<u64>(cap, 18000000000000000000, 3) != 121 { return 3 }
+        if trip<i16>(cap, -5, 300) != 121 { return 4 }
+        if trip<f64>(cap, -0.5, 2.25) != 121 { return 5 }
+        if trip<bool>(cap, true, false) != 121 { return 6 }
+        if records(cap) != 111314 { return 7 }
+        if moved(cap) != 5769 { return 8 }
+    }
+    if !full() { return 9 }
+    42
+}

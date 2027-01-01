@@ -68,7 +68,7 @@ int main(){
  auto request=[&](const string&input){
    starts={0};
    memcpy(source.reserve(input.size()+8),input.data(),input.size());
-   assert(analyse(input.size(),g,count,scratch,report));check();
+   assert(analyse(input.size(),g,count,scratch,report,false,false,0,MinTypeSlots));check();
    assert(g.base==base);
  };
  auto download=[&](){

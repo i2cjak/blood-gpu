@@ -1,0 +1,5 @@
+// A number on the right side is spread over the lanes, which are then checked.
+fn main() -> u8 {
+    let v = std.simd.u8x16.splat(250) + 10
+    std.simd.u8x16.lane(v, 0)
+}

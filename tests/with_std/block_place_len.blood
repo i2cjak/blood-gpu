@@ -1,0 +1,5 @@
+pub fn main() -> u8 {
+    let v: Vec<u64> = [41];
+    let n = { v }.len();
+    (n + v[0]).to_u8()
+}

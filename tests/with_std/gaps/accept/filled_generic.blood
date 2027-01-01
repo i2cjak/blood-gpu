@@ -1,0 +1,10 @@
+// A program cannot hand on a copier for its own T yet.
+struct Out { a: Vec<u8> }
+fn many<T>(n: u64, move x: T) -> Vec<T> { Vec.filled<T>(n, move x) }
+fn main() needs { std.sys.Stdio } {
+    let v = many<Out>(3, Out { a: [1u8] })
+    v[1].a.push(5u8)
+    let w: Vec<(Vec<u8>, u8)> = Vec.filled<(Vec<u8>, u8)>(2, ([1u8], 2u8))
+    w[0].0.push(5u8)
+    std.sys.Stdio.eprintln("${v[0].a.len()} ${v[1].a.len()} ${v[2].a.len()} ${w[0].0.len()} ${w[1].0.len()}")
+}

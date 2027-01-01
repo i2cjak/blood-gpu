@@ -1,0 +1,20 @@
+@derive(Copy)
+@repr(C, nopad)
+struct Time { seconds: i64, nanos: i64 }
+
+@derive(Copy)
+@repr(C, nopad)
+struct Mixed { a: u32, b: u16, c: u16, d: [u64; 2] }
+
+extern service Clock {
+    fn read(id: i32, mut out: Time) -> i32 = "clock_gettime"
+}
+
+pub fn main() -> u8 {
+    let t = Time { seconds: -1, nanos: -1 }
+    let code = provide { Clock } { Clock.read(1, mut t) }
+    let m = Mixed { a: 1, b: 2, c: 3, d: [4, 5] }
+    if code != 0 || t.seconds < 0 || t.nanos < 0 || t.nanos >= 1000000000 { return 1 }
+    if std.mem.size_of<Time>() != 16 || std.mem.size_of<Mixed>() != 24 { return 2 }
+    if m.a == 1 && m.b == 2 && m.c == 3 && m.d[1] == 5 { 42 } else { 3 }
+}

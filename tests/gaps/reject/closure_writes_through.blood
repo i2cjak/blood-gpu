@@ -1,0 +1,11 @@
+// GAP: a closure writes to a slice of the caller through a value that holds it; upstream answers cannot_mutate_immutable_borrow
+struct W { s: [u64] }
+fn run(f: u64 -> u64) -> u64 { f(1u64) }
+fn go(v: [u64]) -> u64 {
+ let w: W = W { s: v }
+ let r: u64 = run(|n| { w.s[0] = 9
+  n })
+ v[0] + r
+}
+pub fn main() -> u8 { let a: [u64; 1] = [7]
+ go(a[..]).to_u8() }

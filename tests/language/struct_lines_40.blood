@@ -1,0 +1,86 @@
+struct S {
+    f0: u64
+    f1: u8
+    f2: u8
+    f3: u64
+    f4: u8
+    f5: u8
+    f6: u64
+    f7: u8
+    f8: u8
+    f9: u64
+    f10: u8
+    f11: u8
+    f12: u64
+    f13: u8
+    f14: u8
+    f15: u64
+    f16: u8
+    f17: u8
+    f18: u64
+    f19: u8
+    f20: u8
+    f21: u64
+    f22: u8
+    f23: u8
+    f24: u64
+    f25: u8
+    f26: u8
+    f27: u64
+    f28: u8
+    f29: u8
+    f30: u64
+    f31: u8
+    f32: u8
+    f33: u64
+    f34: u8
+    f35: u8
+    f36: u64
+    f37: u8
+    f38: u8
+    f39: u64
+}
+pub fn main() -> u8 {
+    let s = S { f0: 0, f1: 1, f2: 2, f3: 3, f4: 4, f5: 5, f6: 6, f7: 7, f8: 8, f9: 9, f10: 10, f11: 11, f12: 12, f13: 13, f14: 14, f15: 15, f16: 16, f17: 17, f18: 18, f19: 19, f20: 20, f21: 21, f22: 22, f23: 23, f24: 24, f25: 25, f26: 26, f27: 27, f28: 28, f29: 29, f30: 30, f31: 31, f32: 32, f33: 33, f34: 34, f35: 35, f36: 36, f37: 37, f38: 38, f39: 39 }
+    if s.f0 != 0 { return 50 }
+    if s.f1 != 1 { return 51 }
+    if s.f2 != 2 { return 52 }
+    if s.f3 != 3 { return 53 }
+    if s.f4 != 4 { return 54 }
+    if s.f5 != 5 { return 55 }
+    if s.f6 != 6 { return 56 }
+    if s.f7 != 7 { return 57 }
+    if s.f8 != 8 { return 58 }
+    if s.f9 != 9 { return 59 }
+    if s.f10 != 10 { return 60 }
+    if s.f11 != 11 { return 61 }
+    if s.f12 != 12 { return 62 }
+    if s.f13 != 13 { return 63 }
+    if s.f14 != 14 { return 64 }
+    if s.f15 != 15 { return 65 }
+    if s.f16 != 16 { return 66 }
+    if s.f17 != 17 { return 67 }
+    if s.f18 != 18 { return 68 }
+    if s.f19 != 19 { return 69 }
+    if s.f20 != 20 { return 70 }
+    if s.f21 != 21 { return 71 }
+    if s.f22 != 22 { return 72 }
+    if s.f23 != 23 { return 73 }
+    if s.f24 != 24 { return 74 }
+    if s.f25 != 25 { return 75 }
+    if s.f26 != 26 { return 76 }
+    if s.f27 != 27 { return 77 }
+    if s.f28 != 28 { return 78 }
+    if s.f29 != 29 { return 79 }
+    if s.f30 != 30 { return 80 }
+    if s.f31 != 31 { return 81 }
+    if s.f32 != 32 { return 82 }
+    if s.f33 != 33 { return 83 }
+    if s.f34 != 34 { return 84 }
+    if s.f35 != 35 { return 85 }
+    if s.f36 != 36 { return 86 }
+    if s.f37 != 37 { return 87 }
+    if s.f38 != 38 { return 88 }
+    if s.f39 != 39 { return 89 }
+    42
+}

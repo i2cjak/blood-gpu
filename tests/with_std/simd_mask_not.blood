@@ -1,0 +1,58 @@
+@overflow(wrap)
+pub fn main() -> u8 {
+    // simd<bool, 2> via f64x2
+    let d2: [f64; 2] = [1.0, 2.0]
+    let a2 = std.simd.f64x2.load_slice(d2[..], 0u64)
+    let m2: simd<bool, 2> = a2 == 1.0
+    if (!m2).bitmask() != 2u32 { return 1u8 }
+    if (!!m2).bitmask() != 1u32 { return 2u8 }
+    if !(!m2).any() { return 3u8 }
+    if (!m2).all() { return 4u8 }
+
+    // simd<bool, 4> via u32x4
+    let d4 = [1u32, 2, 1, 4]
+    let a4 = std.simd.u32x4.load_slice(d4[..], 0u64)
+    let m4: simd<bool, 4> = a4 == 1u32
+    if (!m4).bitmask() != 0b1010u32 { return 5u8 }
+    if (!(a4 == 9u32)).bitmask() != 0b1111u32 { return 6u8 }
+    if !(!(a4 == 9u32)).all() { return 7u8 }
+
+    // simd<bool, 8> via u32x8
+    let d8 = [1u32, 2, 3, 4, 1, 2, 3, 4]
+    let a8 = std.simd.u32x8.load_slice(d8[..], 0u64)
+    let m8: simd<bool, 8> = a8 < 3u32
+    if (!m8).bitmask() != 0b11001100u32 { return 8u8 }
+    if (!!m8).bitmask() != 0b00110011u32 { return 9u8 }
+
+    // simd<bool, 16> via u8x16 (url/builder pattern)
+    let s16 = [
+        0x61u8, 0x2d, 0x2e, 0x30, 0x2b, 0x7a, 0x39, 0x21,
+        0x62u8, 0x63, 0x2d, 0x2e, 0x31, 0x32, 0x3f, 0x64
+    ]
+    let v16 = std.simd.u8x16.load(s16[..], 0u64)
+    let bad16: u32 = (!((((v16 | 32u8) - 'a') < 26u8) | ((v16 - '0') < 10u8) | (v16 == '-') | (v16 == '.'))).bitmask()
+    // indices 4 ('+'), 7 ('!'), 14 ('?') are bad
+    if bad16 != ((1u32 << 4u32) | (1u32 << 7u32) | (1u32 << 14u32)) { return 10u8 }
+
+    // simd<bool, 32> via u8x32 (url/idna pattern)
+    let s32 = [0x61u8; 32]
+    s32[0] = 0x2fu8
+    s32[15] = 0x3au8
+    s32[31] = 0x40u8
+    let v32 = std.simd.u8x32.load(s32[..], 0u64)
+    let bad32: u32 = (!((((v32 | 32u8) - 'a') < 26u8) | ((v32 - '0') < 10u8) | (v32 == '-') | (v32 == '.'))).bitmask()
+    if bad32 != (1u32 | (1u32 << 15u32) | (1u32 << 31u32)) { return 11u8 }
+
+    // simd<bool, 64> via u8x64
+    let s64 = [0u8; 64]
+    s64[0] = 1u8
+    s64[31] = 1u8
+    s64[63] = 1u8
+    let v64 = std.simd.u8x64.load(s64[..], 0u64)
+    let m64: simd<bool, 64> = v64 == 0u8
+    let nm64: simd<bool, 64> = !m64
+    if nm64.bitmask() != (1u64 | (1u64 << 31u32) | (1u64 << 63u32)) { return 12u8 }
+    if (!nm64).bitmask() != ~(1u64 | (1u64 << 31u32) | (1u64 << 63u32)) { return 13u8 }
+
+    42u8
+}

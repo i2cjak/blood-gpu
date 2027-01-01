@@ -1,0 +1,11 @@
+// GAP: a closure stores one captured view in another captured value; upstream answers view_escapes at the closure
+fn run(f: u64 -> u64) -> u64 { f(1u64) }
+pub fn main() -> u8 {
+ let a: [u64; 2] = [1, 2]
+ let w: ([u64], u64) = (a[..], 1u64)
+ let x: ([u64], u64) = (a[..], 1u64)
+ let r: u64 = run(|n| { w = x
+  n })
+ let y = w
+ let z = y
+ r.to_u8() }

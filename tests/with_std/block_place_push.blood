@@ -1,0 +1,6 @@
+struct S { v: Vec<u64> }
+pub fn main() -> u8 {
+    let s = S { v: [40] };
+    { s.v }.push(1);
+    (s.v.len() + s.v[0]).to_u8()
+}

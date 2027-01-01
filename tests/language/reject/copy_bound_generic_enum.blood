@@ -1,0 +1,4 @@
+@derive(Copy)
+enum E<T> { A { x: T }, B }
+fn f<T: std.Copy>(x: T) -> u64 { 1 }
+fn main() -> u8 { let v: E<str> = .A { x: "a" }; f(v).to_u8() }

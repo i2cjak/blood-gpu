@@ -19,7 +19,7 @@ pub fn main() -> u8 {
     if sp8t.bitmask() != 0xffu32 || !sp8t.all() { return 6u8 }
     if sp8f.bitmask() != 0u32 || sp8f.any() { return 7u8 }
 
-    // 2. boolx16: irregular mask + alternating odd-lane select case
+    // 2. Test boolx16 selection with irregular and alternating masks.
     let a16: [bool; 16] = [
         false, true, true, false, false, false, true, false,
         true, true, false, true, false, false, true, true

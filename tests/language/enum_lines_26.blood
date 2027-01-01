@@ -1,0 +1,88 @@
+@derive(Eq, Copy)
+enum Rule {
+    VAa
+    VBa
+    VCa
+    VDa
+    VEa
+    VFa
+    VGa
+    VHa
+    VIa
+    VJa
+    VKa
+    VLa
+    VMa
+    VNa
+    VOa
+    VPa
+    VQa
+    VRa
+    VSa
+    VTa
+    VUa
+    VVa
+    VWa
+    VXa
+    VYa
+    VZa
+}
+fn num(r: Rule) -> u64 {
+    match r {
+        .VAa => 0
+        .VBa => 1
+        .VCa => 2
+        .VDa => 3
+        .VEa => 4
+        .VFa => 5
+        .VGa => 6
+        .VHa => 7
+        .VIa => 8
+        .VJa => 9
+        .VKa => 10
+        .VLa => 11
+        .VMa => 12
+        .VNa => 13
+        .VOa => 14
+        .VPa => 15
+        .VQa => 16
+        .VRa => 17
+        .VSa => 18
+        .VTa => 19
+        .VUa => 20
+        .VVa => 21
+        .VWa => 22
+        .VXa => 23
+        .VYa => 24
+        .VZa => 25
+    }
+}
+pub fn main() -> u8 {
+    if num(.VAa) != 0 { return 1 }
+    if num(.VBa) != 1 { return 2 }
+    if num(.VCa) != 2 { return 3 }
+    if num(.VDa) != 3 { return 4 }
+    if num(.VEa) != 4 { return 5 }
+    if num(.VFa) != 5 { return 6 }
+    if num(.VGa) != 6 { return 7 }
+    if num(.VHa) != 7 { return 8 }
+    if num(.VIa) != 8 { return 9 }
+    if num(.VJa) != 9 { return 10 }
+    if num(.VKa) != 10 { return 11 }
+    if num(.VLa) != 11 { return 12 }
+    if num(.VMa) != 12 { return 13 }
+    if num(.VNa) != 13 { return 14 }
+    if num(.VOa) != 14 { return 15 }
+    if num(.VPa) != 15 { return 16 }
+    if num(.VQa) != 16 { return 17 }
+    if num(.VRa) != 17 { return 18 }
+    if num(.VSa) != 18 { return 19 }
+    if num(.VTa) != 19 { return 20 }
+    if num(.VUa) != 20 { return 21 }
+    if num(.VVa) != 21 { return 22 }
+    if num(.VWa) != 22 { return 23 }
+    if num(.VXa) != 23 { return 24 }
+    if num(.VYa) != 24 { return 25 }
+    if num(.VZa) != 25 { return 26 }
+    42
+}

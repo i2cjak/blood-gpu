@@ -40,6 +40,25 @@ def long_functions():
             ["long_copies_twice", "use_after_move", head + " eat(move r) + eat(move r)\n}\n"]]
 
 
+def linear_patterns():
+    """Spread enum references across declaration groups and exercise a late linear payload."""
+    for count, wrapper in [(65, "E{}"), (100, "S{}"), (500, "(E{}, u64)")]:
+        source = ["linear struct Tok { id: u64 }"]
+        for i in range(count):
+            leaf = "Tok" if i == count - 1 else "u64"
+            source.append(f"enum E{i} {{ Value({leaf}), Empty }}")
+            source.append(f"struct S{i} {{ x: E{i} }}")
+            source.extend(f"struct Pad{i}_{k} {{}}" for k in range(30))
+        fields = [wrapper.format(i) for i in range(count)]
+        arms = [f"A{i}(" + ", ".join(fields[i:i+10]) + ")" for i in range(0, count, 10)]
+        source.append("enum Wide { Empty, " + ", ".join(arms) + " }")
+        source.append("pub fn main() -> u8 { 42 }")
+        head = "\n".join(source) + "\n"
+        yield [f"linear_fan_{count}", "accept", head + "fn probe(move x: Wide) -> Wide { move x }\n"]
+        if count == 500:
+            yield ["linear_fan_discard", "linear_not_consumed", head + "fn probe(move x: Wide) { }\n"]
+
+
 def ask(source):
     """Blood's exit code and output for one program."""
     env = dict(os.environ, BLOOD_CACHE_DIR=str(ROOT / ".local/cache/blood"), XDG_CACHE_HOME=str(ROOT / ".local/cache"))
@@ -108,7 +127,7 @@ def main():
                 case[1] = verdict
         CASES.write_text("".join(f"=== {n} | {v}\n{s}" for n, v, s in cases))
     if o.gpu:
-        sys.exit(gpu([c for c in cases + long_functions() if o.filter in c[0]], o.gpu, o.v))
+        sys.exit(gpu([c for c in cases + long_functions() + list(linear_patterns()) if o.filter in c[0]], o.gpu, o.v))
 
 
 if __name__ == "__main__":

@@ -13,6 +13,26 @@ offset in the diagnostic is zero even after a retained library. A missing
 nonzero child in substitution propagates zero up the tree. Zero itself is
 legal for an empty parameter list, the end of a list or a zero array length.
 
+Only exhaustion sets a separate flag in the shared report. An ordinary
+limit at byte zero does not set it. For an application the host reruns
+the same input on the GPU once with four times the request slots,
+never beyond 8,388,608 slots. Each attempt clears the report,
+request slots and Copy marks. The next request starts with its own normal
+size. A retained library keeps its original type capacity. If the larger table fits, a
+competing diagnostic can now surface instead of the capacity error.
+
+For the binary Copy tree in `tests/full_table.py`, ten levels fit after
+one retry. Eleven levels exceed 16,384 slots. Both reference modes accept
+that case, recorded in `tests/gaps/accept/copy_distinct_parts.blood`.
+
+The host handles lowering and type exhaustion in one loop. It reads both
+signals from the existing final report. Only a body shortage needs a
+second download for the allocation size. Each body can grow by eight
+twice, within a shared 128 MiB growth budget. A larger type table survives
+body retries, and per-body sizes survive a type retry. Parser nodes, operations and names grow
+together for each affected body. A parser shortage stops the pipeline
+before resolve can read an incomplete tree. The next request resets both limits.
+
 ## Caller audit
 
 These are source lines before the change. The table describes the effect of
@@ -72,3 +92,26 @@ overflow, recovery, a competing diagnostic, a tuple introduced in lowering,
 and a retained collision chain across the wrap point. It compares whole
 executables on success and checks status, text, position and absence of an
 output file on failure.
+
+## Lookup cost on rich-1024
+
+Each value is the median ratio to the compiler at 1717b02 over balanced
+pairs. Each group used its own session. The first three variants used
+eight pairs each. The remaining comparisons used sixteen.
+
+| Session | Change | Resolve | Device total |
+| --- | --- | ---: | ---: |
+| 1 | f1, larger Types object | 0.987 | 0.980 |
+| 1 | f2, table header and separate slow path | 0.982 | 0.976 |
+| 1 | f3, table header and inline full scan | 1.009 | 1.006 |
+| 2 | Baseline against itself | 0.999 | 1.005 |
+| 2 | Only propagate missing children in subst | 1.000 | 1.004 |
+| 2 | c1, cache lookup metadata | 1.022 | 1.011 |
+| 3 | Baseline against itself | 0.998 | 0.997 |
+| 3 | f3 repeated | 1.022 | 1.012 |
+| 3 | c2, stop all workers on exhaustion | 1.026 | 1.023 |
+
+We kept f3. In resolve, c2 reduced the frame for Types::make from 24
+bytes to 16 without improving time. The isolated subst checks showed
+no measurable cost. The cause of the roughly 2% increase in resolve
+time remains unknown.

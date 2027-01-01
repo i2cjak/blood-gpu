@@ -1,0 +1,9 @@
+enum E { A { x: u8 }, B { y: u8, z: Option<u8> } }
+fn main() -> u8 {
+    let e = E.B { y: 42, z: .None }
+    if e is .B { y, z: .None }
+    {
+        return y
+    }
+    0
+}

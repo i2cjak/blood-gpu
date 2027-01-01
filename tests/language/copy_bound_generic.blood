@@ -1,0 +1,16 @@
+// A generic type is Copy when what it stores of its arguments is. An argument it does not store may be anything.
+@derive(Copy)
+struct S<T> { n: u64, x: Option<T> }
+@derive(Copy)
+struct Phantom<T> { n: u64 }
+@derive(Copy)
+enum E<T> { A { x: T }, B }
+@derive(Copy)
+struct Q { n: u64 }
+fn f<T: std.Copy>(x: T, n: u64) -> u64 { n }
+fn main() -> u8 {
+    let s: S<(u64, Q)> = S { n: 1, x: .Some((1, Q { n: 2 })) }
+    let p: Phantom<str> = Phantom { n: 1 }
+    let e: E<u64> = .A { x: 4 }
+    (f(s, 3) + f(p, 40) + f(e, 100)).to_u8()
+}

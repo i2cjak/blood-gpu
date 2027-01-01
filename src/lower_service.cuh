@@ -79,7 +79,8 @@ D __noinline__ void Lower::standard(int s,int level){
 // One layer for one service needs no ordering. Most provides are like that.
 D __noinline__ int Lower::provide(int x,int entries,int body,int want,int own){
  Node&e=node(entries);int l=e.c;
- if(!entries||e.next||e.b||l<0||d[l].tag!=Layer||d[l].arity!=1)return provideAll(x,entries,body,want,own);
+ bool one=(entries!=0)&!e.next&!e.b&(l>=0);if(one){const Decl&f=d[l];one=(f.tag==Layer)&(f.arity==1);}
+ if(!one)return provideAll(x,entries,body,want,own);
  int old=live,before=pending;
  build(l,e.a,x);pending=before;emit(Store,bind(-1,Named+d[l].params[0]));
  owning=own;int ty=lower(body,want);live=old;return ty;}
@@ -95,12 +96,25 @@ D __noinline__ int Lower::provideAll(int x,int entries,int body,int want,int own
  if(l<0||d[l].tag!=Service||(d[l].ops&&!d[l+1].intrinsic))return false;
  emit(Push);emit(Store,bind(-1,Named+l));return true;};
  for(int z=entries;z&&!r->error;z=node(z).next){
- Node e=node(z);int l=e.c,as=e.b?find(e.b):-1;
- if(e.b&&(as<0||d[as].tag!=Service)){fail(9,e.b);break;}
+ Node e=node(z);int l=e.c,as=e.b-1;
+ if(e.b&&d[as].tag!=Service){fail(9,e.pos);break;}
  if(bare(l)){if(e.a||e.b)fail(9,e.pos);continue;}
  if(l>=0&&d[l].tag==Group){
  if(e.a||e.b)fail(9,e.pos);
- for(int q=0;q<d[l].arity;q++)if(!bare(d[l].params[q]))add(d[l].params[q],0,-1,e.pos);
+ // Expand in source order, including nested bundles such as std.sys.Host.
+ // Each pending member needs at least one leaf. Bound the full walk
+ // by the number of leaves times the maximum acyclic path length.
+ int pendingLayers[MaxFields],left=1;
+ U budget=U(r->nf)*MaxFields;pendingLayers[0]=l;
+ while(left&&!r->error){
+ int id=pendingLayers[--left];
+ while(d[id].tag==Group){
+ Decl&group=d[id];
+ if(!group.arity||!budget--){fail(9,e.pos);break;}
+ if(left+group.arity>MaxFields){fail(8,e.pos);break;}
+ for(int q=group.arity-1;q>0;q--)pendingLayers[left++]=group.params[q];
+ id=group.params[0];}
+ if(!r->error&&!bare(id))add(id,0,-1,e.pos);}
  }else add(l,e.a,as,e.pos);}
  auto lists=[](const int*v,int count,int s){for(int j=0;j<count;j++)if(v[j]==s)return true;return false;};
  auto gives=[&](Use&u,int s){return u.as>=0?u.as==s:lists(d[u.layer].params.near,d[u.layer].arity,s);};

@@ -48,13 +48,13 @@ int main(){
  s+="enum Ordering{Less,Equal,Greater}trait Eq{fn eq(a:Self,b:Self)->bool}trait Ord{fn cmp(a:Self,b:Self)->Ordering}struct Range{cur:u64,end:u64}enum Option<T>{None,Some(T)}enum Result<T,E>{Ok(T),Err(E)}\n";
  int n=s.size(),cap=n/8+1,files=(n+4)&~3;s.resize(files+starts.size()*4);memcpy(&s[files],starts.data(),starts.size()*4);
  Report r{};r.entry=-1;
- Source src{zeroed<char>(s.size()+8),zeroed<Token>(n+Before+After)+Before,zeroed<Report>(1),zeroed<int>(cap),nullptr,n,cap,int(starts.size())};
+ Source src{zeroed<char>(s.size()+8),zeroed<Token>(n+Before+After)+Before,zeroed<RequestReport>(1),zeroed<int>(cap),nullptr,n,cap,int(starts.size())};
  src.files=(int*)(src.s+files);
  GPU(cudaMemcpy(src.r,&r,sizeof r,cudaMemcpyHostToDevice));GPU(cudaMemcpy(src.s,s.data(),s.size(),cudaMemcpyHostToDevice));
  frontend(src,false);r=host(src.r,1)[0];assert(!r.error&&r.nf>0);
  int nf=r.nf,nt=r.nt;src.cap=nf;
- Job g{src,zeroed<Decl>(nf),zeroed<Function>(nf),zeroed<unsigned char>(1<<20),1<<20,{zeroed<int>(tableSize(nf)),tableSize(nf)-1},reserveTypes(n,src.r)};
- items<<<nf,1>>>(g);allot(g,nt,r);
+ Job g{src,zeroed<Decl>(nf),zeroed<Function>(nf),zeroed<unsigned char>(1<<20),1<<20,{zeroed<int>(tableSize(nf)),tableSize(nf)-1},reserveTypes(n,nf,src.r)};
+ int*pool=zeroed<int>(4*(nt+After));items<<<nf,1>>>(g,pool);allot(g,nt,r);
  auto d=host(g.d,nf);auto t=host(g.t,nt);
  auto spell=[&](int x){return s.substr(t[x].pos,t[x].len);};
  auto name=[&](int i){string z=spell(d[i].name);return d[i].member?z+"."+spell(d[i].member):z;};

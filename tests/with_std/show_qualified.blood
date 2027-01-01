@@ -1,0 +1,9 @@
+// The text names a type without its namespace.
+@derive(std.Show)
+struct geo.P { n: u64 }
+@derive(std.Show)
+enum geo.E { A, B(geo.P) }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let p = geo.P { n: 5 }
+    std.sys.Stdio.write_out("${p} ${geo.E.A} ${geo.E.B(geo.P { n: 1 })}\n")?
+    0 }

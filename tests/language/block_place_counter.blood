@@ -1,0 +1,8 @@
+pub fn main() -> u8 {
+    let s = 0u64;
+    for n in 0..3 {
+        { n } = 2;
+        s += n
+    }
+    s.to_u8()
+}

@@ -1,0 +1,7 @@
+struct P { n: u64 }
+impl std.Show for P { fn show(x: Self, mut s: str) { s.push("<${x.n}>") } }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let a = [P { n: 1 }, P { n: 2 }]
+    let b = [1u64, 2]
+    std.sys.Stdio.write_out("${b} ${a}\n")?
+    0 }

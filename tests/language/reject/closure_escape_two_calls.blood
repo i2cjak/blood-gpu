@@ -1,0 +1,15 @@
+struct S { f: fn(u64) -> u64 }
+fn id(x: u64) -> u64 { x }
+fn burn(n: u64) -> u64 { let a = [n, n + 1, n + 2, n + 3, n + 4, n + 5, n + 6, n + 7]
+ let s: u64 = 0
+ for i in 0..8 { s = s + a[i] * 3 }
+ if n > 0 { s + burn(n - 1) } else { s } }
+fn churn(n: u64) -> u64 { let t = ""
+ for i in 0..n { t = "$t$i" }
+ t.len() }
+fn mk(k: u64) -> S { S { f: |x| x + k } }
+pub fn main() -> u8 { let s = mk(40)
+ let o = mk(7)
+ let q = (o.f)(1)
+ let z = burn(20) + churn(50)
+ if (s.f)(2) == 42 { 42 } else { if z == 0 { 2 } else { 1 } } }

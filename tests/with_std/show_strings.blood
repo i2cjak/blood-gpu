@@ -1,0 +1,23 @@
+// Text inside derived types is shown as it is, without quotes and escapes, in every container.
+@derive(std.Show)
+struct P { s: str, n: u64 }
+@derive(std.Show)
+enum E { A(str), B { x: str, y: str } }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for s in ["", "q\"q", "b\\b", "n\nn", "t\tt", "r\rr", "z\0z", "é ü 漢字 🩸", "$$ {} } {", "a long text that does not fit in a few words of memory, so it lies somewhere else"] {
+        std.sys.Stdio.write_out("[$s]\n")?
+        std.sys.Stdio.write_out("[${P { s: s.clone(), n: 1 }}]\n")?
+        std.sys.Stdio.write_out("[${E.A(s.clone())} ${E.B { x: s.clone(), y: s.clone() }}]\n")?
+        std.sys.Stdio.write_out("[${(s.clone(), s.clone())}]\n")?
+        let o: Option<str> = .Some(s.clone())
+        let r: Result<str, u64> = .Ok(s.clone())
+        let f: Result<u64, str> = .Err(s.clone())
+        let v: Vec<str> = Vec.new()
+        v.push(s.clone())
+        v.push(s.clone())
+        let w: Vec<P> = Vec.new()
+        w.push(P { s: s.clone(), n: 2 })
+        std.sys.Stdio.write_out("$o $r $f $v $w\n")?
+    }
+    0
+}

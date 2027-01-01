@@ -1,5 +1,0 @@
-// GAP: a colon after the name of a trait needs a trait behind it; here it may stand alone
-trait Y:{ fn v(a: Self) -> u64 }
-struct A { x: u64 }
-impl Y for A { fn v(a: Self) -> u64 { a.x } }
-pub fn main() -> u8 { A { x: 7 }.v().to_u8() }

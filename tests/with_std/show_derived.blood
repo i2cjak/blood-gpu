@@ -1,0 +1,38 @@
+// @derive(std.Show) writes the names of the type, its variant and its fields.
+fn hex(x: u64, mut s: str) { s.push("#"); s.push("${x + 1}") }
+fn other(x: Whole, mut s: str) { s.push("other") }
+@derive(std.Show)
+struct In { x: f64 }
+@derive(std.Show)
+struct Out { a: In, b: Option<In>, c: Vec<In>, d: (In, bool), e: () }
+@derive(std.Show)
+struct N {}
+@derive(std.Show)
+struct W<T> { v: T }
+@derive(std.Show)
+enum G<T> { X(T, u8), Y { a: T }, Z }
+@derive(std.Show)
+enum E { A(u64), B(E2, str), C }
+@derive(std.Show)
+enum E2 { X(bool), Y { k: i8 } }
+@derive(std.Show)
+struct Field { @std.Show(show: hex) n: u64, m: u64 }
+@derive(std.Show) @std.Show(show: other)
+struct Whole { n: u64 }
+struct Plain { x: u64 }
+@derive(std.Show)
+struct Never { a: Plain }
+fn text<T: std.Show>(x: T) -> str { "[${x}]" }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let v = Vec.new<In>()
+    v.push(In { x: 1.5 })
+    let a = Out { a: In { x: 0.1 }, b: .Some(In { x: 2.0 }), c: v, d: (In { x: 1e30 }, true), e: () }
+    std.sys.Stdio.write_out("${a}\n")?
+    let g: G<str> = .Z
+    std.sys.Stdio.write_out("${W { v: W { v: 1u64 } }} ${N {}} ${G.X(1i32, 2u8)} ${G.Y { a: true }} ${g}\n")?
+    for e in [E.A(4), E.B(E2.X(true), "q"), E.B(E2.Y { k: -3 }, ""), E.C] { std.sys.Stdio.write_out("<${e}>\n")? }
+    std.sys.Stdio.write_out("${Field { n: 5, m: 6 }} ${Whole { n: 5 }}\n")?
+    let o: Option<In> = .Some(In { x: 1.0 })
+    std.sys.Stdio.write_out("${text(In { x: 3.0 })} ${text(o)} ${text((1u8, In { x: 2.0 }))}\n")?
+    0
+}

@@ -18792,3 +18792,1747 @@ fn go() -> u64 {
  1
 }
 fn main() -> u8 { 3 }
+=== closure_struct_assigned | view_escapes
+struct W { s: [u64] }
+fn run(f: u64 -> u64) -> u64 { f(1u64) }
+fn poke(mut w: W, move x: W) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: W = W { s: a[..] }
+ let x: W = W { s: a[..] }
+ let r: u64 = run(|n| { w = x
+ n })
+ a[0] = 5
+ let y = w
+ let z = y
+ 1
+}
+pub fn main() -> u8 { 3 }
+=== closure_struct_assigned_ok | view_escapes
+struct W { s: [u64] }
+fn run(f: u64 -> u64) -> u64 { f(1u64) }
+fn poke(mut w: W, move x: W) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: W = W { s: a[..] }
+ let x: W = W { s: a[..] }
+ let r: u64 = run(|n| { w = x
+ n })
+ let y = w
+ let z = y
+ 1
+}
+pub fn main() -> u8 { 3 }
+=== closure_option_assigned | view_escapes
+struct W { s: [u64] }
+fn run(f: u64 -> u64) -> u64 { f(1u64) }
+fn poke(mut w: W, move x: W) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: Option<[u64]> = .Some(a[..])
+ let x: Option<[u64]> = .Some(a[..])
+ let r: u64 = run(|n| { w = x
+ n })
+ a[0] = 5
+ let y = w
+ let z = y
+ 1
+}
+pub fn main() -> u8 { 3 }
+=== closure_tuple_assigned | view_escapes
+struct W { s: [u64] }
+fn run(f: u64 -> u64) -> u64 { f(1u64) }
+fn poke(mut w: W, move x: W) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: ([u64], u64) = (a[..], 1u64)
+ let x: ([u64], u64) = (a[..], 1u64)
+ let r: u64 = run(|n| { w = x
+ n })
+ a[0] = 5
+ let y = w
+ let z = y
+ 1
+}
+pub fn main() -> u8 { 3 }
+=== closure_struct_lent | closure
+struct W { s: [u64] }
+fn run(f: u64 -> u64) -> u64 { f(1u64) }
+fn poke(mut w: W, move x: W) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: W = W { s: a[..] }
+ let x: W = W { s: a[..] }
+ let r: u64 = run(|n| { poke(mut w, x)
+ n })
+ a[0] = 5
+ let y = w
+ let z = y
+ 1
+}
+pub fn main() -> u8 { 3 }
+=== closure_array_changed | live_view
+struct W { s: [u64] }
+fn run(f: u64 -> u64) -> u64 { f(1u64) }
+fn poke(mut w: W, move x: W) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: W = W { s: a[..] }
+ let x: W = W { s: a[..] }
+ let r: u64 = run(|n| { a[0] = 5
+ n })
+ let y = w
+ let z = y
+ 1
+}
+pub fn main() -> u8 { 3 }
+=== closure_array_changed_ok | accept
+struct W { s: [u64] }
+fn run(f: u64 -> u64) -> u64 { f(1u64) }
+fn poke(mut w: W, move x: W) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: W = W { s: a[..] }
+ let x: W = W { s: a[..] }
+ let r: u64 = run(|n| { a[0] = 5
+ n })
+ 1
+}
+pub fn main() -> u8 { 3 }
+=== closure_inner | live_view
+struct W { s: [u64] }
+fn run(f: u64 -> u64) -> u64 { f(1u64) }
+fn poke(mut w: W, move x: W) { w = x }
+fn go() -> u64 {
+ let a: [u64; 2] = [1, 2]
+ let w: W = W { s: a[..] }
+ let x: W = W { s: a[..] }
+ let r: u64 = run(|n| {
+  w = x
+  a[0] = 5
+  let y = w
+  let z = y
+ n })
+ 1
+}
+pub fn main() -> u8 { 3 }
+=== call_slice | live_view
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ both(v, mut a).to_u8() }
+=== call_array | live_view
+fn arr(v: [u8], mut w: [u8; 2]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ arr(v, mut a).to_u8() }
+=== call_swapped | live_view
+fn bs(mut w: [u8], v: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ bs(mut a, v).to_u8() }
+=== call_range | live_view
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ both(v[0..1], mut a).to_u8() }
+=== call_struct | live_view
+struct W { s: [u8], k: u64 }
+fn wb(v: W, mut w: [u8]) -> u64 { w[0] = 9u8
+ v.s[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let p = W { s: a[..], k: 1u64 }
+ wb(p, mut a).to_u8() }
+=== call_struct_field | live_view
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+struct W { s: [u8], k: u64 }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let p = W { s: a[..], k: 1u64 }
+ both(p.s, mut a).to_u8() }
+=== call_through_id | live_view
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+fn id(v: [u8]) -> [u8] { v }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ both(id(v), mut a).to_u8() }
+=== call_id_direct | live_view
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+fn id(v: [u8]) -> [u8] { v }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ both(id(a[..]), mut a).to_u8() }
+=== call_second_name | live_view
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ let u = v
+ both(u, mut a).to_u8() }
+=== call_if_arg | live_view
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ both(if o[0] > 1u8 { v } else { o[..] }, mut a).to_u8() }
+=== call_block_arg | live_view
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ both({ v }, mut a).to_u8() }
+=== call_some | live_view
+fn opt(v: Option<[u8]>, mut w: [u8]) -> u64 { w[0] = 9u8
+ if v is .Some(s) { s[0].to_u64() } else { 0u64 } }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ opt(.Some(v), mut a).to_u8() }
+=== call_build_arg | live_view
+struct W { s: [u8], k: u64 }
+fn wb(v: W, mut w: [u8]) -> u64 { w[0] = 9u8
+ v.s[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ wb(W { s: v, k: 1u64 }, mut a).to_u8() }
+=== call_tuple_arg | live_view
+fn tp(v: ([u8], u64), mut w: [u8]) -> u64 { w[0] = 9u8
+ v.0[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ tp((v, 1u64), mut a).to_u8() }
+=== call_field_same | live_view
+fn arr(v: [u8], mut w: [u8; 2]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+struct H { a: [u8; 2], b: [u8; 2] }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let h = H { a: a, b: o }
+ let v: [u8] = h.a[..]
+ arr(v, mut h.a).to_u8() }
+=== call_loop | live_view
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ let t = 0u64
+ for i in 0..2 { t += both(v, mut a) }
+ t.to_u8() }
+=== call_write_in_arg | live_view
+fn two(v: [u8], n: u64) -> u64 { v[0].to_u64() + n }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ two(v, { a[0] = 9u8
+ 1u64 }).to_u8() }
+=== call_fnvalue | live_view
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+fn ap(f: fn([u8], mut [u8]) -> u64, v: [u8], mut w: [u8]) -> u64 { f(v, mut w) }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ let r = ap(both, v, mut a)
+ r.to_u8() }
+=== call_vec_lender | accept
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let r = both(o[..], mut a)
+ r.to_u8() }
+=== call_recv_view_struct | live_view
+struct W { s: [u8], k: u64 }
+fn W.mx(p: W, mut w: [u8]) -> u64 { w[0] = 9u8
+ p.s[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let p = W { s: a[..], k: 1u64 }
+ p.mx(mut a).to_u8() }
+=== call_recv_lender | live_view
+struct H { a: [u8; 2], b: [u8; 2] }
+fn H.mx(mut h: H, v: [u8]) -> u64 { h.a[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let h = H { a: a, b: o }
+ let v: [u8] = h.a[..]
+ h.mx(v).to_u8() }
+=== call_recv_lender_other_ok | accept
+struct H { a: [u8; 2], b: [u8; 2] }
+fn H.mx(mut h: H, v: [u8]) -> u64 { h.a[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let h = H { a: a, b: o }
+ let v: [u8] = a[..]
+ h.mx(v).to_u8() }
+=== call_in_tuple | live_view
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let q: ([u8], u64) = (a[..], 1u64)
+ both(q.0, mut a).to_u8() }
+=== call_in_tuple_whole | live_view
+fn tp(v: ([u8], u64), mut w: [u8]) -> u64 { w[0] = 9u8
+ v.0[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let q: ([u8], u64) = (a[..], 1u64)
+ tp(q, mut a).to_u8() }
+=== call_in_option | live_view
+fn opt(v: Option<[u8]>, mut w: [u8]) -> u64 { w[0] = 9u8
+ if v is .Some(s) { s[0].to_u64() } else { 0u64 } }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let q: Option<[u8]> = .Some(a[..])
+ opt(q, mut a).to_u8() }
+=== call_in_closure | live_view
+fn ap(f: u64 -> u64, mut w: [u8]) -> u64 { w[0] = 9u8
+ f(0u64) }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ ap(|n| { v[0].to_u64() + n }, mut a).to_u8() }
+=== call_closure_direct | live_view
+fn ap(f: u64 -> u64, mut w: [u8]) -> u64 { w[0] = 9u8
+ f(0u64) }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ ap(|n| { a[0].to_u64() + n }, mut a).to_u8() }
+=== call_three_args | live_view
+fn th(v: [u8], n: u64, mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() + n }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ th(v, 1u64, mut a).to_u8() }
+=== call_three_two_views | live_view
+fn th(u: [u8], v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ th(o[..], v, mut a).to_u8() }
+=== call_last_use_before_ok | accept
+fn num(n: u64, mut w: [u8]) -> u64 { w[0] = 9u8
+ n }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ let n = v[0].to_u64()
+ num(n, mut a).to_u8() }
+=== call_other_ok | accept
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ both(v, mut o).to_u8() }
+=== call_number_ok | accept
+fn num(n: u64, mut w: [u8]) -> u64 { w[0] = 9u8
+ n }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ num(v[0].to_u64(), mut a).to_u8() }
+=== call_len_ok | accept
+fn num(n: u64, mut w: [u8]) -> u64 { w[0] = 9u8
+ n }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ num(v.len, mut a).to_u8() }
+=== call_field_ok | accept
+fn arr(v: [u8], mut w: [u8; 2]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+struct H { a: [u8; 2], b: [u8; 2] }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let h = H { a: a, b: o }
+ let v: [u8] = h.a[..]
+ arr(v, mut h.b).to_u8() }
+=== call_copy_ok | accept
+fn num(n: u64, mut w: [u8]) -> u64 { w[0] = 9u8
+ n }
+struct W { s: [u8], k: u64 }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let p = W { s: a[..], k: 5u64 }
+ num(p.k, mut a).to_u8() }
+=== call_reset_ok | accept
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ v = o[..]
+ both(v, mut a).to_u8() }
+=== call_after_ok | accept
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ let n = v[0]
+ both(o[..], mut a).to_u8() + n }
+=== call_array_copy_ok | accept
+fn arr(v: [u8], mut w: [u8; 2]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let q = a
+ arr(q[..], mut a).to_u8() }
+=== call_nested_num_ok | accept
+fn num(n: u64, mut w: [u8]) -> u64 { w[0] = 9u8
+ n }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ num(num(v[0].to_u64(), mut o), mut a).to_u8() }
+=== call_loop_ok | accept
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let t = 0u64
+ for i in 0..2 { let v: [u8] = o[..]
+ t += both(v, mut a) }
+ t.to_u8() }
+=== call_id_after | live_view
+fn id(v: [u8]) -> [u8] { v }
+fn bi(mut w: [u8], v: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ bi(mut a, id(a[..])).to_u8() }
+=== call_closure_number | call_aliases
+fn nk(f: u64 -> u64, mut k: u64) -> u64 { k = 9u64
+ f(0u64) }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let k = 1u64
+ nk(|n| { k + n }, mut k).to_u8() }
+=== call_closure_other_field | call_aliases
+struct H { a: [u8; 2], b: [u8; 2] }
+fn ar(f: u64 -> u64, mut w: [u8; 2]) -> u64 { w[0] = 9u8
+ f(0u64) }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let h = H { a: a, b: o }
+ ar(|n| { h.a[0].to_u64() + n }, mut h.b).to_u8() }
+=== call_closure_same_field | call_aliases
+struct H { a: [u8; 2], b: [u8; 2] }
+fn ar(f: u64 -> u64, mut w: [u8; 2]) -> u64 { w[0] = 9u8
+ f(0u64) }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let h = H { a: a, b: o }
+ ar(|n| { h.a[0].to_u64() + n }, mut h.a).to_u8() }
+=== call_closure_after | live_view
+fn pa(mut w: [u8], f: u64 -> u64) -> u64 { w[0] = 9u8
+ f(0u64) }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ pa(mut a, |n| { a[0].to_u64() + n }).to_u8() }
+=== call_closure_other_ok | accept
+fn ap(f: u64 -> u64, mut w: [u8]) -> u64 { w[0] = 9u8
+ f(0u64) }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ ap(|n| { o[0].to_u64() + n }, mut a).to_u8() }
+=== call_closure_len | accept
+fn ap(f: u64 -> u64, mut w: [u8]) -> u64 { w[0] = 9u8
+ f(0u64) }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ ap(|n| { a.len + n }, mut a).to_u8() }
+=== call_some_direct | live_view
+fn opt(v: Option<[u8]>, mut w: [u8]) -> u64 { w[0] = 9u8
+ if v is .Some(s) { s[0].to_u64() } else { 0u64 } }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ opt(.Some(a[..]), mut a).to_u8() }
+=== call_build_direct | live_view
+struct W { s: [u8], k: u64 }
+fn wb(v: W, mut w: [u8]) -> u64 { w[0] = 9u8
+ v.s[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ wb(W { s: a[..], k: 1u64 }, mut a).to_u8() }
+=== call_build_after | live_view
+struct W { s: [u8], k: u64 }
+fn bw(mut w: [u8], v: W) -> u64 { w[0] = 9u8
+ v.s[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ bw(mut a, W { s: a[..], k: 1u64 }).to_u8() }
+=== call_if_direct | live_view
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ both(if o[0] > 1u8 { a[..] } else { o[..] }, mut a).to_u8() }
+=== call_block_direct | live_view
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ both({ a[..] }, mut a).to_u8() }
+=== call_tuple_direct | live_view
+fn tp(v: ([u8], u64), mut w: [u8]) -> u64 { w[0] = 9u8
+ v.0[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ tp((a[..], 1u64), mut a).to_u8() }
+=== call_id_other_field_ok | accept
+fn arr(v: [u8], mut w: [u8; 2]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+struct H { a: [u8; 2], b: [u8; 2] }
+fn id(v: [u8]) -> [u8] { v }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let h = H { a: a, b: o }
+ arr(id(h.a[..]), mut h.b).to_u8() }
+=== call_id_same_field | live_view
+fn arr(v: [u8], mut w: [u8; 2]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+struct H { a: [u8; 2], b: [u8; 2] }
+fn id(v: [u8]) -> [u8] { v }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let h = H { a: a, b: o }
+ arr(id(h.a[..]), mut h.a).to_u8() }
+=== call_copy_array_direct | aliased_call_arguments
+fn ca(v: [u8; 2], mut w: [u8; 2]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ ca(a, mut a).to_u8() }
+=== call_number_direct_ok | accept
+fn num(n: u64, mut w: [u8]) -> u64 { w[0] = 9u8
+ n }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ num(a[0].to_u64(), mut a).to_u8() }
+=== call_number_elem_ok | accept
+fn ne(n: u8, mut w: [u8]) -> u64 { w[0] = 9u8
+ n.to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ ne(a[0], mut a).to_u8() }
+=== call_len_direct_ok | accept
+fn num(n: u64, mut w: [u8]) -> u64 { w[0] = 9u8
+ n }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ num(a.len, mut a).to_u8() }
+=== call_nested_call_num_ok | accept
+fn num(n: u64, mut w: [u8]) -> u64 { w[0] = 9u8
+ n }
+fn sum(v: [u8]) -> u64 { v[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ num(sum(a[..]), mut a).to_u8() }
+=== call_slice_method | live_view
+trait Mx { fn mx(v: Self, mut w: [u8]) -> u64 }
+impl Mx for [u8] { fn mx(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() } }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ v.mx(mut a).to_u8() }
+=== call_trait_recv_view | live_view
+struct W { s: [u8], k: u64 }
+trait Mx { fn mx(v: Self, mut w: [u8]) -> u64 }
+impl Mx for W { fn mx(v: W, mut w: [u8]) -> u64 { w[0] = 9u8
+ v.s[0].to_u64() } }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let p = W { s: a[..], k: 1u64 }
+ p.mx(mut a).to_u8() }
+=== call_fnval_direct | aliased_call_arguments
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+fn ap2(f: fn([u8], mut [u8]) -> u64, mut w: [u8]) -> u64 { f(w[..], mut w) }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let r = ap2(both, mut a)
+ r.to_u8() }
+=== call_fv_scalar | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut S, u64) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s, s.n) }
+fn main() -> u8 { 1 }
+=== call_fv_rec | aliased_call_arguments
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut S, F) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s, s.v) }
+fn main() -> u8 { 1 }
+=== call_fv_tuple | aliased_call_arguments
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut S, (u64, u64)) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s, s.t) }
+fn main() -> u8 { 1 }
+=== call_fv_opt | aliased_call_arguments
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut S, Option<u64>) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s, s.o) }
+fn main() -> u8 { 1 }
+=== call_fv_str | aliased_call_arguments
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut S, str) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s, s.name) }
+fn main() -> u8 { 1 }
+=== call_fv_two | aliased_call_arguments
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut S, mut F) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s, mut s.v) }
+fn main() -> u8 { 1 }
+=== call_fv_twoscalar | aliased_call_arguments
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut S, mut u64) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s, mut s.n) }
+fn main() -> u8 { 1 }
+=== call_fv_disjoint | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut u64, F) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s.n, s.v) }
+fn main() -> u8 { 1 }
+=== call_fv_inside | aliased_call_arguments
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut u64, F) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s.v.x, s.v) }
+fn main() -> u8 { 1 }
+=== call_fv_otherlocal | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut S, F) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s, r.v) }
+fn main() -> u8 { 1 }
+=== call_fv_build | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut S, Q) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s, Q { s: r, k: s.v }) }
+fn main() -> u8 { 1 }
+=== call_fv_if | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut S, F) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s, if s.n == 1 { s.v } else { r.v }) }
+fn main() -> u8 { 1 }
+=== call_fv_copy | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut S, F) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ let c = s.v
+ f(mut s, c) }
+fn main() -> u8 { 1 }
+=== call_fv_whole | aliased_call_arguments
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut F, F) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ let v = s.v
+ f(mut v, v) }
+fn main() -> u8 { 1 }
+=== call_fv_wholescalar | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut u64, u64) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ let v = s.n
+ f(mut v, v) }
+fn main() -> u8 { 1 }
+=== call_fv_sum | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut S, u64) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s, s.n + s.v.x) }
+fn main() -> u8 { 1 }
+=== call_fv_same | aliased_call_arguments
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut u64, mut u64) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s.n, mut s.n) }
+fn main() -> u8 { 1 }
+=== call_fv_some | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut S, Option<F>) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s, .Some(s.v)) }
+fn main() -> u8 { 1 }
+=== call_fv_tup | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut S, (F, u64)) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s, (s.v, 1)) }
+fn main() -> u8 { 1 }
+=== call_fv_arr | aliased_call_arguments
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut S, [u64; 2]) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s, s.w) }
+fn main() -> u8 { 1 }
+=== call_fv_tup_arr | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut S, ([u64; 2], u64)) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s, (s.w, 1)) }
+fn main() -> u8 { 1 }
+=== call_fv_some_arr | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut S, Option<[u64; 2]>) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s, .Some(s.w)) }
+fn main() -> u8 { 1 }
+=== call_fv_if_arr | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut S, [u64; 2]) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s, if s.n == 1 { s.w } else { r.w }) }
+fn main() -> u8 { 1 }
+=== call_fv_if_str | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (mut S, str) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(mut s, if s.n == 1 { s.name } else { r.name }) }
+fn main() -> u8 { 1 }
+=== call_fv_reverse | aliased_call_arguments
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (F, mut S) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(s.v, mut s) }
+fn main() -> u8 { 1 }
+=== call_fv_reverse_scalar | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+fn h(f: (u64, mut S) -> u64) -> u64 { let s = mk()
+ let r = mk()
+ 
+ f(s.n, mut s) }
+fn main() -> u8 { 1 }
+=== call_fv_el_arr | accept
+@derive(Copy)
+enum C { A(u64), B }
+struct Z { a: [[u64; 2]; 2], c: [C; 2], r: [str; 2] }
+fn h(f: (mut Z, [u64; 2]) -> u64) -> u64 { let s = Z { a: [[1, 2], [3, 4]], c: [C.A(1), C.B], r: ["a", "b"] }
+ f(mut s, s.a[0]) }
+fn main() -> u8 { 1 }
+=== call_fv_el_enum | accept
+@derive(Copy)
+enum C { A(u64), B }
+struct Z { a: [[u64; 2]; 2], c: [C; 2], r: [str; 2] }
+fn h(f: (mut Z, C) -> u64) -> u64 { let s = Z { a: [[1, 2], [3, 4]], c: [C.A(1), C.B], r: ["a", "b"] }
+ f(mut s, s.c[0]) }
+fn main() -> u8 { 1 }
+=== call_fv_el_str | aliased_call_arguments
+@derive(Copy)
+enum C { A(u64), B }
+struct Z { a: [[u64; 2]; 2], c: [C; 2], r: [str; 2] }
+fn h(f: (mut Z, str) -> u64) -> u64 { let s = Z { a: [[1, 2], [3, 4]], c: [C.A(1), C.B], r: ["a", "b"] }
+ f(mut s, s.r[0]) }
+fn main() -> u8 { 1 }
+=== call_fv_el_some_arr | accept
+@derive(Copy)
+enum C { A(u64), B }
+struct Z { a: [[u64; 2]; 2], c: [C; 2], r: [str; 2] }
+fn h(f: (mut Z, Option<[u64; 2]>) -> u64) -> u64 { let s = Z { a: [[1, 2], [3, 4]], c: [C.A(1), C.B], r: ["a", "b"] }
+ f(mut s, .Some(s.a[0])) }
+fn main() -> u8 { 1 }
+=== call_cv_range | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(s.w[..], || -> () { s.w[0] = 5 }).to_u8() }
+=== call_cv_range_other | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(s.w[..], || -> () { s.n = 5 }).to_u8() }
+=== call_cv_range_read | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(s.w[..], || -> () { let z = s.n }).to_u8() }
+=== call_cv_range_owner | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(r.w[..], || -> () { s.w[0] = 5 }).to_u8() }
+=== call_cv_reverse | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(f: () -> (), a: [u64]) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(|| -> () { s.w[0] = 5 }, s.w[..]).to_u8() }
+=== call_cv_held | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ let v: [u64] = s.w[..]
+ use(v, || -> () { s.w[0] = 5 }).to_u8() }
+=== call_cv_held_other | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ let v: [u64] = s.w[..]
+ use(v, || -> () { s.n = 5 }).to_u8() }
+=== call_cv_held_after | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ let v: [u64] = s.w[..]
+ let q = v[0]
+ use(r.w[..], || -> () { s.w[0] = 5 }).to_u8() }
+=== call_cv_held_reverse | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(f: () -> (), a: [u64]) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ let v: [u64] = s.w[..]
+ use(|| -> () { s.w[0] = 5 }, v).to_u8() }
+=== call_cv_struct | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: V, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(V { s: s.w[..], k: 1 }, || -> () { s.w[0] = 5 }).to_u8() }
+=== call_cv_some | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: Option<[u64]>, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(.Some(s.w[..]), || -> () { s.w[0] = 5 }).to_u8() }
+=== call_cv_id | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(id(s.w[..]), || -> () { s.w[0] = 5 }).to_u8() }
+=== call_cv_len | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: u64, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(len(s.w[..]), || -> () { s.w[0] = 5 }).to_u8() }
+=== call_cv_elem | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: u64, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(s.w[..][0], || -> () { s.w[0] = 5 }).to_u8() }
+=== call_cv_str | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: str, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(s.name[0..1], || -> () { s.n = 5 }).to_u8() }
+=== call_cv_str_held | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: str, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ let v: str = s.name[0..1]
+ use(v, || -> () { s.n = 5 }).to_u8() }
+=== call_cv_mutcall | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(s.w[..], || -> () { poke(mut s) }).to_u8() }
+=== call_cv_array | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(s.w, || -> () { s.w[0] = 5 }).to_u8() }
+=== call_cv_called | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { f()
+ a[0] }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(s.w[..], || -> () { s.w[0] = 5 }).to_u8() }
+=== call_cv_inner | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(s.w[..], || -> () { let q = mk()
+ q.n = 1 }).to_u8() }
+=== call_cv_if | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(if s.n == 1 { s.w[..] } else { r.w[..] }, || -> () { s.w[0] = 5 }).to_u8() }
+=== call_cv_closure2 | call_aliases
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(g: () -> u64, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(|| -> u64 { s.w[0] }, || -> () { s.w[0] = 5 }).to_u8() }
+=== call_cv_closure2_both | call_aliases
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(g: () -> (), f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(|| -> () { s.w[0] = 5 }, || -> () { s.w[0] = 5 }).to_u8() }
+=== call_cv_closure2_called | call_aliases
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(g: () -> u64, f: () -> ()) -> u64 { f()
+ g() }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(|| -> u64 { s.w[0] }, || -> () { s.w[0] = 5 }).to_u8() }
+=== call_cv_local | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let w: [u64; 2] = [1, 2]
+ use(w[..], || -> () { w[0] = 5 }).to_u8() }
+=== call_fv_el_shown | live_view
+struct S { v: [[u64; 3]; 4] }
+fn g(mut s: S, a: [u64]) -> u64 { s.v[1][0] = 0
+ a[0] }
+fn go(f: (mut S, [u64]) -> u64) -> u8 {
+ let s = S { v: [[1,2,3],[42,2,3],[3,2,1],[4,3,2]] }
+ let i = 1u64
+ f(mut s, s.v[i]).to_u8()
+}
+fn main() -> u8 { go(g) }
+=== call_fv_el_shown_read | live_view
+struct S { v: [[u64; 3]; 4] }
+fn g(mut s: S, a: [u64]) -> u64 { let q = 1u64
+ a[0] }
+fn go(f: (mut S, [u64]) -> u64) -> u8 {
+ let s = S { v: [[1,2,3],[42,2,3],[3,2,1],[4,3,2]] }
+ let i = 1u64
+ f(mut s, s.v[i]).to_u8()
+}
+fn main() -> u8 { go(g) }
+=== call_fv_el_array | accept
+struct S { v: [[u64; 3]; 4] }
+fn g(mut s: S, a: [u64; 3]) -> u64 { s.v[1][0] = 0
+ a[0] }
+fn go(f: (mut S, [u64; 3]) -> u64) -> u8 {
+ let s = S { v: [[1,2,3],[42,2,3],[3,2,1],[4,3,2]] }
+ let i = 1u64
+ f(mut s, s.v[i]).to_u8()
+}
+fn main() -> u8 { go(g) }
+=== call_cv_str_if | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: str, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(if s.n == 1 { s.name[0..1] } else { r.name[0..1] }, || -> () { s.n = 5 }).to_u8() }
+=== call_cv_str_range_same | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: str, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(s.name[0..1], || -> () { s.name = "zz" }).to_u8() }
+=== call_cv_str_twice | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: str, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(s.name[0..2][0..1], || -> () { s.n = 5 }).to_u8() }
+=== call_cv_str_reverse | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(f: () -> (), a: str) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(|| -> () { s.n = 5 }, s.name[0..1]).to_u8() }
+=== call_cv_str_match | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: str, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(match s.n { 1 => s.name[0..1], _ => "x" }, || -> () { s.n = 5 }).to_u8() }
+=== call_cv_str_local | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: str, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ let q = "ab"
+ use(q[0..1], || -> () { q = "zz" }).to_u8() }
+=== call_cv_str_if_member | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: str, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(if s.n == 1 { s.name } else { r.name }, || -> () { s.n = 5 }).to_u8() }
+=== call_cv_str_member | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: str, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(s.name, || -> () { s.n = 5 }).to_u8() }
+=== call_cv_str_member_same | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: str, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(s.name, || -> () { s.name = "zz" }).to_u8() }
+=== call_cv_str_read | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: str, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(s.name[0..1], || -> () { let z = s.n }).to_u8() }
+=== call_cv_str_eq | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: bool, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(s.name[0..1] == "a", || -> () { s.n = 5 }).to_u8() }
+=== call_cv_str_len | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: u64, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ 
+ use(slen(s.name[0..1]), || -> () { s.n = 5 }).to_u8() }
+=== call_cv_as_range | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ let a: [u64; 2] = [1, 2]
+ let b: [u64; 2] = [3, 4]
+ use(a[..], || -> () { a = b }).to_u8() }
+=== call_cv_as_array | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ let a: [u64; 2] = [1, 2]
+ let b: [u64; 2] = [3, 4]
+ use(a, || -> () { a = b }).to_u8() }
+=== call_cv_as_other | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ let a: [u64; 2] = [1, 2]
+ let b: [u64; 2] = [3, 4]
+ use(b[..], || -> () { a = b }).to_u8() }
+=== call_cv_as_shadow | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ let a: [u64; 2] = [1, 2]
+ let b: [u64; 2] = [3, 4]
+ use(a[..], || -> () { let a: u64 = 1
+ a = 2 }).to_u8() }
+=== call_cv_as_len | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: u64, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ let a: [u64; 2] = [1, 2]
+ let b: [u64; 2] = [3, 4]
+ use(a[..].len, || -> () { a = b }).to_u8() }
+=== call_cv_as_elem | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: u64, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ let a: [u64; 2] = [1, 2]
+ let b: [u64; 2] = [3, 4]
+ use(a[0], || -> () { a = b }).to_u8() }
+=== call_cv_as_num | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: u64, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ let n: u64 = 1
+ use(n, || -> () { n = 2 }).to_u8() }
+=== call_cv_as_op | accept
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: u64, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ let n: u64 = 1
+ use(n, || -> () { n += 2 }).to_u8() }
+=== call_cv_as_whole | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ let q = mk()
+ use(q.w[..], || -> () { q = mk() }).to_u8() }
+=== call_cv_as_held | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ let a: [u64; 2] = [1, 2]
+ let b: [u64; 2] = [3, 4]
+ let v: [u64] = a[..]
+ use(v, || -> () { a = b }).to_u8() }
+=== call_cv_as_nested | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(a: [u64], f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ let a: [u64; 2] = [1, 2]
+ let b: [u64; 2] = [3, 4]
+ use(a[..], || -> () { if s.n == 1 { a = b } }).to_u8() }
+=== call_cv_as_closure2 | call_aliases
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(g: () -> u64, f: () -> ()) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ let n: u64 = 1
+ use(|| -> u64 { n }, || -> () { n = 2 }).to_u8() }
+=== call_cv_as_reverse | live_view
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64, t: (u64, u64), o: Option<u64>, name: str, w: [u64; 2] }
+struct Q { s: S, k: F }
+fn mk() -> S { S { v: F { x: 42 }, n: 1, t: (1, 2), o: .Some(3), name: "ab", w: [1, 2] } }
+struct V { s: [u64], k: u64 }
+fn id(v: [u64]) -> [u64] { v }
+fn poke(mut s: S) { s.n = 5 }
+fn len(v: [u64]) -> u64 { v.len }
+struct N { s: str, k: u64 }
+fn slen(v: str) -> u64 { v.len }
+fn use(f: () -> (), a: [u64]) -> u64 { 1 }
+fn main() -> u8 { let s = mk()
+ let r = mk()
+ let a: [u64; 2] = [1, 2]
+ let b: [u64; 2] = [3, 4]
+ use(|| -> () { a = b }, a[..]).to_u8() }

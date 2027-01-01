@@ -1,0 +1,5 @@
+const n: u8 = 42
+struct S { a: u8 = n }
+fn main() -> u8 { let n: str = "a"
+ let s = S {}
+ if n == "a" { s.a } else { 3 } }

@@ -1,0 +1,12 @@
+@derive(Copy)
+struct E { x: u64 }
+struct S { v: Vec<E> }
+fn main() -> u8 {
+ let s = S { v: [E { x: 42 }, E { x: 1 }] }
+ for e in s.v {
+  if e.x == 42 { continue }
+  s.v[1].x = 0
+  return (e.x + 41).to_u8()
+ }
+ 1
+}

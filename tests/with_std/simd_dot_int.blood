@@ -1,0 +1,52 @@
+// Exercises dot-callable SIMD methods on signed/unsigned integer vectors
+// (i8x{16,32,64}, i16x{8,16}, u16x16, i32x{4,8,16}, u32x{4,8,16}, u64x{2,4,8}),
+// printing one labeled value per method and type.
+
+fn say(s: str) needs { std.sys.Stdio } {
+    let _ = try { std.sys.Stdio.write_out("${s}\n")? } catch { _ => {} }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    // i8x16, i8x32, i8x64
+    let s16 = std.simd.i8x16.from_array([std.i8.MIN, std.i8.MAX, -5i8, 0, 5, 10, -10, 127, -128, 1, 2, 3, 4, 5, 6, 7])
+    say("i8x16_clamp=${s16.clamp(-20i8, 20i8).lane(0u64)},${s16.clamp(-20i8, 20i8).lane(1u64)}")
+    say("i8x16_sat=${s16.sat_add(std.simd.i8x16.splat(10i8)).lane(1u64)},${s16.sat_sub(std.simd.i8x16.splat(10i8)).lane(0u64)}")
+    say("i8x16_radd=${s16.reduce_add()}")
+    let s32 = std.simd.i8x32.splat(-3i8)
+    let s64 = std.simd.i8x64.splat(2i8)
+    say("i8x32_rminmax=${s32.reduce_min()},${s32.reduce_max()} i8x64_radd=${s64.reduce_add()}")
+
+    // i16x8, i16x16, u16x16
+    let i16_8 = std.simd.i16x8.from_array([1i16, 2, 3, 4, -1, -2, 100, -100])
+    say("i16x8_madd=${i16_8.madd(i16_8).lane(0u64)},${i16_8.madd(i16_8).lane(3u64)}")
+    let i16_16 = std.simd.i16x16.splat(3i16)
+    say("i16x16_radd=${i16_16.reduce_add()}")
+    let u16_16 = std.simd.u16x16.splat(65530u16)
+    say("u16x16_sat=${u16_16.sat_add(std.simd.u16x16.splat(100u16)).lane(0u64)} radd=${std.simd.u16x16.splat(4u16).reduce_add()}")
+
+    // i32x4, i32x8, i32x16
+    let i32_4 = std.simd.i32x4.from_array([std.i32.MIN, std.i32.MAX, -7i32, 9i32])
+    let i32_8 = std.simd.i32x8.splat(-4i32)
+    let i32_16 = std.simd.i32x16.splat(5i32)
+    say("i32x4_tof32=${i32_4.to_f32().lane(2u64).to_bits()},${i32_4.to_f32().lane(3u64).to_bits()}")
+    say("i32x8_radd=${i32_8.reduce_add()} i32x16_radd=${i32_16.reduce_add()}")
+
+    // u32x4, u32x8, u32x16: rotate_left/right at 0, 1, 32
+    let u32_4 = std.simd.u32x4.from_array([0x8000_0001u32, 0x1234_5678u32, 0u32, std.u32.MAX])
+    say("u32x4_rotl=${u32_4.rotate_left(0u32).lane(0u64)},${u32_4.rotate_left(1u32).lane(0u64)},${u32_4.rotate_left(32u32).lane(1u64)}")
+    say("u32x4_rotr=${u32_4.rotate_right(0u32).lane(0u64)},${u32_4.rotate_right(1u32).lane(0u64)},${u32_4.rotate_right(32u32).lane(1u64)}")
+    say("u32x4_rminmax=${u32_4.reduce_min()},${u32_4.reduce_max()}")
+    let u32_8 = std.simd.u32x8.splat(7u32)
+    let u32_16 = std.simd.u32x16.splat(9u32)
+    say("u32x8_radd=${u32_8.reduce_add()} u32x16_radd=${u32_16.reduce_add()}")
+
+    // u64x2, u64x4, u64x8: rotate_left/right at 0, 1, 64
+    let u64_2 = std.simd.u64x2.from_array([0x8000_0000_0000_0001u64, std.u64.MAX])
+    say("u64x2_rotl=${u64_2.rotate_left(0u64).lane(0u64)},${u64_2.rotate_left(1u64).lane(0u64)},${u64_2.rotate_left(64u64).lane(0u64)}")
+    say("u64x2_rotr=${u64_2.rotate_right(0u64).lane(0u64)},${u64_2.rotate_right(1u64).lane(0u64)},${u64_2.rotate_right(64u64).lane(0u64)}")
+    say("u64x2_pop=${u64_2.popcount().lane(0u64)},${u64_2.popcount().lane(1u64)}")
+    let u64_4 = std.simd.u64x4.splat(11u64)
+    let u64_8 = std.simd.u64x8.splat(13u64)
+    say("u64x4_radd=${u64_4.reduce_add()} u64x8_radd=${u64_8.reduce_add()}")
+    0u8
+}

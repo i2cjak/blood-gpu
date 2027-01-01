@@ -1,0 +1,23 @@
+// A comparison of a derived struct writes out its fields, also in a function of one line.
+@derive(Eq, Ord) struct Pair { a: u64, b: u64 }
+@derive(Eq, Ord) struct Six { a: u64, b: u64, c: u64, d: u64, e: u64, f: u64 }
+@derive(Eq) struct Point { x: u64, y: u64 }
+@derive(Eq) struct Edge { a: Point, b: Point }
+@derive(Eq) struct Box2 { a: Edge, b: Edge }
+fn less(a: Pair, b: Pair) -> bool { a < b }
+fn last(a: Six, b: Six) -> bool { a < b }
+fn same(a: Box2, b: Box2) -> bool { a == b }
+fn six(f: u64) -> Six { Six { a: 1, b: 2, c: 3, d: 4, e: 5, f } }
+fn point(y: u64) -> Point { Point { x: 1, y } }
+fn edge(y: u64) -> Edge { Edge { a: point(2), b: point(y) } }
+fn bits(y: u64) -> Box2 { Box2 { a: edge(3), b: edge(y) } }
+pub fn main() -> u8 {
+    let n: u8 = 0
+    if less(Pair { a: 1, b: 2 }, Pair { a: 1, b: 3 }) { n = n + 1 }
+    if !less(Pair { a: 1, b: 3 }, Pair { a: 1, b: 3 }) { n = n + 2 }
+    if last(six(6), six(7)) { n = n + 4 }
+    if !last(six(7), six(6)) { n = n + 8 }
+    if same(bits(4), bits(4)) { n = n + 16 }
+    if !same(bits(4), bits(5)) { n = n + 32 }
+    n
+}

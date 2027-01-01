@@ -1,0 +1,2 @@
+fn f<T: std.Copy>(x: T) -> u64 { 1 }
+fn main() -> u8 { let v: Option<str> = .Some("x"); f(v).to_u8() }

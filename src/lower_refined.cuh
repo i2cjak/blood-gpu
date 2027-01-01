@@ -1,6 +1,6 @@
 #pragma once
 // Prove a refinement from the true arm of a direct unsigned comparison.
-// Before patching the false edge, Zero.val names the condition. Only tag
+// Before the false edge is patched, Zero.a is not positive and Zero.val names the condition. Only tag
 // pushes may intervene, so there is no mutation, join or call to invalidate
 // the fact. Compare local ids, not spellings, and exclude indirect loads.
 D __noinline__ bool Lower::guardedValue(int want,int ty){
@@ -10,7 +10,7 @@ D __noinline__ bool Lower::guardedValue(int want,int ty){
  if(j<4||ir[j].op!=Load)return false;
  int id=ir[j--].a;
  while(j>=3&&ir[j].op==Push)j--;
- if(j<3||ir[j].op!=Zero||ir[j].a||!ir[j].val)return false;
+ if(j<3||ir[j].op!=Zero||ir[j].a>0||!ir[j].val)return false;
  Node&test=node(int(ir[j].val));int cmp=test.op;
  if(cmp!='<'&&cmp!='>'&&cmp!=Le&&cmp!=Ge&&cmp!=Eq&&cmp!=Ne)return false;
  if(node(test.a).op!=Var||node(test.a).b!=id+1)return false;

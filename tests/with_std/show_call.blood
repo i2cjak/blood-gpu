@@ -1,0 +1,15 @@
+// The operation of a derived std.Show, called by name.
+@derive(std.Show)
+struct P { n: u64 }
+@derive(std.Show)
+enum E { A(u64), B }
+fn both<T: std.Show>(x: T, mut s: str) { x.show(mut s); std.Show.show(x, mut s) }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let p = P { n: 5 }
+    let s = "x"
+    p.show(mut s)
+    E.A(3).show(mut s)
+    std.Show.show(E.B, mut s)
+    both(p, mut s)
+    std.sys.Stdio.write_out("${s}\n")?
+    0 }

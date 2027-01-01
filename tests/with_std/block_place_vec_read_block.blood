@@ -1,0 +1,9 @@
+struct S { v: Vec<u64> }
+fn S.read(s: S) -> u64 {
+    s.v[0]
+}
+pub fn main() -> u8 {
+    let s = S { v: [20u64] }
+    let x = { s }.read()
+    (x + s.v[0]).to_u8()
+}

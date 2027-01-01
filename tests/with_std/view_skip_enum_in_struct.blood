@@ -1,0 +1,11 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = move f
+ n }
+enum X { A(view Fd), B }
+struct S { x: X, k: u8 }
+fn p(move s: S) -> u8 { let S { k, .. } = move s
+ k }
+pub fn main() -> u8 { let f = Fd { n: 42 }
+ let n = p(S { x: .A(f), k: 42 })
+ let c = close(move f)
+ if c == 42 { n } else { 2 } }

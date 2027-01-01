@@ -1,0 +1,4 @@
+const n: u8 = 42
+struct S { a: u8 = n }
+fn main() -> u8 { let s = S {}
+ s.a }

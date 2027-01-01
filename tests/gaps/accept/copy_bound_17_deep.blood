@@ -1,0 +1,21 @@
+@derive(Copy)
+struct Q<A> { a: A, b: A }
+fn f<T: std.Copy>(x: T) -> u64 { 7 }
+pub fn main() -> u8 { let q0 = Q { a: 1u64, b: 2u64 }
+ let q1 = Q { a: q0, b: q0 }
+ let q2 = Q { a: q1, b: q1 }
+ let q3 = Q { a: q2, b: q2 }
+ let q4 = Q { a: q3, b: q3 }
+ let q5 = Q { a: q4, b: q4 }
+ let q6 = Q { a: q5, b: q5 }
+ let q7 = Q { a: q6, b: q6 }
+ let q8 = Q { a: q7, b: q7 }
+ let q9 = Q { a: q8, b: q8 }
+ let q10 = Q { a: q9, b: q9 }
+ let q11 = Q { a: q10, b: q10 }
+ let q12 = Q { a: q11, b: q11 }
+ let q13 = Q { a: q12, b: q12 }
+ let q14 = Q { a: q13, b: q13 }
+ let q15 = Q { a: q14, b: q14 }
+ let q16 = Q { a: q15, b: q15 }
+ f(q16).to_u8() }

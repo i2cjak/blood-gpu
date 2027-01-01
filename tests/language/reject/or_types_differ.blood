@@ -1,0 +1,5 @@
+enum E { A(u8), B(u64), C(u8, u8), G { a: u8, b: u8 }, H { a: u8, b: u8 } }
+fn f(move e: E) -> u8 {
+    match e { .A(x) | .B(x) => 1u8, _ => 42u8 }
+}
+pub fn main() -> u8 { f(move E.B(5u64)) }

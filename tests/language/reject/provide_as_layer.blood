@@ -1,0 +1,9 @@
+namespace a
+pub service S { fn get() -> u8 }
+pub service T { fn t() -> u8 }
+pub layer L: S { fn get() -> u8 { 42u8 } }
+pub layer M: S { fn get() -> u8 { 7u8 } }
+pub layer N: T { fn t() -> u8 { 42u8 } }
+pub fn main() -> u8 {
+    provide { a.L = a.L } { a.S.get() }
+}

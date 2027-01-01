@@ -1,0 +1,49 @@
+// Runs programs with std.sys.Process: how they end, what they write, their streams, environment and folder.
+fn end(e: std.sys.Exit) -> str {
+    match e { .Code { code } => "code ${code}", .Signal { number } => "signal ${number}", .Unknown => "unknown" }
+}
+fn show(cmd: std.sys.Command) needs { std.sys.Stdio, std.sys.Process } {
+    let r = try { std.sys.Process.run_status(cmd)? } catch {
+        std.sys.IoError { path, .. } => { std.sys.Stdio.eprintln("failed: ${path}"); return }
+    }
+    std.sys.Stdio.eprintln("${end(r.status)} [${r.stdout}] [${r.stderr}]")
+}
+fn sh(script: str) -> std.sys.Command {
+    let c = std.sys.command("sh")
+    std.sys.arg(mut c, "-c")
+    std.sys.arg(mut c, script)
+    c
+}
+fn main() needs { std.sys.Stdio, std.sys.Process } {
+    show(sh("echo out; echo err >&2; exit 3"))
+    show(sh("kill -9 $$$$"))
+    show(std.sys.command("true"))
+    show(std.sys.command("/no/such/program"))
+    show(std.sys.command("no-such-program-anywhere"))
+    show(std.sys.command("/tmp"))
+    show(std.sys.command(""))
+    show(std.sys.command("tr\0ue"))
+    let quiet = sh("echo out; echo err >&2; cat")
+    quiet.stdout = .Null
+    show(quiet)
+    let one = sh("echo a; echo b >&2; echo c")
+    one.stderr = .MergeStdout
+    show(one)
+    let own = sh("echo $$A$$B; env | grep -c ^A=")
+    own.env = .Some(["A=x y", "B=\"z\"", "PATH=/usr/bin:/bin"])
+    show(own)
+    let away = sh("pwd; echo err >&2; exit 4")
+    std.sys.in_dir(mut away, "/usr/lib")
+    show(away)
+    let gone = std.sys.command("true")
+    std.sys.in_dir(mut gone, "/no/such/folder")
+    show(gone)
+    let lost = std.sys.command("no-such-program-anywhere")
+    std.sys.in_dir(mut lost, "/usr")
+    show(lost)
+    let slow = sh("echo begun; exec sleep 20")
+    std.sys.timeout(mut slow, 300000000)
+    show(slow)
+    let long = try { std.sys.Process.run_status(sh("yes 0123456789 | head -n 20000"))? } catch { std.sys.IoError { .. } => return }
+    std.sys.Stdio.eprintln("${long.stdout.len} ${end(long.status)}")
+}

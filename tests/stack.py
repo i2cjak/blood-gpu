@@ -8,6 +8,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import verify as V
+import linear_stack
 
 
 # A literal of a struct with more than 16 fields, and a catch arm with nested patterns, have the
@@ -17,6 +18,9 @@ enum Bad {{ No(Option<Option<u8>>), Off }}
 fn risky(x: u8) -> u8 fails {{ Bad }} {{ if x == 9 {{ fail Bad.No(.Some(.Some(x))) }}
  x }}
 """
+DEEP = 8  # levels of a pattern whose match is proved complete by its values
+TYPES += (f"fn seen() -> {'Option<' * DEEP}(bool, bool){'>' * DEEP} {{ {'.Some(' * DEEP}(true, false){')' * DEEP} }}\n"
+          f"fn far() -> {'Option<' * 30}(bool, bool){'>' * 30} {{ .None }}\n")
 MANY = (4, 16)  # error types of a catch
 
 
@@ -42,6 +46,15 @@ def catches(n):
 
 def match(inner):
     return f"match Bad.No(.Some(.Some(9))) {{ .No(.Some(.Some(9))) => {inner}, _ => 0 }}"
+
+
+def cover(inner, levels=DEEP, value="seen()"):
+    """A match that only a proof over the values of its payload shows to be complete."""
+    def some(k, x):
+        return ".Some(" * k + x + ")" * k
+    nones = "".join(f", {some(i, '.None')} => 0" for i in range(levels))
+    return (f"match {value} {{ {some(levels, '(true, false)')} => {inner}, {some(levels, '(true, true)')} => 0, "
+            f"{some(levels, '(false, _)')} => 0{nones} }}")
 
 
 def loop(inner):
@@ -130,6 +143,26 @@ def long_decimal(n, width=64):
     return f"let x: f{width} = {value}\nif x.to_bits() == {bits}u{width} {{ 7 }} else {{ 1 }}"
 
 
+# Values under a Copy bound, each made of the one before. The walk through their parts may give up, but never say that
+# they are not Copy: Triple looks at its argument in three ways, so a walk that forgets what it saw takes 3**n steps.
+COPY_TYPES = """@derive(Copy)
+struct Mark { n: u64 }
+@derive(Copy)
+struct Wrap<T> { x: T, y: Option<T> }
+@derive(Copy)
+struct Triple<T> { x: (T, Mark), y: Option<(Mark, T)>, z: Option<(T, T, Mark)> }
+fn fit<T: std.Copy>(x: T) -> u8 { 7 }
+"""
+
+
+def bound(n, name, fields):
+    ty, text = "u64", "let w0 = 1u64\nlet q = Mark { n: 1 }\n"
+    for i in range(1, n + 1):
+        ty = f"{name}<{ty}>"
+        text += f"let w{i}: {ty} = {name} {{ {fields.format(f'w{i - 1}')} }}\n"
+    return text + f"fit(w{n})"
+
+
 def probes():
     # The root block and leaf consume two levels. Each if adds expr+block.
     # Left-associative sums nest in the AST without nesting parser calls.
@@ -146,12 +179,17 @@ def probes():
         ("catch-wide", 15, lambda n: nest(n, wide, catch)),
         *((f"catch{k}", 30, lambda n, k=k: nest(n, catches(k))) for k in MANY),
         ("match", 37, lambda n: nest(n, match)),
+        ("cover", 14, lambda n: nest(n, cover)),
+        # Too deep for the proof, below any number of blocks: always the limit, never a full stack.
+        ("cover-far", -1, lambda n: "if true { " * n + cover("7", 30, "far()") + " } else { 0 }" * n),
         ("for", 18, lambda n: nest(n, loop)),
         ("generic-call", 28, lambda n: "same(" * n + "7" + ")" * n),
         ("method", 32, lambda n: "R { a: 1, b: 2 }.pick(" * n + "7" + ")" * n),
         ("quote-calls", 47, quote_calls),
+        ("copy-bound", 32, lambda n: bound(n, "Wrap", "x: {}, y: .None")),
+        ("copy-bound-steps", 15, lambda n: bound(n, "Triple", "x: ({}, q), y: .None, z: .None")),
     ]:
-        for depth in [limit, limit + 1, 256]:
+        for depth in range(0, 41, 4) if limit < 0 else [limit, limit + 1, 256]:
             yield f"{name}-{depth}", expression(depth), depth <= limit
     yield "recovery", "7", True
 
@@ -202,5 +240,20 @@ if __name__ == "__main__":
     args = parser.parse_args()
     with V.gpu_lock(True), tempfile.TemporaryDirectory(dir=V.BUILD) as temp:
         gpu = V.resolve_cli_path(args.gpu)
-        check(gpu, Path(temp), lambda: [*probes(), *copies(False)], "".join([TYPES, COPIES, *map(errors, MANY), QUOTE_TYPES]))
+        # Build-mode regressions. Both Blood builds skip the unused probe
+        # and return 7. Blood check separately rejects its nested move.
+        # The GPU lowers even unused bodies. Keep both overflow shapes:
+        # a chain past the recursion cap and a queued sibling at each step.
+        overflow = [
+            linear_stack.source(22, 38, 70, 38, sibling=False, leaf_depth=0),
+            linear_stack.source(25, 39, 25, 39),
+        ]
+        chain = linear_stack.source(25, 39, 70, 39)
+        overflow.extend(chain.replace(", E0)", f", {side})")
+                        for side in ("Option<u64>", "Option<E0>", "(E0,u64)", "D69"))
+        verdicts = linear_stack.run(gpu, Path(temp), overflow)
+        if verdicts != ["ok"] * len(overflow):
+            sys.exit(f"stack: overflow chain or queued sibling rejected: {verdicts}")
+        print("stack: all six enum chain and sibling cases returned 7")
+        check(gpu, Path(temp), lambda: [*probes(), *copies(False)], "".join([TYPES, COPIES, COPY_TYPES, *map(errors, MANY), QUOTE_TYPES]))
         check(gpu, Path(temp), lambda: copies(True), COPIES + HOLDERS, "--std", V.library())

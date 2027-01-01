@@ -1,0 +1,36 @@
+// Nine structs with a struct in each tuple: they must not make the check forget the argument beside them.
+@derive(Copy)
+struct Mark { n: u8 }
+@derive(Copy)
+struct Q0 { n: Mark }
+@derive(Copy)
+struct Q1 { n: Mark }
+@derive(Copy)
+struct Q2 { n: Mark }
+@derive(Copy)
+struct Q3 { n: Mark }
+@derive(Copy)
+struct Q4 { n: Mark }
+@derive(Copy)
+struct Q5 { n: Mark }
+@derive(Copy)
+struct Q6 { n: Mark }
+@derive(Copy)
+struct Q7 { n: Mark }
+@derive(Copy)
+struct Q8 { n: Mark }
+@derive(Copy)
+struct W<T> {
+ x: Option<(T, Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8)>,
+ y: Option<(Q0, T, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8)>,
+ z: Option<(Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, T)>,
+}
+fn f<T: std.Copy>(x: T) -> u8 { 7 }
+fn main() -> u8 {
+ let w0: W<u64> = W { x: .None, y: .None, z: .None }
+ let w1: W<W<u64>> = W { x: .None, y: .None, z: .None }
+ let w2: W<W<W<u64>>> = W { x: .None, y: .None, z: .None }
+ let w3: W<W<W<W<u64>>>> = W { x: .None, y: .None, z: .None }
+ let w4: W<W<W<W<W<u64>>>>> = W { x: .None, y: .None, z: .None }
+ f(w2) + f(w3) + f(w4)
+}

@@ -1,0 +1,15 @@
+// `<` on nested derived structs in a short function.
+@derive(Eq, Ord)
+struct S0 { n: u8 }
+@derive(Eq, Ord)
+struct S1 { n: S0, k: u8 }
+fn mk(n: u8) -> S1 {
+    let v0 = S0 { n }
+    let v1 = S1 { n: v0, k: 1 }
+    v1
+}
+pub fn main() -> u8 {
+    let a = mk(1)
+    let b = mk(2)
+    if a < b { 42 } else { 1 }
+}

@@ -1,0 +1,7 @@
+// A closure that reads a held slice is passed next to the array it shows, lent as mut.
+fn ap(f: u64 -> u64, mut w: [u8]) -> u64 { w[0] = 9u8
+ f(0u64) }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ ap(|n| { v[0].to_u64() + n }, mut a).to_u8() }

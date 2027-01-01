@@ -1,0 +1,19 @@
+// The methods of Eq and Ord on types that derive them, and on built-in ones.
+@derive(Copy, Eq, Ord)
+struct P { a: u64, b: i32 }
+@derive(Eq)
+enum S { File { path: str, append: bool }, Null, Capture }
+fn show(b: bool) -> str { if b { "y" } else { "n" } }
+fn main() needs { std.sys.Stdio } {
+    let p = P { a: 1, b: 2 }
+    let q = P { a: 1, b: 3 }
+    let f = S.File { path: "x", append: true }
+    let g = S.File { path: "x", append: true }
+    let c = match p.cmp(q) { .Less => "less", .Equal => "same", .Greater => "more" }
+    std.sys.Stdio.eprintln("${show(p.eq(q))} ${show(p.eq(p))} ${show(f.eq(g))} ${show(f.eq(S.Null))} ${show(S.Null.eq(.Null))} ${c} ${show(p.unordered())}")
+    let v: [u64; 3] = [5, 6, 7]
+    let w: [u64; 3] = [5, 6, 7]
+    std.sys.Stdio.eprintln("${1u64.eq(2)} ${"a".eq("a")} ${(1u64, 2u64).eq((1u64, 3u64))} ${Option.Some(1u64).eq(Option.Some(1u64))} ${[1u64, 2].eq([1u64, 2])} ${true.eq(true)} ${1.5f64.eq(1.5f64)} ${v.eq(w)} ${v.eq(w[0..3])} ${v.eq(w[0..2])}")
+    let nan = 0.0f64 / 0.0f64
+    std.sys.Stdio.eprintln("${1u64.unordered()} ${nan.unordered()} ${(nan, 2u64).unordered()} ${nan.eq(nan)}")
+}

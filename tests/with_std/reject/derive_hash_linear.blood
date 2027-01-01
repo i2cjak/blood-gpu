@@ -1,0 +1,9 @@
+@derive(std.Hash)
+linear struct Lin { x: u64 }
+
+pub fn main() -> u8 {
+    let l = Lin { x: 1u64 };
+    let _ = std.Hash.hash(l);
+    let Lin { x } = move l;
+    x.to_u8()
+}

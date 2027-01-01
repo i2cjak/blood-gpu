@@ -1,0 +1,27 @@
+// std.text.zeroize must erase the bytes of a string. Ours may be shared with a clone or a literal, so it is refused, not just emptied.
+fn wipe(mut s: str) { std.text.zeroize(mut s) }
+struct Login { name: str, pass: str }
+pub fn main() -> u8 {
+    let short = "abc"
+    let long = "a password of more than twenty-three bytes"
+    let kept = long.clone()
+    let grown = "x"
+    for _ in 0u64..40u64 { grown.push("y") }
+    let same = grown.clone()
+    let empty = ""
+    std.text.zeroize(mut short)
+    wipe(mut long)
+    std.text.zeroize(mut grown)
+    std.text.zeroize(mut empty)
+    if short != "" || long.len() != 0 || grown.len() != 0 || empty != "" { return 1 }
+    if kept != "a password of more than twenty-three bytes" || same.len() != 41 { return 2 }
+    grown.push("new")
+    if grown != "new" || same.len() != 41 { return 3 }
+    let l = Login { name: "me", pass: "hunter2 hunter2 hunter2 hunter2" }
+    std.text.zeroize(mut l.pass)
+    if l.pass != "" || l.name != "me" { return 4 }
+    let all = ["one", "two"]
+    std.text.zeroize(mut all[1])
+    if all[1] != "" || all[0] != "one" { return 5 }
+    42
+}

@@ -1,0 +1,13 @@
+struct Inner { tag: u64, arr: [u64; 4] }
+struct Outer { inner: Inner, other: [u64; 4] }
+trait Tr { fn go(mut a: Self, b: [u64]) -> u64; }
+impl Tr for Inner {
+    fn go(mut a: Self, b: [u64]) -> u64 {
+        a.arr[0] = 99u64
+        b[0]
+    }
+}
+pub fn main() -> u8 {
+    let o = Outer { inner: Inner { tag: 1u64, arr: [42u64, 2u64, 3u64, 4u64] }, other: [7u64, 0u64, 0u64, 0u64] }
+    if o.inner.go(o.inner.arr) == 42u64 { 42u8 } else { 1u8 }
+}

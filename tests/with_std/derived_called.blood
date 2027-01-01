@@ -1,0 +1,10 @@
+// eq and cmp of derived traits, called by name.
+@derive(std.Eq, std.Ord)
+struct P { n: u64 }
+fn main() -> u8 {
+    let p = P { n: 5 }
+    let q = P { n: 6 }
+    let a: u8 = if p.eq(q) { 1 } else { 2 }
+    let b: u8 = if p.cmp(q) is .Less { 10 } else { 20 }
+    a + b
+}

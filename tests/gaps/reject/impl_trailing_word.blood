@@ -1,0 +1,4 @@
+// GAP: Blood expects fn or } after an operation of an impl; here a stray word there is skipped
+trait X { fn v(a: Self) -> u64 }
+impl X for u64 { fn v(a: u64) -> u64 { a } let }
+pub fn main() -> u8 { 42 }

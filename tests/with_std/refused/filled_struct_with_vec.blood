@@ -1,8 +1,0 @@
-// Vec.filled of a struct that owns a Vec: no copier for such a struct yet.
-struct R { v: std.Vec<u64>, n: u64 }
-pub fn main() -> u8 {
-    let g: std.Vec<R> = std.Vec.filled(2u64, R { v: std.Vec.filled(2u64, 1u64), n: 3 })
-    g[0].v[0] = 9
-    if g[1].v[0] != 1 { return 3 }
-    42
-}

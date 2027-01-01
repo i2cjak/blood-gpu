@@ -1,0 +1,6 @@
+namespace html
+pub struct Css { n: u64 }
+pub linear struct Css.Tok { n: u64 }
+namespace demo
+fn main() -> u8 { let html.Css.Tok { n } = html.Css.Tok { n: 42 }
+ n.to_u8() }

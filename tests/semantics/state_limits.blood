@@ -1,0 +1,17 @@
+// GPU runtime ABI probe, like startup_state.blood. Slots 5 and 15 start without a limit, and each slot keeps what is stored.
+priv fn get(slot: u8) -> u64 = @intrinsic("rt_state_get");
+priv fn put(slot: u8, v: u64) = @intrinsic("rt_state_set");
+pub fn main() -> u8 {
+    let max = 0xffff_ffff_ffff_ffffu64
+    assert(get(5) == max && get(15) == max)
+    for s in [4u8, 6, 7, 13, 14, 17, 37, 47, 69, 79] { assert(get(s) == 0) }
+    for s in [5u8, 15, 37, 47] {
+        put(s, 0)
+        assert(get(s) == 0)
+        put(s, 42)
+        assert(get(s) == 42)
+    }
+    put(5, 1)
+    assert(get(5) == 1 && get(15) == 42 && get(37) == 42 && get(47) == 42)
+    42
+}

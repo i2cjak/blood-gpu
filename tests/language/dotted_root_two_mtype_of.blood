@@ -1,0 +1,4 @@
+struct M { a: u8 }
+struct M.S.Key { priv word: u64 }
+fn M.S.of() -> M.S.Key { M.S.Key { word: 42 } }
+pub fn main() -> u8 { M.S.of(); 42u8 }

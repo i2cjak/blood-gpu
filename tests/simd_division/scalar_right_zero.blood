@@ -1,0 +1,6 @@
+// A number on the right that is zero only at run time.
+fn zero(n: u64) -> i32 { (n / 3).to_i32() }
+fn main() -> u8 {
+    let r = std.simd.i32x4.splat(85) / zero(2)
+    if r.lane(0) == 0 { 7 } else { 8 }
+}

@@ -197,7 +197,9 @@ KERNEL void keys(Source g,int*depth,int*diff,int*key,bool wide){
  if(!wide&&d==127&&diff[i]>0){atomicExch(&g.r->special,1);g.error(Special,0);}
  key[i]=diff[i]?d:0x7fffffff;}
 D bool declares(Source&g,int j){
- return g.k(j)=='a'&&((g.eq(j,W("fn"))&&g.k(j+1)!='(')||g.eq(j,W("struct"))||g.eq(j,W("enum"))||g.eq(j,W("service"))||g.eq(j,W("layer"))||g.eq(j,W("trait"))||((g.eq(j,W("const"))||g.eq(j,W("type")))&&g.k(j+1)=='a')||g.eq(j,W("impl"))||((g.eq(j,W("test"))||g.eq(j,W("prop")))&&g.k(j+1)=='"'));}
+ return g.k(j)=='a'&&((g.eq(j,W("fn"))&&g.k(j+1)!='(')||g.eq(j,W("struct"))||g.eq(j,W("enum"))||g.eq(j,W("service"))||g.eq(j,W("layer"))||
+ // bundle is contextual. A binding, field or function may still be named bundle.
+ (g.k(j+1)=='a'&&(g.k(j+2)=='='||g.k(j+2)=='.')&&g.eq(j,W("bundle")))||g.eq(j,W("trait"))||((g.eq(j,W("const"))||g.eq(j,W("type")))&&g.k(j+1)=='a')||g.eq(j,W("impl"))||((g.eq(j,W("test"))||g.eq(j,W("prop")))&&g.k(j+1)=='"'));}
 // Service and layer operations are named functions one brace deep. They become items of
 // their own, right behind their owner, so every operation is lowered by its own worker.
 D bool operation(Source&g,int j){return g.eq(j,W("fn"))&&g.k(j+1)=='a';}

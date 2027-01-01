@@ -1,0 +1,2 @@
+fn f<T: std.Copy>(x: T) -> u64 { 1 }
+fn main() -> u8 { f((1u64, "x")).to_u8() }

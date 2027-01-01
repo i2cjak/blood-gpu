@@ -1,0 +1,6 @@
+enum A { P(u64), Q, R { x: bool, y: bool } }
+enum B { One(A), Two(A, A), Z }
+fn f(move v: A) -> u8 {
+ match v { .R { x: true, .. } => 1, .R { y: true, .. } => 42, .P(_) | .Q => 3 }
+}
+fn main() -> u8 { f(move A.Q) }

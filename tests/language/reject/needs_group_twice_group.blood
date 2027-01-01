@@ -1,0 +1,7 @@
+service A { fn a() -> u8 }
+service B { fn b() -> u8 }
+layer A.L: A { fn a() -> u8 { 40 } }
+layer B.L: B { fn b() -> u8 { 2 } }
+layer Both = { A, B }
+fn f() -> u8 needs { Both, Both } { A.a() + B.b() }
+fn main() -> u8 { provide { A.L, B.L } { f() } }

@@ -13,16 +13,19 @@
 // An item is a moved place, or a pair (holder, lender) made by `let q = p`.
 // Such a q only borrows until it is itself consumed, which then moves p.
 // Strict: stored in a value. Keep: passed to a move parameter. Soft: assigned to a
-// local. Yield: returned. Blend: one branch of a value whose other branch is fresh.
-enum Usage{ReadUse,SubUse,FieldUse,Strict,Keep,Soft,Yield,BindUse,Force,Lend,PatUse,Blend,Peek,Unused};
+// local. Yield: returned. Blend: one branch of a value whose other branch is fresh. Taken: the same, for a
+// local whose lists are changed later. That takes the place, so the change cannot show in it.
+enum Usage{ReadUse,SubUse,FieldUse,Strict,Keep,Soft,Yield,BindUse,Force,Lend,PatUse,Blend,Peek,Unused,Taken};
 // Joint: the holder views one of several places, whichever branch ran.
 // Lent: an item of `for q in mut p`, or what a call shows of a mut argument. Changing it changes p in place.
 constexpr int Inside=1<<30; // see Owner::plan
+constexpr int Handed=1<<30; // in the op of a node, see Owner::handed
 // Ranged: a range of a slice. It may not be written, whatever it is a range of.
 enum {HardView=1,ElementView=2,Joint=4,Lent=8,Ranged=16};
 // Holders that are not locals. Owed: a linear local that must be consumed. Its place is
 // the node that binds it, or -1-parameter.
-constexpr int Moved=-1,LoopSource=-2,Owed=-3;
+// Passed: an element of an array that a call reads. It is a view until the call runs.
+constexpr int Moved=-1,LoopSource=-2,Owed=-3,Passed=-4;
 // An ElseFrame lies below the frame of a for loop with an else and collects what breaks out.
 enum {LoopFrame=1,BodyFrame,TryFrame,BranchFrame,ElseFrame};
 struct Item{int holder,place,creator,flags,next;};
@@ -40,9 +43,10 @@ struct Flow{
 struct Frame{Flow saved,exit,back;U needs,reads,spoils;int kind,start,outer;}; // outer: the loop, defer or closure around it, or -1
 // took: where the holder was consumed, or -1. suspect: where the holder was used after the lender was named, or 0.
 // named: where that was. read: the lender is read again after that, so it was only copied. whole: more than this place was named.
-struct Entry{int holder,creator,took,suspect,named;bool read,whole;Place place;};
+// inside: the last tuple or list literal that took the place as an element, or 0. See readable().
+struct Entry{int holder,creator,took,suspect,named,inside;bool read,whole;Place place;};
 // What Decl::facts keeps, each once it is known. Below Known: see stores().
-constexpr U Known=1ull<<32,Sound=1ull<<33,AllBits=1ull<<35; // the bit above the last two: known not to be so
+constexpr U Known=1ull<<32,Sound=1ull<<33,AllBits=1ull<<35,HasLinear=1ull<<37; // the bit above Sound and AllBits: known not to be so
 constexpr unsigned Behind=0xffff0000;
 // A long function asks about the same few types again and again, so it remembers its
 // answers, in a table with a place for every 8 to 16 nodes, so that more types do not wear it out.
@@ -59,7 +63,13 @@ struct Owner:Job{
  // Where a local is last named, or -1 when that is in a loop, a closure or a deferred action, or null
  // without room for it. It lies where the last items would be.
  int*until;
- D Node&node(int j){return h->tree[j];}
+ bool mixed; // some call may change what another of its arguments shows, see crossed()
+ bool hasMut; // there is a `mut` argument
+ Node*tree; // h->tree, for it is read more than anything else
+ D Node&node(int j){return tree[j];}
+ // Arithmetic, comparisons and literals: usage and collect have nothing to do there. From And on, which opens
+ // a frame, and Range, which is a place, they do.
+ D bool inert(int op){return op<And||op==Literal;}
  D int mode(int j){return ctx[j]&15;}
  // ctx: usage in 4 bits, frames that open here in 4x2 bits, then a node.
  D int aux(int j){return ctx[j]>>12;}
@@ -132,7 +142,7 @@ struct Owner:Job{
  if(ty<Open)return declared(ty-Named,all,up,level);
  if(far(level,up))return false;
  int kind=types.kind(ty);
- if(kind==FnOf||kind==SimdOf)return true;
+ if(kind==FnOf||kind==BareFnOf||kind==SimdOf)return true;
  if(kind==ArrayOf||kind==OptionOf||kind==ResultOf)
  return walk(types.a(ty),all,up,level+1)&&(kind!=ResultOf||walk(types.b(ty),all,up,level+1));
  if(kind!=TupleOf&&kind!=Instance)return !all&&(kind==SliceOf||kind==Failing);
@@ -160,7 +170,7 @@ struct Owner:Job{
  // open: the declarations being worked out, or null.
  D __noinline__ unsigned stores(int ty,Learning*open=nullptr,int level=0){
  if(ty<Composite)return param(ty)?0x10001u<<(ty-Param):0;
- if(far(level,open))return 0;
+ if(lowStack()||far(level,open))return 0;
  int kind=types.kind(ty);unsigned set=0;
  if(kind==TupleOf){for(int q=types.a(ty);q;q=types.b(q))set|=stores(types.a(q),open,level+1);return set;}
  if(kind==Instance){
@@ -168,7 +178,8 @@ struct Owner:Job{
  for(int q=types.b(ty);q;q=types.b(q),held=held>>1&0x7fff7fff)if(held&0x10001)set|=stores(types.a(q),open,level+1)&(held&1?~0u:Behind);
  return set;}
  if(kind==SliceOf)return stores(types.a(ty),open,level+1)&Behind;
- if(kind!=OptionOf&&kind!=ResultOf&&kind!=ArrayOf)return 0;
+ // A buffer owns its elements, including the items of Vec<T>.
+ if(kind!=OptionOf&&kind!=ResultOf&&kind!=ArrayOf&&kind!=BufOf)return 0;
  return stores(types.a(ty),open,level+1)|(kind==ResultOf?stores(types.b(ty),open,level+1):0);}
  // The same for the type parameters of a declaration and a value of it.
  D unsigned storedBy(int decl,Learning*open=nullptr){
@@ -208,7 +219,7 @@ struct Owner:Job{
  if(kind==Instance){int decl=types.a(ty)-Named;if(!(d[decl].flags&Copied)||!declared(decl,false,nullptr,0))return false;held=storedBy(decl);}
  for(int q=kind==Instance?types.b(ty):types.a(ty);q;q=types.b(q),held=kind==Instance?held>>1:held)if(held&1&&!copies(types.a(q),level+1))return false;
  return true;}
- return kind==SliceOf||kind==FnOf||kind==SimdOf||(kind==ArrayOf&&plain(types.a(ty)));}
+ return kind==SliceOf||kind==FnOf||kind==BareFnOf||kind==SimdOf||(kind==ArrayOf&&plain(types.a(ty)));}
  // What the caller lent, passed to a move parameter without `move`, needs a type known to be copied.
  D bool unwritten(int j){
  int id=root(j);return id<self->count&&!(self->moves>>id&1)&&role[j]<0&&node(-role[j]).op==Call&&(types.isSlice(node(j).ty)||stores(node(j).ty)&Behind);}
@@ -217,9 +228,44 @@ struct Owner:Job{
  int kind=types.kind(ty);
  if(kind&&far(level))return false;
  if(kind==OptionOf||kind==ArrayOf)return linear(types.a(ty),level+1);
+ if(kind==ResultOf)return linear(types.a(ty),level+1)||(types.a(ty)!=types.b(ty)&&linear(types.b(ty),level+1));
  if(kind==TupleOf)for(int q=types.a(ty);q;q=types.b(q))if(linear(types.a(q),level+1))return true;
- if(kind==Instance)ty=types.a(ty);
- return ty>=Named&&ty<Open&&d[ty-Named].flags&Linear;} // from Open on it is a literal without a type yet
+ int decl=(kind==Instance?types.a(ty):ty)-Named;
+ if(decl<0||decl>=Open-Named)return false;
+ if(d[decl].flags&Linear)return true;
+ if(d[decl].tag!=Enum)return false;
+ if(kind==Instance){
+ unsigned held=storedBy(decl);
+ int slot=0;for(int q=types.b(ty);q;q=types.b(q),held>>=1,slot++)if(held&1&&linear(types.a(q),level+1)&&ownsParam(d[decl],slot))return true;}
+ return d[decl].facts&HasLinear;}
+ // Whether a payload of enum s stores its type parameter other than behind a view.
+ D __noinline__ bool ownsParam(Decl&s,int slot){
+ for(int q=0;q<s.arity;q++)if(!(q<60&&s.views>>q&1&&sole(s.params[q]))&&stores(s.params[q])>>slot&1)return true;
+ return false;}
+ // Visit only the syntax of this field. Named dependencies are worklist
+ // edges, including those reached through stored generic arguments.
+ // at: where the text of the type begins if a `view` is in it, else 0. What is behind one is not owned.
+ D __noinline__ bool payloadField(int ty,int2*graph,int&edge,int end,int at=0){
+ if(ty<Named||r->error||lowStack()||(at&&eq(at,"view")))return false;
+ at=at?partText(ty,at):0;
+ int k=types.kind(ty);
+ if(k==OptionOf||k==ArrayOf||k==BufOf)return payloadField(types.a(ty),graph,edge,end,at);
+ if(k==ResultOf)return payloadField(types.a(ty),graph,edge,end,at)||payloadField(types.b(ty),graph,edge,end,at?afterComma(at):0);
+ if(k==TupleOf||k==Instance){
+ unsigned held=k==Instance?storedBy(types.a(ty)-Named):~0u;
+ for(int q=k==Instance?types.b(ty):types.a(ty);q;q=types.b(q),held>>=1){
+ if(held&1&&payloadField(types.a(q),graph,edge,end,at))return true;
+ if(at)at=afterComma(at);}
+ if(k==Instance)ty=types.a(ty);}
+ if(ty<Named||ty>=Open)return false;
+ int id=ty-Named;
+ if(d[id].flags&Linear)return true;
+ if(d[id].tag!=Enum&&d[id].tag!=Struct)return false;
+ if(id<Job::base)return d[id].facts&HasLinear;
+ if(edge>=end){fail(8,self->name);return false;}
+ int index=edge++;
+ graph[index]={int(self-d)-Job::base,atomicExch(&graph[id-Job::base].x,index)};
+ return false;}
  D Place where(const Item&i){
  if(i.holder!=Owed)return place(i.place);
  int id=-1-i.place;if(id<0)id=node(i.place).op==Let?node(i.place).c-1:node(i.place).b-1;
@@ -252,9 +298,9 @@ struct Owner:Job{
  D int callee(const Node&v){return v.op==Call&&v.b!=-1?v.c-1:-1;}
  // A call on a receiver passes it as the first argument.
  D int receiver(const Node&v){
- if(v.b<=0)return 0;
+ if(v.b<=0||v.c<=0)return 0;
  int n=1;for(int z=v.a;z;z=node(z).next)n++;
- return n==d[v.c-1].count&&d[v.c-1].tag==Fn?v.b:0;}
+ return n==d[v.c-1].count&&(d[v.c-1].tag==Fn||d[v.c-1].tag==Sig)?v.b:0;}
  D void open(int body,int kind){
  int&c=ctx[first(body)];
  for(int q=4;q<12;q+=2)if(!(c>>q&3)){c|=kind<<q;return;}
@@ -284,33 +330,136 @@ struct Owner:Job{
  if(!linear(node(v.a).ty)||(node(v.a).op==Var&&readOnly(root(v.a))))return false;
  for(int z=v.b;z;z=node(z).next)if(node(node(z).b).op!=PatStruct)return false;
  return true;}
- // A linear value taken apart by pattern j needs a name for each of its linear parts.
- D __noinline__ void parts(int j,int ty){
+ // A pattern can descend through generic payloads. Keep their type argument
+ // lists on the current path instead of constructing substituted types.
+ struct Args{int ty;unsigned mask;const Args*outer;};
+ D int typeArgument(int ty,int slot){
+ if(types.kind(ty)!=Instance)return slot?types.b(ty):types.a(ty);
+ int q=types.b(ty);while(q&&slot--)q=types.b(q);
+ return types.a(q);}
+ D bool needsDrop(int ty,const Args*args){
+ return linear(ty)||(args&&args->mask&&(stores(ty)&args->mask));}
+ // Whether ty holds its parts in one place, so that a view in its text stands before all it can own.
+ D bool sole(int ty){
+ int k=types.kind(ty);
+ for(int n=0;n<8&&(k==OptionOf||k==ArrayOf||k==BufOf);n++){ty=types.a(ty);k=types.kind(ty);}
+ return k!=OptionOf&&k!=ArrayOf&&k!=BufOf&&k!=ResultOf&&k!=TupleOf&&k!=Instance;}
+ // The part of a type's text after the next comma, or 0.
+ D int afterComma(int q){
+ for(int deep=0;;q++){
+ int c=k(q);
+ if(c=='('||c=='['){q=t[q].mate;continue;}
+ if(c=='<')deep++;
+ else if(c=='>'){if(!deep--)return 0;}
+ else if(c==','&&!deep)return q+1;
+ else if(!c||c==')'||c==']'||c=='{'||c=='=')return 0;}}
+ // Where the text of the first part of type ty begins, if the text at token `at` spells the type out, else 0.
+ D int partText(int ty,int at){
+ int kind=types.kind(ty),c=k(at);
+ if((kind==TupleOf&&c=='(')||(kind==ArrayOf&&c=='['))return at+1;
+ return (kind==OptionOf||kind==ResultOf)&&c=='a'&&k(at+1)=='<'?at+2:0;}
+ // Where the type of a field, or of a payload of an enum, is written if a `view` is in it, else 0.
+ D __noinline__ int slotText(Decl&s,int slot,bool variant){
+ if(slot>=60||!(s.views>>slot&1))return 0;
+ int name=variant?s.labels[slot]:s.fields[slot];
+ if(name)return k(name+1)==':'?name+2:0;
+ int tag=0;while(tag<s.count&&slot>=s.types[tag]+s.width(tag))tag++;
+ if(tag==s.count||k(s.fields[tag]+1)!='(')return 0;
+ int at=s.fields[tag]+2;for(int q=slot-s.types[tag];q--&&at;)at=afterComma(at);
+ return at;}
+ // Whether all that type ty, written at token `at`, can own is behind a `view`.
+ D __noinline__ bool onlyViews(int ty,int at,const Args*args,int level=0){
+ if(!needsDrop(ty,args)||eq(at,"view"))return true;
+ if(level>8||lowStack())return false;
+ int kind=types.kind(ty);at=partText(ty,at);if(!at)return false;
+ if(kind==TupleOf){
+ for(int q=types.a(ty);q;q=types.b(q)){if(!at||!onlyViews(types.a(q),at,args,level+1))return false;at=afterComma(at);}
+ return true;}
+ if(!onlyViews(types.a(ty),at,args,level+1))return false;
+ if(kind!=ResultOf)return true;
+ at=afterComma(at);return at&&onlyViews(types.b(ty),at,args,level+1);}
+ // The same for a field of a struct, or for a payload of an enum.
+ D __noinline__ bool lentSlot(Decl&s,int slot,bool variant,const Args*args){
+ if(slot>=60||!(s.views>>slot&1))return false;
+ int ty=variant?s.params[slot]:s.types[slot];if(sole(ty))return true;
+ int at=slotText(s,slot,variant);return at&&onlyViews(ty,at,args);}
+ // A top-level alternative covers a variant only if its fields cannot fail.
+ D __noinline__ void remainder(int first,Decl&s,const Args*args){
+ U covered[MemberWords]={};
+ for(int z=first;z;z=node(z).next){
+ Node&v=node(z);if(v.op!=PatVariant)continue;
+ bool full=true;
+ for(int q=v.a;q;q=node(q).next){
+ int p=v.c&2?node(q).a:q;
+ if(p&&node(p).op!=PatWild&&(node(p).op!=PatBind||!node(p).b))full=false;}
+ if(full){int k=memberOf(*this,s,v.pos);if(k>=0)covered[k/64]|=1ull<<(k%64);}}
+ for(int k=0;k<s.count;k++)if(!(covered[k/64]>>(k%64)&1)){
+ if(s.flags&Linear){fail(17,node(first).pos);return;}
+ for(int q=0;q<s.width(k);q++)if(needsDrop(s.params[s.types[k]+q],args)&&!lentSlot(s,s.types[k]+q,true,args)){fail(17,node(first).pos);return;}}}
+ // A consuming pattern cannot discard a linear field. For a refutable binding the
+ // failure path drops the subject too, so it must carry no remaining obligation.
+ D __noinline__ void parts(int j,int ty,bool test=false,int level=0,const Args*args=nullptr){
+ if(r->error||far(level))return;
+ if(level>40){fail(8,self->name);return;}
  Node v=node(j);ty=base(ty);
+ while(param(ty)&&args){ty=typeArgument(args->ty,ty-Param);args=args->outer;}
+ if(v.op==PatBind)return;
+ if(v.op==PatOr){
+ for(int z=v.a;z;z=node(z).next)parts(z,ty,test&&z==v.a,level+1,args);
+ return;}
  if(v.op==PatTuple&&types.kind(ty)==TupleOf){
  for(int z=v.a,q=types.a(ty);z&&q;z=node(z).next,q=types.b(q))
- if(node(z).op!=PatBind&&linear(types.a(q)))fail(17,v.pos);
+ if(node(z).op!=PatBind&&needsDrop(types.a(q),args))parts(z,types.a(q),false,level+1,args);
  return;}
- if(types.kind(ty)==Instance)ty=types.a(ty);
- if(v.op!=PatStruct||ty<Named||ty>=Open)return;
- Decl&s=d[ty-Named];
- for(int q=0;q<s.count;q++)if(linear(s.types[q])){
- int z=v.a;while(z&&!same(node(z).pos,s.fields[q]))z=node(z).next;
- if(!z||(node(z).a&&node(node(z).a).op!=PatBind))fail(17,v.pos);}}
+ if(v.op!=PatStruct&&v.op!=PatVariant){if(needsDrop(ty,args))fail(17,v.pos);return;}
+ if(level&&v.op==PatStruct){fail(17,v.pos);return;}
+ Args here{ty,0,args};
+ int kind=types.kind(ty);
+ if(kind==Instance)ty=types.a(ty);
+ else if(kind==OptionOf||kind==ResultOf)ty=Named+(kind==OptionOf?OptionItem:ResultItem);
+ if(ty<Named||ty>=Open)return;
+ Decl&s=d[ty-Named];bool variant=v.op==PatVariant;
+ for(int k=0;k<s.generics;k++)if(needsDrop(typeArgument(here.ty,k),args))here.mask|=1u<<k;
+ int start=0,n=s.count;
+ if(variant){
+ int tag=0;while(tag<s.count&&!same(v.pos,s.fields[tag]))tag++;
+ if(tag==s.count)return;
+ start=s.types[tag];n=s.width(tag);
+ if(test&&needsDrop(here.ty,args))remainder(j,s,&here);}
+ bool named=!variant||(v.c&2);
+ for(int q=0,z=v.a;q<n&&!r->error;q++){
+ if(named){
+ int name=variant?s.labels[start+q]:s.fields[q];
+ z=v.a;while(z&&!same(node(z).pos,name))z=node(z).next;}
+ int sub=z&&named?node(z).a:z;
+ if(!z||(sub&&node(sub).op!=PatBind)){
+ int part=variant?s.params[start+q]:s.types[q];
+ if(needsDrop(part,&here)&&!lentSlot(s,variant?start+q:q,variant,&here)){
+ if(!z)fail(17,v.pos);
+ else parts(sub,part,false,level+1,&here);}}
+ if(!named&&z)z=node(z).next;}}
  // Pass 1.
+ D void changed(int j){if(int id=root(strip(j));id>=0)h->scope[id]=1;}
  D void usage(){
- for(int j=0;j<=h->nn;j++)ctx[j]=role[j]=0;
+ int*z=ctx,*end=role+h->nn+1; // role lies behind ctx
+ if((U)z&4)*z++=0;
+ for(;z+1<end;z+=2)*(U*)z=0;
+ if(z<end)*z=0;
+ deferred=hasMut=false;
  if(until)for(int j=0;j<h->nl;j++)until[j]=0;
+ for(int j=0;j<h->nl;j++)h->scope[j]=0; // until collect: whether the lists in a local are changed after this node
  int deep=0;bool late=false; // of the outermost body around j
  auto name=[&](int id,int j){if(until&&id>=0&&(late||!until[id]))until[id]=deep?-1:j;};
  put(h->root,Yield);
  for(int j=h->nn;j>0;j--){
- if(int ty=base(node(j).ty);ty!=node(j).ty)node(j).ty=ty;
- Node v=node(j);int m=mode(j),about=aux(j);
+ Node&at=node(j);
+ if(int ty=base(at.ty);ty!=at.ty)at.ty=ty;
+ if(inert(at.op))continue;
+ Node v=at;int m=mode(j),about=aux(j);
  if(j<deep){deep=0;late=false;}
- if(!deep&&(deep=body(v)))late=v.op==Defer||v.op==Rule;
+ if(!deep&&(deep=body(v))){late=v.op==Defer||v.op==Rule;deferred|=late;}
  // A slot for a view takes what any branch shows, so nothing blends.
- if((v.op==If||v.op==Match)&&(m==BindUse||m==Yield)&&leaves(j)==3&&!types.isSlice(v.ty)&&!(m==Yield?self->views>>ViewResult:node(about).op==Let&&node(about).c&&annotated(node(about).c-1)))m=Blend;
+ if((v.op==If||v.op==Match)&&(m==BindUse||m==Yield)&&leaves(j)==3&&!types.isSlice(v.ty)&&!(m==Yield?self->views>>ViewResult:node(about).op==Let&&node(about).c&&annotated(node(about).c-1)))m=m==BindUse&&node(about).op==Let&&node(about).c&&h->scope[node(about).c-1]?Taken:Blend;
  switch(v.op){
  case Var:name(v.b-1,j);break;
  case Part:for(int q=v.c;q;q=int(h->ir[q-1].val))name(h->ir[q-1].a,j);break;
@@ -322,11 +471,21 @@ struct Owner:Job{
  bool whole=false;for(int z=v.b;z;z=node(z).next)whole|=node(node(z).b).op==PatBind;
  put(v.a,whole?Strict:SubUse);}
  else if(opened(v)){put(v.a,Force);for(int z=v.b;z;z=node(z).next)parts(node(z).b,node(v.a).ty);}
- else put(v.a,Peek);
- for(int z=v.b;z;z=node(z).next){role[node(z).a]=-j;put(node(z).a,m,about);put(node(z).b,PatUse,v.a);}
+ else{
+ put(v.a,Peek);
+ if(fresh(v.a))for(int z=v.b;z;z=node(z).next){
+ if(node(z).c&&linear(node(v.a).ty))fail(17,v.pos);
+ parts(node(z).b,node(v.a).ty);}}
+ for(int z=v.b;z;z=node(z).next){role[node(z).a]=role[node(z).b]=-j;put(node(z).a,m,about);put(node(z).b,PatUse,v.a);}
  break;
- case Is:put(v.a,Peek);put(v.b,PatUse,v.a);break;
- case LetPat:put(v.a,PatUse,j);put(v.b,node(v.a).op==PatWild?Unused:linear(node(v.b).ty)?Force:Peek);if(mode(v.b)==Force)parts(v.a,node(v.b).ty);if(v.c)role[v.b]=j;break;
+ case Is:put(v.a,Peek);put(v.b,PatUse,v.a);
+ if(fresh(v.a)){
+ parts(v.b,node(v.a).ty,true);
+ if(linear(node(v.a).ty)&&(node(v.b).op==PatTuple||node(v.b).op==PatStruct))fail(17,v.pos);
+ // Save the miss after evaluating the subject and before declaring the bindings.
+ int p=role[j];if(p>0&&(node(p).op==If||node(p).op==While)){role[v.a]=p;role[j]=0;}}
+ break;
+ case LetPat:put(v.a,PatUse,j);put(v.b,node(v.a).op==PatWild?Unused:linear(node(v.b).ty)?Force:Peek);if(mode(v.b)==Force||fresh(v.b))parts(v.a,node(v.b).ty,v.c!=0);if(v.c)role[v.b]=j;break;
  case ForIn:put(v.a,PatUse,j);put(v.c,Unused);role[v.b]=j;break;
  case PatTuple:
  if(node(about).op==Tuple&&mode(about)!=Strict){
@@ -337,18 +496,23 @@ struct Owner:Job{
  case PatVariant:case PatOr:case PatStruct:case PatField:
  for(int z=v.a;z;z=node(z).next)put(z,PatUse,about);
  break;
- case Let:put(v.a,BindUse,j);break;
+ case Let:{
+ // A branch can return a local whose lifetime ends before this let.
+ // Its linear obligation passes to the new local when the arm exits.
+ Node value=node(v.a);
+ bool branch=value.op==Match||value.op==If||value.op==Block;
+ put(v.a,branch&&linear(value.ty)?Soft:BindUse,j);break;}
  case Assign:put(v.a,node(v.a).op==Range?BindUse:Soft,j);break;
  case Set:
- for(int z=v.a;step(node(z).op)||node(z).op==Var;z=node(z).a)put(z,SubUse);
+ for(int z=v.a;step(node(z).op)||node(z).op==Var;z=node(z).a){put(z,SubUse);if(node(z).op==Index&&!types.isArray(base(node(node(z).a).ty)))changed(v.a);}
  role[v.b]=-j;put(v.b,Strict);break;
  case Return:put(v.a,Yield);break;
  case Break:put(v.a,Soft);break;
  case Continue:for(int z=v.a;z;z=node(z).next)put(z,Soft);break;
  case Provide:put(v.b,m,about);break;
  case Typed:role[v.a]=-j;put(v.a,m,about);break;
- case Default:role[v.a]=j;role[v.b]=-j;put(v.b,m,about);put(v.a,m==Blend||m==ReadUse||m==Unused?(int)Peek:m,about);break;
- case Propagate:put(v.a,m==Blend||m==ReadUse||m==Unused?(int)Peek:m,about);break;
+ case Default:role[v.a]=j;role[v.b]=-j;put(v.b,m,about);put(v.a,m==Blend||m==Taken||m==ReadUse||m==Unused?(int)Peek:m,about);break;
+ case Propagate:put(v.a,m==Blend||m==Taken||m==ReadUse||m==Unused?(int)Peek:m,about);break;
  case Try:
  role[v.a]=j;if(v.c)open(v.a,TryFrame);put(v.a,m,about);
  for(int z=v.b;z;z=node(z).next){put(node(z).a,m,about);put(node(z).b,PatUse,v.a);}
@@ -363,17 +527,19 @@ struct Owner:Job{
  case Gather:put(v.a,Unused);break;
  case Grow:role[v.a]=-j;put(v.a,Keep);break; // as if given to push
  case Move:role[v.a]=-j;put(v.a,m==Strict||m==Keep?m:Force);break;
- case Mut:put(v.a,Lend);break;
+ case Mut:hasMut=true;put(v.a,Lend);changed(v.a);break;
  case While:role[v.a]=j;open(v.a,LoopFrame);put(v.b,Unused);break;
  case For:role[v.b]=j;put(v.c,Unused);break;
  case ForElse:role[v.a]=j;put(v.a,Unused);put(v.b,m==Unused?Unused:Soft);break;
  case Loop:open(v.b,LoopFrame);break;
- case Closure:open(v.b,BodyFrame);put(v.b,Soft);break;
+ case Closure:open(v.b,BodyFrame);put(v.b,Soft,j);break;
  case And:case Or:role[v.a]=j;break;
+ case Show:role[v.a]=-j;break;
  case Call:{
- int dest=callee(v);if(dest<0)break;
+ int dest=callee(v);if(v.b>0&&mode(v.b)==ReadUse)role[v.b]=-j;
+ if(dest<0){for(int z=v.a;z;z=node(z).next)role[z]=-j;break;}
  Decl&f=d[dest];int q=0;
- if(int z=receiver(v)){put(z,f.moves&1?Keep:f.muts&1?Lend:ReadUse);q=1;}
+ if(int z=receiver(v)){put(z,f.moves&1?Keep:f.muts&1?Lend:ReadUse);if(f.muts&1)changed(z);q=1;}
  for(int z=v.a;z;z=node(z).next,q++){role[z]=-j;if(f.tag==Enum||f.moves>>q&1)put(z,f.tag==Enum?Strict:Keep);}
  break;}
  case Member:if(m==FieldUse)break;
@@ -401,12 +567,27 @@ struct Owner:Job{
  // viewed: the slot was written as a view. mixed: other parts of that value may own things.
  // at: the node whose mode decides, or 0 when the slot owns what it holds.
  struct Fate{int at,holder,creator;bool viewed,mixed,joint,moved;};
+ // Whether j is the value of a closure, not by return.
+ D bool given(int j){return mode(j)==Soft&&aux(j)&&node(aux(j)).op==Closure;}
+ // Whether local id ends with closure c. What an argument shows is for callbacks() to say.
+ D bool within(int id,int c){
+ int x=h->locals[id].name;if(x<node(c).pos)return false;
+ for(int z=node(c).a;z;z=node(z).next)if(node(z).pos==x)return node(z).b==2&&owning(id);
+ return owning(id);}
+ // Whether what closure c returns in place j, or around j, shows a local of its own. c=0: the innermost closure
+ // around j, and true if there is none.
+ D __noinline__ bool lost(int j,int c,bool direct){
+ if(!c){c=j;while(c<=h->nn&&(node(c).op!=Closure||first(node(c).b)>j))c++;if(c>h->nn)return true;}
+ int from=root(j);if(direct&&within(from,c))return true;
+ for(int q=h->scope[from]-1;q>=0;q=items[q].next)if(items[q].flags&HardView&&within(root(items[q].place),c))return true;
+ return false;}
  D __noinline__ Fate fate(int j){
  Fate o{0,-1,0,false,false,false,false};
  for(int n=0;n<64;n++){
  int m=mode(j),up=role[j];if(up<0)up=-up;
  if(up&&node(up).op==Move){o.moved=true;j=up;continue;}
  if(m==Yield){o.at=j;o.viewed|=self->views>>ViewNamed&1;return o;}
+ if(given(j)){o.at=j;return o;}
  if((m==BindUse||m==Soft)&&aux(j)&&(node(aux(j)).op==Let||node(aux(j)).op==Assign)){
  o.holder=node(aux(j)).c-1;if(o.holder<0)return o;
  o.at=j;o.creator=aux(j);o.viewed|=annotated(o.holder);return o;}
@@ -430,10 +611,10 @@ struct Owner:Job{
  // Only a field of a local, which cannot outlive what it shows.
  int id=root(v.a);if(node(v.a).op!=Member||id<self->count||!s||s->tag!=Struct)return o;
  int q=(node(v.a).c&~Viewed)-1;
- o.at=j;o.holder=id;o.creator=up;o.viewed|=q>=0&&(s->views>>q&1);return o;}
+ o.at=j;o.holder=id;o.creator=up;o.viewed|=q>=0&&viewField(*s,q);return o;}
  case Build:{
  int z=v.a;while(z&&node(z).a!=j)z=node(z).next;
- if(s&&z)for(int q=0;q<s->count;q++)if(same(node(z).pos,s->fields[q]))o.viewed|=s->views>>q&1;
+ if(int q=s&&z?memberOf(*this,*s,node(z).pos):-1;q>=0)o.viewed|=viewField(*s,q);
  break;}
  case Call:o.viewed|=d[dest].views!=0;break;
  case Variant:if(s)o.viewed|=s->views!=0;else o.mixed|=types.kind(ty)!=OptionOf;break;
@@ -463,8 +644,9 @@ struct Owner:Job{
  if(m==Yield){
  bool local=direct&&dying(from);
  for(int q=h->scope[from]-1;q>=0;q=items[q].next)local|=items[q].flags&HardView&&dying(root(items[q].place));
- if(local)fail(14,node(j).pos);
- }else if(o.holder>=0)lend(o.holder,j,o.creator,HardView|(o.joint?Joint:0),direct);
+ if(local&&lost(j,0,direct))fail(14,node(j).pos);
+ }else if(m==Soft&&o.holder<0){if(lost(j,aux(o.at),direct))fail(14,node(j).pos);}
+ else if(o.holder>=0)lend(o.holder,j,o.creator,HardView|(o.joint?Joint:0),direct);
  put(j,ReadUse);return true;}
  // Whether a move parameter gets place j without the word `move`. The place may be the last value of a branch.
  D __noinline__ bool unmoved(int j){
@@ -481,7 +663,7 @@ struct Owner:Job{
  // A view may be returned when everything it shows belongs to the caller.
  bool local=view&&dying(p.root);
  for(int q=h->scope[p.root]-1;q>=0;q=items[q].next)local|=items[q].flags&HardView&&dying(root(items[q].place));
- if(m==Yield?local:view)fail(14,x);
+ if(given(j)?lost(j,aux(j),view):m==Yield?local&&lost(j,0,view):view)fail(14,x);
  return;}
  bool shows=false;for(int q=h->scope[p.root]-1;q>=0;q=items[q].next)shows|=items[q].flags&HardView;
  bool carries=shows&&m!=Yield&&carrier(ty);
@@ -518,26 +700,123 @@ struct Owner:Job{
  int flags=node(about).op==ForIn?ElementView:0;
  bool taken=node(at).op==Move||mode(at)==Force;if(flags&&node(at).op==Mut)flags|=Lent;at=strip(at);
  while(node(at).op==Propagate||node(at).op==Default)at=strip(node(at).a);
- if(taken||root(at)<0){if(linear(h->locals[id].ty))add(Owed,j,j,0);return;}
+ // A let-else binding is created only after the failing branch has left.
+ if(taken||root(at)<0){if(linear(h->locals[id].ty))add(Owed,j,node(about).op==LetPat?about:j,0);return;}
  if((root(at)==id)||plain(h->locals[id].ty))return;
  lend(id,at,creator,flags);}
+ // Whether a loop over a list or array of type ty gives copies of its elements.
+ D __noinline__ bool givesCopies(int ty){int e=types.elem(ty);if(!e)e=vecElement(*this,ty);return e&&copies(e);}
  // One argument must be the only way to reach a place that the call changes or keeps.
- D void aliases(Node v,Decl&f){
- int q=0;
- for(int z=v.a;z;z=node(z).next,q++){
- bool changes=node(z).op==Mut,keeps=f.tag==Fn&&f.moves>>q&1;
+ D void aliases(int j){
+ Node v=node(j);Decl&f=d[callee(v)];
+ int recv=receiver(v),q=0;bool isOp=f.tag==Sig;
+ for(int z=recv?recv:v.a,isRecv=recv!=0;z;z=isRecv?(isRecv=0,v.a):node(z).next,q++){
+ bool changes=isRecv?(f.muts&1):(node(z).op==Mut);
+ bool keeps=(f.tag==Fn||isOp)&&(f.moves>>q&1);
  if(!changes&&!keeps)continue;
- int at=strip(z);if(root(at)<0||(keeps&&copies(node(at).ty)))continue;
- Place p=place(at);
- for(int o=v.a;o;o=node(o).next){
- if(o==z||(!changes&&o>z))continue;
+ int at=strip(z);if(root(at)<0||(keeps&&!changes&&copies(node(at).ty)))continue;
+ for(int o=recv?recv:v.a,oRecv=recv!=0;o;o=oRecv?(oRecv=0,v.a):node(o).next){
+ if(o==z||(isRecv&&!isOp&&!keeps&&node(o).op!=Mut)||(!changes&&!isRecv&&!oRecv&&o>z))continue;
  int other=strip(o);
- if(!(node(other).op==Var||step(node(other).op))||root(other)!=p.root)continue;
- if(node(o).op!=Mut&&plain(node(other).ty)&&node(other).ty<Named)continue;
- if(overlap(p,place(other)))fail(changes?15:11,node(o).pos);}}}
+ if(!(node(other).op==Var||step(node(other).op))||root(other)<0){mixed|=changes;continue;}
+ if(root(other)!=root(at))continue;
+ bool oMut=oRecv?(f.muts&1):(node(o).op==Mut);
+ if(!oMut&&(changes?copy(o):plain(node(other).ty)&&node(other).ty<Named))continue;
+ if(meet(at,other))fail(changes?15:11,oRecv?node(z).pos:node(o).pos);}}}
+ // The same for an argument that is no place but may show one. A function value has no declaration, but
+ // `mut` stands at the call. A pass of its own, for only few functions have such a call: see mixed.
+ D __noinline__ void crossed(){
+ for(int j=1;j<=h->nn;j++)if(node(j).op==Call||node(j).op==CallOf)for(int z=argument(j,0);z;z=argument(j,z))if(node(z).op==Closure||lends(j,z))
+ for(int o=argument(j,0);o;o=argument(j,o))if(o!=z){
+ if(node(z).op!=Closure&&separate(o,strip(z)))continue;
+ if(node(z).op==Closure||root(strip(o))<0)handed(o,node(z).op==Closure?-z:strip(z));
+ else if(callee(node(j))<0&&!copy(o)&&meet(strip(o),strip(z)))fail(15,node(strip(o)).pos);}} // else see aliases()
+ // Whether argument o is a choice whose value is a copy, so that the call may change the place changed: a
+ // choice of plain values always, any other when an arm lies elsewhere. See Lower::markArms.
+ D __noinline__ bool separate(int o,int changed){
+ int part[32],n=0,ty=node(o).ty;part[n++]=tail(o);
+ int op=node(part[0]).op;if(op!=If&&op!=Match&&op!=Default)return false;
+ if(linear(ty)||types.isSlice(ty)||holds(*this,ty,true)||holds(*this,ty,false))return false;
+ bool value=plain(ty),apart=value;
+ for(int i=0;i<n;i++){
+ int q=part[i];op=node(q).op;
+ if(n>28)return false;
+ if(op==If){part[n++]=tail(node(q).b);part[n++]=tail(node(q).c);}
+ else if(op==Default){part[n++]=tail(node(q).a);part[n++]=tail(node(q).b);}
+ else if(op==Match){for(int z=node(q).b;z;z=node(z).next){if(n>28)return false;part[n++]=tail(node(z).a);}}
+ else if(!q||op==Return||op==Break||op==Continue||op==Fail){if(!value)return false;} // beside it nothing is copied
+ else if((op==Var||step(op))&&!view(q)&&root(q)>=0)apart|=!meet(q,changed);
+ else apart=true;}
+ if(apart)for(int i=0;i<n;i++){ // what an arm builds may still show the place
+ int q=part[i];op=node(q).op;
+ if(q&&op!=If&&op!=Match&&op!=Default&&!((op==Var||step(op))&&!view(q)&&root(q)>=0))handed(q,changed);}
+ return apart;}
+ // Whether closure z changes the local under place j, one of the function around it, whatever field.
+ D __noinline__ bool changedIn(int z,int j){
+ int id=root(j);return id>=0&&h->locals[id].name<node(z).pos&&alters(id,first(node(z).b),z);}
+ // Whether a node from low to before end changes local id.
+ D __noinline__ bool alters(int id,int low,int end){
+ for(int q=low;q<end;q++)if(node(q).op==Assign?node(q).c-1==id:(mode(q)==SubUse||mode(q)==Lend)&&root(q)==id)return true;
+ return false;}
+ // An element of an array is passed as a view, unless it is a number. What lies in a Vec is copied. A range is
+ // a view of either, see elements().
+ D __noinline__ bool element(int z){
+ int ty=node(z).ty;bool in=false;
+ if(ty<Named&&ty!=Str&&!param(ty))return false;
+ for(;step(node(z).op);z=node(z).a){
+ if(node(z).op==Range)return false;
+ if(node(z).op==Index){if(!types.isArray(base(node(node(z).a).ty)))return false;in=true;}}
+ return in&&root(z)>=0;}
+ // A block of nothing but a value is that value.
+ D int bare(int z){while(node(z).op==Block&&node(z).a&&!node(node(z).a).next)z=node(z).a;return z;}
+ D int tail(int z){while(node(z).op==Block&&node(z).a){z=node(z).a;while(node(z).next)z=node(z).next;}return z;}
+ // The place that a block ends with, or that every branch of an if or match ends with. It is passed as a
+ // view too, unless it can be copied. 0 when the branches differ: then the argument is a value of its own.
+ // A choice of plain values is one even when they do not, see elements().
+ D __noinline__ int branched(int z){
+ int op=node(z).op,at=0;if(op!=Block&&op!=If&&op!=Match)return 0;
+ z=tail(z);op=node(z).op;
+ if(op==If){at=tail(node(z).b);if(!matches(at,tail(node(z).c)))return 0;}
+ else if(op==Match){for(int q=node(z).b;q;q=node(q).next){int x=tail(node(q).a);if(at&&!matches(at,x))return 0;at=x;}}
+ else at=z;
+ return at&&(node(at).op==Var||(step(node(at).op)&&node(at).op!=Range))&&root(at)>=0&&node(at).ty>=Named&&!copies(node(at).ty)?at:0;}
+ // Whether two nodes name the same place, without an index.
+ D bool matches(int a,int b){
+ if(!a||!b||!(node(a).op==Var||step(node(a).op))||!(node(b).op==Var||step(node(b).op))||root(a)<0||root(a)!=root(b))return false;
+ Place p=place(a),q=place(b);return p.n==q.n&&!p.index&&!q.index&&covers(p,q);}
+ // Such arguments of call j are followed when a later argument changes their local before the call runs.
+ // Beside an argument `mut s` itself an element of s is copied.
+ D __noinline__ void elements(int j){
+ for(int z=argument(j,0),next;z&&(next=argument(j,z));z=next)
+ if(int y=bare(z),op=node(y).op,at=step(op)?element(y)||(op==Range&&root(y)>=0)?y:0:(op!=Block&&op!=If&&op!=Match)||valued(y)?0:branched(y);at&&mode(at)==ReadUse)
+ for(int q=next;q;q=argument(j,q))if(alters(root(at),first(q),node(q).op==Mut?strip(q):q+1)){add(Passed,at,j,HardView);break;}}
+ // Whether argument z is an if or match that gives a plain value. Every branch then gives a copy.
+ D __noinline__ bool valued(int z){z=tail(z);int op=node(z).op;return (op==If||op==Match)&&bits(node(z).ty);}
+ // A plain value that holds neither a function nor a view. Only such a one is duplicated, see isolateRead().
+ D __noinline__ bool bits(int ty){return plain(ty)&&!linear(ty)&&!holds(*this,ty,false)&&!holds(*this,ty,true);}
+ // Whether place j is what changed stands for in handed(). One function for both: it saves registers.
+ D __noinline__ bool hit(int j,int changed){return changed<0?changedIn(-changed,j):node(j).op==Var?root(j)==root(changed):meet(j,changed);}
+ D bool view(int j){return node(j).op==Range||(node(j).op!=Call&&node(j).c&Viewed);}
+ // Whether a call gets a copy of the place in argument o: of a number, and of what is read through an
+ // index, can be copied and holds no view.
+ D __noinline__ bool copy(int o){
+ int at=strip(o),ty=node(at).ty;if(node(o).op==Mut||view(at))return false; // an array shown as a slice is no copy
+ if(ty<Named)return plain(ty);
+ while(node(at).op==Member)at=node(at).a;
+ return step(node(at).op)&&copies(ty)&&!holds(*this,ty,true);}
+ // The argument of call j after z, a receiver first. 0 asks for the first and ends the list.
+ D int argument(int j,int z){
+ Node&v=node(j);int recv=v.op==Call&&v.b>0?v.b:0,list=v.op==Call?v.a:v.b;
+ return !z?recv?recv:list:z==recv?list:node(z).next;}
+ // Whether call j may change the place in its argument z. As in aliases(), a method that changes its
+ // receiver may be given views of it.
+ D __noinline__ bool lends(int j,int z){
+ Node&v=node(j);int c=v.op==Call?callee(v):-1;
+ return root(strip(z))>=0&&(node(z).op==Mut||(c>=0&&receiver(v)==z&&d[c].muts&1&&(d[c].tag==Sig||d[c].moves&1)));}
  D void shown(const Node&call,int id,int creator){
  auto one=[&](int z,bool lent){
- z=strip(z);if(!z||!(node(z).op==Var||step(node(z).op))||root(z)<0||(plain(node(z).ty)&&!types.isArray(node(z).ty)))return;
+ z=bare(strip(z));if(int at=z?branched(z):0)z=at;
+ if(!z||!(node(z).op==Var||step(node(z).op))||root(z)<0||(plain(node(z).ty)&&!types.isArray(node(z).ty)))return;
  if(id>=0)lend(id,z,creator,HardView|(lent?Lent:0));
  else{int from=root(z);if(dying(from))fail(14,call.pos);}};
  // A parameter that is given away is not shown.
@@ -588,8 +867,10 @@ struct Owner:Job{
  for(int j=0;j<h->nl;j++)h->scope[j]=0;
  for(int j=0;j<self->count;j++)if(self->moves>>j&1&&linear(self->types[j]))add(Owed,-1-j,0,0);
  for(int j=1;j<=h->nn&&!r->error;j++){
+ if(inert(node(j).op))continue;
  Node v=node(j);int m=mode(j);
  if(m==Unused&&fresh(j)&&linear(v.ty))fail(17,v.pos);
+ if(v.op==Call?v.a&&(v.b>0||node(v.a).next):v.op==CallOf)elements(j); // only beside another argument
  if(v.op==Set&&step(node(v.a).op))written(v.a,false);
  if(isPlace(j)){
  // `view [T]` takes a slice. An array or a Vec does not become one there.
@@ -601,7 +882,8 @@ struct Owner:Job{
  bool slice=types.isSlice(v.ty);
  bool view=v.op==Range||v.c&Viewed||(!slice&&k(h->locals[id].name+1)==':'&&annotated(id)&&!plain(v.ty)&&!carrier(v.ty));
  if(view||slice||!plain(v.ty))lend(id,j,aux(j),(view?HardView:0)|(v.op==Range?Ranged:0)|(step(node(to.a).op)||node(to.a).op==Var?0:Joint),view||!slice||readOnly(root(j)));}
- else if(m==Blend){
+ else if(m==Taken&&!h->scope[root(j)]&&!readOnly(root(j))){put(j,Soft);take(j,Soft);}
+ else if(m==Blend||m==Taken){
  // Only a view is taken along. An owner is copied.
  bool view=h->scope[root(j)]!=0&&!plain(v.ty);
  // What a parameter lent stays its own: the new local is one more view of it.
@@ -618,18 +900,22 @@ struct Owner:Job{
  if(readOnly(root(items[q].place))&&!(items[q].flags&HardView&&(types.kind(v.ty)==Instance||carrier(v.ty))))fail(12,v.pos);}}
  else if(v.op==Let&&v.c){
  int id=v.c-1,from=v.a;
- if(!isPlace(from)&&linear(h->locals[id].ty))add(Owed,j,j,0);
+ if(!isPlace(from)&&linear(h->locals[id].ty)&&(callee(node(from))<0||!(d[callee(node(from))].views>>ViewResult)))add(Owed,j,j,0);
  // A returned view may show anything that was lent to the call.
  if(callee(node(from))>=0&&d[callee(node(from))].views>>ViewHeld)shown(node(from),id,j);}
- else if(m==Yield&&callee(v)>=0&&d[callee(v)].views>>ViewHeld)shown(v,-1,j);
- else if(m==Strict&&callee(v)>=0&&d[callee(v)].views>>ViewHeld&&d[callee(v)].tag!=Enum){
- Fate o=fate(j);if(o.at&&(mode(o.at)==Yield||o.holder>=0))shown(v,o.holder,mode(o.at)==Yield?j:o.creator);}
+ else if(int c=callee(v);c>=0){
+ if(d[c].views>>ViewHeld){
+ if(m==Yield)shown(v,-1,j);
+ else if(m==Strict&&d[c].tag!=Enum){
+ Fate o=fate(j);if(o.at&&(mode(o.at)==Yield||o.holder>=0))shown(v,o.holder,mode(o.at)==Yield?j:o.creator);}}
+ if(d[c].muts|d[c].moves)aliases(j);}
+ // Of a call without a declaration, only an argument `mut x` changes anything. Most are built in, like len.
+ else if(v.op==Closure||(hasMut&&(v.op==CallOf||v.op==Call)))mixed=true;
  else if(v.op==Build&&v.b&&root(v.b)>=0&&readOnly(root(v.b)))rest(v);
  else if(v.op==Move&&root(strip(j))>=0&&place(strip(j)).index)fail(14,v.pos);
  else if(v.op==ForIn){int at=strip(v.b);if(node(v.b).op!=Move&&root(at)>=0)add(LoopSource,at,v.b,HardView);}
  else if(v.op==PatBind&&m==PatUse&&v.b)bindPattern(j,v.b-1);
- else if(v.op==PatField&&m==PatUse&&!v.a&&v.b)bindPattern(j,v.b-1);
- else if(callee(v)>=0)aliases(v,d[callee(v)]);}}
+ else if(v.op==PatField&&m==PatUse&&!v.a&&v.b)bindPattern(j,v.b-1);}}
  // Whether place j lies among the items of a Vec, which every name of it shares. A record is copied.
  D __noinline__ bool shares(int j){
  for(;step(node(j).op);j=node(j).a)if(node(j).op==Index&&types.kind(base(node(node(j).a).ty))==Instance)return true;
@@ -652,6 +938,13 @@ struct Owner:Job{
  // Pass 3 follows items low..low+63, one bit each. Its records are too large for the stack, where
  // each word takes a cache line. They lie behind the operations, in space nothing uses yet.
  Entry*e;Frame*frames;int low,count,depth,top,inner; // depth: frames that fit. inner: see Frame::outer
+ // The stack grows down by less than 2^32 bytes, so unsigned subtraction
+ // gives its full displacement even when the low word wraps. Check the
+ // payload walk and the generic argument walk it can enter.
+ unsigned stackTop=unsigned(stackAt());
+ D bool lowStack(){
+ if(stackTop-unsigned(stackAt())<=StackBytes-StackReserve)return false;
+ fail(8,self->name);return true;}
  // near[id&63] has the items whose place or holder is that local, near[64+(at&63)] those made at that node.
  // Null when there are so few that looking at all is cheaper.
  U*near;int*order; // order: which item each bit stands for, or null when they are in order
@@ -660,7 +953,7 @@ struct Owner:Job{
  D Item&item(int q){return items[order?order[low+q]:low+q];}
  Flow now;U needs,reads;
  U roots,holders,makers; // hashed sets. makers: calls and assignments that made an item
- U hard,joint,owed,lent,mutable_,exclusive;
+ U hard,joint,owed,lent,mutable_,exclusive,handing;
  U after;           // places the ensures clauses read
  U seen;            // the lender was used after the borrow
  D __noinline__ void start(int from){
@@ -670,14 +963,15 @@ struct Owner:Job{
  e=(Entry*)p;p+=head;left-=head;near=nullptr;
  if(count>8&&left>=128*sizeof(U)){near=(U*)p;p+=128*sizeof(U);left-=128*sizeof(U);for(int q=0;q<128;q++)near[q]=0;}
  frames=(Frame*)p;depth=left/sizeof(Frame);
- roots=holders=makers=exclusive=hard=joint=owed=lent=mutable_=needs=reads=after=seen=0;
+ handing=roots=holders=makers=exclusive=hard=joint=owed=lent=mutable_=needs=reads=after=seen=0;
  for(int q=0;q<count;q++){
- Item&i=item(q);e[q]={i.holder,i.creator,-1,0,0,false,false,where(i)};U bit=1ull<<q;
+ Item&i=item(q);e[q]={i.holder,i.creator,-1,0,0,0,false,false,where(i)};U bit=1ull<<q;
  roots|=1ull<<(e[q].place.root&63);
  if(near){near[e[q].place.root&63]|=bit;if(i.holder>=0)near[i.holder&63]|=bit;near[64+(i.creator&63)]|=bit;}
- if(int op=node(max(i.creator,0)).op;op==Call||op==Set)makers|=1ull<<(i.creator&63);
+ if(int op=node(max(i.creator,0)).op;op==Call||op==CallOf||op==Set)makers|=1ull<<(i.creator&63);
  if(i.holder>=0)holders|=1ull<<(i.holder&63);
  if(i.holder!=Moved)lent|=bit;
+ if(i.holder==Passed)handing|=bit;
  if(i.holder==Owed)owed|=bit;
  if(i.flags&Joint)joint|=bit;
  if(i.flags&HardView)hard|=bit;
@@ -685,8 +979,9 @@ struct Owner:Job{
  if(e[q].place.root<self->count&&self->muts>>e[q].place.root&1)mutable_|=bit;}
  now=Flow{};now.fresh=now.bound=0;
  for(int q=0;q<count;q++)if(owed>>q&1&&item(q).place<0)now.held|=1ull<<q;}
- D void push(){if(top==depth){fail(8,self->name);return;}frames[top].kind=BranchFrame;frames[top].saved=now;frames[top].exit=Flow{};frames[top].back=Flow{};frames[top].spoils=0;top++;}
- D __noinline__ void enter(int kind,int at){push();if(r->error)return;frames[top-1].kind=kind;frames[top-1].start=at;frames[top-1].needs=needs;frames[top-1].reads=reads;frames[top-1].outer=inner;
+ // Only enter() makes a frame that something goes back to. An If sets its exit itself.
+ D void push(bool exit=true){if(top==depth){fail(8,self->name);return;}Frame&f=frames[top++];f.kind=BranchFrame;f.saved=now;f.spoils=0;if(exit)f.exit=Flow{};}
+ D __noinline__ void enter(int kind,int at){push();if(r->error)return;frames[top-1].back=Flow{};frames[top-1].kind=kind;frames[top-1].start=at;frames[top-1].needs=needs;frames[top-1].reads=reads;frames[top-1].outer=inner;
  if(kind!=TryFrame)inner=top-1;
  if(kind==BodyFrame)now.gone&=joint; // a deferred action may find it filled again. A closure may not, see emptied()
  needs=reads=0;now.fresh=now.bound=0;}
@@ -705,8 +1000,12 @@ struct Owner:Job{
  // A closure takes a captured value as a whole, so nodes from..to may not name a local that lost a part before.
  D __noinline__ void emptied(U gone,int from,int to){
  for(int j=from;j<to;j++)if(int id=node(j).op==Var?root(j):node(j).op==Assign?node(j).c-1:-1;id>=0)
- for(U w=gone&about(id);w;w&=w-1)if(e[__ffsll(w)-1].place.root==id){fail(11,node(j).pos);return;}
- if(needs&gone)fail(11,node(from).pos);}
+ for(U w=gone&about(id);w;w&=w-1)if(int q=__ffsll(w)-1;e[q].place.root==id&&e[q].inside<=to){fail(11,node(j).pos);return;}
+ // In the literal that took it, a closure may do with it what a later element may.
+ U kept=0;for(int j=from;j<to;j++)if(isPlace(j)&&mode(j)!=SubUse)for(U w=gone&about(root(j));w;w&=w-1)if(int q=__ffsll(w)-1;e[q].place.root==root(j)&&e[q].inside>to){
+ if(readable(w&-w,j,mode(j))){fail(11,node(j).pos);return;}
+ kept|=w&-w;}
+ if(needs&gone&~kept)fail(11,node(from).pos);}
  D __noinline__ void captured(int x){
  for(int q=0;q<count;q++)if(e[q].named>x&&h->locals[e[q].place.root].name<x)e[q].suspect=0;}
  // What earlier passes of a loop did also holds at an exit from it.
@@ -776,6 +1075,140 @@ struct Owner:Job{
  now.gone|=through;
  if(changed)through|=group; // a change shows in whichever lender it was
  for(U w=through;w;w&=w-1)if(int&took=e[__ffsll(w)-1].took;took<0)took=x;}
+ // A callee reads its arguments when it runs, after all of them are made. So a view that argument from hands
+ // on must still be good then: a later argument may have lent its place to be changed.
+ // With changed, whether it shows this place, which another argument of the same call lends. When it is
+ // negative, whether it views what closure -changed changes. That is refused whatever the callee does.
+ // Every node comes after what it is made of. So one scan backwards does, which marks the parts whose value
+ // goes into that of from and leaves out all others. Neither a list nor a recursion: both cost stack.
+ D void mark(int j){if(j>0)node(j).op|=Handed;}
+ D __noinline__ bool meet(int a,int b){return root(a)==root(b)&&overlap(place(a),place(b));}
+ D __noinline__ bool shows(int ty){return !plain(ty)||holds(*this,ty,true);}
+ D __noinline__ void handed(int from,int changed){
+ int low=first(from);mark(from);
+ for(int j=from;j>=low;j--){
+ Node&v=node(j);
+ if(!(v.op&Handed))continue;
+ v.op&=~Handed;
+ if(v.op==Closure)captures(j,changed);
+ else if(v.op==Move||v.op==Mut)mark(v.a);
+ else if(shows(v.ty)&&!(changed>0&&base(v.ty)==Str))switch(v.op){ // `mut` leaves a str that another argument shows
+ case Block:{int z=v.a;while(z&&node(z).next)z=node(z).next;mark(z);break;}
+ case If:mark(v.b);mark(v.c);break;
+ case Default:mark(v.b);[[fallthrough]];
+ case Typed:case Propagate:mark(v.a);break;
+ case Match:for(int z=v.b;z;z=node(z).next)mark(node(z).a);break;
+ case Build:case Variant:case Vector:case Tuple:
+ for(int z=v.a;z;z=node(z).next)mark(v.op==Build||(v.op==Variant&&v.b==2)?node(z).a:z);
+ if(v.op==Build)mark(v.b);
+ break;
+ case Call:{
+ int c=callee(v);
+ if(c<0||(d[c].tag!=Enum&&!(d[c].views>>ViewHeld)))break; // what it returns shows nothing
+ mark(v.b);for(int z=v.a;z;z=node(z).next)mark(z);break;}
+ case Var:case Member:case Index:case Range:
+ if(!changed)outdated(root(j),v.pos);
+ else if((changed>0||view(j))&&hit(j,changed))fail(changed<0?13:15,v.pos);
+ j=first(j);}}}
+ // A closure takes a local as a whole. The length of an array never changes.
+ D __noinline__ void captures(int j,int changed){
+ for(int q=first(node(j).b);q<j;q++)if(node(q).op==Var){
+ int id=root(q),up=node(q+1).op==Member&&node(q+1).a==q?base(node(q).ty):0;
+ if(id<0||h->locals[id].name>=node(j).pos||(up&&(types.isArray(up)||types.isSlice(up))))continue;
+ if(!changed)outdated(id,node(q).pos);
+ else if(hit(q,changed))fail(15,node(q).pos);}}
+ D void outdated(int id,int x){
+ if(id>=0)for(U w=now.stale&about(id);w;w&=w-1)if(e[__ffsll(w)-1].holder==id){fail(13,x);return;}}
+ D __noinline__ void arguments(int j){for(int z=argument(j,0);z;z=argument(j,z))handed(z,0);}
+ // What a callback returns may show an argument it only reads if the declared type of the formal it is
+ // given to has a slice in its result. Anywhere else it may not. Runs last: it uses scope and bits of ctx.
+ D int result(int ty){if(types.kind(ty)==Failing)ty=types.a(ty);return types.isFn(ty)?types.b(ty):0;}
+ D __noinline__ bool showy(int ty){return ty&&holds(*this,ty,true);}
+ // Whether a function of this type can only show what it reads: it takes no view for good.
+ D __noinline__ bool lender(int ty){
+ if(types.kind(ty)==Failing)ty=types.a(ty);
+ if(!types.isFn(ty)||!showy(types.b(ty)))return false;
+ bool reads=false;
+ for(int q=types.a(ty);q;q=types.b(q))if(types.kind(q)!=ConsMove)reads=true;else if(showy(types.a(q)))return false;
+ return reads;}
+ // The value of argument z, without the blocks around it.
+ D int unwrap(int z){while(node(z).op==Block&&node(z).a){z=node(z).a;while(node(z).next)z=node(z).next;}return z;}
+ // Argument z of call j, for formal q: marks a callback that may show what it reads.
+ D __noinline__ void formal(int c,int q,int z){
+ z=unwrap(z);if(!result(node(z).ty))return;
+ if(c<0||(q<d[c].count&&showy(result(d[c].types[q]))))mark(z);
+ else if(node(z).op!=Closure&&root(z)>=0&&lender(node(z).ty))fail(14,node(z).pos);}
+ D __noinline__ void formals(int j){
+ Node&v=node(j);int c=callee(v),recv=c>=0?receiver(v):0,q=0;if(c>=0&&d[c].tag==Enum)return;
+ if(recv)formal(c,q++,recv);
+ for(int z=v.op==Call?v.a:v.b;z;z=node(z).next)formal(c,q++,z);}
+ D void made(int j){
+ Node&v=node(j);bool open=v.op&Handed;v.op&=~Handed;
+ if(!open&&(v.op==Closure?yields(j):(v.op==Var||v.op==Member)&&root(j)<0&&lender(v.ty)))fail(14,v.pos);}
+ // In the scan of yields(): 1 when node j is or shows an argument, 2 when it is a view of one.
+ D int tint(int j){return j>0?ctx[j]>>4&3:0;}
+ D bool tinted(int j){int m=tint(j);return m&2||(m&&showy(node(j).ty));}
+ // Whether the result of closure c shows an argument it does not take by move. One scan over its body.
+ D __noinline__ bool yields(int c){
+ // The type of the closure may still name a type parameter of the callee.
+ int ty=node(node(c).b).ty;if(ty!=Bottom&&ty!=Str&&!showy(ty))return false;
+ for(int z=node(c).a;z;z=node(z).next)if(node(z).b!=2)for(int i=0;i<h->nl;i++)if(h->locals[i].name==node(z).pos)h->scope[i]=c*2;
+ int out=0;
+ for(int j=first(node(c).b);j<=c;j++){
+ Node&v=node(j);int m=0;
+ switch(v.op){
+ case Var:if(v.b>0&&h->scope[v.b-1]>>1==c)m=h->scope[v.b-1]&1?3:1;break;
+ case Range:if(tint(v.a))m=3;break;
+ case Member:case Index:m=tint(v.a)!=0;break; // a part of a view is no view
+ case Typed:case Move:case Mut:case Propagate:m=tint(v.a);break;
+ case Default:m=tint(v.a)|tint(v.b);break;
+ case Let:case Assign:if(v.c>0){if(tinted(v.a))h->scope[v.c-1]=c*2|tint(v.a)>>1;else if(v.op==Let)h->scope[v.c-1]=0;}break;
+ case Set:if(int id=root(v.a);id>=0&&tinted(v.b))h->scope[id]=c*2|1;break;
+ case PatBind:case PatField:if(v.b>0){
+ int at=aux(j);if(node(at).op==LetPat||node(at).op==ForIn)at=node(at).b;at=strip(at);
+ int id=root(at);m=at<j?tint(at):id>=0&&h->scope[id]>>1==c?1|(h->scope[id]&1)*2:0;
+ h->scope[v.b-1]=m?c*2|m>>1:0;m=0;}break;
+ case If:m=tint(v.b)|tint(v.c);break;
+ case Match:for(int z=v.b;z;z=node(z).next)m|=tint(node(z).a);break;
+ case Block:for(int z=v.a;z;z=node(z).next)m=tint(z);break;
+ case Build:case Variant:case Vector:case Tuple:
+ for(int z=v.a;z;z=node(z).next)if(tinted(v.op==Build||(v.op==Variant&&v.b==2)?node(z).a:z))m=3;
+ if(v.op==Build)m|=tint(v.b);
+ break;
+ case Call:case CallOf:
+ if(callee(v)>=0&&d[callee(v)].tag==Enum){for(int z=v.a;z;z=node(z).next)if(tinted(z))m=3;}
+ // What a call returns may show any argument. If one of them is none of c's, it may be that one: only the
+ // body of the callee could tell, so this is let through.
+ else if(showy(v.ty)){
+ bool other=false;
+ for(int z=argument(j,0);z;z=argument(j,z))if(node(z).ty>=Named||node(z).ty==Str){if(tint(z))m=3;else other=true;}
+ if(other)m=0;}
+ break;
+ case Return:if(!out&&tinted(v.a))out=j;break;
+ case Closure:
+ if(j==c)return out||tinted(v.b);
+ if(tinted(v.b))m=3;
+ if(out>=first(v.b)){m=3;out=0;}
+ break;}
+ if(v.c&Viewed&&m&&(v.op==Member||v.op==Index||v.op==Var))m=3;
+ ctx[j]=(ctx[j]&~0x30)|m<<4;}
+ return false;}
+ // What place j is a part of. A block of nothing but j, and `move j`, are j itself.
+ D __noinline__ int partOf(int j){
+ int up=abs(role[j]);while(up&&(node(up).op==Move||(node(up).op==Block&&!node(node(up).a).next)))up=abs(role[up]);
+ return up;}
+ // The tuple or list literal that place j is an element of, or 0.
+ D int literalOf(int j){int up=partOf(j);return up&&(node(up).op==Tuple||node(up).op==Vector)?up:0;}
+ // An owner named as an element of a tuple or list literal is given away when the literal is made. Later
+ // elements may still borrow it, go through it, or read a number in it. They may not name it again.
+ D __noinline__ U readable(U bad,int j,int m){
+ Node&v=node(j);int up=partOf(j),op=node(up).op,ty=node(j).ty;
+ bool range=v.op==Range||(v.op==Member&&node(v.a).op==Range),length=v.op==Member&&!(v.c&~Viewed)&&!range; // the length of a str reads all of it
+ bool borrows=m==ReadUse&&up&&(op==ForIn||op==Show||(op==Call&&!(!node(up).a&&eq(node(up).pos,"clone"))));
+ bool number=ty<Named&&ty!=Str&&!param(ty)&&(step(v.op));
+ if(length||!(borrows||number||range))return bad;
+ for(U w=bad;w;w&=w-1){int in=e[__ffsll(w)-1].inside;if(j<in&&(range||in!=up))bad&=~(w&-w);}
+ return bad;}
  D __noinline__ void access(int j,int m){
  int id=root(j),x=node(j).pos;
  if(!((roots|holders)>>(id&63)&1))return;
@@ -791,14 +1224,14 @@ struct Owner:Job{
  if(in||out)over|=bit;}
  bool write=m==SubUse;
  U touched=write?above:over;
- U bad=now.gone&touched;
+ U bad=now.gone&touched,allowed=0;if(bad&&!write){allowed=bad;bad=readable(bad,j,m);allowed&=~bad;}
  if(bad&~joint)fail(11,x);
  // A consumed joint view took one of its lenders. The others stay usable, but not all of them.
  if(bad&joint)for(int q=0;q<count;q++)if(bad&joint&1ull<<q){
  now.gone&=~(1ull<<q);U rest=0;
  for(int o=0;o<count;o++)if(joint>>o&1&&e[o].holder==e[q].holder)rest|=1ull<<o;
  if(!(now.gone&rest))fail(14,x);}
- needs|=touched&~now.fresh;
+ needs|=touched&~now.fresh&~allowed;
  if(write&&!p.n){now.stale&=~mine;now.named&=~mine;now.bound|=mine;now.held&=~mine;now.used&=~mine;}
  else{
  if(now.stale&mine)fail(13,x);
@@ -814,6 +1247,7 @@ struct Owner:Job{
  return;}
  now.stale|=over&now.held&hard&exclusive; // a view that may be written is the only way to its place
  now.used|=touched&now.held;seen|=touched&now.out;
+ if(handing&&m==ReadUse)for(U w=handing&about(id);w;w&=w-1)if(int q=__ffsll(w)-1;item(q).place==j){U bit=w&-w;now.stale&=~bit;now.bound|=bit;now.held|=bit;now.used|=bit;}
  // The names of a pattern are borrowed when its subject is read.
  if(m==Peek)for(U w=about(id);w;w&=w-1)if(int q=__ffsll(w)-1;item(q).place==j&&e[q].holder>=0&&node(e[q].creator).op>=PatBind&&node(e[q].creator).op<=PatField)now.out|=1ull<<q;
  int ty=node(j).ty;
@@ -825,6 +1259,7 @@ struct Owner:Job{
  claim(mine,m==Lend,x);
  if(!takes)return;
  now.gone|=same&~lent;
+ if(U w=same&~lent)for(int in=literalOf(j);w;w&=w-1)e[__ffsll(w)-1].inside=in;
  if(owed&now.held)for(int q=0;q<count;q++)if(owed>>q&1){
  // Consuming a view of a linear value consumes that value.
  bool his=e[q].place.root==id;
@@ -864,7 +1299,18 @@ struct Owner:Job{
  read|=views;spoilt|=all;}
  now.stale|=spoilt;}
  int failed; // the first error of the groups walked so far. A local here costs the kernel a register
- int from,to;bool inside; // the nodes to walk. inside: they lie in a loop, a closure or a deferred action
+ int from,to;bool inside,deferred; // the nodes to walk. inside: they lie in a loop, a closure or a deferred action. deferred: there
+ // is a deferred action or a rule outside all loops and closures
+ // A borrowed match leaves the owner live, but a Result arm that carries
+ // no linear part has nothing to pay back on this path.
+ D __noinline__ void resultArm(int j){
+ int at=aux(j);
+ // Only a top-level arm pattern has the match as its parent.
+ if(node(at).op!=Var||role[at]<=0||role[j]!=-role[at]||node(role[at]).op!=Match)return;
+ int ty=node(at).ty;if(types.kind(ty)!=ResultOf)return;
+ if(linear(same(node(j).pos,d[ResultItem].fields[0])?types.a(ty):types.b(ty)))return;
+ for(U w=now.held&owed;w;w&=w-1)
+ if(e[__ffsll(w)-1].place.root==root(at))now.held&=~(w&-w);}
  D void flow(int group){
  start(group);
  if(inside&&!r->error)enter(BodyFrame,from);
@@ -874,8 +1320,9 @@ struct Owner:Job{
  Node&v=node(j);
  switch(v.op){
  case Var:case Member:case Index:case Range:if(isPlace(j))access(j,mode(j));break;
- case Part:for(int q=v.c;q;q=int(h->ir[q-1].val))partUse(h->ir[q-1].a,v.pos);break; // see Lower::part
+ case Part:for(int q=v.c;q;q=int(h->ir[q-1].val))partUse(h->ir[q-1].a,v.pos,j);break; // see Lower::part
  case Let:if(v.c)declare(v.c-1,j);break;
+ case PatVariant:if((now.held&owed)&&mode(j)==PatUse)resultArm(j);break;
  case PatBind:case PatField:if(v.b&&mode(j)==PatUse){int op=node(aux(j)).op;declare(v.b-1,j);(void)op;}break;
  case LetPat:
  if(v.c)now=frames[--top].saved;
@@ -900,7 +1347,7 @@ struct Owner:Job{
  if(q<0)exits(v.pos,false);else{unwind(q,v.pos,false);frames[q].exit.join(now);}
  dies();break;}
  case Propagate:raises(v.pos);break;
- case Call:if(makers>>(j&63)&1)created(j);break;
+ case CallOf:case Call:if(now.stale)arguments(j);if(makers>>(j&63)&1)created(j);break;
  case Break:if(inner>=0){ends(frames[inner].start,v.pos);unwind(inner,v.pos,false);frames[inner&&frames[inner-1].kind==ElseFrame?inner-1:inner].exit.join(now);}dies();break;
  case Continue:if(inner>=0){ends(frames[inner].start,v.pos);unwind(inner,v.pos,false);frames[inner].back.join(now);}dies();break;
  case If:case ForElse:frames[top-1].exit.join(now);now=frames[--top].exit;break;
@@ -915,8 +1362,10 @@ struct Owner:Job{
  case ForIn:
  for(int q=0;q<count;q++)if(e[q].creator==v.b&&e[q].holder==LoopSource){
  Frame&f=frames[top-1];U bit=1ull<<q;
- if(top>1&&frames[top-2].kind==ElseFrame){Flow&o=frames[top-2].exit;if(o.stale&bit)fail(13,v.pos);o.held&=~bit;}
- if((now.stale|f.back.stale|f.exit.stale)&bit)fail(13,v.pos);
+ // The list may change on a way that leaves the loop, when each item was a copy. A way back needs the list.
+ bool copy=node(v.b).op!=Mut&&givesCopies(node(v.b).ty);
+ if(top>1&&frames[top-2].kind==ElseFrame){Flow&o=frames[top-2].exit;if(!copy&&o.stale&bit)fail(13,v.pos);o.held&=~bit;}
+ if((now.stale|f.back.stale|(copy?0:f.exit.stale))&bit)fail(13,v.pos);
  f.exit.held&=~bit;f.back.held&=~bit;now.held&=~bit;}
  inner=frames[top-1].outer;leave(v.pos,true);break;
  case Loop:
@@ -951,7 +1400,7 @@ struct Owner:Job{
  if(int p=role[j];p>0){ // a negative one is only for fate()
  Node&up=node(p);
  switch(up.op){
- case If:if(j==up.a)push();else{frames[top-1].exit=now;now=frames[top-1].saved;}break;
+ case If:if(j!=up.b)push(false);else{frames[top-1].exit=now;now=frames[top-1].saved;}break;
  case Match:case And:case Or:case Default:case LetPat:push();break;
  case Try:if(up.c){
  // From here on the frame is that of the arms: caught states enter, all results leave.
@@ -980,11 +1429,13 @@ struct Owner:Job{
  if(code){r->error=0;fail(code,x);}}
  D __noinline__ void created(int at){
  for(U w=near?near[64+(at&63)]:every();w;w&=w-1)if(int q=__ffsll(w)-1;e[q].creator==at){
- U bit=1ull<<q;now.stale&=~bit;now.named&=~bit;now.bound|=bit;now.held|=bit;now.out|=bit;now.used=(now.used&~bit)|(hard&bit);}}
- D __noinline__ void partUse(int id,int x){
+ U bit=1ull<<q;
+ if(e[q].holder==Passed){if(now.stale&bit)fail(13,node(item(q).place).pos);now.held&=~bit;continue;} // the call runs
+ now.stale&=~bit;now.named&=~bit;now.bound|=bit;now.held|=bit;now.out|=bit;now.used=(now.used&~bit)|(hard&bit);}}
+ D __noinline__ void partUse(int id,int x,int j){
  for(U w=about(id);w;w&=w-1){
  int q=__ffsll(w)-1;
- if(e[q].place.root==id){if(now.gone>>q&1)fail(11,x);needs|=w&-w&~now.fresh;}
+ if(e[q].place.root==id){if(now.gone>>q&1&&j>=e[q].inside)fail(11,x);needs|=w&-w&~now.fresh;}
  if(e[q].holder==id&&now.stale>>q&1)fail(13,x);}}
  // More than 64 items. Most locals matter only from their declaration to where they are last named, so
  // a group needs only the statements in between. Where that is not so, it walks the whole function.
@@ -1034,6 +1485,22 @@ struct Owner:Job{
  a=since[id];b=max(last[id],max(i.place,i.creator));if(i.creator>0)a=min(a,i.creator);
  if(i.holder>=0){if(since[i.holder]<=0)return false;a=min(a,since[i.holder]);b=max(b,last[i.holder]);}
  return b-a<=h->nn/8;}
+ // One group. Before the first item comes to be there is nothing to follow, and nothing after the last use of
+ // all its locals. So walk only the statements of the function's own block in between.
+ D __noinline__ void trim(){
+ if(deferred||node(h->root).op!=Block)return;
+ int a=h->nn,b=0;bool open=!until;
+ for(int q=0;q<n;q++){
+ Item&i=items[q];int id=root(i.place);if(i.holder==Owed||i.place<=0||id<0)return;
+ a=min(a,i.creator>0?min(i.creator,i.place):i.place);b=max(b,max(i.creator,i.place));
+ open|=id<self->count&&self->muts>>id&1; // must be whole at every exit
+ if(until){int x=until[id],y=i.holder>=0?until[i.holder]:0;open|=x<0||y<0;b=max(b,max(x,y));}}
+ int begin=1,z=node(h->root).a;
+ for(;z&&z<a;z=node(z).next)begin=z+1;
+ from=begin;
+ if(open)return;
+ while(z&&z<b)z=node(z).next;
+ if(z)to=z;}
  // Sets from, to and inside for the group that begins at q.
  D __noinline__ void window(int q){
  int low=h->nn,end=0,a,b;
@@ -1044,28 +1511,75 @@ struct Owner:Job{
  int y=z?around(low):0;while(y&&stmt[y]!=stmt[z])y=around(stmt[y]);
  if(y){from=begins[y]&~Inside;to=z;inside=begins[y]&Inside;}}
 };
+// One block owns this graph between signatures and parsing.
+// Defaults and clone generation retain their entire tree and IR.
+// Each type has a list of parents. The first thread marking a parent
+// links it onto its own work stack. A cycle cannot enqueue it twice.
+KERNEL void payloadGraph(Job g,int2*graph){
+ int n=g.r->nf-g.base;
+ for(int i=threadIdx.x;i<n;i+=blockDim.x)graph[i]={0,0};
+ __syncthreads();
+ for(int i=threadIdx.x;i<n;i+=blockDim.x){
+ graph[n+i].x=0;
+ int id=g.base+i;Decl&v=g.d[id];
+ if(v.tag!=Enum&&v.tag!=Struct)continue;
+ Report local;Job job=g;
+ if(!job.worker(local,false,Parsing))continue;
+ if(job.keeps()){if(v.failure)continue;local.own=&v.failure;}
+ Owner o{job,g.f+id,&v};
+ int edge=2*n+v.begin-g.from,end=2*n+v.end-g.from;
+ bool yes=v.flags&Linear;
+ int count=v.tag==Struct?v.count:v.arity;
+ for(int q=0;q<count&&!yes&&!local.error;q++){
+ int ty=v.tag==Struct?v.types[q]:v.params[q];
+ // What a field only shows is not the value's to use up.
+ if(q<60&&v.views>>q&1&&o.sole(ty))continue;
+ yes=o.payloadField(ty,graph,edge,end,o.slotText(v,q,v.tag==Enum));}
+ graph[n+i].x=yes;}
+ __syncthreads();
+ for(int i=threadIdx.x;i<n;i+=blockDim.x)if(graph[n+i].x){
+ int stack=-1;
+ auto push=[&](int id){
+ if(!(atomicOr(&g.d[g.base+id].facts,HasLinear)&HasLinear)){
+ graph[id].y=stack;stack=id;}};
+ push(i);
+ while(stack>=0){
+ int edge=graph[stack].x;stack=graph[stack].y;
+ for(;edge;edge=graph[edge].y)push(graph[edge].x);}}}
 KERNEL void own(Job g,int part){
  INDEX+g.base;if(!g.mine(i,part))return;
+ // Most functions have nothing to check. They leave before a report is set up on the stack.
+ Decl&d=g.d[i];if(!g.f[i].owns&&(d.tag!=Fn||(d.owner<0&&!d.moves)))return;
  Report localReport;if(!g.worker(localReport,true,Owning))return;
- Decl&d=g.d[i];if(!d.code())return;
+ if(!d.code())return;
  if(g.keeps()){if(d.failure)return;localReport.own=&d.failure;}
  Function*h=g.f+i;bool impl=d.owner>=0&&d.tag==Fn;
- if(!h->owns&&!impl)return;
+ // An unused move parameter may still owe a nested payload even when
+ // lowering saw no ownership operation in the body.
+ bool inspect=h->owns;
+ if(!inspect&&d.tag==Fn)for(U mask=d.moves;mask;mask&=mask-1){
+ int ty=d.types[__ffsll(mask)-1];
+ if(ty>=Composite||(ty>=Named&&ty<Open&&g.d[ty-Named].tag==Enum)){inspect=true;break;}}
+ if(!inspect&&!impl)return;
  // pc is free until generate writes it.
  int nodes=h->nn+1,known=answersRoom(nodes),spare=h->ops+1-2*nodes-known;
  if(spare<0){g.fail(8,d.name);return;}
  Owner o{g,h,&d,h->pc,h->pc+nodes,(Item*)(h->pc+2*nodes+known),0,spare/5,d.copied|(d.owner>=0?g.d[d.owner].copied:0),0,nullptr};
+ o.tree=h->tree;
  for(int q=0;q<known;q++)h->pc[2*nodes+q]=0;
  if(impl)o.implResult();
- if(!h->owns||g.r->error)return;
+ if(!inspect||g.r->error)return;
  if(int kept=(h->nl+4)/5;kept<o.room){o.room-=kept;o.until=(int*)(o.items+o.room);}
- o.usage();o.collect();
+ o.usage();o.collect();if(o.mixed&&!g.r->error)o.crossed();
  o.order=nullptr;bool many=o.n>64&&!g.r->error&&o.plan();
  if(g.r->error)return;
  // Every group is walked, so that the first error does not depend on what shares a group.
  o.failed=0;
  for(int base=0;base<o.n&&o.failed!=8;base+=64){
- o.from=1;o.to=h->nn;o.inside=false;if(many)o.window(base);
+ o.from=1;o.to=h->nn;o.inside=false;if(many)o.window(base);else if(o.n<=64)o.trim();
  o.flow(base);
  if(g.r->error){o.failed=g.r->error;g.r->error=0;}}
- g.r->error=o.failed;}
+ g.r->error=o.failed;
+ if(h->owns&2&&!o.failed){
+ for(int j=1;j<=h->nn&&!g.r->error;j++)if(o.node(j).op==Call||o.node(j).op==CallOf)o.formals(j);
+ for(int j=1;j<=h->nn&&!g.r->error;j++)o.made(j);}}

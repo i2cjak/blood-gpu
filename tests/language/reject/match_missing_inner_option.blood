@@ -1,0 +1,6 @@
+enum A { P(u64), Q, R { x: bool, y: bool } }
+enum B { One(A), Two(A, A), Z }
+fn f(move v: Option<Option<bool>>) -> u8 {
+ match v { .Some(.Some(true)) => 1, .Some(.None) => 42, .None => 3 }
+}
+fn main() -> u8 { f(move .Some(.None)) }

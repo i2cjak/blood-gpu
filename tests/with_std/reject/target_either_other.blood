@@ -1,0 +1,8 @@
+// A program must use up a linear value for every system, also those it is not compiled for.
+linear struct Tok { n: u64 }
+fn Tok.done(move t: Tok) { let Tok { n: _ } = move t }
+fn f() -> u64 {
+    let t = Tok { n: 7 }
+    if std.os.target() is .Linux | .MacOs { t.done(); 1 } else { 2 }
+}
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } { let r = f(); std.sys.Stdio.write_out("${r}\n")?; 0 }

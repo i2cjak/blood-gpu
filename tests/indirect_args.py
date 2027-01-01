@@ -23,11 +23,17 @@ def main():
             return subprocess.run([gpu, "--std", V.library(), src.parent / "gpu", src],
                                   capture_output=True, text=True, timeout=120)
 
-        for name, expected in (("indirect_call", 95), ("indirect_args", 42),
-                               ("indirect_area", 42), ("indirect_limit", 42)):
+        for source, expected in (
+            ("tests/with_std/indirect_call.blood", 95),
+            ("tests/semantics/indirect_args.blood", 42),
+            ("tests/semantics/indirect_area.blood", 42),
+            ("tests/semantics/indirect_limit.blood", 42),
+        ):
+            program = ROOT / source
+            name = program.stem
             folder = Path(tmp, name)
             folder.mkdir()
-            src = (ROOT / "tests" / ("with_std" if name == "indirect_call" else "semantics") / (name + ".blood")).read_bytes()
+            src = program.read_bytes()
             files = V.package(folder, {"main.blood": src})
             for mode in ("dev", "release"):
                 V.run(V.oracle(mode=mode), folder)

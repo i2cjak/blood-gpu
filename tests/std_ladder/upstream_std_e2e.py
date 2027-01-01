@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""End-to-end backend differential suite combining unmodified ref/blood/std/
-definitions with multi-feature upstream-shaped Blood programs.
+"""Compare programs that use unmodified definitions from ref/blood/std/
+across the GPU and reference compilers.
 
 Verifies GPU ELF64 execution against BOTH .local/blood 0.0.26 --dev and --release
 (serial execution to respect shared memory limits).

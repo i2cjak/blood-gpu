@@ -1,0 +1,7 @@
+pub trait Show { fn show(x: Self, mut s: str); }
+@derive(Show)
+struct P { n: u64 }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let p = P { n: 5 }
+    std.sys.Stdio.write_out("${p}\n")?
+    0 }

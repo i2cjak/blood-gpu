@@ -1,0 +1,9 @@
+// [u64] goes to C as the address of its words and their number.
+extern service C {
+    fn one(fd: i32, words: [u64]) -> i64 = "write";
+}
+fn main() needs { std.sys.Stdio } {
+    let w: [u64; 2] = [0x0a42414141414141, 0x0a43]
+    let a = provide { C } { C.one(1, w) }
+    std.sys.Stdio.eprintln("${a}")
+}

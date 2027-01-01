@@ -1,0 +1,11 @@
+// GAP: quote lowering refuses assignment to a local within a single-place block.
+fn q(mut b: std.meta.Builder) -> std.meta.Expr {
+    quote { let n: u64 = 1; { n } = 2 }
+}
+pub fn main() -> u8 {
+    let b = std.meta.Builder {
+        types: std.Vec.new(), pats: std.Vec.new(), exprs: std.Vec.new()
+    }
+    let e = q(mut b)
+    if e.id < b.exprs.len() { 42 } else { 0 }
+}

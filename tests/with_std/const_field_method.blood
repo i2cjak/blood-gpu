@@ -1,0 +1,10 @@
+struct Id { raw: u32 }
+fn Id.twice(i: Id) -> u32 { i.raw * 2 }
+struct Cmd { id: u32, sub: Id, name: str }
+const ROOT: Cmd = Cmd { id: 7, sub: Id { raw: 5 }, name: "abc" }
+const LIST: [u32; 3] = [4, 5, 6]
+fn main() -> u8 {
+    let v: Vec<u64> = [ROOT.id.to_u64()]
+    let n = ROOT.sub.raw.to_u64()
+    if v[0] == 7 && n == 5 && ROOT.sub.twice() == 10 && ROOT.name.len() == 3 && ROOT.sub.raw.to_u8().to_u64() == 5 && LIST[1].to_u64() == 5 { 42 } else { 1 }
+}

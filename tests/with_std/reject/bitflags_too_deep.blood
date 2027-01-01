@@ -1,0 +1,60 @@
+@derive(Copy, std.BitFlags)
+enum B { X, Y }
+trait Mask { fn mask(x: Self) -> u64 }
+struct Box1<T> { v: T }
+struct Leaf<T> { v: T }
+impl<T: std.BitFlags> Mask for Leaf<T> { fn mask(x: Leaf<T>) -> u64 { std.BitFlags.to_mask(x.v) } }
+impl<T: Mask> Mask for Box1<T> { fn mask(x: Box1<T>) -> u64 { Mask.mask(x.v) + 1 } }
+fn go<T: Mask>(x: T) -> u64 { Mask.mask(x) }
+pub fn main() -> u8 {
+ let a0 = Leaf { v: B.Y }
+ let a1 = Box1 { v: a0 }
+ let a2 = Box1 { v: a1 }
+ let a3 = Box1 { v: a2 }
+ let a4 = Box1 { v: a3 }
+ let a5 = Box1 { v: a4 }
+ let a6 = Box1 { v: a5 }
+ let a7 = Box1 { v: a6 }
+ let a8 = Box1 { v: a7 }
+ let a9 = Box1 { v: a8 }
+ let a10 = Box1 { v: a9 }
+ let a11 = Box1 { v: a10 }
+ let a12 = Box1 { v: a11 }
+ let a13 = Box1 { v: a12 }
+ let a14 = Box1 { v: a13 }
+ let a15 = Box1 { v: a14 }
+ let a16 = Box1 { v: a15 }
+ let a17 = Box1 { v: a16 }
+ let a18 = Box1 { v: a17 }
+ let a19 = Box1 { v: a18 }
+ let a20 = Box1 { v: a19 }
+ let a21 = Box1 { v: a20 }
+ let a22 = Box1 { v: a21 }
+ let a23 = Box1 { v: a22 }
+ let a24 = Box1 { v: a23 }
+ let a25 = Box1 { v: a24 }
+ let a26 = Box1 { v: a25 }
+ let a27 = Box1 { v: a26 }
+ let a28 = Box1 { v: a27 }
+ let a29 = Box1 { v: a28 }
+ let a30 = Box1 { v: a29 }
+ let a31 = Box1 { v: a30 }
+ let a32 = Box1 { v: a31 }
+ let a33 = Box1 { v: a32 }
+ let a34 = Box1 { v: a33 }
+ let a35 = Box1 { v: a34 }
+ let a36 = Box1 { v: a35 }
+ let a37 = Box1 { v: a36 }
+ let a38 = Box1 { v: a37 }
+ let a39 = Box1 { v: a38 }
+ let a40 = Box1 { v: a39 }
+ let a41 = Box1 { v: a40 }
+ let a42 = Box1 { v: a41 }
+ let a43 = Box1 { v: a42 }
+ let a44 = Box1 { v: a43 }
+ let a45 = Box1 { v: a44 }
+ let a46 = Box1 { v: a45 }
+ let a47 = Box1 { v: a46 }
+ let a48 = Box1 { v: a47 }
+ go(a48).to_u8()
+}

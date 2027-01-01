@@ -1,0 +1,6 @@
+pub fn main() -> u8 {
+    let acc = std.simd.u32x4.splat(2u32)
+    let a = std.simd.u8x16.splat(2u8)
+    let b = std.simd.u8x16.splat(5u8)
+    acc.udot(a, b).lane(0u64).to_u8()
+}

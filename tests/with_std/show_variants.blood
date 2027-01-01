@@ -1,0 +1,8 @@
+// Variants of several forms, one inside the other.
+@derive(std.Show)
+enum F { X(f32), Y(str, i64), Z { a: Option<F2> } }
+@derive(std.Show)
+enum F2 { Only }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("${F.X(1.5)} ${F.Y("k", -4)} ${F.Z { a: .Some(F2.Only) }} ${F.Z { a: .None }}\n")?
+    0 }

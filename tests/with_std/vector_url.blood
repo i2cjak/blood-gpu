@@ -1,0 +1,27 @@
+// std functions that use integer vectors, where lane overflow traps outside @overflow(wrap).
+fn show(s: str) needs { std.sys.Stdio } { std.sys.Stdio.eprintln(s) }
+fn fill(n: u64, k: u64) -> Vec<u8> {
+    let v = Vec.new<u8>()
+    for i in 0..n { v.push(((i * k + 11 * (i / 7) + k) % 256).to_u8()) }
+    v
+}
+fn run() needs { std.sys.Stdio } {
+    for s in ["HTTPS://Example.COM:8443/Path?K=V#Frag", "http://[2001:DB8::ABCD]:8080/", "http://münchen.de/", "https://a-very-long-host-name.with.many.labels.example.org/and/a/long/path/with%20escapes?query=value&other=thing#fragment-part", "HTTP://A-VERY-LONG-HOST-NAME.WITH.MANY.LABELS.EXAMPLE.ORG/", "bad url here", "http://ex ample.org/"] {
+        show(try { let u = std.url.parse(s)?
+            "${u.host} ${u.path}" } catch { _ => "bad" })
+    }
+    for s in ["Bücher.example", "EXAMPLE.COM", "xn--mnchen-3ya.de", "日本語.jp", "ALONGDOMAINNAMEWITHMORETHANTHIRTYTWOLETTERS.EXAMPLE.ORG"] {
+        show(try { std.url.domain_to_ascii(s)? } catch { _ => "bad" })
+        show(try { std.url.domain_to_unicode(s)? } catch { _ => "bad" })
+    }
+    let b = std.url.begin(2, 40)
+    b.lit("https://example.org/a/")
+    b.push_str_part("x y/ü?longer than one vector of bytes for sure")
+    b.lit("?n=")
+    b.push_u64_part(77)
+    show(try { b.finish()? } catch { _ => "bad" })
+}
+fn main() -> u8 needs { std.sys.Stdio } {
+    run()
+    42
+}

@@ -1,0 +1,12 @@
+struct R { x: Vec<u64> }
+struct S { v: R, w: R }
+fn first(a: R, z: u64) -> u64 { a.x[0] + z }
+fn main() -> u8 {
+ let s = S { v: R { x: [42, 1] }, w: R { x: [42, 1] } }
+ let c = s.v.x[0] == 42
+ let o: Option<R> = .None
+ let v = if c { s.v } else { R { x: [7] } }
+ let n = first(v, 0u64)
+ s.v.x[0] = 0
+ if n == 42 { v.x[0].to_u8() } else { 98 }
+}

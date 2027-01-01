@@ -1,0 +1,4 @@
+// GAP: `a[0..=n]` with n the largest u64 traps with integer_overflow; Blood traps with bounds_check
+fn main() -> u8 { let a: [u8; 3] = [1, 42, 3]
+ let j: u64 = 18446744073709551615
+ a[0..=j][0] }

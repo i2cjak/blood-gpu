@@ -1,0 +1,5 @@
+pub fn main() -> u8 {
+    let m2 = std.simd.f32x2.from_array([1.0f32, 3.0f32]) < std.simd.f32x2.splat(2.0f32)
+    let arr = m2.to_array()
+    if arr[0] && !arr[1] { 42u8 } else { 1u8 }
+}

@@ -1,0 +1,46 @@
+// GAP: a function that needs 21 services
+service S0 { fn a() -> u8 }
+layer S0.L: S0 { fn a() -> u8 { 0 } }
+service S1 { fn a() -> u8 }
+layer S1.L: S1 { fn a() -> u8 { 1 } }
+service S2 { fn a() -> u8 }
+layer S2.L: S2 { fn a() -> u8 { 2 } }
+service S3 { fn a() -> u8 }
+layer S3.L: S3 { fn a() -> u8 { 3 } }
+service S4 { fn a() -> u8 }
+layer S4.L: S4 { fn a() -> u8 { 4 } }
+service S5 { fn a() -> u8 }
+layer S5.L: S5 { fn a() -> u8 { 0 } }
+service S6 { fn a() -> u8 }
+layer S6.L: S6 { fn a() -> u8 { 1 } }
+service S7 { fn a() -> u8 }
+layer S7.L: S7 { fn a() -> u8 { 2 } }
+service S8 { fn a() -> u8 }
+layer S8.L: S8 { fn a() -> u8 { 3 } }
+service S9 { fn a() -> u8 }
+layer S9.L: S9 { fn a() -> u8 { 4 } }
+service S10 { fn a() -> u8 }
+layer S10.L: S10 { fn a() -> u8 { 0 } }
+service S11 { fn a() -> u8 }
+layer S11.L: S11 { fn a() -> u8 { 1 } }
+service S12 { fn a() -> u8 }
+layer S12.L: S12 { fn a() -> u8 { 2 } }
+service S13 { fn a() -> u8 }
+layer S13.L: S13 { fn a() -> u8 { 3 } }
+service S14 { fn a() -> u8 }
+layer S14.L: S14 { fn a() -> u8 { 4 } }
+service S15 { fn a() -> u8 }
+layer S15.L: S15 { fn a() -> u8 { 0 } }
+service S16 { fn a() -> u8 }
+layer S16.L: S16 { fn a() -> u8 { 1 } }
+service S17 { fn a() -> u8 }
+layer S17.L: S17 { fn a() -> u8 { 2 } }
+service S18 { fn a() -> u8 }
+layer S18.L: S18 { fn a() -> u8 { 3 } }
+service S19 { fn a() -> u8 }
+layer S19.L: S19 { fn a() -> u8 { 4 } }
+service S20 { fn a() -> u8 }
+layer S20.L: S20 { fn a() -> u8 { 0 } }
+fn g(x: u8) -> u8 needs { S0, S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S20 } { x + S20.a() }
+fn f(a: u8, b: u8) -> u8 needs { S0, S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S20 } { a + g(b) + S0.a() + S1.a() + S2.a() + S3.a() + S4.a() + S5.a() + S6.a() + S7.a() + S8.a() + S9.a() + S10.a() + S11.a() + S12.a() + S13.a() + S14.a() + S15.a() + S16.a() + S17.a() + S18.a() + S19.a() + S20.a() }
+fn main() -> u8 { provide { S0.L, S1.L, S2.L, S3.L, S4.L, S5.L, S6.L, S7.L, S8.L, S9.L, S10.L, S11.L, S12.L, S13.L, S14.L, S15.L, S16.L, S17.L, S18.L, S19.L, S20.L } { f(1, 1) } }

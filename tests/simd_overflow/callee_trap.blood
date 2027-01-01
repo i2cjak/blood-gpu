@@ -1,0 +1,4 @@
+// @overflow(wrap) does not reach a function that it calls, inlined or not.
+@inline(always) fn plus(a: simd<i32, 4>, b: simd<i32, 4>) -> simd<i32, 4> { a + b }
+@overflow(wrap) fn go(a: simd<i32, 4>, b: simd<i32, 4>) -> i32 { std.simd.i32x4.lane(plus(a, b), 0) }
+fn main() -> u8 { if go(std.simd.i32x4.splat(2147483647), std.simd.i32x4.splat(1)) == 0 { 7 } else { 8 } }

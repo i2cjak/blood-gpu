@@ -9,7 +9,21 @@ struct Shape{
  D U bytes()const{
  return (U(nodes)*sizeof(Node)+U(ops)*sizeof(Op)+U(names)*sizeof(Local)+U(ops+1)*sizeof(int)+U(names)*sizeof(int)+15)&~15ull;}
 };
-D Shape shape(const Job&g,const Decl&d,const int*text){
+// A library shortage replays the whole library. A leading record literal can
+// expand defaults from other declarations, and unpacking a moved record can
+// emit a deep copy. Neither cost is visible in the length of the function.
+D void recordRoom(Job&g,const Decl&d,Shape&z){
+ int j=d.body+1;
+ if(j>=d.end)return;
+ bool binding=g.eq(j,W("let"));
+ if(binding)j++;
+ if(j>=d.end||g.k(j)!='a')return;
+ while(j+2<d.end&&g.k(j+1)=='.'&&g.k(j+2)=='a')j+=2;
+ if(j+1>=d.end||g.k(j+1)!='{'||!g.upper(j))return;
+ if(!binding){z.nodes+=64;return;}
+ int end=g.t[j+1].mate;
+ if(end>j+1&&end+2<d.end&&g.k(end+1)=='='&&g.eq(end+2,W("move")))z.ops+=192;}
+D Shape shape(Job&g,const Decl&d,const int*text){
  // An item of the library that failed may lack its end.
  if(g.keeps()&&d.failure)return {0,0,0};
  int tokens=d.end-d.begin;
@@ -18,7 +32,12 @@ D Shape shape(const Job&g,const Decl&d,const int*text){
  int bytes=text?text[d.end]-text[d.begin]:g.t[d.end-1].pos-g.t[d.begin].pos;
  // A call of C copies its arguments there and back, which its short declaration does not show.
  if(d.tag==Sig&&d.intrinsic)return {4,16*tokens+3*bytes+64,2*tokens+16};
- return {2*tokens+4,4*tokens+3*bytes+8,tokens/2+4};}
+ // A short body can write out more than its text shows: every field for `a < b` of a derived struct. So each gets
+ // operations and names on top: all of it up to 10,900 items, less above, none from 32,768 items on (at most 45 MB).
+ int more=max(0,min(64,(1<<20)/max(g.cap,1)-32));
+ Shape z{2*tokens+4,4*tokens+3*bytes+8+3*more,tokens/2+4+more};
+ if(g.keeps()&&d.tag==Fn&&d.body)recordRoom(g,d,z);
+ return z;}
 KERNEL void weigh(Job g,int*text,int n){
  INDEX;if(i<n)text[i]=g.k(g.from+i)==Text?g.t[g.from+i].len:0;}
 KERNEL void intern(Job g){
@@ -30,15 +49,22 @@ KERNEL void intern(Job g){
  if(old<0)return;
  if(g.named(old,name,member,space)){atomicMin(slot,i);return;}}}
 // One scan gives every item its arena offset and the last namespace declared before it.
-struct Slice{U bytes;int space;};
-struct Append{__host__ D Slice operator()(Slice a,Slice b)const{return {a.bytes+b.bytes,a.space>b.space?a.space:b.space};}};
-KERNEL void measure(Job g,const int*text,Slice*size){
+D Shape scaledShape(Job&g,const Decl&d,const int*text,int shift){
+ Shape z=shape(g,d,text);
+ z.nodes<<=shift;z.ops<<=shift;z.names<<=shift;
+ return z;}
+// Append produces offsets, never new requests. The input and output
+// arrays are disjoint, and only size[i].shift survives a retry.
+struct Append{__host__ D Slice operator()(Slice a,Slice b)const{return {a.bytes+b.bytes,a.space>b.space?a.space:b.space,0};}};
+KERNEL void measure(Job g,const int*text,Slice*size,bool replay){
  INDEX;if(i>g.cap)return; // the final zero makes the last offset the total
  int j=g.base+i;
  if(g.r->error||j>=g.r->nf)size[i]={0,0};
- else size[i]={shape(g,g.d[j],text).bytes(),g.d[j].spaces};}
+ else{
+ int shift=replay?size[i].shift:0;
+ size[i]={scaledShape(g,g.d[j],text,shift).bytes(),g.d[j].spaces,shift};}}
 // offset counts from item g.base.
-KERNEL void assign(Job g,const int*text,Slice*offset,char*base){
+KERNEL void assign(Job g,const int*text,Slice*offset,char*base,Slice*size,bool replay){
  INDEX+g.base;if(g.r->error||i>=g.r->nf)return;
  // A namespace runs to the next one or to the end of its file.
  Decl&d=g.d[i];d.file=g.fileOf(g.t[d.begin].pos);
@@ -51,18 +77,21 @@ KERNEL void assign(Job g,const int*text,Slice*offset,char*base){
  if(d.owner<0&&d.tag!=Impl&&d.tag!=Test){
  int q=d.name;while(g.k(q-1)=='.'&&g.k(q-2)=='a')q-=2;
  if(q<d.name){if(!g.upper(q))d.space=d.where=0;for(;q<d.name;q+=2)d.space=Names::extend(g,d.space,q);}}
- Shape z=shape(g,d,text);Function&f=g.f[i];char*p=base+offset[i-g.base].bytes;
+ Shape z=scaledShape(g,d,text,replay?size[i-g.base].shift:0);Function&f=g.f[i];char*p=base+offset[i-g.base].bytes;
  f.nn=f.root=f.no=f.nl=f.len=f.start=0;f.nodes=z.nodes;f.ops=z.ops;f.names=z.names;
  f.ir=(Op*)p;p+=U(z.ops)*sizeof(Op);
  f.tree=(Node*)p;p+=U(z.nodes)*sizeof(Node);
  f.locals=(Local*)p;p+=U(z.names)*sizeof(Local);
  f.pc=(int*)p;p+=U(z.ops+1)*sizeof(int);
- f.scope=(int*)p;}
+ f.scope=(int*)p;
+ if(i==g.base){
+ auto*rep=static_cast<RequestReport*>(g.r);
+ rep->sizes=size;rep->growth=0;rep->firstShort=0x7fffffff;}}
 // Reads the report and returns the item count of the request, which sizes every later launch. The token count is known only for large
 // sources, where exact text lengths save more memory than they cost time. Function bodies go to `bodies`.
-inline int allot(Job g,int tokens,Report&r,Buffer&bodies=scratch){
+inline int allot(Job g,int tokens,Report&r,Buffer&bodies=scratch,bool replay=false){
  static Buffer sizes,temp,texts;
- int blocks=(g.cap+63)/64,n=g.cap+1;
+ int n=g.cap+1;
  GPU(cudaMemset(g.names.slot,255,(g.names.mask+1)*sizeof(int)));
  Slice*size=sizes.get<Slice>(2*n),*offset=size+n,total;size_t need=0,more=0;
  GPU(cub::DeviceScan::ExclusiveScan(nullptr,need,size,offset,Append{},Slice{0,0},n));
@@ -73,11 +102,11 @@ inline int allot(Job g,int tokens,Report&r,Buffer&bodies=scratch){
  GPU(cub::DeviceScan::ExclusiveSum(nullptr,more,text,text,words));
  GPU(cub::DeviceScan::ExclusiveSum(temp.get<char>(more),more,text,text,words));
  text-=g.from;}
- measure<<<(n+63)/64,64>>>(g,text,size);
+ measure<<<(n+63)/64,64>>>(g,text,size,replay);
  GPU(cub::DeviceScan::ExclusiveScan(temp.get<char>(need),need,size,offset,Append{},Slice{0,0},n));
  GPU(cudaMemcpy(&total,offset+g.cap,sizeof total,cudaMemcpyDeviceToHost));
  GPU(cudaMemcpy(&r,g.r,sizeof r,cudaMemcpyDeviceToHost));
  int items=r.error?1:std::max(1,std::min(r.nf-g.base,g.cap));
- assign<<<(items+63)/64,64>>>(g,text,offset,bodies.get<char>(total.bytes+16));
+ assign<<<(items+63)/64,64>>>(g,text,offset,bodies.get<char>(total.bytes+16),size,replay);
  intern<<<(items+63)/64,64>>>(g);
  return items;}

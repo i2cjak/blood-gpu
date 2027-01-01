@@ -1,0 +1,112 @@
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    // 1. i16x8.madd directly + std.num.parse_f64 / parse_f32 (16+ digits hits simd16_dec)
+    let a8 = std.simd.i16x8.from_array([1i16, 2i16, 3i16, 4i16, -5i16, 6i16, 7i16, -8i16])
+    let b8 = std.simd.i16x8.from_array([10i16, 20i16, 30i16, 40i16, 50i16, 60i16, 70i16, 80i16])
+    let m4 = a8.madd(b8)
+    if m4.lane(0u64) != 50i32 || m4.lane(1u64) != 250i32 || m4.lane(2u64) != 110i32 || m4.lane(3u64) != -150i32 {
+        return 1u8
+    }
+
+    let pf_ok = try {
+        let f1 = std.num.parse_f64("1234567890123456.0")?
+        let f2 = std.num.parse_f64("-3.14159265358979323846")?
+        let f3 = std.num.parse_f32("0.12345678901234567")?
+        let b1 = f1.to_bits()
+        let b2 = f2.to_bits()
+        let b3 = f3.to_bits().to_u64()
+        std.sys.Stdio.write_out("${b1} ${b2} ${b3}\n")?
+        true
+    } catch { _ => false }
+    if !pf_ok { return 2u8 }
+
+    // 2. std.hash.crc32 / crc32_from (IEEE 802.3, check value "123456789" == 0xcbf43926)
+    let check9: [u8; 9] = [49u8, 50u8, 51u8, 52u8, 53u8, 54u8, 55u8, 56u8, 57u8]
+    let c9 = std.hash.crc32(check9[0u64..9u64])
+    if c9 != 0xcbf43926u32 { return 3u8 }
+
+    let rnd: [u8; 300] = [0u8; 300]
+    let s: u64 = 0x9e3779b97f4a7c15u64
+    for i in 0u64..300u64 {
+        s = s.wrapping_mul(6364136223846793005u64).wrapping_add(1442695040888963407u64)
+        rnd[i] = ((s >> 33u64) & 255u64).to_u8()
+    }
+    let cr_full = std.hash.crc32(rnd[0u64..300u64])
+    let cr_part = std.hash.crc32_from(std.hash.crc32(rnd[0u64..137u64]), rnd[137u64..300u64])
+    if cr_full != cr_part { return 4u8 }
+    let empty: [u8; 0] = []
+    if std.hash.crc32(empty[0u64..0u64]) != 0u32 { return 13u8 }
+    if std.hash.crc32_from(0x12345678u32, empty[0u64..0u64]) != 0x12345678u32 { return 14u8 }
+    let cr_sub = std.hash.crc32(rnd[19u64..211u64])
+    let cr_sub2 = std.hash.crc32_from(std.hash.crc32(rnd[19u64..99u64]), rnd[99u64..211u64])
+    if cr_sub != cr_sub2 { return 15u8 }
+
+    // 3. std.crypto.sha256 one-shot + streaming (0 blocks, non-multiple of 64, sub-slices)
+    let h0 = std.crypto.sha256(empty[0u64..0u64])
+    // SHA-256("") = e3b0c442 ... 7852b855
+    if h0[0] != 0xe3u8 || h0[1] != 0xb0u8 || h0[31] != 0x55u8 { return 5u8 }
+
+    let abc: [u8; 3] = [97u8, 98u8, 99u8]
+    let ha = std.crypto.sha256(abc[0u64..3u64])
+    // SHA-256("abc") = ba7816bf ... f20015ad
+    if ha[0] != 0xbau8 || ha[1] != 0x78u8 || ha[31] != 0xadu8 { return 6u8 }
+
+    let hr = std.crypto.sha256(rnd[0u64..300u64])
+    let st = std.crypto.Sha256.new()
+    st.update(empty[0u64..0u64])
+    st.update(rnd[0u64..63u64])
+    st.update(rnd[63u64..128u64])
+    st.update(rnd[128u64..201u64])
+    st.update(rnd[201u64..300u64])
+    let hs = st.finish()
+    for i in 0u64..32u64 {
+        if hr[i] != hs[i] { return 7u8 }
+    }
+    // Non-multiple of 64 sub-slice input + sub-slice output buffer
+    let hsub = std.crypto.sha256(rnd[17u64..150u64])
+    let out_pad: [u8; 40] = [0xeeu8; 40]
+    std.crypto.sha256_into(rnd[17u64..150u64], mut out_pad[5u64..37u64])
+    if out_pad[4] != 0xeeu8 || out_pad[37] != 0xeeu8 { return 16u8 }
+    for i in 0u64..32u64 {
+        if out_pad[i + 5u64] != hsub[i] { return 17u8 }
+    }
+
+    // 4. std.crypto.aes_gcm_seal / aes_gcm_open (AES-128 & AES-256)
+    let key16: [u8; 16] = [0u8; 16]
+    let key32: [u8; 32] = [0u8; 32]
+    let nonce: [u8; 12] = [0u8; 12]
+    for i in 0u64..16u64 { key16[i] = rnd[i] }
+    for i in 0u64..32u64 { key32[i] = rnd[i + 16u64] }
+    for i in 0u64..12u64 { nonce[i] = rnd[i + 48u64] }
+
+    let gcm_ok = try {
+        let sealed1 = std.bytes.Bytes.new()
+        std.crypto.aes_gcm_seal(key16[0u64..16u64], nonce[0u64..12u64], rnd[0u64..19u64], rnd[60u64..300u64], mut sealed1)?
+        let opened1 = std.bytes.Bytes.new()
+        std.crypto.aes_gcm_open(key16[0u64..16u64], nonce[0u64..12u64], rnd[0u64..19u64], sealed1.view_of(), mut opened1)?
+        let op1 = opened1.view_of()
+        if op1.len() != 240u64 { return 8u8 }
+        for i in 0u64..240u64 {
+            if op1[i] != rnd[i + 60u64] { return 9u8 }
+        }
+
+        let sealed2 = std.bytes.Bytes.new()
+        std.crypto.aes_gcm_seal(key32[0u64..32u64], nonce[0u64..12u64], rnd[10u64..55u64], rnd[0u64..257u64], mut sealed2)?
+        let opened2 = std.bytes.Bytes.new()
+        std.crypto.aes_gcm_open(key32[0u64..32u64], nonce[0u64..12u64], rnd[10u64..55u64], sealed2.view_of(), mut opened2)?
+        let op2 = opened2.view_of()
+        if op2.len() != 257u64 { return 10u8 }
+        for i in 0u64..257u64 {
+            if op2[i] != rnd[i] { return 11u8 }
+        }
+
+        let c1 = std.hash.crc32(sealed1.view_of())
+        let c2 = std.hash.crc32(sealed2.view_of())
+        let h0b = hr[0].to_u64()
+        let h31b = hr[31].to_u64()
+        std.sys.Stdio.write_out("${cr_full} ${h0b} ${h31b} ${c1} ${c2}\n")?
+        true
+    } catch { _ => false }
+    if !gcm_ok { return 12u8 }
+
+    42u8
+}

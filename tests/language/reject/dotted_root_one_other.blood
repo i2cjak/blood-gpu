@@ -1,0 +1,3 @@
+struct M.Key { priv word: u64 }
+fn N.of() -> M.Key { M.Key { word: 42 } }
+pub fn main() -> u8 { N.of(); 42u8 }

@@ -1,0 +1,12 @@
+type Nz = u64 where self != 0
+fn take(v: Nz) -> u8 { if v == 0 { 1 } else { 42 } }
+fn once(x: u64) -> u8 {
+    let n = x
+    let s = 0u8
+    while n != 0 {
+        s = take(n); { n } = 2
+        break
+    }
+    s
+}
+pub fn main() -> u8 { once(1) }

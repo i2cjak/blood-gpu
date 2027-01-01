@@ -1,0 +1,9 @@
+// A slice and its own array lent as mut are passed on to a function value.
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+fn ap(f: fn([u8], mut [u8]) -> u64, v: [u8], mut w: [u8]) -> u64 { f(v, mut w) }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ let r = ap(both, v, mut a)
+ r.to_u8() }

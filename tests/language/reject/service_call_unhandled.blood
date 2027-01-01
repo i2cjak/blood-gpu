@@ -1,0 +1,27 @@
+struct P { v: u64, w: u64 }
+enum E { Low(u64) }
+service Base { fn one() -> u64; }
+service S {
+ fn zero() -> u64;
+ fn put(mut out: u64, by: u64) -> ();
+ fn sum(xs: [u64]) -> u64;
+ fn both(p: P, n: u64) -> u64;
+ fn each(f: fn(u64) -> u64, n: u64) -> u64;
+ fn least(n: u64) -> u64 fails { E };
+}
+layer BaseA: Base { fn one() -> u64 { 1 } }
+layer SA: S {
+ fn zero() -> u64 { 0 }
+ fn put(mut out: u64, by: u64) -> () { out += by }
+ fn sum(xs: [u64]) -> u64 {
+ let t: u64 = 0
+ for x in xs { t += x }
+ t
+ }
+ fn both(p: P, n: u64) -> u64 { p.v * 2 + p.w + n }
+ fn each(f: fn(u64) -> u64, n: u64) -> u64 { f(f(n)) }
+ fn least(n: u64) -> u64 fails { E } { if n < 3 { fail E.Low(n) }
+ n }
+}
+fn f() -> u64 needs { S } { S.least(3) }
+pub fn main() -> u8 { provide { SA } { f() }.to_u8() }

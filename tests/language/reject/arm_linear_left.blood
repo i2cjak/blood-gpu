@@ -1,0 +1,8 @@
+linear struct H { n: u8 }
+fn close(move h: H) -> u8 { let H { n } = move h
+ n }
+fn pick(c: bool, move a: H, move b: H) -> u8 {
+    let h: H = if c { a } else { b }
+    close(move h)
+}
+fn main() -> u8 { pick(true, H { n: 1 }, H { n: 2 }) }

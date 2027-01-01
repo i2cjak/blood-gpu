@@ -1,3 +1,0 @@
-// GAP: a bound that names an unbound namespace is refused by Blood; here only its last word counts
-fn id<T: other.Copy>(a: T) -> T { a }
-pub fn main() -> u8 { id<u64>(7).to_u8() }

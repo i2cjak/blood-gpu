@@ -1,0 +1,17 @@
+// A literal takes the type that a later argument gives the parameter, also when a trait is asked of it.
+fn top<T: std.Ord>(move a: T, move b: T) -> T { if a < b { b } else { a } }
+fn size<T: std.Ord>(move a: T, move b: T) -> u64 { if a < b { 1 } else { 0 } }
+fn main() -> u8 {
+    let t: u64 = 84
+    let m = top(1, t / 2)
+    if m != 42 { return 1 }
+    if top(1, t / 2) != 42 { return 2 }
+    let b: u8 = 42
+    let n = top(-1, 7i64)
+    if n != 7 { return 3 }
+    let one = 1
+    if top(one, t) != 84 { return 4 }
+    if size(1, 200u8) != 1 { return 5 }
+    if top(1.5, 2.5f64) != 2.5 { return 6 }
+    top(1, b)
+}

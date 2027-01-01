@@ -1,0 +1,7 @@
+// GAP: a capturing closure is accepted in a struct field typed fn(u64) -> u64; Blood rejects capturing closures for fn(...) -> ... types.
+struct S { f: fn(u64) -> u64 }
+pub fn main() -> u8 {
+    let k: u64 = 10
+    let s = S { f: |x| x + k }
+    (s.f)(32).to_u8()
+}

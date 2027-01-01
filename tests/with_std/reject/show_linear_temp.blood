@@ -1,0 +1,6 @@
+linear struct L { n: u64 }
+impl std.Show for L { fn show(x: Self, mut s: str) { s.push("L") } }
+fn mk() -> L { L { n: 1 } }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("${mk()}\n")?
+    0 }

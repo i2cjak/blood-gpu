@@ -1,0 +1,5 @@
+const M: i32 = -16i32 >> 2
+const N: i8 = 1i8 << 7
+const K: i64 = 1i64 << 61
+const L: i32 = 3i32 << 31
+fn main() -> u8 { if M == -4 && N == -128 && K == 2305843009213693952 && L < 0 { 42 } else { 1 } }

@@ -1,0 +1,4 @@
+@derive(Copy, std.Eq)
+struct B { x: u8 }
+impl std.Eq for B { fn eq(a: B, b: B) -> bool { true } }
+pub fn main() -> u8 { 0 }

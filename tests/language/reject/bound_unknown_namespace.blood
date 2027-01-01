@@ -1,0 +1,2 @@
+fn id<T: other.Copy>(a: T) -> T { a }
+pub fn main() -> u8 { id<u64>(7).to_u8() }

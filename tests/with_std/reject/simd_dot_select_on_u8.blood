@@ -1,0 +1,6 @@
+pub fn main() -> u8 {
+    let m = std.simd.u8x16.splat(1u8) < std.simd.u8x16.splat(2u8)
+    let t = std.simd.u8x16.splat(42u8)
+    let f = std.simd.u8x16.splat(1u8)
+    t.select(m, f).lane(0u64)
+}

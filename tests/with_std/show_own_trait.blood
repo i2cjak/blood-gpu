@@ -1,0 +1,9 @@
+// Show is the trait of the program here, and std.Show that of std.
+pub trait Show { fn show(x: Self, mut s: str); }
+fn hex(x: u64, mut s: str) { s.push("hex") }
+@derive(std.Show)
+struct A { @Show(show: hex) n: u64, @std.Show(show: hex) m: u64 }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let a = A { n: 1, m: 2 }
+    std.sys.Stdio.write_out("${a}\n")?
+    0 }

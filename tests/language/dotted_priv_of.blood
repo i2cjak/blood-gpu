@@ -1,0 +1,4 @@
+struct M.Key { priv word: u64 }
+fn M.Key.raw(k: M.Key) -> u64 { k.word }
+fn M.Key.of() -> M.Key { M.Key {word:42} }
+pub fn main() -> u8 { M.Key.of().raw().to_u8() }

@@ -1,0 +1,87 @@
+// 78 types need a clone function, more than there is room for at first, and 72 of them are only found while the
+// six that the program clones itself are looked at. No type has too many parts of its own for a clone.
+struct L0 { xs: buf<u64> }
+struct L1 { xs: buf<u64> }
+struct L2 { xs: buf<u64> }
+struct L3 { xs: buf<u64> }
+struct L4 { xs: buf<u64> }
+struct L5 { xs: buf<u64> }
+struct L6 { xs: buf<u64> }
+struct L7 { xs: buf<u64> }
+struct L8 { xs: buf<u64> }
+struct L9 { xs: buf<u64> }
+struct L10 { xs: buf<u64> }
+struct L11 { xs: buf<u64> }
+struct L12 { xs: buf<u64> }
+struct L13 { xs: buf<u64> }
+struct L14 { xs: buf<u64> }
+struct L15 { xs: buf<u64> }
+struct L16 { xs: buf<u64> }
+struct L17 { xs: buf<u64> }
+struct L18 { xs: buf<u64> }
+struct L19 { xs: buf<u64> }
+struct L20 { xs: buf<u64> }
+struct L21 { xs: buf<u64> }
+struct L22 { xs: buf<u64> }
+struct L23 { xs: buf<u64> }
+struct L24 { xs: buf<u64> }
+struct L25 { xs: buf<u64> }
+struct L26 { xs: buf<u64> }
+struct L27 { xs: buf<u64> }
+struct L28 { xs: buf<u64> }
+struct L29 { xs: buf<u64> }
+struct L30 { xs: buf<u64> }
+struct L31 { xs: buf<u64> }
+struct L32 { xs: buf<u64> }
+struct L33 { xs: buf<u64> }
+struct L34 { xs: buf<u64> }
+struct L35 { xs: buf<u64> }
+struct L36 { xs: buf<u64> }
+struct L37 { xs: buf<u64> }
+struct L38 { xs: buf<u64> }
+struct L39 { xs: buf<u64> }
+struct L40 { xs: buf<u64> }
+struct L41 { xs: buf<u64> }
+struct L42 { xs: buf<u64> }
+struct L43 { xs: buf<u64> }
+struct L44 { xs: buf<u64> }
+struct L45 { xs: buf<u64> }
+struct L46 { xs: buf<u64> }
+struct L47 { xs: buf<u64> }
+struct L48 { xs: buf<u64> }
+struct L49 { xs: buf<u64> }
+struct L50 { xs: buf<u64> }
+struct L51 { xs: buf<u64> }
+struct L52 { xs: buf<u64> }
+struct L53 { xs: buf<u64> }
+struct L54 { xs: buf<u64> }
+struct L55 { xs: buf<u64> }
+struct L56 { xs: buf<u64> }
+struct L57 { xs: buf<u64> }
+struct L58 { xs: buf<u64> }
+struct L59 { xs: buf<u64> }
+struct L60 { xs: buf<u64> }
+struct L61 { xs: buf<u64> }
+struct L62 { xs: buf<u64> }
+struct L63 { xs: buf<u64> }
+struct L64 { xs: buf<u64> }
+struct L65 { xs: buf<u64> }
+struct L66 { xs: buf<u64> }
+struct L67 { xs: buf<u64> }
+struct L68 { xs: buf<u64> }
+struct L69 { xs: buf<u64> }
+struct L70 { xs: buf<u64> }
+struct L71 { xs: buf<u64> }
+struct G0 { f0: L0, f1: L1, f2: L2, f3: L3, f4: L4, f5: L5, f6: L6, f7: L7, f8: L8, f9: L9, f10: L10, f11: L11 }
+struct G1 { f12: L12, f13: L13, f14: L14, f15: L15, f16: L16, f17: L17, f18: L18, f19: L19, f20: L20, f21: L21, f22: L22, f23: L23 }
+struct G2 { f24: L24, f25: L25, f26: L26, f27: L27, f28: L28, f29: L29, f30: L30, f31: L31, f32: L32, f33: L33, f34: L34, f35: L35 }
+struct G3 { f36: L36, f37: L37, f38: L38, f39: L39, f40: L40, f41: L41, f42: L42, f43: L43, f44: L44, f45: L45, f46: L46, f47: L47 }
+struct G4 { f48: L48, f49: L49, f50: L50, f51: L51, f52: L52, f53: L53, f54: L54, f55: L55, f56: L56, f57: L57, f58: L58, f59: L59 }
+struct G5 { f60: L60, f61: L61, f62: L62, f63: L63, f64: L64, f65: L65, f66: L66, f67: L67, f68: L68, f69: L69, f70: L70, f71: L71 }
+fn dup0(x: G0) -> G0 { x.clone() }
+fn dup1(x: G1) -> G1 { x.clone() }
+fn dup2(x: G2) -> G2 { x.clone() }
+fn dup3(x: G3) -> G3 { x.clone() }
+fn dup4(x: G4) -> G4 { x.clone() }
+fn dup5(x: G5) -> G5 { x.clone() }
+pub fn main() -> u8 { 42 }

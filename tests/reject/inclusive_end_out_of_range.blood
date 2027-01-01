@@ -1,0 +1,5 @@
+fn main() -> u8 {
+    let n: u64 = 0
+    for i in 250u8..=(256 - 1) { n = n + 1 }
+    if n == 6 { 42 } else { 1 }
+}

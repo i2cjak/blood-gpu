@@ -1,0 +1,12 @@
+// A derived std.Ord in a short function. derive_ord_long_fn.blood is the same in a long one.
+@derive(std.Eq, std.Ord) struct Pair { a: u64, b: u64 }
+
+fn less(a: Pair, b: Pair) -> bool {
+    a < b
+}
+
+pub fn main() -> u8 {
+    let x = Pair { a: 1u64, b: 2u64 }
+    let y = Pair { a: 1u64, b: 3u64 }
+    if less(x, y) { 42u8 } else { 1u8 }
+}

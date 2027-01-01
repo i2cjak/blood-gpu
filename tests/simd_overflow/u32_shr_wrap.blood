@@ -1,0 +1,8 @@
+@overflow(wrap)
+fn go(a: [u32; 4], b: [u32; 4], w: [u32; 4]) -> u32 {
+    let x = std.simd.u32x4.from_array(a)
+    let y = std.simd.u32x4.from_array(b)
+    let z = std.simd.u32x4.from_array(w)
+    ((x >> y) == z).bitmask() }
+fn main() -> u8 {
+    if go([3u32, 3u32, 3u32, 3u32], [32u32, 32u32, 32u32, 32u32], [3u32, 3u32, 3u32, 3u32]) == 15u32 { 42 } else { 7 } }

@@ -1,0 +1,4 @@
+fn main() -> u8 { let s = "abc*def"
+ let i: u32 = 3
+ let t = s[i..4]
+ if t == "*" { 42 } else { 1 } }

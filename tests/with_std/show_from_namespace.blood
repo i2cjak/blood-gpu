@@ -1,0 +1,14 @@
+// Where the text is made does not matter: namespace two has its own Show and hex, but P uses those that app sees.
+pub fn hex(x: u64, mut s: str) { s.push("root") }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } { two.go()?; 0 }
+namespace app
+pub fn hex(x: u64, mut s: str) { s.push("app") }
+@derive(Show)
+pub struct P { @Show(show: hex) pub n: u64, pub m: u64 }
+namespace two
+pub trait Show { fn show(x: Self, mut s: str); }
+pub fn hex(x: u64, mut s: str) { s.push("two") }
+pub fn go() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let p = app.P { n: 1, m: 2 }
+    std.sys.Stdio.write_out("${p}\n")?
+}

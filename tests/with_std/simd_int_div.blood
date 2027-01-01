@@ -1,0 +1,5 @@
+// / on integer vectors, lane by lane.
+pub fn main() -> u8 {
+    let r = std.simd.i32x4.splat(-84i32) / std.simd.i32x4.splat(-2i32)
+    r.lane(0u64).to_u8()
+}

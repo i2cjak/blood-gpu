@@ -1,0 +1,610 @@
+@derive(Eq, Copy)
+enum Rule {
+    VAa
+    VBa
+    VCa
+    VDa
+    VEa
+    VFa
+    VGa
+    VHa
+    VIa
+    VJa
+    VKa
+    VLa
+    VMa
+    VNa
+    VOa
+    VPa
+    VQa
+    VRa
+    VSa
+    VTa
+    VUa
+    VVa
+    VWa
+    VXa
+    VYa
+    VZa
+    VAb
+    VBb
+    VCb
+    VDb
+    VEb
+    VFb
+    VGb
+    VHb
+    VIb
+    VJb
+    VKb
+    VLb
+    VMb
+    VNb
+    VOb
+    VPb
+    VQb
+    VRb
+    VSb
+    VTb
+    VUb
+    VVb
+    VWb
+    VXb
+    VYb
+    VZb
+    VAc
+    VBc
+    VCc
+    VDc
+    VEc
+    VFc
+    VGc
+    VHc
+    VIc
+    VJc
+    VKc
+    VLc
+    VMc
+    VNc
+    VOc
+    VPc
+    VQc
+    VRc
+    VSc
+    VTc
+    VUc
+    VVc
+    VWc
+    VXc
+    VYc
+    VZc
+    VAd
+    VBd
+    VCd
+    VDd
+    VEd
+    VFd
+    VGd
+    VHd
+    VId
+    VJd
+    VKd
+    VLd
+    VMd
+    VNd
+    VOd
+    VPd
+    VQd
+    VRd
+    VSd
+    VTd
+    VUd
+    VVd
+    VWd
+    VXd
+    VYd
+    VZd
+    VAe
+    VBe
+    VCe
+    VDe
+    VEe
+    VFe
+    VGe
+    VHe
+    VIe
+    VJe
+    VKe
+    VLe
+    VMe
+    VNe
+    VOe
+    VPe
+    VQe
+    VRe
+    VSe
+    VTe
+    VUe
+    VVe
+    VWe
+    VXe
+    VYe
+    VZe
+    VAf
+    VBf
+    VCf
+    VDf
+    VEf
+    VFf
+    VGf
+    VHf
+    VIf
+    VJf
+    VKf
+    VLf
+    VMf
+    VNf
+    VOf
+    VPf
+    VQf
+    VRf
+    VSf
+    VTf
+    VUf
+    VVf
+    VWf
+    VXf
+    VYf
+    VZf
+    VAg
+    VBg
+    VCg
+    VDg
+    VEg
+    VFg
+    VGg
+    VHg
+    VIg
+    VJg
+    VKg
+    VLg
+    VMg
+    VNg
+    VOg
+    VPg
+    VQg
+    VRg
+    VSg
+    VTg
+    VUg
+    VVg
+    VWg
+    VXg
+    VYg
+    VZg
+    VAh
+    VBh
+    VCh
+    VDh
+    VEh
+    VFh
+    VGh
+    VHh
+    VIh
+    VJh
+    VKh
+    VLh
+    VMh
+    VNh
+    VOh
+    VPh
+    VQh
+    VRh
+}
+fn num(r: Rule) -> u64 {
+    match r {
+        .VAa => 0
+        .VBa => 1
+        .VCa => 2
+        .VDa => 3
+        .VEa => 4
+        .VFa => 5
+        .VGa => 6
+        .VHa => 7
+        .VIa => 8
+        .VJa => 9
+        .VKa => 10
+        .VLa => 11
+        .VMa => 12
+        .VNa => 13
+        .VOa => 14
+        .VPa => 15
+        .VQa => 16
+        .VRa => 17
+        .VSa => 18
+        .VTa => 19
+        .VUa => 20
+        .VVa => 21
+        .VWa => 22
+        .VXa => 23
+        .VYa => 24
+        .VZa => 25
+        .VAb => 26
+        .VBb => 27
+        .VCb => 28
+        .VDb => 29
+        .VEb => 30
+        .VFb => 31
+        .VGb => 32
+        .VHb => 33
+        .VIb => 34
+        .VJb => 35
+        .VKb => 36
+        .VLb => 37
+        .VMb => 38
+        .VNb => 39
+        .VOb => 40
+        .VPb => 41
+        .VQb => 42
+        .VRb => 43
+        .VSb => 44
+        .VTb => 45
+        .VUb => 46
+        .VVb => 47
+        .VWb => 48
+        .VXb => 49
+        .VYb => 50
+        .VZb => 51
+        .VAc => 52
+        .VBc => 53
+        .VCc => 54
+        .VDc => 55
+        .VEc => 56
+        .VFc => 57
+        .VGc => 58
+        .VHc => 59
+        .VIc => 60
+        .VJc => 61
+        .VKc => 62
+        .VLc => 63
+        .VMc => 64
+        .VNc => 65
+        .VOc => 66
+        .VPc => 67
+        .VQc => 68
+        .VRc => 69
+        .VSc => 70
+        .VTc => 71
+        .VUc => 72
+        .VVc => 73
+        .VWc => 74
+        .VXc => 75
+        .VYc => 76
+        .VZc => 77
+        .VAd => 78
+        .VBd => 79
+        .VCd => 80
+        .VDd => 81
+        .VEd => 82
+        .VFd => 83
+        .VGd => 84
+        .VHd => 85
+        .VId => 86
+        .VJd => 87
+        .VKd => 88
+        .VLd => 89
+        .VMd => 90
+        .VNd => 91
+        .VOd => 92
+        .VPd => 93
+        .VQd => 94
+        .VRd => 95
+        .VSd => 96
+        .VTd => 97
+        .VUd => 98
+        .VVd => 99
+        .VWd => 100
+        .VXd => 101
+        .VYd => 102
+        .VZd => 103
+        .VAe => 104
+        .VBe => 105
+        .VCe => 106
+        .VDe => 107
+        .VEe => 108
+        .VFe => 109
+        .VGe => 110
+        .VHe => 111
+        .VIe => 112
+        .VJe => 113
+        .VKe => 114
+        .VLe => 115
+        .VMe => 116
+        .VNe => 117
+        .VOe => 118
+        .VPe => 119
+        .VQe => 120
+        .VRe => 121
+        .VSe => 122
+        .VTe => 123
+        .VUe => 124
+        .VVe => 125
+        .VWe => 126
+        .VXe => 127
+        .VYe => 128
+        .VZe => 129
+        .VAf => 130
+        .VBf => 131
+        .VCf => 132
+        .VDf => 133
+        .VEf => 134
+        .VFf => 135
+        .VGf => 136
+        .VHf => 137
+        .VIf => 138
+        .VJf => 139
+        .VKf => 140
+        .VLf => 141
+        .VMf => 142
+        .VNf => 143
+        .VOf => 144
+        .VPf => 145
+        .VQf => 146
+        .VRf => 147
+        .VSf => 148
+        .VTf => 149
+        .VUf => 150
+        .VVf => 151
+        .VWf => 152
+        .VXf => 153
+        .VYf => 154
+        .VZf => 155
+        .VAg => 156
+        .VBg => 157
+        .VCg => 158
+        .VDg => 159
+        .VEg => 160
+        .VFg => 161
+        .VGg => 162
+        .VHg => 163
+        .VIg => 164
+        .VJg => 165
+        .VKg => 166
+        .VLg => 167
+        .VMg => 168
+        .VNg => 169
+        .VOg => 170
+        .VPg => 171
+        .VQg => 172
+        .VRg => 173
+        .VSg => 174
+        .VTg => 175
+        .VUg => 176
+        .VVg => 177
+        .VWg => 178
+        .VXg => 179
+        .VYg => 180
+        .VZg => 181
+        .VAh => 182
+        .VBh => 183
+        .VCh => 184
+        .VDh => 185
+        .VEh => 186
+        .VFh => 187
+        .VGh => 188
+        .VHh => 189
+        .VIh => 190
+        .VJh => 191
+        .VKh => 192
+        .VLh => 193
+        .VMh => 194
+        .VNh => 195
+        .VOh => 196
+        .VPh => 197
+        .VQh => 198
+        .VRh => 199
+    }
+}
+pub fn main() -> u8 {
+    if num(.VAa) != 0 { return 1 }
+    if num(.VBa) != 1 { return 2 }
+    if num(.VCa) != 2 { return 3 }
+    if num(.VDa) != 3 { return 4 }
+    if num(.VEa) != 4 { return 5 }
+    if num(.VFa) != 5 { return 6 }
+    if num(.VGa) != 6 { return 7 }
+    if num(.VHa) != 7 { return 8 }
+    if num(.VIa) != 8 { return 9 }
+    if num(.VJa) != 9 { return 10 }
+    if num(.VKa) != 10 { return 11 }
+    if num(.VLa) != 11 { return 12 }
+    if num(.VMa) != 12 { return 13 }
+    if num(.VNa) != 13 { return 14 }
+    if num(.VOa) != 14 { return 15 }
+    if num(.VPa) != 15 { return 16 }
+    if num(.VQa) != 16 { return 17 }
+    if num(.VRa) != 17 { return 18 }
+    if num(.VSa) != 18 { return 19 }
+    if num(.VTa) != 19 { return 20 }
+    if num(.VUa) != 20 { return 21 }
+    if num(.VVa) != 21 { return 22 }
+    if num(.VWa) != 22 { return 23 }
+    if num(.VXa) != 23 { return 24 }
+    if num(.VYa) != 24 { return 25 }
+    if num(.VZa) != 25 { return 26 }
+    if num(.VAb) != 26 { return 27 }
+    if num(.VBb) != 27 { return 28 }
+    if num(.VCb) != 28 { return 29 }
+    if num(.VDb) != 29 { return 30 }
+    if num(.VEb) != 30 { return 31 }
+    if num(.VFb) != 31 { return 32 }
+    if num(.VGb) != 32 { return 33 }
+    if num(.VHb) != 33 { return 34 }
+    if num(.VIb) != 34 { return 35 }
+    if num(.VJb) != 35 { return 36 }
+    if num(.VKb) != 36 { return 37 }
+    if num(.VLb) != 37 { return 38 }
+    if num(.VMb) != 38 { return 39 }
+    if num(.VNb) != 39 { return 40 }
+    if num(.VOb) != 40 { return 1 }
+    if num(.VPb) != 41 { return 2 }
+    if num(.VQb) != 42 { return 3 }
+    if num(.VRb) != 43 { return 4 }
+    if num(.VSb) != 44 { return 5 }
+    if num(.VTb) != 45 { return 6 }
+    if num(.VUb) != 46 { return 7 }
+    if num(.VVb) != 47 { return 8 }
+    if num(.VWb) != 48 { return 9 }
+    if num(.VXb) != 49 { return 10 }
+    if num(.VYb) != 50 { return 11 }
+    if num(.VZb) != 51 { return 12 }
+    if num(.VAc) != 52 { return 13 }
+    if num(.VBc) != 53 { return 14 }
+    if num(.VCc) != 54 { return 15 }
+    if num(.VDc) != 55 { return 16 }
+    if num(.VEc) != 56 { return 17 }
+    if num(.VFc) != 57 { return 18 }
+    if num(.VGc) != 58 { return 19 }
+    if num(.VHc) != 59 { return 20 }
+    if num(.VIc) != 60 { return 21 }
+    if num(.VJc) != 61 { return 22 }
+    if num(.VKc) != 62 { return 23 }
+    if num(.VLc) != 63 { return 24 }
+    if num(.VMc) != 64 { return 25 }
+    if num(.VNc) != 65 { return 26 }
+    if num(.VOc) != 66 { return 27 }
+    if num(.VPc) != 67 { return 28 }
+    if num(.VQc) != 68 { return 29 }
+    if num(.VRc) != 69 { return 30 }
+    if num(.VSc) != 70 { return 31 }
+    if num(.VTc) != 71 { return 32 }
+    if num(.VUc) != 72 { return 33 }
+    if num(.VVc) != 73 { return 34 }
+    if num(.VWc) != 74 { return 35 }
+    if num(.VXc) != 75 { return 36 }
+    if num(.VYc) != 76 { return 37 }
+    if num(.VZc) != 77 { return 38 }
+    if num(.VAd) != 78 { return 39 }
+    if num(.VBd) != 79 { return 40 }
+    if num(.VCd) != 80 { return 1 }
+    if num(.VDd) != 81 { return 2 }
+    if num(.VEd) != 82 { return 3 }
+    if num(.VFd) != 83 { return 4 }
+    if num(.VGd) != 84 { return 5 }
+    if num(.VHd) != 85 { return 6 }
+    if num(.VId) != 86 { return 7 }
+    if num(.VJd) != 87 { return 8 }
+    if num(.VKd) != 88 { return 9 }
+    if num(.VLd) != 89 { return 10 }
+    if num(.VMd) != 90 { return 11 }
+    if num(.VNd) != 91 { return 12 }
+    if num(.VOd) != 92 { return 13 }
+    if num(.VPd) != 93 { return 14 }
+    if num(.VQd) != 94 { return 15 }
+    if num(.VRd) != 95 { return 16 }
+    if num(.VSd) != 96 { return 17 }
+    if num(.VTd) != 97 { return 18 }
+    if num(.VUd) != 98 { return 19 }
+    if num(.VVd) != 99 { return 20 }
+    if num(.VWd) != 100 { return 21 }
+    if num(.VXd) != 101 { return 22 }
+    if num(.VYd) != 102 { return 23 }
+    if num(.VZd) != 103 { return 24 }
+    if num(.VAe) != 104 { return 25 }
+    if num(.VBe) != 105 { return 26 }
+    if num(.VCe) != 106 { return 27 }
+    if num(.VDe) != 107 { return 28 }
+    if num(.VEe) != 108 { return 29 }
+    if num(.VFe) != 109 { return 30 }
+    if num(.VGe) != 110 { return 31 }
+    if num(.VHe) != 111 { return 32 }
+    if num(.VIe) != 112 { return 33 }
+    if num(.VJe) != 113 { return 34 }
+    if num(.VKe) != 114 { return 35 }
+    if num(.VLe) != 115 { return 36 }
+    if num(.VMe) != 116 { return 37 }
+    if num(.VNe) != 117 { return 38 }
+    if num(.VOe) != 118 { return 39 }
+    if num(.VPe) != 119 { return 40 }
+    if num(.VQe) != 120 { return 1 }
+    if num(.VRe) != 121 { return 2 }
+    if num(.VSe) != 122 { return 3 }
+    if num(.VTe) != 123 { return 4 }
+    if num(.VUe) != 124 { return 5 }
+    if num(.VVe) != 125 { return 6 }
+    if num(.VWe) != 126 { return 7 }
+    if num(.VXe) != 127 { return 8 }
+    if num(.VYe) != 128 { return 9 }
+    if num(.VZe) != 129 { return 10 }
+    if num(.VAf) != 130 { return 11 }
+    if num(.VBf) != 131 { return 12 }
+    if num(.VCf) != 132 { return 13 }
+    if num(.VDf) != 133 { return 14 }
+    if num(.VEf) != 134 { return 15 }
+    if num(.VFf) != 135 { return 16 }
+    if num(.VGf) != 136 { return 17 }
+    if num(.VHf) != 137 { return 18 }
+    if num(.VIf) != 138 { return 19 }
+    if num(.VJf) != 139 { return 20 }
+    if num(.VKf) != 140 { return 21 }
+    if num(.VLf) != 141 { return 22 }
+    if num(.VMf) != 142 { return 23 }
+    if num(.VNf) != 143 { return 24 }
+    if num(.VOf) != 144 { return 25 }
+    if num(.VPf) != 145 { return 26 }
+    if num(.VQf) != 146 { return 27 }
+    if num(.VRf) != 147 { return 28 }
+    if num(.VSf) != 148 { return 29 }
+    if num(.VTf) != 149 { return 30 }
+    if num(.VUf) != 150 { return 31 }
+    if num(.VVf) != 151 { return 32 }
+    if num(.VWf) != 152 { return 33 }
+    if num(.VXf) != 153 { return 34 }
+    if num(.VYf) != 154 { return 35 }
+    if num(.VZf) != 155 { return 36 }
+    if num(.VAg) != 156 { return 37 }
+    if num(.VBg) != 157 { return 38 }
+    if num(.VCg) != 158 { return 39 }
+    if num(.VDg) != 159 { return 40 }
+    if num(.VEg) != 160 { return 1 }
+    if num(.VFg) != 161 { return 2 }
+    if num(.VGg) != 162 { return 3 }
+    if num(.VHg) != 163 { return 4 }
+    if num(.VIg) != 164 { return 5 }
+    if num(.VJg) != 165 { return 6 }
+    if num(.VKg) != 166 { return 7 }
+    if num(.VLg) != 167 { return 8 }
+    if num(.VMg) != 168 { return 9 }
+    if num(.VNg) != 169 { return 10 }
+    if num(.VOg) != 170 { return 11 }
+    if num(.VPg) != 171 { return 12 }
+    if num(.VQg) != 172 { return 13 }
+    if num(.VRg) != 173 { return 14 }
+    if num(.VSg) != 174 { return 15 }
+    if num(.VTg) != 175 { return 16 }
+    if num(.VUg) != 176 { return 17 }
+    if num(.VVg) != 177 { return 18 }
+    if num(.VWg) != 178 { return 19 }
+    if num(.VXg) != 179 { return 20 }
+    if num(.VYg) != 180 { return 21 }
+    if num(.VZg) != 181 { return 22 }
+    if num(.VAh) != 182 { return 23 }
+    if num(.VBh) != 183 { return 24 }
+    if num(.VCh) != 184 { return 25 }
+    if num(.VDh) != 185 { return 26 }
+    if num(.VEh) != 186 { return 27 }
+    if num(.VFh) != 187 { return 28 }
+    if num(.VGh) != 188 { return 29 }
+    if num(.VHh) != 189 { return 30 }
+    if num(.VIh) != 190 { return 31 }
+    if num(.VJh) != 191 { return 32 }
+    if num(.VKh) != 192 { return 33 }
+    if num(.VLh) != 193 { return 34 }
+    if num(.VMh) != 194 { return 35 }
+    if num(.VNh) != 195 { return 36 }
+    if num(.VOh) != 196 { return 37 }
+    if num(.VPh) != 197 { return 38 }
+    if num(.VQh) != 198 { return 39 }
+    if num(.VRh) != 199 { return 40 }
+    42
+}

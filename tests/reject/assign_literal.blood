@@ -1,0 +1,4 @@
+// A literal on the left of = is not a place.
+pub fn main() -> u8 { let n: u64 = 7
+    0 = n + 1
+    42 }

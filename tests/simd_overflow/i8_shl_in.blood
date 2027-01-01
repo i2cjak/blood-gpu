@@ -1,0 +1,7 @@
+fn go(a: [i8; 16], b: [i8; 16], w: [i8; 16]) -> u32 {
+    let x = std.simd.i8x16.from_array(a)
+    let y = std.simd.i8x16.from_array(b)
+    let z = std.simd.i8x16.from_array(w)
+    ((x << y) == z).bitmask() }
+fn main() -> u8 {
+    if go([3i8, 3i8, 3i8, 3i8, 3i8, 3i8, 3i8, 3i8, 3i8, 3i8, 3i8, 3i8, 3i8, 3i8, 3i8, 3i8], [2i8, 2i8, 2i8, 2i8, 2i8, 2i8, 2i8, 2i8, 2i8, 2i8, 2i8, 2i8, 2i8, 2i8, 2i8, 2i8], [12i8, 12i8, 12i8, 12i8, 12i8, 12i8, 12i8, 12i8, 12i8, 12i8, 12i8, 12i8, 12i8, 12i8, 12i8, 12i8]) == 65535u32 { 42 } else { 7 } }

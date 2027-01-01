@@ -212,9 +212,10 @@ def map_byte_offset(files: list[pathlib.Path], offset: int) -> dict:
     return {"file": "<eof>", "line": 0, "col": 0, "snippet": f"offset {offset} >= {cur}"}
 
 
-def is_oom(rc, msgs: list[str]) -> bool:
+def is_oom(proc, rc, msgs: list[str]) -> bool:
+    """A lack of memory says nothing about the package. A killed server counts as one, any other lost server is a crash."""
     joined = " | ".join(msgs).lower()
-    return rc is None or "out of memory" in joined or "bad_alloc" in joined
+    return "out of memory" in joined or "bad_alloc" in joined or (rc is None and proc.wait() == -9)
 
 
 def start_server(gpu: pathlib.Path, std_dir: pathlib.Path):
@@ -442,13 +443,17 @@ def main():
         is_lib = info["entry"] is None
         target = "--check" if is_lib else str(out_bin)
         rc, msgs = run_req(proc, target, files)
-        if is_oom(rc, msgs):
+        if rc is None or is_oom(proc, rc, msgs):
             proc.kill()
             proc = start_server(gpu, args.std.resolve())
             rc, msgs = run_req(proc, target, files)
-        if is_oom(rc, msgs):
+        if is_oom(proc, rc, msgs):
             proc.kill()
+            print(f"{rel}: not enough memory, twice", file=sys.stderr)
             sys.exit(75)
+        if rc is None:
+            msgs = [f"compiler crashed, status {proc.wait()}"] + msgs
+            proc = start_server(gpu, args.std.resolve())
 
         loc = None
         err_msg = " | ".join(msgs)
@@ -463,7 +468,7 @@ def main():
             status = "checks, not run" if is_lib else "compiles, not run"
             first_cause = "—"
         else:
-            status = f"refused ({rc})"
+            status = "crashed" if rc is None else f"refused ({rc})"
             first_cause = f"`{err_msg}`"
 
         rows.append({
@@ -512,6 +517,10 @@ def main():
         section = format_parity_section(rows, commit, date_str, blood)
         update_parity_md(WORK_ROOT / "docs" / "parity.md", section)
         print(f"Updated Section 5 of {WORK_ROOT / 'docs' / 'parity.md'} for {commit} ({date_str})")
+
+    crashed = [r["pkg"] for r in rows if r["status"] == "crashed"]
+    if crashed:
+        sys.exit(f"the compiler crashed on: {', '.join(crashed)}")
 
 
 if __name__ == "__main__":

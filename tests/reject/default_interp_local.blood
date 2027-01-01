@@ -1,0 +1,7 @@
+struct S { a: str = "v$n" }
+
+pub fn main() -> u8 {
+  let n: u64 = 1u64
+  let s = S {}
+  s.a.len.to_u8() + (n - n).to_u8()
+}

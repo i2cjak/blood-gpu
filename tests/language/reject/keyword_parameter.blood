@@ -1,0 +1,2 @@
+fn f(loop: u64) {}
+pub fn main() -> u8 { 7 }

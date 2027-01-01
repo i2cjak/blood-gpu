@@ -1,0 +1,3 @@
+pub fn main() -> u8 {
+    if quote { 42u8 } else { 1u8 }
+}

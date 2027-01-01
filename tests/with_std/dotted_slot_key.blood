@@ -1,0 +1,9 @@
+// want 42
+fn main() -> u8 {
+    let m: std.SlotMap<u8> = std.SlotMap.new<u8>()
+    let w: u64 = m.insert(42).raw()
+    match std.SlotMap.Key.from_raw<u8>(w) {
+        .Some(k) => if m.contains(k) { 42 } else { 1 },
+        .None => 2,
+    }
+}

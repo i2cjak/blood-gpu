@@ -1,0 +1,40 @@
+fn check_roundtrip(src: [u8]) -> bool {
+    let raw = std.compress.deflate.deflate(src)
+    let raw_out = try { std.compress.deflate.inflate(raw[..], std.compress.deflate.Options.default())? } catch { _ => return false }
+    if raw_out.len() != src.len() { return false }
+    let i: u64 = 0u64
+    while i < src.len() {
+        if raw_out[i] != src[i] { return false }
+        i += 1u64
+    }
+
+    let z = std.compress.deflate.deflate_zlib(src)
+    let z_out = try { std.compress.deflate.inflate_zlib(z[..], std.compress.deflate.Options.default())? } catch { _ => return false }
+    if z_out.len() != src.len() { return false }
+    let j: u64 = 0u64
+    while j < src.len() {
+        if z_out[j] != src[j] { return false }
+        j += 1u64
+    }
+    true
+}
+
+pub fn main() -> u8 {
+    let empty: [u8; 0] = []
+    if !check_roundtrip(empty[..]) { return 1u8 }
+
+    let short = [0x48u8, 0x65, 0x6c, 0x6c, 0x6f, 0x2c, 0x20, 0x77, 0x6f, 0x72, 0x6c, 0x64, 0x21]
+    if !check_roundtrip(short[..]) { return 2u8 }
+
+    // Repetitive 4 KiB payload exercises LZ77 hash chains and zlib header window parsing
+    let buf = std.Vec.new<u8>()
+    let k: u64 = 0u64
+    while k < 4096u64 {
+        let b: u8 = ((k % 37u64) + ((k / 128u64) % 7u64)).to_u8()
+        buf.push(b)
+        k += 1u64
+    }
+    if !check_roundtrip(buf[..]) { return 3u8 }
+
+    42u8
+}

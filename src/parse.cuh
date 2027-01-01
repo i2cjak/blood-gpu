@@ -8,7 +8,7 @@ D int prec(int op){
  case Default:return Coalesce;case Or:return AnyOr;case And:return AllAnd;case Is:return IsTest;
  case Eq:case Ne:return Equal;case '<':case '>':case Le:case Ge:return Order;
  case '|':return BitOr;case '^':return BitXor;case '&':return BitAnd;case Num::Shl:case Num::Shr:return Shift;
- case '+':case '-':return Sum;case '*':case '/':case '%':return Product;
+ case '+':case '-':return Sum;case '*':case '/':case '%':case DivCandidate:case RemCandidate:return Product;
  default:return -1;}}
 struct List{int head=0,last=0;};
 struct Parser:Cursor{
@@ -25,8 +25,41 @@ struct Parser:Cursor{
  Counter*c=counters;while(c&&!same(c->name,name))c=c->outer;
  if(c&&!c->written){c->written=true;opened();}}
  D void maybeWrites(int name){if(unwritten&&unwritten&mark(name))writes(name);}
+ // A single place in braces denotes that same place for a write. Disconnect
+ // the skipped blocks so the ownership walk sees only the assignment path.
+ D __noinline__ int writePlace(int root,int op){
+ if(quoting||r->error)return root;
+ int base=root;bool block=false;
+ while(node(base).op==Member||node(base).op==Index||node(base).op==Block){
+ Node&v=node(base);
+ block|=v.op==Block;
+ if(v.op==Block&&(!v.a||node(v.a).next||(op&&op!='='))){
+ if(op)fail(4,v.pos);
+ return root;}
+ base=v.a;}
+ if(node(base).op!=Var){
+ if(op&&(node(base).op==If||node(base).op==Match||node(root).op==Block))fail(4,node(base).pos);
+ return root;}
+ if(!block)return root;
+ int parent=0,j=root;
+ for(;;){
+ Node&v=node(j);
+ if(v.op==Member||v.op==Index){parent=j;j=v.a;continue;}
+ if(v.op!=Block)return root;
+ int child=v.a;
+ v.a=0;
+ if(parent)node(parent).a=child;else root=child;
+ j=child;}}
+ // Few places have a block in them, and for the others writePlace would change nothing.
+ D int placeOf(int j,int op){
+ int base=j,o;while((o=node(base).op)==Member||o==Index)base=node(base).a;
+ return o==Block||(op&&(o==If||o==Match))?writePlace(j,op):j;}
  // A method may take its receiver, node j, as mut, which the call does not show.
- D void asks(int j,int method){if(writers&&unwritten&&node(j).op==Var&&writers&mark(method)&&unwritten&mark(node(j).pos))writes(node(j).pos);}
+ D int asks(int j,int method){
+ int op=node(j).op;
+ if(op==Block||op==Member||op==Index)j=placeOf(j,0);
+ if(writers&&unwritten&&node(j).op==Var&&writers&mark(method))maybeWrites(node(j).pos);
+ return j;}
  D __noinline__ int spliceVal(){
  if(take('(')){bool old=quoting;quoting=false;int v=open();expect(')');quoting=old;return v;}
  int x=expect('a');return add(Var,x);}
@@ -51,8 +84,10 @@ struct Parser:Cursor{
  else p++;}
  return l.head?-l.head:-1;}
  D Node& node(int j){return f->tree[j];}
+ // Out of line and by value, like failAt: add() is inlined for every node.
+ D __noinline__ static void shortAt(Report*r,Token*t,int n,int x){shortBody(r,t[x].k?t[x].pos:n);}
  D int add(int op,int x,int a=0,int b=0,int c=0){
- if(f->nn>=f->nodes-1){fail(8,x);return 0;}
+ if(f->nn>=f->nodes-1){shortAt(r,t,n,x);return 0;}
  int j=++f->nn;node(j)={op,x,a,b,c,0,0};return j;}
  D void push(List&l,int v){if(l.head)node(l.last).next=v;else l.head=v;l.last=v;}
  D bool adjacent(int j){return k(j+1)&&t[j+1].pos==t[j].pos+t[j].len;}
@@ -83,6 +118,16 @@ struct Parser:Cursor{
  case 'a':return word(p)==W("is")?Is:0;
  case Or:case And:case Eq:case Ne:case Le:case '+':case '-':return op;
  default:return 0;}}
+ // op, or its candidate when the operand at p may be a literal zero. Ordinary division takes a
+ // prefix operand. Compound assignments take a whole expression, so even a nonzero first number
+ // can start a zero sum. Asked once per division: infix() sees an operator again at every level.
+ D int divisor(int op,bool store){
+ if((op!='/'&&op!='%')||quoting)return op;
+ if(!store){
+ int next=k(p);
+ if(next=='0'){char lead=s[t[p].pos];if(lead>='1'&&lead<='9')return op;}
+ else if(next!='('&&next!='{'&&next!='-'&&next!='~')return op;}
+ return op=='/'?DivCandidate:RemCandidate;}
  // Half of all operands are a bare name or number with nothing after it. A call for each would
  // save and restore a whole frame.
  D int expr(int minp=Full){
@@ -91,13 +136,17 @@ struct Parser:Cursor{
  return add(first=='0'?Literal:Var,p++);
  return operators(minp);}
  D __noinline__ int operators(int minp);
- D __noinline__ int typed(int j,int name,bool call);
+ D __noinline__ int typed(int j,int name,int next);
+ // Defer a block to operators so primary's frame is gone when its statements recurse.
+ enum {PendingBlock=-1}; // node numbers are nonnegative
  D __noinline__ int primary();
  D __noinline__ int control(int w);
+ D __noinline__ int branches();
  D __noinline__ int loop();
  D __noinline__ int loopFor(int item=0);
  D __noinline__ int grow(int item);
  D __noinline__ int layers();
+ D __noinline__ int provided();
  D __noinline__ int system();
  D __noinline__ int stmt(int w);
  D __noinline__ int pattern();
@@ -192,15 +241,20 @@ struct Parser:Cursor{
  if(!comma()){expect(end);break;}}
  cons=old;basis=base;return l.head;}
  // Struct fields left out take their default, read at its declaration.
- D void defaults(int decl,int&list){
+ D __noinline__ int defaults(int decl,int list){
  Decl&v=d[decl];List l;l.head=list;
+ U space=home;int back=reads;enter(decl);
  for(int j=0;j<v.count&&!r->error;j++){
  if(!v.params[j])continue;
  bool given=false;for(int q=list;q;q=node(q).next)given|=same(node(q).pos,v.fields[j]);
  if(given)continue;
  if(!l.last)for(int q=list;q;q=node(q).next)l.last=q;
- int resume=p;p=v.params[j];int value=open();p=resume;push(l,add(Member,v.fields[j],value));}
- list=l.head;}
+ int resume=p;p=v.params[j];int value=open();p=resume;
+ int op=node(value).op;
+ int mark=v.space!=space||v.inside!=space||op!=Literal?decl+1:0;
+ push(l,add(Member,v.fields[j],value,mark));}
+ home=space;reads=back;
+ return l.head;}
  // Arguments up to end. Labels after them form one struct whose type the callee gives.
  D int list(int end){
  bool old=cons;cons=true;List l;
@@ -208,7 +262,7 @@ struct Parser:Cursor{
  int x=p;U w=end==')'?word(p):0;
  if(at(Range)&&quoting&&k(p+1)=='$'){p+=2;push(l,add(SpliceList,x,spliceVal()));}
  else if(end==')'&&at('a')&&k(p+1)==':'){int base,v=fields(end,base);push(l,add(Build,x,v,base,-1));break;}
- else if(w==W("mut")){p++;int v=expr();if(node(v).op==Var)maybeWrites(node(v).pos);push(l,add(Mut,x,v));}
+ else if(w==W("mut")){p++;int v=expr();if(node(v).op!=Var)v=placeOf(v,0);if(node(v).op==Var)maybeWrites(node(v).pos);push(l,add(Mut,x,v));}
  else if(w==W("move")){p++;push(l,add(Move,x,expr()));}
  else push(l,expr());
  if(!comma()){expect(end);break;}}
@@ -277,13 +331,17 @@ struct Parser:Cursor{
  push(l,add(Arm,x,body,pat,guard));
  if(!comma()&&!at('}')){fail(3,p);break;}}
  cons=old;return l.head;}
- // In a header, a brace after a pattern name belongs to the pattern only when the
- // body, or another test, follows it.
+ // In a header, a brace after a pattern name belongs to the pattern when the body, another test or another
+ // pattern follows it. One that starts like a list of fields, `a,` `a:` or `..`, always does. `{ a }` does before
+ // a body on a line of its own, if it opens on the line of the name.
  D bool patternBrace(){
  if(!at('{'))return false;
  if(cons)return true;
  int q=t[p].mate+1;if(q<=p)return false;
- return (k(q)=='{'&&!line(q))||k(q)==And||k(q)==Or;}
+ if((k(q)=='{'&&!line(q))||k(q)==And||k(q)==Or||k(q)=='|')return true;
+ if(k(p+1)==Range)return k(p+2)!='=';
+ if(k(p+1)=='a'&&(k(p+2)==','||(k(p+2)==':'&&k(p+3)!='=')))return true;
+ return k(q)=='{'&&!line(p)&&k(p+1)=='a'&&k(p+2)=='}';}
  D bool binds(int j){Node&v=node(j);return (v.op==PatBind&&!upper(v.pos))||(v.op==PatField&&!v.a);}
  // A pattern binds a name once. head is the first of two or more items next to each other, whose
  // nodes follow one another, each item last. The alternatives of one item may repeat a name.
@@ -293,6 +351,21 @@ struct Parser:Cursor{
  if(item-first>1000){fail(8,node(item).pos);return;} // keeps the pairs few
  for(int z=before+1;z<=item;z++)if(binds(z))
  for(int q=first;q<=before;q++)if(binds(q)&&same(node(q).pos,node(z).pos)){fail(7,node(z).pos);return;}}}
+ // The alternatives of a pattern bind the same names, as an arm reads them whichever matched. Their nodes
+ // lie as in distinct.
+ D __noinline__ void alike(int head){
+ int first=head;while(node(first).op!=PatLit&&node(first).a)first=node(first).a;
+ auto within=[&](int from,int to,int low,int high){
+ for(int z=from;z<=to;z++)if(binds(z)){
+ int q=low;while(q<=high&&!(binds(q)&&same(node(q).pos,node(z).pos)))q++;
+ if(q>high)return false;}
+ return true;};
+ auto count=[&](int from,int to){int n=0;for(int z=from;z<=to;z++)n+=binds(z);return n;};
+ int names=count(first,head);
+ for(int before=head,item=node(head).next;item;before=item,item=node(item).next){
+ int more=count(before+1,item);if(!names&&!more)continue;
+ if(U(names)*(item-before)+U(more)*(head-first+1)>2000000){fail(8,node(item).pos);return;} // bounds the comparisons
+ if(!within(first,head,before+1,item)||!within(before+1,item,first,head)){fail(5,node(item).pos);return;}}}
  D int patternFields(int&rest){
  bool old=cons;cons=true;List l;expect('{');rest=0;
  while(!r->error&&!take('}')){
@@ -343,7 +416,7 @@ struct Parser:Cursor{
 D __noinline__ int Parser::pattern(){
  if(r->error||++depth>200||stackLow(top)){fail(8,p);return 0;}
  int x=p,j=patternOne();
- if(at('|')){List l;push(l,j);while(!r->error&&take('|'))push(l,patternOne());j=add(PatOr,x,l.head);}
+ if(at('|')){List l;push(l,j);while(!r->error&&take('|'))push(l,patternOne());if(!r->error)alike(l.head);j=add(PatOr,x,l.head);}
  depth--;return j;}
 D __noinline__ int Parser::stmt(int w){
  int x=p;
@@ -361,8 +434,11 @@ D __noinline__ int Parser::stmt(int w){
  p++;int nm=spliceVal(),tyExpr=0;
  if(take(':')){if(take('$'))tyExpr=spliceVal();else tyExpr=add(Empty,p,type());}
  expect('=');return add(QuoteLet,0,expr(),tyExpr,nm);}
- if(at('a')&&first!=W("_")&&(k(p+1)==':'||k(p+1)=='=')){
- int name=p++;
+ // In check mode boolean literals are refutable patterns. Builds still
+ // skip this diagnostic until they can distinguish unreachable bodies.
+ bool boolean=first==W("true")||first==W("false");
+ if(at('a')&&first!=W("_")&&(!boolean||r->entry!=CheckPackage)&&(k(p+1)==':'||k(p+1)=='=')){
+ int name=!first||boolean?p++:declaredName();
  if(take(':')){
  int ty=quoting?quoteType():type();expect('=');
  if(ty<0)return add(QuoteLet,name,expr(),ty==-1?0:-ty,0);
@@ -418,7 +494,8 @@ D __noinline__ int Parser::loopFor(int item){
 D __noinline__ int Parser::layers(){
  List l;expect('{');
  do{
- int name,as=0;if(at('a')&&k(p+1)=='='){as=p;p+=2;}
+ int name,as=0,q=p;while(k(q)=='a'&&k(q+1)=='.')q+=2;
+ if(k(q)=='a'&&k(q+1)=='='){as=1+path(name);if(!as)fail(10,name);p++;}
  int decl=path(name);if(decl<0)fail(10,name);
  push(l,add(Using,name,take('(')?list(')'):0,as,decl));
  }while(!r->error&&comma()&&!at('}'));
@@ -431,10 +508,9 @@ D __noinline__ int Parser::system(){
  if(!name){expect('.');name=expect('a');}
  if(at('.')){p=x;return 0;} // an operation of the service std.sys.Stdio.Name
  expect('(');return add(Call,name,list(')'),-1,svc);}
-D __noinline__ int Parser::control(int w){
- int x=p++,j=0;
- switch(w){
- case W("if"):{
+// if at p. Apart from control, whose frame every nested if would pay for.
+D __noinline__ int Parser::branches(){
+ int x=p++;
  // One loop over the whole else-if chain keeps its nesting off the stack.
  // The If nodes follow their last branch, so node order stays evaluation order.
  int chain=0,e=0;
@@ -446,6 +522,11 @@ D __noinline__ int Parser::control(int w){
  x=p;if(!eat(W("if"))){fail(3,p);break;}}
  for(int q=chain;q;q=node(q).next)e=add(If,node(q).pos,node(q).a,node(q).b,e);
  return e;}
+// provide at p. Apart from control for the same reason.
+D __noinline__ int Parser::provided(){int x=p++,a=layers();return add(Provide,x,a,block());}
+D __noinline__ int Parser::control(int w){
+ int x=p++,j=0;
+ switch(w){
  case W("match"):{int a=header();return add(Match,x,a,arms(false));}
  case W("while"):{int a=header();j=add(While,x,a,block());if(word(p)==W("else"))fail(5,p);return j;}
  case W("break"):return add(Break,x,missing()?0:expr());
@@ -456,7 +537,6 @@ D __noinline__ int Parser::control(int w){
  int body=block();
  if(word(p)==W("catch")&&k(p+1)=='{'){p++;return add(Try,x,body,arms(true),1);}
  return add(Try,x,body);}
- case W("provide"):{int a=layers();return add(Provide,x,a,block());}
  case W("fail"):return add(Fail,x,expr());
  case W("assert"):return add(Assert,x,expr());
  }
@@ -478,7 +558,7 @@ D __noinline__ int Parser::primary(){
  case '0':p++;return add(Literal,x);
  case '"':p++;return quoted(x);
  case '|':case Or:return pipeClosure();
- case '{':return closureAhead()?closure():block();
+ case '{':return closureAhead()?closure():PendingBlock;
  case '$':if(quoting){p++;return add(Splice,x,spliceVal());}fail(3,x);return 0;
  case '[':{
  p++;int first=0;
@@ -502,13 +582,14 @@ D __noinline__ int Parser::primary(){
  int w=word(p);
  switch(w){
  case W("true"):case W("false"):p++;return add(Literal,x);
- case W("if"):case W("match"):case W("while"):
+ case W("if"):return branches();
+ case W("match"):case W("while"):
  case W("break"):case W("continue"):case W("return"):return control(w);
  case W("loop"):return loop();
  case W("for"):return loopFor();
  case W("move"):if(k(p+1)=='a'||k(p+1)=='('||(k(p+1)=='$'&&quoting)){p++;return add(Move,x,expr(Prefix));}break;
- case W("provide"):if(k(p+1)=='{')return control(w);break;
- case W("quote"):if(k(p+1)=='{'){if(quoting){fail(5,x);return 0;}p++;quoting=true;int body=block();quoting=false;return add(Quote,x,body);}break;
+ case W("provide"):if(k(p+1)=='{')return provided();break;
+ case W("quote"):if(cons&&k(p+1)=='{'){if(quoting){fail(5,x);return 0;}p++;quoting=true;int body=block();quoting=false;return add(Quote,x,body);}break;
  case W("try"):case W("fail"):case W("assert"):{
  // These are names unless an operand follows on the same line.
  int c=k(p+1);
@@ -526,12 +607,17 @@ D __noinline__ int Parser::primary(){
  if(next){p=x;int ty=type();return add(TypeName,x,ty);}
  if(!line(p)&&take('('))return add(Call,x,list(')'));
  return add(Var,x);}
-// Adds the names of a dotted expression to q. False when it is anything else.
-D bool dotted(Parser&c,int j,Path&q,int&depth){
+// Adds the names of a dotted expression to q. False when it is anything else. Out of line for the same reason
+// as Cursor::dottedPath.
+D __noinline__ bool dotted(Parser&c,int j,Path&q,int&depth){
  int names[16];
+#pragma unroll 1
  for(;depth<16;j=c.node(j).a){
  names[depth++]=c.node(j).pos;
- if(c.node(j).op==Var){while(depth)q.add(c,names[--depth]);return true;}
+ if(c.node(j).op==Var){
+#pragma unroll 1
+ while(depth)q.add(c,names[--depth]);
+ return true;}
  if(c.node(j).op!=Member)return false;}
  return false;}
 // The braces after a name: a closure argument, a struct or a variant with named fields.
@@ -548,18 +634,22 @@ D __noinline__ int braces(Parser&c,int j){
  // name.Type { } builds a struct of another namespace, Enum.Variant { } a variant.
  Path q;int depth=0,decl=-1;
  if(dotted(c,v.a,q,depth))decl=q.find(c,v.pos);
- if(decl>=0&&c.d[decl].tag==Struct){if(!base)c.defaults(decl,l);return c.add(Build,v.pos,l,base,Named+decl);}
+ if(decl>=0&&c.d[decl].tag==Struct){if(!base&&c.d[decl].fieldDefaults)l=c.defaults(decl,l);return c.add(Build,v.pos,l,base,Named+decl);}
  if(base)c.fail(3,v.pos);return c.add(Variant,v.pos,l,2,v.a);}
- if(!base){int decl=c.find(v.pos);if(decl>=0&&c.d[decl].tag==Struct)c.defaults(decl,l);}
+ if(!base){
+ int ty=v.op==TypeName?v.a:0,decl=ty?(c.types.kind(ty)==Instance?c.types.a(ty)-Named:ty>=Named&&ty<Open?ty-Named:-1):c.find(v.pos);
+ if(decl>=0&&c.d[decl].tag==Struct&&c.d[decl].fieldDefaults)l=c.defaults(decl,l);}
  return c.add(Build,v.pos,l,base,v.op==TypeName?v.a:0);}
 // After j.name comes a list of type arguments. Not in operators, whose frame every nested expression pays for.
-D __noinline__ int Parser::typed(int j,int name,bool call){
+D __noinline__ int Parser::typed(int j,int name,int next){ // next: what typeArgs() found behind the list
  // The receiver is in no list, so its next holds the type arguments written after the name.
- if(call){asks(j,name);int l=typeList();expect('(');node(j).next=l;return add(Call,name,list(')'),j);}
+ if(next=='('){j=asks(j,name);int l=typeList();expect('(');node(j).next=l;return add(Call,name,list(')'),j);}
  // a.b.Name<T> before .Variant, .function or { is a type, like Name<T> alone. Parentheses would
  // leave more than two tokens for a part.
  int z=j,parts=1;while(node(z).op==Member){z=node(z).a;parts++;}
  int from=node(z).pos;
+ // Enum.Variant<T> with nothing behind it: the arguments are those of the enum.
+ if(next!='.'&&next!='{'){int l=typeList();node(j).next=l;return add(Variant,name,0,0,j);}
  if(node(z).op!=Var||from+2*parts!=name){fail(3,p);return j;}
  p=from;int ty=type();return add(TypeName,from,ty);}
 D __noinline__ int Parser::operators(int minp){
@@ -571,6 +661,7 @@ D __noinline__ int Parser::operators(int minp){
  else if(first=='a'&&!word(p)&&after!='('&&after!='<')j=add(Var,p++);
  else if(first=='a'&&!word(p)&&after=='('&&!line(p+1)){int x=p;p+=2;j=add(Call,x,list(')'));}
  else j=primary();
+ if(j==PendingBlock)j=block();
  while(!r->error){
  int y=p,c=k(p);
  if(c=='.'){
@@ -579,8 +670,8 @@ D __noinline__ int Parser::operators(int minp){
  if(at('$')&&quoting){int z=p++;j=add(SpliceField,z,j,spliceVal());continue;}
  if(at('0')){j=add(Member,p++,j);continue;}
  int name=expect('a');
- if(at('<'))if(int next=typeArgs()){j=typed(j,name,next=='(');continue;}
- if(!line(p)&&take('(')){asks(j,name);j=add(Call,name,list(')'),j);}
+ if(at('<'))if(int next=typeArgs()){j=typed(j,name,next);continue;}
+ if(!line(p)&&take('(')){j=asks(j,name);j=add(Call,name,list(')'),j);}
  else j=add(Member,name,j);
  continue;}
  if(c=='?'){if(k(p+1)=='?'&&adjacent(p))break;p++;j=add(Propagate,y,j);continue;}
@@ -613,49 +704,76 @@ D __noinline__ int Parser::operators(int minp){
  int pr=prec(op);if(pr<minp)break;
  p+=width;
  if(op==Is){j=add(Is,y,j,pattern());continue;}
- int b=expr(op==Default?pr:pr+1);j=add(op,y,j,b);}
+ op=divisor(op,false);int b=expr(op==Default?pr:pr+1);j=add(op,y,j,b);}
  if(minp==Full&&!r->error){
  int y=p;bool closed;
  if(at(Range)&&!line(p)&&range(closed)){
  int b=expr(Coalesce);j=add(Span,y,j,b,closed);if(at(Range))fail(3,p);}
  else if(store){
- p+=width;int v=expr(),place=node(j).pos;
- if(node(j).op==Var){maybeWrites(place);if(op!='=')v=add(op,y,j,v);j=add(Assign,place,v);}
- else j=add(Set,y,j,v,op=='='?0:op);}}
+ p+=width;op=divisor(op,true);int v=expr();
+ if(node(j).op!=Var){
+ j=placeOf(j,op);
+ if(node(j).op!=Var){depth--;return add(Set,y,j,v,op=='='?0:op);}}
+ int place=node(j).pos;maybeWrites(place);if(op!='=')v=add(op,y,j,v);j=add(Assign,place,v);}}
  depth--;return j;}
-// Layout edges borrow IR until resolve. The first generics words hold
-// incoming list heads. One subsequent word per forwarded argument.
-D void layoutLink(Parser&c,int caller,int&edge,unsigned&mask,int id,int slot,int ty,int pos){
- // A default record may have one field whose layout is supplied at run time.
- int wrapper=0;
- if(c.types.kind(ty)==Instance){
+// Layout and type-id edges borrow IR until resolve. The first 2*generics words hold
+// incoming list heads ([0..generics-1] for layouts, [generics..2*generics-1] for typeIds).
+// Two subsequent words per forwarded argument.
+// The type parameters a type's layout depends on. Those behind a buf or slice do
+// not count. Of an enum the layout is unknown, so lowering refuses it.
+D __noinline__ unsigned layoutParams(Parser&c,int ty){
+ int work[16],n=1,fuel=64;unsigned mask=0;work[0]=ty;
+ while(n){
+ if(!fuel--)return 0;
+ ty=work[--n];
+ if(ty>=Param&&ty<Param+MaxFields){mask|=1u<<(ty-Param);continue;}
+ int kind=c.types.kind(ty);
+ if(kind==ArrayOf)work[n++]=c.types.a(ty);
+ else if(kind==TupleOf)for(int q=c.types.a(ty);q;q=c.types.b(q)){if(n==16)return 0;work[n++]=c.types.a(q);}
+ else if(kind==Instance){
  int record=c.types.a(ty)-Named;
- if(unsigned(record)>=unsigned(c.r->nf))return;
- Decl&d=c.d[record];if(d.tag!=Struct||d.generics!=1)return;
- bool stored=false;for(int k=0;k<d.count;k++)stored|=d.types[k]==Param;
- // Only records with a fixed part can use the dynamic padding rule.
- // A single-field wrapper (including Atomic) has no such part.
- if(!stored||d.count<2)return;
- wrapper=ty;ty=c.types.a(c.types.b(ty));}
- if(ty<Param||ty>=Param+c.d[caller].generics)return;
+ if(unsigned(record)>=unsigned(c.r->nf))continue;
+ Decl&d=c.d[record];if(d.tag!=Struct)continue;
+ int*args=c.f->pc+MaxFields,k=0;
+ for(int q=c.types.b(ty);q&&k<MaxFields;q=c.types.b(q))args[k++]=c.types.a(q);
+ while(k<MaxFields)args[k++]=0;
+ for(int j=0;j<d.count;j++){
+ int part=d.types[j];if(part<Composite&&!(part>=Param&&part<Param+MaxFields))continue;
+ if(n==16)return 0;
+ work[n++]=c.types.subst(part,args);}}}
+ return mask;}
+D void layoutLink(Parser&c,int caller,int&edge,unsigned&mask,unsigned&tidMask,int id,int slot,int ty,int pos){
+ bool bare=ty>=Param&&ty<Param+MaxFields;int wrapper=bare?0:ty;
+ if(!bare){int kind=c.types.kind(ty);if(kind!=ArrayOf&&kind!=TupleOf&&kind!=Instance)return;}
+ unsigned bits=(bare?1u<<(ty-Param):layoutParams(c,ty))&((1u<<c.d[caller].generics)-1);
+ if(!bits)return;
  Decl&target=c.d[id];if(slot>=target.generics||target.owner>=0)return;
  if(target.intrinsic&&(!wrapper||(!c.eq(pos,"size_of")&&!c.eq(pos,"align_of"))))return;
  // The reverse list is scratch. Keep the forward direction for callers
  // supplying concrete types, including callers in a later request.
  Decl&from=c.d[caller];Members&links=from.labels;
+ for(;bits;bits&=bits-1){
+ ty=Param+__ffs(bits)-1;
  if(wrapper||(id<c.base&&(target.wrappedLayouts>>slot&1)))mask|=1u<<(16+ty-Param);
  int n=links[0];
  if(n>=0&&n+3<MaxFields+from.end-from.begin){
  links[n+1]=target.intrinsic?-1:id;links[n+2]=slot*MaxFields+ty-Param;links[n+3]=wrapper;
  links[0]=n+3;}
  else links[0]=-1;
- if(target.intrinsic){mask|=1u<<(ty-Param);return;}
- if(id<c.base){if(target.layouts>>slot&1)mask|=1u<<(ty-Param);return;}
- if(c.Job::f[id].ops<target.generics)return;
- if(edge>=c.f->ops){c.fail(8,pos);return;}
+ if(target.intrinsic){mask|=1u<<(ty-Param);continue;}
+ if(id<c.base){
+ if(target.layouts>>slot&1)mask|=1u<<(ty-Param);
+ if(!wrapper&&(target.typeIds>>slot&1))tidMask|=1u<<(ty-Param);
+ continue;}
+ if(c.Job::f[id].ops<2*target.generics)return;
+ if(edge+(wrapper?1:2)>c.f->ops){shortBody(c.r,c.t[pos].pos);return;}
  Op&link=c.f->ir[edge];link.a=ty-Param;
  link.val=atomicExch(&c.Job::f[id].ir[slot].val,U(caller)<<32|unsigned(edge));
- edge++;}
+ edge++;
+ if(!wrapper){
+ Op&tlink=c.f->ir[edge];tlink.a=ty-Param;
+ tlink.val=atomicExch(&c.Job::f[id].ir[target.generics+slot].val,U(caller)<<32|unsigned(edge));
+ edge++;}}}
 // Use the rest of pc as a name index. Each Let owns at least one node,
 // and the probe stops even if every bucket has been used.
 D int& layoutLocal(Parser&c,int x){
@@ -683,7 +801,7 @@ D int layoutArg(Parser&c,const Decl&h,int j){
  for(int q=c.types.b(ty);q&&n<MaxFields;q=c.types.b(q))args[n++]=c.types.a(q);
  for(int k=0;k<d.count;k++)if(c.same(name,d.fields[k]))return c.types.subst(d.types[k],args);
  return 0;}
-D __noinline__ void inferredLayouts(Parser&c,int caller,int&edge,unsigned&mask,Node v){
+D __noinline__ void inferredLayouts(Parser&c,int caller,int&edge,unsigned&mask,unsigned&tidMask,Node v){
  Decl&h=c.d[caller];int id=-1,receiver=0;
  if(v.b>0){
  receiver=layoutArg(c,h,v.b);
@@ -691,11 +809,11 @@ D __noinline__ void inferredLayouts(Parser&c,int caller,int&edge,unsigned&mask,N
  int decl=c.types.a(receiver)-Named;
  if(unsigned(decl)>=unsigned(c.r->nf))return;
  id=c.entry(c.d[decl].name,v.pos,c.d[decl].space);
- if(id<0&&c.home!=c.d[decl].space)id=c.entry(c.d[decl].name,v.pos,c.home);}
+ if(id<0&&c.home!=c.d[decl].space&&!c.dottedType(decl))id=c.entry(c.d[decl].name,v.pos,c.home);}
  else if(c.types.elem(receiver)){
  id=c.entry(v.pos,0,StdSliceSpace);
  if(id>=0&&c.d[id].tag==Fn)
- layoutLink(c,caller,edge,mask,id,0,c.types.elem(receiver),v.pos);
+ layoutLink(c,caller,edge,mask,tidMask,id,0,c.types.elem(receiver),v.pos);
  return;}}
  else if(v.a)id=c.find(v.pos);
  if(id<0||c.d[id].tag!=Fn||!c.d[id].generics)return;
@@ -705,21 +823,22 @@ D __noinline__ void inferredLayouts(Parser&c,int caller,int&edge,unsigned&mask,N
  for(int j=v.a;j&&n<d.count;j=c.node(j).next,n++){
  int ty=layoutArg(c,h,j);
  if(ty&&!c.types.unify(d.types[n],ty,args))return;}
- for(int k=0;k<d.generics;k++)if(args[k])layoutLink(c,caller,edge,mask,id,k,args[k],v.pos);}
+ for(int k=0;k<d.generics;k++)if(args[k])layoutLink(c,caller,edge,mask,tidMask,id,k,args[k],v.pos);}
 // Keep reverse edges from a formal to each explicit type parameter
 // forwarded to it. Retained declarations already have their final masks.
-D __noinline__ unsigned forwardedLayouts(Parser&c,const Decl&h,int caller){
+D __noinline__ void forwardedLayouts(Parser&c,const Decl&h,int caller){
  // During parse the first two spans of pc are scratch for call and field inference.
- if(c.f->ops<4*h.generics||c.f->ops<2*MaxFields+c.f->nn){c.fail(8,h.name);return 0;}
- unsigned mask=h.directLayouts;
- int edge=h.generics;
+ if(c.f->ops<6*h.generics||c.f->ops<2*MaxFields+c.f->nn){shortBody(c.r,c.t[h.name].pos);return;}
+ unsigned mask=h.directLayouts,tidMask=h.directTypeIds;
+ int edge=2*h.generics;
  for(int j=0;j<c.f->nn;j++)c.f->pc[2*MaxFields+j]=0;
  for(int i=1;i<=c.f->nn;i++){
  Node v=c.node(i);
  if(v.op==Let){layoutLocal(c,v.pos)=i;continue;}
  if(v.op!=Call||v.b==-1)continue;
  int list=v.b<-1?-1-v.b:v.b>0?c.node(v.b).next:0;
- if(!list){inferredLayouts(c,caller,edge,mask,v);continue;}
+ if(!list&&v.b<=0&&!v.a)continue; // nothing to infer from
+ if(!list){inferredLayouts(c,caller,edge,mask,tidMask,v);continue;}
  int id;
  if(v.b>0){
  Path q;int depth=0;
@@ -730,14 +849,13 @@ D __noinline__ unsigned forwardedLayouts(Parser&c,const Decl&h,int caller){
  Decl&target=c.d[id];
  if(target.owner>=0)continue;
  for(int slot=0;list&&slot<target.generics;list=c.node(list).next,slot++){
- layoutLink(c,caller,edge,mask,id,slot,c.node(list).a,v.pos);}}
- c.d[caller].wrappedLayouts=mask>>16;
- c.f->ir[0].op=mask;
- return mask;}
-// Low bits propagate the need for a layout, high bits the possibility of
-// adding fields. Pure forwarding never needs a size-validation queue.
+ layoutLink(c,caller,edge,mask,tidMask,id,slot,c.node(list).a,v.pos);}}
+ c.d[caller].layouts=mask;c.d[caller].wrappedLayouts=mask>>16;c.d[caller].typeIds=tidMask;
+ c.f->ir[0].op=mask;c.f->ir[0].a=tidMask;}
+// ir[0].op propagates layouts (low 16) and wrappedLayouts (high 16);
+// ir[0].a propagates typeIds on its own reverse-list heads [generics..2*generics-1].
 // Each (function, parameter, property) is claimed once. Its two pc words
-// hold the previous stack entry, leaving both walks' shared edges immutable.
+// hold the previous stack entry, leaving all walks' edges immutable.
 KERNEL void spreadLayouts(Job g){
  INDEX+g.base;if(i>=g.r->nf||g.r->error)return;
  unsigned seed=g.d[i].layouts|(unsigned(g.d[i].wrappedLayouts)<<16);
@@ -749,19 +867,40 @@ KERNEL void spreadLayouts(Job g){
  int id=edge>>32;Function&f=g.f[id];Op&link=f.ir[unsigned(edge)];
  int slot=link.a;edge=link.val;unsigned bit=1u<<(slot+shift);
  if(!(atomicOr(&f.ir[0].op,int(bit))&bit)){
- int*prev=f.pc+4*slot+(shift>>3);
+ int*prev=f.pc+6*slot+(shift>>3);
  prev[0]=int(stack);prev[1]=int(stack>>32);
  stack=U(id)<<32|unsigned(slot+1);}}
  if(!stack)break;
  Function&f=g.f[stack>>32];int slot=unsigned(stack)-1;
- int*prev=f.pc+4*slot+(shift>>3);
- stack=U(unsigned(prev[1]))<<32|unsigned(prev[0]);edge=f.ir[slot].val;}}}
+ int*prev=f.pc+6*slot+(shift>>3);
+ stack=U(unsigned(prev[1]))<<32|unsigned(prev[0]);edge=f.ir[slot].val;}}
+ unsigned tseed=g.d[i].typeIds;
+ for(;tseed;tseed&=tseed-1){
+ int s=__ffs(tseed)-1;
+ U stack=0,edge=g.f[i].ir[g.d[i].generics+s].val;
+ for(;;){
+ while(edge){
+ int id=edge>>32;Function&f=g.f[id];Op&link=f.ir[unsigned(edge)];
+ int slot=link.a;edge=link.val;unsigned bit=1u<<slot;
+ if(!(atomicOr(&f.ir[0].a,int(bit))&bit)){
+ int*prev=f.pc+6*slot+4;
+ prev[0]=int(stack);prev[1]=int(stack>>32);
+ stack=U(id)<<32|unsigned(slot+1);}}
+ if(!stack)break;
+ int cur=stack>>32;Function&f=g.f[cur];int slot=unsigned(stack)-1;
+ int*prev=f.pc+6*slot+4;
+ stack=U(unsigned(prev[1]))<<32|unsigned(prev[0]);edge=f.ir[g.d[cur].generics+slot].val;}}}
 KERNEL void publishLayouts(Job g){
  INDEX+g.base;if(i>=g.r->nf||g.r->error)return;
  Decl&d=g.d[i];
- if(d.tag==Fn&&d.generics&&d.owner<0&&!d.intrinsic&&!d.failure&&g.f[i].root){
+ if(d.tag==Fn&&d.generics&&(d.owner<0||g.d[d.owner].tag==Impl)&&!d.intrinsic&&!d.failure&&g.f[i].root){
  unsigned mask=g.f[i].ir[0].op;
- d.layouts=mask;d.wrappedLayouts=mask>>16;}}
+ d.layouts=mask;d.wrappedLayouts=mask>>16;d.typeIds=g.f[i].ir[0].a;}
+ else if(d.tag==Impl&&d.generics&&!d.failure){
+ unsigned m=0,tm=0;
+ for(int j=i+1;j<g.r->nf&&g.d[j].owner==i;j++)if(!g.d[j].failure&&g.f[j].root){
+ m|=g.f[j].ir[0].op;tm|=g.f[j].ir[0].a;}
+ d.layouts=m;d.wrappedLayouts=m>>16;d.typeIds=tm;if(m>>16)d.labels[0]=-1;}}
 inline void finishLayouts(Job g,int count){
  int blocks=(count+63)/64;
  spreadLayouts<<<blocks,64>>>(g);
@@ -796,7 +935,6 @@ D __noinline__ int defaultValue(Parser&c,int i){
 // tree[nodes-1+q], and links between them count from q=1. Each ends with an Elsewhere, and the next
 // one starts behind it. params[i] of a function becomes minus the q of that Elsewhere.
 D __noinline__ void checkDefaults(Parser&c,Decl&d){
- c.owner=&d;
  if(d.tag==Enum)for(int j=0;j<d.arity&&!c.r->error;j++){
  if(!d.labels[j])continue;
  c.p=d.labels[j]+1;c.expect(':');c.type();
@@ -805,7 +943,7 @@ D __noinline__ void checkDefaults(Parser&c,Decl&d){
  c.p=d.params[j];int end=defaultValue(c,&d-c.d);if(!c.r->error)d.params[j]=-end;}
  int count=c.f->nn;c.f->nodes-=count;
  for(int q=count;q;q--)c.f->tree[c.f->nodes-1+q]=c.f->tree[q];
- c.f->nn=0;c.p=d.body;c.owner=nullptr;}
+ c.f->nn=0;c.p=d.body;}
 // The state of a layer: every let in its braces. Between them are only operations, which other workers
 // parse, so this takes them as a whole.
 D __noinline__ void layerState(Parser&c,Decl&d,List&l){
@@ -819,6 +957,15 @@ D __noinline__ void layerState(Parser&c,Decl&d,List&l){
  if(!c.take(';')&&!c.line(c.p)&&c.p<d.end-1)c.fail(3,c.p);
  continue;}
  if(q<c.r->nf&&c.d[q].owner==i&&(c.at('@')||w==W("fn")||w==W("pub")||w==W("priv"))){
+ // The state parser skips operation bodies, but must check their prefixes.
+ while(c.take('@')&&!c.r->error){
+ int a=c.p;
+ if(!c.at('a')||!(c.eq(a,"inline")||c.eq(a,"cold")||c.eq(a,"overflow")||
+    c.eq(a,"budget")||c.eq(a,"todo")||c.eq(a,"target_feature"))){c.fail(3,a);return;}
+ c.p++;if(c.at('(')&&!c.line(c.p))c.skip();}
+ if(c.r->error)return;
+ if(c.word(c.p)==W("pub")||c.word(c.p)==W("priv"))c.p++;
+ if(!c.eq(c.p,W("fn"))){c.fail(3,c.p);return;}
  if(c.d[q].end<=c.p)return; // the operation has failed already, and the layer with it
  c.p=c.d[q++].end;continue;}
  // The other operations go to the layer outside, which needs must name. io stands for services of std.sys. That is
@@ -828,14 +975,34 @@ D __noinline__ void layerState(Parser&c,Decl&d,List&l){
  for(int j=0;j<d.arity&&!d.io;j++){int z=0;while(z<d.needs&&d.need[z]!=d.params[j])z++;if(z==d.needs)c.fail(9,c.p-1);}
  return;}
  c.fail(w==W("defer")||w==W("errdefer")?5:3,c.p);}} // a defer would have to run where the provide ends
+// M.Key can also be spelled as a member declaration or the Key variant of M.
+// Variant lists are complete only after signatures. Each has at most MaxMembers entries.
+D __noinline__ int memberConflict(Job&g,int i){
+ Decl&item=g.d[i];int x=item.member?item.member:item.name;
+ if(!item.member&&!g.upper(x-2))return -1;
+ g.enter(i);
+ if(item.member){
+ int id=g.entry(x,0,Names::extend(g,item.space,item.name));
+ if(id>=g.base)return id;}
+ int name=x-2,first=name;
+ while(g.k(first-1)=='.'&&g.k(first-2)=='a')first-=2;
+ U space=g.upper(first)?item.inside:0;
+ for(;first<name;first+=2)space=Names::extend(g,space,first);
+ int j=g.entry(name,0,space);
+ if(j<g.base||g.d[j].tag!=Enum)return -1;
+ return memberOf(g,g.d[j],x)<0?-1:j;}
 KERNEL void __maxnreg__(64) parse(Job g,int part){
  // Out-of-line helpers need the address of a Job. They get a copy, so that g itself needs no place
  // on the stack beside the one in the Parser.
  INDEX+g.base;if(part==Main&&i==g.base)*(volatile bool*)&g.r->started=true;
  if(!g.mine(i,part))return;
  Report localReport;if(!g.worker(localReport,true,Parsing))return;
+ localReport.special=~(i-g.base);
  Decl&d=g.d[i];if(g.keeps()){if(d.failure)return;localReport.own=&d.failure;}
- if(d.tag==Impl){Job q=g;conform(q,d,i);}
+ if(d.tag==Impl||d.member||((d.tag==Struct||d.tag==Enum)&&g.t[d.name-1].k=='.')){
+ Job q=g;
+ if(d.tag==Impl)conform(q,d,i);
+ else if(memberConflict(q,i)>=0){g.fail(7,d.member?d.member:d.name);return;}}
  d.region=RegionNone;
  bool bare=d.optional&&!d.code(); // a declaration alone, which can still have defaults
  if(!bare&&((d.tag!=Fn&&d.tag!=Test&&d.tag!=Const&&d.tag!=Refined&&!d.standard()&&d.tag!=Layer)||d.intrinsic))return;
@@ -871,7 +1038,10 @@ KERNEL void __maxnreg__(64) parse(Job g,int part){
  int x=c.p,from=f->nn;
  if(c.eat(W("requires"))){int a=c.expr();c.ruled(from);c.push(l,c.add(Rule,x,a));continue;}
  if(!c.eat(W("ensures")))g.fail(3,c.p);
- c.expect('{');x=c.expect('a');c.expectFat();int b=c.statements(x);c.ruled(from);c.push(l,c.add(Rule,x,0,b));}
+ int b;
+ if(c.take('|')){x=c.expect('a');c.expect('|');b=c.expr();}
+ else{c.expect('{');x=c.expect('a');c.expectFat();b=c.statements(x);}
+ c.ruled(from);c.push(l,c.add(Rule,x,0,b));}
  if(c.p!=d.body)g.fail(3,c.p);
  c.cons=true;int body=c.block();f->root=c.add(Contract,d.body,l.head,body);
  }else if(d.tag==Layer){
@@ -879,6 +1049,6 @@ KERNEL void __maxnreg__(64) parse(Job g,int part){
  f->root=c.add(Block,d.body,l.head);
  }else if(d.tag==Const||d.tag==Refined){f->root=c.expr();if(c.p!=d.end)g.fail(3,c.p);}
  else f->root=c.block();
- if(d.tag==Fn&&d.generics&&d.owner<0&&!g.r->error)d.layouts=forwardedLayouts(c,d,i);
+ if(d.tag==Fn&&d.generics&&(d.owner<0||g.d[d.owner].tag==Impl)&&!g.r->error)forwardedLayouts(c,d,i);
  // Other parse workers read ir and ops while recording layout edges.
  g.f[i].nodes=own.nodes;g.f[i].nn=own.nn;g.f[i].root=own.root;}

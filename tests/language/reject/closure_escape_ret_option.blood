@@ -1,0 +1,9 @@
+fn mk(k: u64) -> Option<fn(u64) -> u64> { Option.Some(|x| x + k) }
+fn burn(n: u64) -> u64 { let a = [n, n + 1, n + 2, n + 3, n + 4, n + 5, n + 6, n + 7]
+ let s: u64 = 0
+ for i in 0..8 { s = s + a[i] * 3 }
+ if n > 0 { s + burn(n - 1) } else { s } }
+pub fn main() -> u8 { let s = mk(40)
+ let z = burn(20)
+ let r = if s is .Some(g) { g(2) } else { 0 }
+ if r == 42 { 42 } else { if z == 0 { 2 } else { 1 } } }

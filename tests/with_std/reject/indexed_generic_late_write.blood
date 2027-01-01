@@ -1,0 +1,4 @@
+struct S { v: [[u64; 3]; 4], n: u64, w: Vec<[u64; 3]> }
+fn g<T: std.Copy>(a: [T], b: u64) -> T { a[0] }
+pub fn main() -> u8 { let s = S { v: [[42, 2, 3]; 4], n: 0, w: [[42, 1, 1]] }; let i: u64 = 1; g(s.v[i], { s.v[i][0] = 9
+ 1u64 }).to_u8() }

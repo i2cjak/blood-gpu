@@ -1,0 +1,8 @@
+fn shl_oob(x: u64, s: u32) -> u64 {
+    x << s
+}
+
+pub fn main() -> u8 {
+    let v = shl_oob(1u64, 64u32)
+    (v & 0xffu64).to_u8()
+}

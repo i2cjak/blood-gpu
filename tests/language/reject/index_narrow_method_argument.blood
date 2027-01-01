@@ -1,0 +1,5 @@
+fn main() -> u8 { let v: Vec<u8> = [1, 42, 3]
+ let i: u32 = 1
+ let x = v[i]
+ v.remove(i)
+ x }

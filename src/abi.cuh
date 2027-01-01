@@ -17,3 +17,7 @@ enum AbiOp {
 };
 constexpr int Base=0x400000,Heap=0x10000000,HeapBytes=64<<20,InitStub=832,Header=1024;
 constexpr int RtBss=Heap-4096; // zeroed page of the runtime: state slots, thread block, root block
+// State slot 254 (std uses the first 18): where the heap of the functions that C calls begins, or 0. A signal can come
+// at any instruction, when r15 need not be the heap pointer, so they have a heap of their own. A handler that
+// interrupts another one is deeper in the stack, and starts 16 times as far below it here.
+constexpr int BackHeap=RtBss+8*254,BackSpan=1<<20,BackBytes=17<<20;

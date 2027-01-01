@@ -1,0 +1,3 @@
+enum T<A> { X, Y { a: A } }
+fn main() -> u8 { let t = T.X<u8>
+ match t { .X => 42, .Y { a } => a } }

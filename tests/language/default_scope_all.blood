@@ -1,0 +1,37 @@
+const n: u8 = 40u8
+fn helper() -> u8 { 2u8 }
+struct Inner { a: u8 = n }
+struct Outer { i: Inner = Inner {}, b: u8 = helper() }
+struct Gen<T> { x: T, b: u8 = n }
+enum E { A { x: u8 = n } }
+fn with_param(x: u8 = n) -> u8 { x }
+fn apply(f: u8 -> u8) -> u8 { f(1u8) }
+fn gen_use<T>(n: T) -> u8 { Inner {}.a }
+
+pub fn main() -> u8 {
+  let r1 = {
+    let n: u8 = 1u8
+    let helper: u8 = 1u8
+    let o = Outer {}
+    o.i.a + o.b + (n - n) + (helper - helper)
+  }
+  let r2 = apply(|n| Inner {}.a + (n - n))
+  let r3: u8 = 0u8
+  for n in 0u8..1u8 { r3 = Inner {}.a + n }
+  let r4 = gen_use(1u8)
+  let r5 = {
+    let n: u8 = 1u8
+    let e = E.A {}
+    match e { .A { x } => x + (n - n) }
+  }
+  let r6 = {
+    let n: u8 = 1u8
+    with_param() + (n - n)
+  }
+  let r7 = {
+    let n: u8 = 1u8
+    let g = Gen<u8> { x: 2u8 }
+    g.x + g.b + (n - n)
+  }
+  if r1 == 42u8 && r2 == 40u8 && r3 == 40u8 && r4 == 40u8 && r5 == 40u8 && r6 == 40u8 && r7 == 42u8 { 42u8 } else { 1u8 }
+}

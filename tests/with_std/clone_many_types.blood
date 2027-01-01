@@ -1,0 +1,107 @@
+// 78 types need a clone function, more than there is room for at first, and 72 of them are only found while the
+// six that the program clones itself are looked at. No type has too many parts of its own for a clone.
+struct L0 { xs: std.Vec<u64> }
+struct L1 { xs: std.Vec<u64> }
+struct L2 { xs: std.Vec<u64> }
+struct L3 { xs: std.Vec<u64> }
+struct L4 { xs: std.Vec<u64> }
+struct L5 { xs: std.Vec<u64> }
+struct L6 { xs: std.Vec<u64> }
+struct L7 { xs: std.Vec<u64> }
+struct L8 { xs: std.Vec<u64> }
+struct L9 { xs: std.Vec<u64> }
+struct L10 { xs: std.Vec<u64> }
+struct L11 { xs: std.Vec<u64> }
+struct L12 { xs: std.Vec<u64> }
+struct L13 { xs: std.Vec<u64> }
+struct L14 { xs: std.Vec<u64> }
+struct L15 { xs: std.Vec<u64> }
+struct L16 { xs: std.Vec<u64> }
+struct L17 { xs: std.Vec<u64> }
+struct L18 { xs: std.Vec<u64> }
+struct L19 { xs: std.Vec<u64> }
+struct L20 { xs: std.Vec<u64> }
+struct L21 { xs: std.Vec<u64> }
+struct L22 { xs: std.Vec<u64> }
+struct L23 { xs: std.Vec<u64> }
+struct L24 { xs: std.Vec<u64> }
+struct L25 { xs: std.Vec<u64> }
+struct L26 { xs: std.Vec<u64> }
+struct L27 { xs: std.Vec<u64> }
+struct L28 { xs: std.Vec<u64> }
+struct L29 { xs: std.Vec<u64> }
+struct L30 { xs: std.Vec<u64> }
+struct L31 { xs: std.Vec<u64> }
+struct L32 { xs: std.Vec<u64> }
+struct L33 { xs: std.Vec<u64> }
+struct L34 { xs: std.Vec<u64> }
+struct L35 { xs: std.Vec<u64> }
+struct L36 { xs: std.Vec<u64> }
+struct L37 { xs: std.Vec<u64> }
+struct L38 { xs: std.Vec<u64> }
+struct L39 { xs: std.Vec<u64> }
+struct L40 { xs: std.Vec<u64> }
+struct L41 { xs: std.Vec<u64> }
+struct L42 { xs: std.Vec<u64> }
+struct L43 { xs: std.Vec<u64> }
+struct L44 { xs: std.Vec<u64> }
+struct L45 { xs: std.Vec<u64> }
+struct L46 { xs: std.Vec<u64> }
+struct L47 { xs: std.Vec<u64> }
+struct L48 { xs: std.Vec<u64> }
+struct L49 { xs: std.Vec<u64> }
+struct L50 { xs: std.Vec<u64> }
+struct L51 { xs: std.Vec<u64> }
+struct L52 { xs: std.Vec<u64> }
+struct L53 { xs: std.Vec<u64> }
+struct L54 { xs: std.Vec<u64> }
+struct L55 { xs: std.Vec<u64> }
+struct L56 { xs: std.Vec<u64> }
+struct L57 { xs: std.Vec<u64> }
+struct L58 { xs: std.Vec<u64> }
+struct L59 { xs: std.Vec<u64> }
+struct L60 { xs: std.Vec<u64> }
+struct L61 { xs: std.Vec<u64> }
+struct L62 { xs: std.Vec<u64> }
+struct L63 { xs: std.Vec<u64> }
+struct L64 { xs: std.Vec<u64> }
+struct L65 { xs: std.Vec<u64> }
+struct L66 { xs: std.Vec<u64> }
+struct L67 { xs: std.Vec<u64> }
+struct L68 { xs: std.Vec<u64> }
+struct L69 { xs: std.Vec<u64> }
+struct L70 { xs: std.Vec<u64> }
+struct L71 { xs: std.Vec<u64> }
+struct G0 { f0: Option<L0> = .None, f1: Option<L1> = .None, f2: Option<L2> = .None, f3: Option<L3> = .None, f4: Option<L4> = .None, f5: Option<L5> = .None, f6: Option<L6> = .None, f7: Option<L7> = .None, f8: Option<L8> = .None, f9: Option<L9> = .None, f10: Option<L10> = .None, f11: Option<L11> = .None }
+struct G1 { f12: Option<L12> = .None, f13: Option<L13> = .None, f14: Option<L14> = .None, f15: Option<L15> = .None, f16: Option<L16> = .None, f17: Option<L17> = .None, f18: Option<L18> = .None, f19: Option<L19> = .None, f20: Option<L20> = .None, f21: Option<L21> = .None, f22: Option<L22> = .None, f23: Option<L23> = .None }
+struct G2 { f24: Option<L24> = .None, f25: Option<L25> = .None, f26: Option<L26> = .None, f27: Option<L27> = .None, f28: Option<L28> = .None, f29: Option<L29> = .None, f30: Option<L30> = .None, f31: Option<L31> = .None, f32: Option<L32> = .None, f33: Option<L33> = .None, f34: Option<L34> = .None, f35: Option<L35> = .None }
+struct G3 { f36: Option<L36> = .None, f37: Option<L37> = .None, f38: Option<L38> = .None, f39: Option<L39> = .None, f40: Option<L40> = .None, f41: Option<L41> = .None, f42: Option<L42> = .None, f43: Option<L43> = .None, f44: Option<L44> = .None, f45: Option<L45> = .None, f46: Option<L46> = .None, f47: Option<L47> = .None }
+struct G4 { f48: Option<L48> = .None, f49: Option<L49> = .None, f50: Option<L50> = .None, f51: Option<L51> = .None, f52: Option<L52> = .None, f53: Option<L53> = .None, f54: Option<L54> = .None, f55: Option<L55> = .None, f56: Option<L56> = .None, f57: Option<L57> = .None, f58: Option<L58> = .None, f59: Option<L59> = .None }
+struct G5 { f60: Option<L60> = .None, f61: Option<L61> = .None, f62: Option<L62> = .None, f63: Option<L63> = .None, f64: Option<L64> = .None, f65: Option<L65> = .None, f66: Option<L66> = .None, f67: Option<L67> = .None, f68: Option<L68> = .None, f69: Option<L69> = .None, f70: Option<L70> = .None, f71: Option<L71> = .None }
+fn vec(n: u64) -> std.Vec<u64> {
+    let v: std.Vec<u64> = std.Vec.new()
+    v.push(n)
+    v
+}
+pub fn main() -> u8 {
+    let n: u64 = 0
+    let a0 = G0 { f11: .Some(L11 { xs: vec(1) }) }
+    let b0 = a0.clone()
+    match b0.f11 { .Some(x) => { n += x.xs[0] }, .None => {} }
+    let a1 = G1 { f23: .Some(L23 { xs: vec(2) }) }
+    let b1 = a1.clone()
+    match b1.f23 { .Some(x) => { n += x.xs[0] }, .None => {} }
+    let a2 = G2 { f35: .Some(L35 { xs: vec(3) }) }
+    let b2 = a2.clone()
+    match b2.f35 { .Some(x) => { n += x.xs[0] }, .None => {} }
+    let a3 = G3 { f47: .Some(L47 { xs: vec(4) }) }
+    let b3 = a3.clone()
+    match b3.f47 { .Some(x) => { n += x.xs[0] }, .None => {} }
+    let a4 = G4 { f59: .Some(L59 { xs: vec(5) }) }
+    let b4 = a4.clone()
+    match b4.f59 { .Some(x) => { n += x.xs[0] }, .None => {} }
+    let a5 = G5 { f71: .Some(L71 { xs: vec(6) }) }
+    let b5 = a5.clone()
+    match b5.f71 { .Some(x) => { n += x.xs[0] }, .None => {} }
+    (n * 2).to_u8()
+}

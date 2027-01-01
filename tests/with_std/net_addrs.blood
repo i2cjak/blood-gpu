@@ -1,0 +1,19 @@
+// The addresses of the interfaces that are up, and groups joined on them.
+fn all() -> u64 needs { std.sys.Net, std.sys.Stdio } fails { std.sys.IoError } {
+    let found = std.sys.Net.local_addrs()?
+    let again = std.sys.Net.local_addrs()?
+    let local = false
+    let same = found.len() == again.len()
+    for i in 0..found.len() {
+        if found[i] == std.sys.Ipv4Addr.LOCALHOST { local = true }
+        if found[i] != again[i] { same = false }
+    }
+    std.sys.Stdio.write_out("${local} ${same}\n")?
+    found.len()
+}
+fn main() -> u8 needs { std.sys.Net, std.sys.Stdio } fails { std.sys.IoError } {
+    let n = all()?
+    for i in 0..200 { if all_quiet()? != n { return 1 } }
+    0
+}
+fn all_quiet() -> u64 needs { std.sys.Net } fails { std.sys.IoError } { std.sys.Net.local_addrs()?.len() }

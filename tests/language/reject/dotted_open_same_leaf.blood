@@ -1,0 +1,12 @@
+namespace html
+pub struct Css { n: u64 }
+pub struct Css.Value { priv n: u64 }
+namespace other
+pub struct Css { n: u64 }
+pub struct Css.Value { priv n: u64 }
+pub fn mk() -> html.Css.Value { html.Css.Value { n: 42 } }
+namespace html
+pub fn go() -> u64 { let v = other.mk()
+ v.n }
+namespace demo
+fn main() -> u8 { html.go().to_u8() }

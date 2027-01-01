@@ -1,0 +1,18 @@
+@derive(Copy)
+struct Cur { src: [u8], at: u64 }
+struct Bad { code: u8 }
+fn find(xs: [u8], k: u64) -> Option<Cur> { if k > xs.len { .None } else { .Some(Cur { src: xs, at: k }) } }
+fn get(xs: [u8], k: u64) -> Cur fails { Bad } {
+    match find(xs, k) {
+        .Some(v) => v,
+        .None => fail Bad { code: 3 },
+    }
+}
+fn main() -> u8 {
+    let xs: [u8; 3] = [1, 42, 3]
+    let c = get(xs, 1) catch { Bad { code } => return code }
+    let d = c
+    d.at += 1
+    if d.at != 2 { return 1 }
+    c.src[c.at]
+}

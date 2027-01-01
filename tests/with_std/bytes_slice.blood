@@ -1,0 +1,15 @@
+// Bytes lends only the filled prefix, even when the backing buffer is longer.
+fn count(d: [u8]) -> u64 { d.len }
+fn size<T>(d: [T]) -> u64 { d.len }
+fn replace(mut d: [u8]) { d[1] = 42 }
+fn read(d: [u8]) -> u8 { d[1] }
+
+fn main() -> u8 {
+    let v: Vec<u8> = [1, 2, 3]
+    let out = std.bytes.Bytes.from_vec(move v)
+    if count(out) != 3 { return 1 }
+    out.truncate(2)
+    if count(out) != 2 || size(out) != 2 { return 2 }
+    replace(mut out)
+    read(out)
+}

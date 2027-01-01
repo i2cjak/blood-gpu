@@ -1,0 +1,4 @@
+pub trait other.Ord { fn cmp(a: Self, b: Self) -> i32; }
+@derive(std.Eq, other.Ord)
+struct P { n: u64 }
+fn main() -> u8 { let p = P { n: 5 }; let q = P { n: 6 }; if p < q { 42 } else { 1 } }

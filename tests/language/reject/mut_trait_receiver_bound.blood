@@ -1,0 +1,13 @@
+struct H { x: u64, block: [u64; 4] }
+trait Tr { fn go(mut a: Self, b: Self) -> u64; }
+impl Tr for H {
+    fn go(mut a: Self, b: Self) -> u64 {
+        a.x = 7u64
+        b.block[0]
+    }
+}
+fn run<T: Tr>(mut x: T) -> u64 { x.go(x) }
+pub fn main() -> u8 {
+    let h = H { x: 1u64, block: [42u64, 2u64, 3u64, 4u64] }
+    if run(mut h) == 42u64 { 42u8 } else { 1u8 }
+}

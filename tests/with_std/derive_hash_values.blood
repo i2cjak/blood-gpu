@@ -1,0 +1,39 @@
+// Value-equality and edge-case tests for @derive(std.Hash):
+// floats (0.0, -0.0, NaN), str, custom Hash field, equal-values-equal-hashes,
+// single-variant enums, nested fixed arrays, and zero-length arrays.
+struct CustomKey { raw: u64 }
+impl std.Hash for CustomKey {
+    fn hash(k: CustomKey) -> u64 { k.raw * 131u64 + 7u64 }
+}
+
+@derive(std.Hash) struct FloatRec { x: f64, y: f32 }
+@derive(std.Hash) struct RichRec { name: str, tag: u64, key: CustomKey }
+@derive(std.Hash) enum Solo { One }
+@derive(std.Hash) enum Payload { One(u64) }
+@derive(std.Hash) struct NestedArr { a: [[u8; 2]; 2] }
+@derive(std.Hash) struct EmptyArr { a: [u8; 0] }
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let hz = std.Hash.hash(FloatRec { x: 0.0f64, y: 0.0f32 })
+    let hnz = std.Hash.hash(FloatRec { x: -0.0f64, y: -0.0f32 })
+    if hz != hnz { return 1u8 }
+    let nan64: f64 = 0.0f64 / 0.0f64
+    let nan32: f32 = 0.0f32 / 0.0f32
+    let hnan1 = std.Hash.hash(FloatRec { x: nan64, y: nan32 })
+    let hnan2 = std.Hash.hash(FloatRec { x: 0.0f64 / 0.0f64, y: 0.0f32 / 0.0f32 })
+    if hnan1 != hnan2 { return 2u8 }
+
+    let r1 = RichRec { name: "blood", tag: 77u64, key: CustomKey { raw: 99u64 } }
+    let r2 = RichRec { name: "blood", tag: 77u64, key: CustomKey { raw: 99u64 } }
+    let hr1 = std.Hash.hash(r1)
+    let hr2 = std.Hash.hash(r2)
+    if hr1 != hr2 { return 3u8 }
+
+    let hs = std.Hash.hash(Solo.One)
+    let hp = std.Hash.hash(Payload.One(42u64))
+    let hn = std.Hash.hash(NestedArr { a: [[1u8, 2u8], [3u8, 4u8]] })
+    let he = std.Hash.hash(EmptyArr { a: [] })
+
+    std.sys.Stdio.eprintln("$hz $hnan1 $hr1 $hs $hp $hn $he")
+    42u8
+}

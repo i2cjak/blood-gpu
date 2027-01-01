@@ -1,0 +1,2 @@
+fn run(s: view str, f: |view str| -> u8) -> u8 { f(s) }
+fn main() -> u8 { run("abc") { x => x.to_owned().len.to_u8() } }

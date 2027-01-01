@@ -1,0 +1,9 @@
+@overflow(wrap)
+fn go(a: [i32; 4], b: [i32; 4]) -> u32 {
+    let x = std.simd.i32x4.from_array(a)
+    let y = std.simd.i32x4.from_array(b)
+    ((x + y) == y).bitmask() }
+fn main() -> u8 {
+    let r = go([2147483647i32, 2147483647i32, 2147483647i32, 2147483647i32], [1i32, 1i32, 1i32, 1i32])
+    if r != 0u32 { return 7 }
+    42 }

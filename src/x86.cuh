@@ -4,7 +4,10 @@
 #include "abi.cuh"
 #include <cub/block/block_scan.cuh>
 // Fixed-size slots in the RX segment, shared by every function.
+// Between the headers of the ELF and the traps: where a program that uses the state slots of std.rt starts.
+constexpr int SlotSetup=232,SlotSetupBytes=23;
 enum Trap {OverflowTrap=256, BoundsTrap=320, DivideTrap=384, HeapTrap=448, ShiftTrap=512, AssertTrap=592, RequiresTrap=672, EnsuresTrap=752};
+static_assert(SlotSetup==sizeof(Elf64_Ehdr)+3*sizeof(Elf64_Phdr)&&SlotSetup+SlotSetupBytes<=OverflowTrap);
 #include "x86_region.cuh"
 #include "x86_linux.cuh"
 #include "x86_rt.cuh"
@@ -187,7 +190,9 @@ struct Writer{
  }else n=emitRt(*this,a,u.val);
  break;
  case LinuxOp:emitLinux(*this,a,u.val);break;
- case MemOp:n=emitMem(*this,a,u.val);break;
+ case MemOp:
+ if(!buf&&(a==MemStateGet||a==MemStateSet))atomicOr(&g.r->bytes,4); // see SlotSetup
+ n=emitMem(*this,a,u.val);break;
  case AtomicOp:n=emitAtomic(*this,a,u.val);break;
  case SimdOp:n=emitSimd(*this,a,u.val);break;
  case BufOp:n=emitBuf(*this,a,u.val);break;
@@ -228,10 +233,9 @@ struct Writer{
  if(u.val==1)ins(0x5a31c0);else{byte(0x58);if(u.val)ins(0x31d2);}
  ins(0x488ba5);word(-40-8*a);ins(0x5dc3);break;
  case Constant:{
- // A static string: "false" or "true".
- const char*z=a?"true":"false";int len=a?4:5;
- ins(0x488d050300000050);ins(0xeb);byte(8+len);quad(len);
- for(int j=0;j<len;j++)byte(z[j]);break;}
+ // A static string of a characters.
+ ins(0x488d050300000050);ins(0xeb);byte(8+a);quad(a);
+ for(int j=0;j<a;j++)byte(u.val>>8*j);break;}
  case SetField:ins(0x5958488988);word(8*(a+1));break;
  case SetIndex:
  ins(0x5a5958483b08);require(0x72,BoundsTrap);ins(0x488954c808);break;
@@ -270,7 +274,7 @@ template<int Lanes> D __forceinline__ void measureFunction(Job g,int i,int slot)
  if(!threadIdx.x)lengths[slot]=h.pc[h.no]=h.len=total;}
 template<int Lanes> D __forceinline__ void measureCode(Job&g,int part){
  int i=g.base+blockIdx.x;
- if(g.r->error||!g.mine(i,part))return;
+ if(g.r->idle()||!g.mine(i,part))return;
  if(g.r->nf-g.base>g.room/4){if(!blockIdx.x&&!threadIdx.x)g.error(8,g.n);return;}
  measureFunction<Lanes>(g,i,i-g.base); // main has block 0, but its length its own place
 }
@@ -367,6 +371,7 @@ D __forceinline__ void layoutFunctions(Job g,const int*ids,int count){
  w.ins(0x89c7b8);w.word(Writer::ExitGroup);w.ins(0x0f05);
  while(w.n<Header)w.byte(0);}
  if(threadIdx.x)return;
+ bool slots=g.r->bytes&4;
  total=end;
  g.r->bytes=total;
  auto e=(Elf64_Ehdr*)g.out;*e={};
@@ -378,7 +383,11 @@ D __forceinline__ void layoutFunctions(Job g,const int*ids,int count){
  p[0]={PT_LOAD,PF_R|PF_X,0,Base,Base,(U)total,(U)total,4096};
  p[1]={PT_LOAD,PF_R|PF_W,0,RtBss,RtBss,0,Heap-RtBss+HeapBytes+8*(U)g.r->nf,4096};
  p[2]={PT_GNU_STACK,PF_R|PF_W,0,0,0,0,0,16};
- Writer w{g.out,232};
+ Writer w{g.out,SlotSetup};
+ if(slots){ // no limit in STATE_HEAP_DEADLINE and STATE_COPY_DEADLINE: or qword [slot], -1
+ w.ins(0x48830c25);w.word(RtBss+8*5);w.byte(255);
+ w.ins(0x48830c25);w.word(RtBss+8*15);w.byte(255);
+ w.byte(0xe9);w.word(InitStub-w.n-4);}
  w.trapHandler(OverflowTrap,"blood trap: integer_overflow\n");
  w.trapHandler(BoundsTrap,"blood trap: bounds_check\n");
  w.trapHandler(DivideTrap,"blood trap: division_by_zero\n");
@@ -388,7 +397,7 @@ D __forceinline__ void layoutFunctions(Job g,const int*ids,int count){
  w.trapHandler(RequiresTrap,"blood trap: requires_violation\n");
  w.trapHandler(EnsuresTrap,"blood trap: ensures_violation\n");
  while(w.n<InitStub)w.byte(0);
- e->e_entry=Base+InitStub;}
+ e->e_entry=Base+(slots?SlotSetup:InitStub);}
 // A failed publication is reported before the host downloads or executes an ELF.
 constexpr int InvalidCodeOffset=18;
 // Offsets are final, so each operation is written in place with its displacement resolved.
@@ -407,10 +416,10 @@ D __forceinline__ void publishFunction(Job g,int i){
  w.n=start;w.render(g,h,ir[j]);
  if(w.n!=end){g.error(InvalidCodeOffset,g.n);return;}}}
 
-KERNEL void layout(Job g){layoutFunctions<false>(g,nullptr,g.r->nf-g.base);}
+KERNEL void layout(Job g){if(!g.r->idle())layoutFunctions<false>(g,nullptr,g.r->nf-g.base);}
 KERNEL void publish(Job g){
  int i=g.base+blockIdx.x;
- if(!g.r->error&&i<g.r->nf)publishFunction(g,i);
+ if(!g.r->idle()&&i<g.r->nf)publishFunction(g,i);
 }
 
 // Resident std path. Marking supplies the sorted, closed set of code ids

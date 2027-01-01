@@ -1,5 +1,6 @@
 #pragma once
 #include "linux_ops.cuh"
+#include "x86_process.cuh"
 // An operation of an extern service is a function that makes the system call its C symbol stands
 // for. It gets its arguments and its provider like any operation, and ignores the provider, which
 // is 0: no layer can implement such a service. A symbol or type it does not know is an error of the
@@ -9,7 +10,9 @@
 enum{End=15,
  Usual,Code,  // -1 on failure, or the error code itself
  NullOnError,     // 0 on failure
- Terminal,Sleep,Random,Localtime}; // isatty, usleep, getentropy, localtime_r
+ Terminal,Sleep,Random,Localtime, // isatty, usleep, getentropy, localtime_r
+ Affinity,Config}; // sched_getaffinity, sysconf
+constexpr int Routine=1000; // from here on `number` is a routine of processCalls
 struct SystemCall{int number=-1,zeros=0,at=-1,extra=0,result=Usual;};
 // Out of line: inlined, its many returns add 900 bytes of spill code to external.
 D __noinline__ SystemCall systemCall(Job&c,int x){
@@ -32,7 +35,15 @@ D __noinline__ SystemCall systemCall(Job&c,int x){
  S("pthread_sigmask",14,0,End,8,Code)S("posix_fallocate",285,0,1,0,Code)S("futimens",280,1,1)
  S("select",23)S("nanosleep",35)S("waitid",247,1)S("sigprocmask",14,0,End,8)S("ppoll",271,0,End,8)S("getentropy",318,1,-1,0,Random)
  S("getcwd",79,0,-1,0,NullOnError)S("isatty",16,0,-1,0,Terminal)S("usleep",35,1,-1,0,Sleep)
- S("localtime_r",0,0,-1,0,Localtime)
+ S("localtime_r",0,0,-1,0,Localtime)S("execve",59)
+#define P(j,name) S("posix_spawn" name,Routine+j,0,-1,0,Code)
+ P(0,"p")P(1,"_file_actions_init")P(2,"_file_actions_destroy")P(3,"_file_actions_addopen")P(4,"_file_actions_adddup2")
+ P(5,"attr_init")P(6,"attr_destroy")P(7,"attr_setflags")P(8,"attr_setpgroup")P(9,"attr_setsigmask")P(10,"attr_setsigdefault")
+#undef P
+ S("sigaction",Routine+11)S("signal",Routine+12)S("raise",Routine+13)S("tcgetattr",Routine+14)S("tcsetattr",Routine+15)S("cfmakeraw",Routine+16)
+ S("getifaddrs",Routine+17)S("freeifaddrs",Routine+18)
+ S("tcflush",16,0,1,0x540B)
+ S("sched_getaffinity",204,0,-1,0,Affinity)S("sysconf",0,0,-1,0,Config)
 #undef S
  return {};}
 // The size and alignment of a type in C, or -1.
@@ -66,8 +77,8 @@ D __noinline__ int Lower::sizeC(int ty,int&align,int level){
   if(total>0x7fffffffULL)return -1;
   res=(int)total;
  }else{
-  int args[MaxFields]={},decl=nominal(ty,args);align=1;
-  if(decl<0||d[decl].tag!=Struct||!(d[decl].flags&(LikeC|Bare)))return -1;
+  int args[MaxFields]={},decl=nominal(ty,args);
+  if(decl<0||d[decl].tag!=Struct||!(d[decl].flags&(LikeC|Bare))||d[decl].fieldAttributes||!(align=declaredAlign(*this,decl)))return -1;
   U size=0;
   int prevTy=0,prevSize=0,prevAlign=1;
   for(int j=0;j<d[decl].count;j++){
@@ -80,7 +91,7 @@ D __noinline__ int Lower::sizeC(int ty,int&align,int level){
   size=(size+(U)align-1)/(U)align*(U)align;
   if(size>0x7fffffffULL)return -1;
   res=(int)size;}
- if(tab&&sizeCacheUsed*4<sizeCacheCap*3){
+ if(tab&&align<=8&&sizeCacheUsed*4<sizeCacheCap*3){
   unsigned idx=((unsigned)ty*2654435761u)&mask;
   for(int probe=0;probe<sizeCacheCap;probe++,idx=(idx+1)&mask){
    int key=tab[2*idx];
@@ -136,8 +147,63 @@ D __noinline__ bool elsewhere(Lower&l){
  bool linux_=false;for(int q=p+3;q<l.t[p+2].mate;q++)linux_|=l.eq(q,"linux");
  if(!linux_)return true;}}
  return false;}
+// Pushes a CFn: the address of code with which C can call the function marked @c_fn("n"), name being n.
+// Only a few operations of std ask for one. They are compiled once, when std is loaded.
+D __noinline__ void Lower::callback(int name){
+ int found=-1;
+ for(int j=0;j<r->nf&&found<0;j++){
+ Decl&e=d[j];
+ if(e.tag!=Fn||e.intrinsic||e.generics)continue;
+ int at=e.name-1;while(k(at)=='.')at-=2;
+ while(eq(at-1,W("pub"))||eq(at-1,W("priv")))at--;
+ for(int p=attributesFrom(*this,at);p+3<at;p++)
+ if(k(p)=='@'&&eq(p+1,"c_fn")&&k(p+2)=='('&&same(p+4,name))found=j;}
+ if(found<0){fail(5,name);return;}
+ Decl&e=d[found];
+ bool plain=e.count<=6&&!e.fails&&!e.muts&&(e.ret==Unit||e.ret==I32||e.ret==U64);
+ for(int j=0;j<e.count;j++)plain&=e.types[j]==I32||e.types[j]==U32||e.types[j]==U64;
+ for(int j=0;j<e.needs;j++)plain&=isExtern(*this,e.need[j]); // whose provider is 0
+ if(!plain){fail(5,name);return;}
+ emit(RtOp,RtCBack,8);
+ int skip=emit(Jump),entry=emit(RtOp,RtCBack,6);
+ for(int j=0;j<e.count;j++){emit(RtOp,RtCBack,j);if(e.types[j]!=U64)emit(Narrow,e.types[j]);}
+ for(int j=0;j<e.needs;j++)emit(Push);
+ emit(Invoke,found,e.count+e.needs);emit(RtOp,RtCBack,7);
+ patch(skip);emit(CodeAddr,entry);emit(Pack,1);}
+// More than the heap can ever hold, see the start in x86.cuh. C answers that there is no memory; so does
+// glibc for what the system cannot map. std.rt.rt_alloc stops the program instead, see runtimeBody().
+constexpr U MaxBlock=16ull<<30;
+// realloc and calloc for std, as in glibc. 0 is its answer for a length that overflows or is above
+// MaxBlock, which leaves the old block as it is, and for a block resized to nothing.
+D __noinline__ bool resized(Lower&l,int x){
+ bool zeroed=l.eq(x,"calloc");
+ if(!zeroed&&!l.eq(x,"realloc"))return false;
+ if(!l.keeps()||l.self->count!=2||l.self->types[0]!=U64||l.self->types[1]!=U64||l.self->ret!=U64||l.self->muts||l.self->fails){l.fail(5,x);return true;}
+ int size=l.bind(-1,U64),to=l.bind(-1,U64),end=-1;
+ if(zeroed){
+ l.load(0);int none=l.emit(Zero);
+ l.emit(Push,0,MaxBlock);l.load(0);l.emit('/',U64);l.load(1);l.emit('<',U64);int fits=l.emit(Zero);
+ l.emit(Push);end=l.emit(Jump,end);l.patch(none);l.patch(fits);
+ l.load(0);l.load(1);l.emit('*',U64);l.emit(Store,size);
+ cBlock(l,size,to);
+ // as a slice of words, by its address
+ l.emit(Load,to);l.emit(Load,size);l.emit(Push,0,7);l.emit('+',U64);l.emit(Push,0,8);l.emit('/',U64);l.emit(Pack,2);
+ l.emit(Push,0,8);l.emit('+',U64);l.emit(Pack,1);l.emit(Push,0,8);l.emit('+',U64);l.emit(ByteOp,ByteZero);l.emit(Drop);}
+ else{
+ l.load(1);l.emit(Store,size);
+ l.emit(Push,0,MaxBlock);l.load(1);l.emit('<',U64);int fits=l.emit(Zero);l.emit(Push);end=l.emit(Jump,end);l.patch(fits);
+ l.load(0);int null=l.emit(Zero);l.load(1);int nothing=l.emit(Zero);
+ l.load(0);l.emit(Push,0,16);l.emit('-',U64);l.emit(Push);l.emit(MemOp,MemLoadU64);l.load(0);l.emit(Push,0,BlockMark);l.emit('^',U64);l.emit(Eq,U64);
+ int foreign=l.emit(Zero),some=l.emit(Jump);l.patch(foreign);l.emit(Push);l.emit(Push);l.emit(MemOp,MemTrap);l.emit(Drop);int stopped=l.emit(Jump);
+ l.patch(nothing);l.emit(Push);end=l.emit(Jump,end);l.patch(null);l.patch(some);l.patch(stopped);
+ cBlock(l,size,to);
+ l.load(0);int fresh=l.emit(Zero);
+ auto old=[&]{l.load(0);l.emit(Push,0,8);l.emit('-',U64);l.emit(Push);l.emit(MemOp,MemLoadU64);};
+ old();l.emit(Load,size);l.emit('<',U64);int shorter=l.emit(Zero);old();l.emit(Store,size);l.patch(shorter);
+ l.emit(Load,to);l.emit(Push);l.load(0);l.emit(Push);l.emit(Load,size);l.emit(MemOp,MemCopy);l.emit(Drop);l.patch(fresh);}
+ l.emit(Load,to);l.patchChain(end);return true;}
 D __noinline__ void Lower::external(){
- constexpr int Scalar=1,Bytes=2,Record=3;
+ constexpr int Scalar=1,Bytes=2,Record=3,Handle=4;
  int x=self->intrinsic,n=0,memory[MaxFields],kind[MaxFields];
  // Never dispatch a non-Linux operation by its C symbol, even for a known syscall.
  if(self->flags&OtherTarget){emit(Push);emit(Push);emit(MemOp,MemTrap);return;}
@@ -175,6 +241,8 @@ D __noinline__ void Lower::external(){
  if(k(x)==Text&&keeps()&&!self->fails){
   int answer=eq(x,"dlsym")||eq(x,"dlopen")||eq(x,"dlerror")||eq(x,"dlclose")?0:eq(x,"pthread_key_create")?11:eq(x,"pthread_setspecific")?22:eq(x,"pthread_atfork")?12:-1;
   if(answer>=0&&(self->ret==U64||self->ret==I32)){emit(Push,0,answer);return;}}
+ // So nothing can have been kept under a key either.
+ if(k(x)==Text&&keeps()&&eq(x,"pthread_getspecific")&&self->count==1&&self->types[0]==U32&&types.kind(self->ret)==OptionOf&&!self->muts&&!self->fails){emit(Push);emit(Pack,1);return;}
  // The only thread is known by the address of its block.
  if(k(x)==Text&&keeps()&&eq(x,"pthread_self")&&!self->count&&self->ret==U64&&!self->fails){emit(MemOp,MemTlsAddr);return;}
  if(x==self->name&&keeps()&&self->space==StdRuntimeSpace&&!self->count&&!self->fails&&handleWord(self->ret)==0&&
@@ -184,6 +252,10 @@ D __noinline__ void Lower::external(){
   int name=t[x-2].mate+2; // after the bracket and the quote
   if(eq(name,"blood_rt_profile_exit")||eq(name,"blood_rt_lockdep_tls_dtor")||eq(name,"blood_rt_lockdep_atfork_child")){
    emit(Push);emit(Pack,1);return;}}
+ // The address of a function of std that C calls, such as a signal handler: @c_symbol("n") of @c_fn("n").
+ // One for another system is a trap below, as its other operations are.
+ if(x==self->name&&keeps()&&!self->count&&!self->fails&&handleWord(self->ret)==0&&k(x-2)==')'&&eq(t[x-2].mate-1,"c_symbol")&&!elsewhere(*this)){
+  callback(t[x-2].mate+2);return;}
  if(k(x)==Text&&eq(x,"strlen")){ // the length word of a copy
   int word=self->count==1?handleWord(self->types[0]):-1;
   if(!keeps()||word<0||self->ret!=U64||self->muts||self->fails){fail(5,x);return;}
@@ -196,10 +268,15 @@ D __noinline__ void Lower::external(){
   // EINVAL unless the alignment is a power of two and holds a pointer.
   load(1);emit(Push,0,8);emit('<',U64);int large=emit(Zero);emit(Push,0,22);int small=emit(Jump);patch(large);
   load(1);load(1);emit(Push,0,1);emit('-',U64);emit('&',U64);int power=emit(Zero);emit(Push,0,22);int other=emit(Jump);patch(power);
-  emit(Load,0);load(2);load(1);emit('+',U64);emit(MemOp,MemAlloc);load(1);emit('+',U64);emit(Push,0,1);emit('-',U64);
+  int own=keeps()?BlockHead:0,full=-1;
+  if(own){emit(Push,0,MaxBlock);load(1);load(2);emit('|',U64);emit('<',U64);int fits=emit(Zero);emit(Push,0,12);full=emit(Jump);patch(fits);} // ENOMEM
+  emit(Load,0);load(2);load(1);emit('+',U64);if(own){emit(Push,0,own);emit('+',U64);}
+  emit(MemOp,MemAlloc);load(1);emit('+',U64);emit(Push,0,own?own-1:1);emit(own?'+':'-',U64);
   emit(Push);load(1);emit(Num::Intrinsic,U64,Num::WrapSub);emit('&',U64);emit(StoreInd,U64);
-  emit(Push);patch(small);patch(other);return;}
+  if(own){int to=bind(-1,U64),size=bind(-1,U64);load(0);emit(Store,to);load(2);emit(Store,size);cBlock(*this,size,to,true);}
+  emit(Push);patch(small);patch(other);if(full>=0)patch(full);return;}
  if(k(x)==Text&&eq(x,"blood_rt_run_job")){runJob(x);return;}
+ if(k(x)==Text&&resized(*this,x))return;
  if(k(x)==Text&&eq(x,"getauxval")){
  if(self->count!=1||self->types[0]!=U64||self->ret!=U64||self->muts||self->fails){fail(5,x);return;}
  load(0);emit(RtOp,RtAuxValue);return;}
@@ -213,11 +290,24 @@ D __noinline__ void Lower::external(){
  any=true;}
  else if(!any){if(k(x)==Text)call=systemCall(*this,x);if(call.number<0){
  if(!keeps()||!elsewhere(*this)){fail(5,x);return;}
- emit(Push);emit(Push);emit(MemOp,MemTrap);return;}}
+ emit(Push);emit(Push);emit(MemOp,MemTrap);return;}
+ // These list only what std reads: the flags and the address of each interface.
+ if(call.number>=Routine+17&&!keeps()){fail(5,x);return;}}
  else if(!self->count||self->types[0]!=I64){fail(5,x);return;}
+ // Of a list of texts: 0 for a slice, 1 for a Vec, whose only field is the list, else -1.
+ auto textList=[&](int ty){return types.isSlice(ty)&&types.a(ty)==Str?0:vecElement(*this,ty)==Str?1:-1;};
  auto extra=[&]{emit(Push,0,call.extra);n++;};
  // C memory of its own for an argument that crosses as a pointer.
  auto room=[&](int size){int id=bind(-1,U64);emit(Push,0,size);emit(MemOp,MemAlloc);emit(Store,id);return id;};
+ // A NUL inside a path or word is EINVAL where the operation can fail, and a trap in RtPath elsewhere.
+ if(keeps()&&self->fails)for(int j=0;j<self->count&&!r->error;j++){
+ int ty=self->types[j],at=0,top=0,end=0;int texts=textList(ty);bool list=texts>=0;auto all=[&]{load(j);if(texts)emit(Field,0);};
+ if((ty!=Str&&!list)||self->muts>>j&1)continue;
+ if(list){at=bind(-1,U64);emit(Push);emit(Store,at);top=h->no;emit(Load,at);all();emit(BufOp,BufLen);emit('<',U64);end=emit(Zero);}
+ if(list){all();emit(Load,at);emit(BufOp,BufGet);}else load(j);
+ emit(RtOp,RtPath,1);int nul=emit(Zero),fine=emit(Jump);patch(nul);
+ emit(Push,0,22);emit(Pack,1);wrap(types.a(self->fails),x);patch(fine);
+ if(list){emit(Load,at);emit(Push,0,1);emit('+',U64);emit(Store,at);emit(Jump,top);patch(end);}}
  for(int j=0;j<self->count&&!r->error;j++){
  int ty=self->types[j],align=1,size;bool mut=self->muts>>j&1;kind[j]=0;
  // C reads no str and no view, but std has its own rule: it passes str for a path. Only a handle
@@ -249,7 +339,24 @@ D __noinline__ void Lower::external(){
  emit(Load,idx);emit(Push,0,1);emit('+',U64);emit(Store,idx);
  emit(Jump,top);patch(done);
  emit(Load,arr);emit(Load,cnt);n+=2;continue;}
+ if(types.isSlice(ty)&&(types.a(ty)==U64||types.a(ty)==I64)){ // the words themselves, so what C writes there is seen
+ int q=self->fields[j]-1;if(eq(q,"mut"))q--;
+ load(j);emit(MemOp,MemBufDataPtr);n++;
+ if(!eq(q,"ptr")||k(q-1)!='@'){load(j);emit(BufOp,BufLen);n++;}
+ continue;}
  n++;
+ int texts=!mut?textList(ty):-1;
+ if(texts>=0){ // char*[], with a null at the end
+ if(texts){load(j);emit(Field,0);emit(Store,texts=bind(-1,U64));}
+ auto list=[&]{if(texts)emit(Load,texts);else load(j);};
+ int all=memory[j]=bind(-1,U64),at=bind(-1,U64);
+ list();emit(BufOp,BufLen);emit(Push,0,8);emit('*',U64);emit(Push,0,8);emit('+',U64);emit(MemOp,MemAlloc);emit(Store,all);
+ emit(Push);emit(Store,at);
+ int top=h->no;auto place=[&]{emit(Load,all);emit(Load,at);emit(Push,0,8);emit('*',U64);};
+ emit(Load,at);list();emit(BufOp,BufLen);emit('<',U64);int done=emit(Zero);
+ place();list();emit(Load,at);emit(BufOp,BufGet);emit(RtOp,RtPath);emit(MemOp,MemStoreU64);emit(Drop);
+ emit(Load,at);emit(Push,0,1);emit('+',U64);emit(Store,at);emit(Jump,top);patch(done);
+ place();emit(Push);emit(MemOp,MemStoreU64);emit(Drop);emit(Load,all);continue;}
  if(mut&&integer(ty)){ // the word at the address of the argument
  kind[j]=Scalar;memory[j]=room(8);
  CopyC c{__ffs(widthOf(ty))-1,0,1,0,0,0,isSigned(ty),false};
@@ -263,6 +370,10 @@ D __noinline__ void Lower::external(){
  emit(MemOp,MemStoreU64);emit(Drop);emit(Load,part);}
  continue;}
  if(!mut&&ty==Str){load(j);emit(RtOp,RtPath);continue;}
+ if(mut&&keeps()&&types.kind(ty)==OptionOf&&handleWord(types.a(ty))==0){ // the address of the pointer in it, null for None
+ int in=bind(-1,U64);kind[j]=Handle;memory[j]=room(8);
+ load(j);emit(Field,0);int none=emit(Zero);load(j);emit(Field,1);emit(Field,0);int end=emit(Jump);patch(none);emit(Push);patch(end);emit(Store,in);
+ emit(Load,memory[j]);emit(Push);emit(Load,in);emit(MemOp,MemStoreU64);emit(Drop);emit(Load,memory[j]);continue;}
  if(!mut&&types.kind(ty)==OptionOf){
  // None is the null pointer. Some is the word of a handle whose field is priv, else the address
  // of the record.
@@ -293,6 +404,17 @@ D __noinline__ void Lower::external(){
  else if(call.result==Localtime){
  if(n!=2||any){fail(4,x);return;}
  emit(RtOp,RtLocaltime);}
+ else if(!any&&call.number>=Routine){
+ int which=call.number-Routine;if(n!=processCalls[which].args){fail(5,x);return;}
+ emit(RtOp,RtProcess,which);}
+ else if(call.result==Affinity){
+ if(n!=3||any){fail(4,x);return;}
+ emit(RtOp,RtAffinity);}
+ else if(call.result==Config){
+ // Of all names only the count of CPUs is known, and std.rt asks for no other.
+ if(n!=1||any){fail(4,x);return;}
+ if(d[self->owner].space!=StdRuntimeSpace){fail(5,x);return;}
+ emit(RtOp,RtOnlineCpus);}
  else emit(RtOp,RtSyscall,U(n-any)<<32|(any?0xffffffffu:unsigned(call.number)));
  int got=bind(-1,I64),ret=self->ret;emit(Store,got);
  for(int j=0;j<self->count&&!r->error;j++){
@@ -301,6 +423,10 @@ D __noinline__ void Lower::external(){
  else if(kind[j]==Scalar){
  CopyC c{__ffs(widthOf(ty))-1,0,1,0,0,0,isSigned(ty),true};
  emit(Load,j);emit(Push,0,8);emit('-',U64);emit(Load,memory[j]);emit(RtOp,RtCopyC,c.bits());emit(Drop);}
+ else if(kind[j]==Handle){
+ emit(Load,j);emit(Load,memory[j]);emit(LoadInd);int none=emit(Zero);
+ emit(Push,0,1);emit(Load,memory[j]);emit(LoadInd);emit(Pack,1);emit(Pack,2);int end=emit(Jump);
+ patch(none);emit(Push);emit(Pack,1);patch(end);emit(StoreInd,ty);}
  else if(kind[j]==Record){int to=bind(-1,ty);load(j);emit(Store,to);copyC(to,memory[j],ty,0,true,x);}}
  if(ret!=Unit&&!integer(ret)){fail(5,x);return;}
  // The kernel returns -errno. C returns -1 and keeps the code in errno.

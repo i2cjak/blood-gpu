@@ -1,0 +1,3 @@
+struct Value { bundle: u8 }
+fn bundle(bundle: Value) -> u8 { bundle.bundle }
+pub fn main() -> u8 { bundle(Value { bundle: 42 }) }

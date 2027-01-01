@@ -1,0 +1,8 @@
+namespace html
+pub struct Css { n: u64 }
+pub linear struct Css.Tok { n: u64 }
+fn mk() -> Css.Tok { Css.Tok { n: 4 } }
+pub fn go() -> u64 { let Css.Tok { n } = mk()
+ n }
+namespace demo
+fn main() -> u8 { html.go().to_u8() + 38 }

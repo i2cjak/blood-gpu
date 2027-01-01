@@ -1,0 +1,27 @@
+// Sorts of f32, compared by their bits: equal zeros and NaNs may lie in another order, but in the same one as in Blood.
+@overflow(wrap)
+fn value(i: u64, n: u64, kind: u64) -> u32 {
+    let special: [u32; 9] = [0x3F80_0000u32, 0u32, 0x8000_0000u32, 0x7F80_0000u32, 0xFF80_0000u32, 0x7FC0_0000u32, 0x7FC0_0001u32, 0xFFC0_0000u32, 0xBF80_0000u32]
+    let r = (i * 0x9E3779B97F4A7C15u64 + n) ^ ((i * 0x9E3779B97F4A7C15u64) >> 29)
+    if kind == 0 { return (r >> 32).to_u32() }
+    if kind == 1 { return special[(r >> 40) % 9] }
+    if kind == 2 && r % 3 == 0 { return special[(r >> 40) % 9] }
+    if kind == 3 { return ((r >> 33) % 97).to_u32() * 0x0080_0001u32 }
+    special[0] + (r >> 50).to_u32()
+}
+@overflow(wrap)
+fn run(n: u64, kind: u64, how: u64) -> u64 {
+    let v = Vec.new<f32>()
+    for i in 0..n { v.push(std.f32.from_bits(value(i, n, kind))) }
+    if how == 0 { v.sort_unstable() } else { std.slice.sort_f32(mut v[0..n]) }
+    let h = 0xcbf29ce484222325u64
+    for i in 0..n { h = (h ^ v[i].to_bits().to_u64()) * 0x100000001b3u64 }
+    h
+}
+pub fn main() needs { std.sys.Stdio } {
+    for n in [2u64, 3u64, 4u64, 8u64, 15u64, 16u64, 17u64, 32u64, 33u64, 63u64, 64u64, 65u64, 100u64, 255u64, 256u64, 257u64, 511u64, 512u64, 513u64, 1024u64, 1025u64, 4096u64, 4097u64] {
+        let s = "${n}"
+        for kind in 0u64..5 { s = "${s} ${run(n, kind, 0)} ${run(n, kind, 1)}" }
+        std.sys.Stdio.eprintln(s)
+    }
+}

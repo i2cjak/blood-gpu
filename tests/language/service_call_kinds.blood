@@ -1,0 +1,41 @@
+struct P { v: u64, w: u64 }
+enum E { Low(u64) }
+service Base { fn one() -> u64; }
+service S {
+ fn zero() -> u64;
+ fn put(mut out: u64, by: u64) -> ();
+ fn sum(xs: [u64]) -> u64;
+ fn both(p: P, n: u64) -> u64;
+ fn each(f: fn(u64) -> u64, n: u64) -> u64;
+ fn least(n: u64) -> u64 fails { E };
+}
+layer BaseA: Base { fn one() -> u64 { 1 } }
+layer SA: S {
+ fn zero() -> u64 { 0 }
+ fn put(mut out: u64, by: u64) -> () { out += by }
+ fn sum(xs: [u64]) -> u64 {
+ let t: u64 = 0
+ for x in xs { t += x }
+ t
+ }
+ fn both(p: P, n: u64) -> u64 { p.v * 2 + p.w + n }
+ fn each(f: fn(u64) -> u64, n: u64) -> u64 { f(f(n)) }
+ fn least(n: u64) -> u64 fails { E } { if n < 3 { fail E.Low(n) }
+ n }
+}
+fn bump(mut n: u64) -> u64 { n += 1
+ n }
+fn work() -> u64 needs { S, Base } {
+ let n = S.zero()
+ S.put(mut n, Base.one())
+ let list: [u64; 3] = [1, 2, 3]
+ n += S.sum(list)
+ let ps: [P; 2] = [P { v: 1, w: 2 }, P { v: 3, w: 4 }]
+ n += S.both(ps[S.zero()], S.both(ps[1], 0))
+ let k: u64 = 2
+ n += S.each({ x => x + 2 }, 1)
+ n += S.both(P { v: 0, w: 0 }, bump(mut k))
+ let low = try { S.least(1)? } catch { E.Low(q) => q }
+ n + low + 9 + (S.least(3) ?? 0)
+}
+pub fn main() -> u8 { provide { SA, BaseA } { work() }.to_u8() }

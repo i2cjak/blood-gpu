@@ -1,0 +1,8 @@
+struct W { r#if: u64, view: u64 }
+enum X { V { r#match: u64 } }
+fn read(r#loop: u64, _: u8) -> u64 {
+    let r#let = r#loop
+    let w = W { r#if: r#let, view: 2 }
+    w.r#if + w.view
+}
+pub fn main() -> u8 { read(40, 0).to_u8() }

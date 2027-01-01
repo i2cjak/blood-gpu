@@ -1,0 +1,7 @@
+namespace html
+pub struct Css { n: u64 }
+pub enum Css.K { A { priv n: u64 }, B }
+fn mk() -> Css.K { Css.K.A { n: 4 } }
+pub fn go() -> u64 { match mk() { .A { n } => n, .B => 0 } }
+namespace demo
+fn main() -> u8 { html.go().to_u8() + 38 }

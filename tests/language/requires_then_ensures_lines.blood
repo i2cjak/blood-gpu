@@ -1,0 +1,6 @@
+fn f(b: [u8], n: u64) -> u64
+    requires n <= b.len
+    ensures |r| r <= b.len {
+    n
+}
+fn main() -> u8 { f([1, 2, 3], 2).to_u8() + 40 }

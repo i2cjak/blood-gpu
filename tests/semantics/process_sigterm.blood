@@ -1,0 +1,25 @@
+// While a batch of programs runs, std catches SIGTERM with a handler of its own and passes it on.
+fn end(o: std.sys.Output) -> str {
+    match o.status { .Code { code } => "code ${code}", .Signal { number } => "signal ${number}", .Unknown => "unknown" }
+}
+fn show(cmds: Vec<std.sys.Command>) needs { std.sys.Stdio, std.sys.Process } {
+    let all = try { std.sys.run_batch(cmds, 2)? } catch { std.sys.IoError { path, .. } => { std.sys.Stdio.eprintln("failed: ${path}"); return } }
+    for o in all { std.sys.Stdio.eprintln("${end(o)} [${o.stdout}]") }
+}
+fn main() needs { std.sys.Stdio, std.sys.Process } {
+    let cmds: Vec<std.sys.Command> = []
+    for text in ["echo first; exit 1", "echo second"] {
+        let c = std.sys.command("sh")
+        std.sys.arg(mut c, "-c")
+        std.sys.arg(mut c, text)
+        cmds.push(c)
+    }
+    show(cmds)
+    let stop: Vec<std.sys.Command> = []
+    let c = std.sys.command("sh")
+    std.sys.arg(mut c, "-c")
+    std.sys.arg(mut c, "kill -TERM $$PPID; sleep 5; echo late")
+    stop.push(c)
+    show(stop)
+    std.sys.Stdio.eprintln("after")
+}

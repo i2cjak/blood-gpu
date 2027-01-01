@@ -1,0 +1,30 @@
+// An arm that names a linear value hands it on, also inside a tuple.
+linear struct F { n: u8 }
+enum Bad { At(u8) }
+fn end(move f: F) -> u8 { let F { n } = move f
+    n }
+fn open(n: u8) -> F fails { Bad } { if n == 0 { fail Bad.At(1) }
+    F { n } }
+fn plain(n: u8) -> u8 {
+    let r: std.Result<F, u8> = if n == 0 { .Err { error: 9 } } else { .Ok { value: F { n } } }
+    let f: F = match r { .Ok { value } => value, .Err { error } => return error }
+    end(move f)
+}
+fn tried(n: u8) -> u8 fails { Bad } {
+    let r: std.Result<F, Bad> = try { std.Result.Ok { value: open(n)? } } catch { Bad.At(k) => if k == 7 { return 3 } else { fail Bad.At(9) }, }
+    let f: F = match r { std.Result.Ok { value } => value, std.Result.Err { error } => fail error, }
+    end(move f)
+}
+fn pair(n: u8) -> u8 {
+    let r: std.Result<(F, u8), u8> = if n == 0 { .Err { error: 2 } } else { .Ok { value: (F { n }, 1) } }
+    let p: (F, u8) = match r { .Ok { value } => value, .Err { error } => return error }
+    let (f, k) = move p
+    end(move f) + k
+}
+pub fn main() -> u8 {
+    if plain(33) != 33 || plain(0) != 9 { return 1 }
+    let t = try { tried(33)? + tried(0)? } catch { Bad.At(k) => k + 30 }
+    if t != 39 { return 2 }
+    if pair(7) != 8 || pair(0) != 2 { return 3 }
+    42
+}

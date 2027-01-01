@@ -134,28 +134,33 @@ def main():
     log = open(keep / f"{a.seed}.log", "w+b")
     start = lambda std: sp.Popen([a.gpu, *(["--std", v.library()] if std else []), "--server"],
                                  stdin=sp.PIPE, stdout=sp.PIPE, stderr=log)
-    servers, results, bad = {std: start(std) for std in (False, True)}, [], 0
-    known = set()
+    results, bad = [], 0
+    mutants, known = [], set()
     for n in range(a.count):
-        file = keep / f"{a.seed}_{n}.blood"
         text, std, recorded = rng.choice(seeds)
+        file = keep / f"{a.seed}_{n}.blood"
         if recorded:
             known.add(file)
         file.write_text(mutate(rng, text, pool))
-        server = servers[std]
-        r = request(server, file.with_suffix(".out"), file)
-        if r in ("hang", "crash") or r == 2:
-            log.seek(0)
-            print(r, file, log.read().decode(errors="replace").splitlines()[-1:], flush=True)
-            log.seek(0, 2)
-            bad += 1
-            server.kill()
-            server.wait()
-            if bad == 10:
-                break
-            servers[std] = start(std)
-        results.append((file, r))
-    for server in servers.values():
+        mutants.append((std, n, file))
+    # One server at a time: a place in the GPU queue is meant for one.
+    for std in (False, True):
+        if bad == 10:
+            break
+        server = start(std)
+        for _, _, file in (m for m in mutants if m[0] == std):
+            r = request(server, file.with_suffix(".out"), file)
+            if r in ("hang", "crash") or r == 2:
+                log.seek(0)
+                print(r, file, log.read().decode(errors="replace").splitlines()[-1:], flush=True)
+                log.seek(0, 2)
+                bad += 1
+                server.kill()
+                server.wait()
+                if bad == 10:
+                    break
+                server = start(std)
+            results.append((file, r))
         if server.poll() is None:
             server.stdin.close()
             server.wait()

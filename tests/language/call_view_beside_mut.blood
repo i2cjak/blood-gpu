@@ -1,0 +1,30 @@
+// Views that may stand beside an argument lent as mut: of another array or field, set anew, or read before the call.
+struct W { s: [u8], k: u64 }
+struct H { a: [u8; 2], b: [u8; 2] }
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+fn arr(v: [u8], mut w: [u8; 2]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+fn num(n: u64, mut w: [u8]) -> u64 { w[0] = 9u8
+ n }
+fn id(v: [u8]) -> [u8] { v }
+fn sum(v: [u8]) -> u64 { v[0].to_u64() + v[1].to_u64() }
+fn other() -> u64 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ both(v, mut o) }
+fn fields() -> u64 { let h = H { a: [1u8, 2], b: [3u8, 4] }
+ let v: [u8] = h.a[..]
+ arr(v, mut h.b) + arr(id(h.b[..]), mut h.a) }
+fn numbers() -> u64 { let a: [u8; 2] = [1u8, 2]
+ let v: [u8] = a[..]
+ num(v.len, mut a) + num(sum(a[..]), mut a) }
+fn beside() -> u64 { let a: [u8; 2] = [1u8, 2]
+ let p = W { s: a[..], k: 5u64 }
+ num(p.k, mut a) }
+fn anew() -> u64 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let v: [u8] = a[..]
+ v = o[..]
+ both(v, mut a) + a[0].to_u64() }
+pub fn main() -> u8 { (other() + fields() + numbers() + beside() + anew()).to_u8() }

@@ -1,0 +1,8 @@
+// A temporary that owns text and a Vec is shown and then released.
+@derive(std.Show)
+struct P { s: str, v: Vec<str> }
+fn mk(n: u64) -> P { let v: Vec<str> = Vec.new(); v.push("a$n"); P { s: "s$n", v: move v } }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for i in 0u64..3 { std.sys.Stdio.write_out("${mk(i)}|${mk(i).v}|")? }
+    std.sys.Stdio.write_out("\n")?
+    0 }

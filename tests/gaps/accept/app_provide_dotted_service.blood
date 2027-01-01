@@ -1,7 +1,0 @@
-// GAP: dotted service path on the left of `=` in provide { a.S = a.L }; blocks bhash, bwc, bfzf, bdiff, bsort
-namespace a
-pub service S { fn get() -> u8 }
-pub layer L: S { fn get() -> u8 { 42u8 } }
-pub fn main() -> u8 {
-    provide { a.S = a.L } { a.S.get() }
-}

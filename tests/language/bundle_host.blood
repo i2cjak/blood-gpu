@@ -1,0 +1,15 @@
+service A { fn get() -> u8 }
+service B { fn get() -> u8 }
+service C { fn get() -> u8 }
+layer First: A { fn get() -> u8 { 10 } }
+layer Second: B { fn get() -> u8 { 30 } }
+layer Third: C { fn get() -> u8 { 2 } }
+
+layer Local = { First, Second }
+pub bundle http.Client.Host = {
+    Local
+    Third,
+}
+pub fn main() -> u8 {
+    provide { http.Client.Host } { A.get() + B.get() + C.get() }
+}

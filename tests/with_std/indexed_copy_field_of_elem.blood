@@ -1,0 +1,8 @@
+@derive(Copy)
+struct F { x: u64 }
+struct R { f: F, name: str }
+struct S { v: Vec<R>, n: u64 }
+fn g(mut s: S, a: F) -> u64 { s.v[0].f.x = 0
+ a.x }
+fn main() -> u8 { let s = S { v: [R { f: F { x: 42 }, name: "a" }], n: 0 }
+ g(mut s, s.v[0].f).to_u8() }

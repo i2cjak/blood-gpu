@@ -1,0 +1,5 @@
+pub fn main() -> u8 {
+    let x: u64 = 1u64
+    let s: i32 = 3i32
+    ((x << s) & 255u64).to_u8()
+}

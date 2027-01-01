@@ -1,0 +1,5 @@
+fn top<T: std.Ord>(move a: T, move b: T) -> T { if a < b { b } else { a } }
+fn main() -> u8 {
+    let m = top(1, 42)
+    if m == 42 { 42 } else { 1 }
+}

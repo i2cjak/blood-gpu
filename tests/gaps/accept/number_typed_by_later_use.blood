@@ -1,0 +1,7 @@
+// GAP: a number without a type indexes an array before a comparison makes it a u32
+fn main() -> u8 { let a: [u8; 3] = [1, 42, 3]
+ let i = 1
+ let n: u32 = 5
+ let r = a[i]
+ if n == i { return 1 }
+ r }

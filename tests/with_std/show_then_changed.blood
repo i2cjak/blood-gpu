@@ -1,0 +1,17 @@
+// Each piece of a text is made before the next one is evaluated, so a later change of the element is not seen.
+@derive(Copy, std.Show)
+struct E { x: u64, y: (u64, bool) }
+struct S { v: Vec<E>, t: Vec<(u64, u64)> }
+fn change(mut s: S) -> u64 { s.v[0].x = 9; s.v[0].y = (8, true); s.t[0] = (7, 7); s.v[0].x }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let s = S { v: Vec.new<E>(), t: Vec.new<(u64, u64)>() }
+    s.v.push(E { x: 1, y: (2, false) })
+    s.t.push((3, 4))
+    let before = "${s.v[0]} ${s.t[0]} ${change(mut s)} ${s.v[0]} ${s.t[0]}\n"
+    std.sys.Stdio.write_out(before)?
+    let text = ""
+    s.v[0].show(mut text)
+    s.v[0].x = 5
+    std.sys.Stdio.write_out("${text} ${s.v[0]}\n")?
+    0
+}

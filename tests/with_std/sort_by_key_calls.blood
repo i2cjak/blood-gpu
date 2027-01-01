@@ -1,0 +1,41 @@
+// The key of an item is asked for once, in the order of the items, whatever way the sort goes: by integers, strings and
+// structs as keys, for sorted and unsorted items. A key that fails leaves the items as they are.
+@derive(Copy)
+struct Item { id: u32, group: u8 }
+enum Bad { At(u32) }
+@overflow(wrap)
+fn items(n: u64) -> Vec<Item> {
+    let v = Vec.new<Item>()
+    for i in 0..n { v.push(Item { id: i.to_u32(), group: ((i * 0x9E3779B97F4A7C15u64) >> 61).to_u8() }) }
+    v
+}
+@overflow(wrap)
+fn sum(v: Vec<Item>) -> u64 {
+    let h = 7u64
+    for i in 0..v.len() { h = h * 1000003 + v[i].id.to_u64() }
+    h
+}
+fn key(i: Item, bad: u32) -> u64 fails { Bad } {
+    if i.id == bad { fail Bad.At(i.id) }
+    i.group.to_u64()
+}
+pub fn main() needs { std.sys.Stdio } {
+    for n in [0u64, 1, 2, 3, 16, 17, 32, 33, 64, 255, 256, 300, 5000] {
+        let calls = 0u64
+        let order = 0u64
+        let a = items(n)
+        a.sort_by_key(|i| { calls += 1; order = (order * 31 + i.id.to_u64()) % 1000007; i.group.to_u64() })
+        let b = items(n)
+        b.sort_by_key(|i| { calls += 1; order = (order * 31 + i.id.to_u64()) % 1000007; "${i.group % 3}" })
+        let c = items(n)
+        c.sort_by_key(|i| { calls += 1; order = (order * 31 + i.id.to_u64()) % 1000007; (i.group % 2, i.group) })
+        let d = items(n)
+        d.sort_by_key(|i| { calls += 1; order = (order * 31 + i.id.to_u64()) % 1000007; i.id })
+        std.sys.Stdio.eprintln("${n} ${calls} ${order} ${sum(a)} ${sum(b)} ${sum(c)} ${sum(d)}")
+    }
+    for n in [2u64, 20, 400] {
+        let v = items(n)
+        try { v.sort_by_key(|i| key(i, 1)?)? } catch { Bad.At(at) => std.sys.Stdio.eprintln("failed at ${at}") }
+        std.sys.Stdio.eprintln("${sum(v)}")
+    }
+}

@@ -1,0 +1,2 @@
+fn f(a: u64) -> u64 requires a < 50 ensures |r: u64| r == a requires a > 2 ensures { r => r > 1 } { a }
+fn main() -> u8 { f(42).to_u8() }

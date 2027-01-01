@@ -1,0 +1,13 @@
+// A number in a constant's field, at any depth, has the conversions of its type.
+struct In { j: u64 }
+struct Rec { k: u64, i: In, f: f64 }
+const REC: Rec = Rec { k: 41, i: In { j: 41 }, f: 41.0 }
+const PAIR: (u64, u64) = (41, 1)
+pub fn main() -> u8 {
+    if REC.k.to_u8() != 41 { return 1 }
+    if REC.i.j.to_u32() != 41 { return 2 }
+    if REC.f.to_u64() != 41 { return 3 }
+    if PAIR.0.to_u8() != 41 { return 4 }
+    if (REC.k).to_u8() != 41 { return 5 }
+    42
+}

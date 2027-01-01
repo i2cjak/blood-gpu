@@ -1,0 +1,9 @@
+// The loop goes on after the change.
+struct S { v: Vec<(u64, u64)>, n: u64 }
+fn main() -> u8 {
+ let s = S { v: [(x, x) for x in 40u64..45], n: 0 }
+ let k = 0u64
+ for (a, b) in s.v { s.v[0].0 = 0
+ k = a + b }
+ (k - 38).to_u8()
+}

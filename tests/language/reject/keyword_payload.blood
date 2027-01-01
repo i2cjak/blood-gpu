@@ -1,0 +1,2 @@
+enum W { One { region: u64 } }
+pub fn main() -> u8 { 7 }

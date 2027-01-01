@@ -1,0 +1,4 @@
+pub fn main() -> u8 { let k: u64 = 0
+    loop { k +0= 1
+        if k > 3 { break } }
+    42 }

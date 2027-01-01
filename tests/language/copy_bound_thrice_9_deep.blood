@@ -1,0 +1,22 @@
+// As copy_bound_thrice_7_deep, nested deeper.
+@derive(Copy)
+struct Mark { n: u64 }
+@derive(Copy)
+struct Wrap<T> { x: T, y: Option<T> }
+@derive(Copy)
+struct Triple<T> { x: (T, Mark), y: Option<(Mark, T)>, z: Option<(T, T, Mark)> }
+fn fit<T: std.Copy>(x: T) -> u8 { 7 }
+fn main() -> u8 {
+let w0 = 1u64
+let q = Mark { n: 1 }
+let w1: Triple<u64> = Triple { x: (w0, q), y: .None, z: .None }
+let w2: Triple<Triple<u64>> = Triple { x: (w1, q), y: .None, z: .None }
+let w3: Triple<Triple<Triple<u64>>> = Triple { x: (w2, q), y: .None, z: .None }
+let w4: Triple<Triple<Triple<Triple<u64>>>> = Triple { x: (w3, q), y: .None, z: .None }
+let w5: Triple<Triple<Triple<Triple<Triple<u64>>>>> = Triple { x: (w4, q), y: .None, z: .None }
+let w6: Triple<Triple<Triple<Triple<Triple<Triple<u64>>>>>> = Triple { x: (w5, q), y: .None, z: .None }
+let w7: Triple<Triple<Triple<Triple<Triple<Triple<Triple<u64>>>>>>> = Triple { x: (w6, q), y: .None, z: .None }
+let w8: Triple<Triple<Triple<Triple<Triple<Triple<Triple<Triple<u64>>>>>>>> = Triple { x: (w7, q), y: .None, z: .None }
+let w9: Triple<Triple<Triple<Triple<Triple<Triple<Triple<Triple<Triple<u64>>>>>>>>> = Triple { x: (w8, q), y: .None, z: .None }
+fit(w9)
+}

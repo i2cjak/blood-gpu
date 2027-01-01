@@ -1,0 +1,2 @@
+fn f(xs: [view str]) -> u8 { xs[0].to_owned().len.to_u8() }
+fn main() -> u8 { f(["abc"]) }

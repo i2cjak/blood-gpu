@@ -1,0 +1,17 @@
+// Vec.filled gives every item its own vectors, also those inside of records.
+@derive(Copy)
+enum End { Code { code: u8 }, Unknown }
+struct Inner { v: Vec<Vec<u8>> }
+struct Out { status: End, a: Vec<u8>, i: Inner, o: Option<Vec<u8>> }
+fn main() needs { std.sys.Stdio } {
+    let blank = Out { status: .Unknown, a: [1u8], i: Inner { v: [[7u8]] }, o: .Some([9u8]) }
+    let v: Vec<Out> = Vec.filled<Out>(3, blank)
+    v[1].a.push(5u8)
+    v[2].i.v[0].push(8u8)
+    v[0].a[0] = 42u8
+    v[0].status = .Code { code: 3 }
+    for o in v {
+        let s = match o.status { .Code { code } => code, .Unknown => 0u8 }
+        std.sys.Stdio.eprintln("${s} ${o.a.len()} ${o.a[0]} ${o.i.v[0].len()}")
+    }
+}

@@ -35,6 +35,20 @@ def cases():
     # name, source, expected Blood verdict, known gap
     yield 'unused', program(''), True, False
     yield 'live', program(CALL), False, False
+    for variant in ('Linux', 'MacOs', 'Windows', 'Wasm'):
+        for op in ('is', '==', '!='):
+            cond = f'std.os.target() {op} .{variant}'
+            linux = (variant == 'Linux') != (op == '!=')
+            name = f'enum_{variant}_{op}'
+            yield name + '_then', program(branch(cond)), not linux, False
+            yield name + '_else', program(branch(cond, 'let _ = 0u8', CALL)), linux, False
+    fake = 'fn os.target() -> std.os.Os { .Windows }'
+    yield 'enum_user', program(branch('os.target() is .Windows'), fake), False, False
+    own = '@derive(std.Eq) enum Os { Linux, Windows }\nfn target() -> Os { .Windows }'
+    for op, variant in [('is', 'Windows'), ('==', 'Windows'), ('!=', 'Linux')]:
+        yield 'enum_own_' + op, program(branch(f'target() {op} .{variant}'), own), False, False
+    yield 'enum_windows', program(branch('std.os.target() is .Windows'),
+                                    decl=DECL.replace('macos', 'windows')), True, False
     for op, linux in [('==', False), ('!=', True), ('<', True), ('<=', True), ('>', False), ('>=', False)]:
         test = f'{OS} {op} 1u8'
         yield 'then_' + op, program(branch(test)), not linux, False
@@ -65,6 +79,8 @@ def cases():
     yield 'private', program(branch(MAC), decl=DECL.replace('fn unavailable','priv fn unavailable')), True, False
     for tag, cond, dead in [('mac', MAC, True), ('linux', OS+' != 1u8', False)]:
         yield 'while_'+tag, program('while '+cond+' { '+CALL+'; break }'), dead, False
+        body = 'while '+cond+' { if stop() { break }; '+CALL+' }'
+        yield 'while_break_first_'+tag, program(body, 'fn stop() -> bool { false }'), dead, False
         yield 'after_'+tag, program('if '+cond+' { return 42u8 }\n'+CALL), not dead, not dead
         chain = 'if '+OS+' == 2u8 { let _ = 0u8 } else '+branch(cond)
         yield 'chain_'+tag, program(chain), dead, False
@@ -89,7 +105,7 @@ def cases():
 
 def check_cpu(case):
     name, folder, accepted, gap = case
-    if name.startswith(('while_', 'after_', 'chain_', 'rhs_', 'guard_cb_', 'not_', 'first_', 'bare_')) or gap:
+    if name.startswith(('enum_', 'while_', 'after_', 'chain_', 'rhs_', 'guard_cb_', 'not_', 'first_', 'bare_')) or gap:
         V.run([str(V.CPU), '--db', 'store', 'check', '.'], folder)
     for mode in ('dev', 'release'):
         built = V.run(V.oracle(mode=mode), folder, False)
@@ -107,7 +123,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--gpu', default='build/blood-gpu')
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory() as work:
+    with tempfile.TemporaryDirectory(dir=V.BUILD) as work:
         jobs = []
         for i, (name, source, accepted, gap) in enumerate(cases()):
             folder = Path(work) / str(i)

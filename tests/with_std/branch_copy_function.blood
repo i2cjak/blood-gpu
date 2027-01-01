@@ -1,0 +1,11 @@
+@derive(Copy)
+struct R { x: u64 }
+struct S { v: R }
+fn first(a: R, z: u64) -> u64 { a.x + z }
+fn run(f: (R, u64) -> u64) -> u8 {
+ let s = S { v: R { x: 42 } }
+ let c = s.v.x == 42
+ f(if c { s.v } else { R { x: 42 } }, { s.v.x = 0
+ 0u64 }).to_u8()
+}
+fn main() -> u8 { run(first) }

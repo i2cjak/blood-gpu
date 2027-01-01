@@ -1,0 +1,6 @@
+enum X { P(u8), Q(u8), R }
+enum N { V(X), W }
+fn g(move n: N) -> u8 {
+    match n { .V(.P(k) | .Q(k)) => k, _ => 1u8 }
+}
+pub fn main() -> u8 { g(move N.V(X.Q(42u8))) }

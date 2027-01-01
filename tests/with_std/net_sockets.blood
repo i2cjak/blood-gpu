@@ -1,0 +1,34 @@
+// A stream and datagrams over the loopback, in one thread.
+fn stream() needs { std.sys.Net, std.sys.Stdio } fails { std.sys.IoError } {
+    let options = std.sys.ListenOptions { backlog: 4, reuse_port: false }
+    let l = std.sys.Net.listen(std.sys.SocketAddr.V4 { ip: std.sys.Ipv4Addr.LOCALHOST, port: 0 }, options)?
+    defer std.sys.Net.close_quiet(move l)
+    let port = std.sys.Net.local_port(l)?
+    let c = std.sys.Net.connect(std.sys.SocketAddr.V4 { ip: std.sys.Ipv4Addr.LOCALHOST, port }, .None)?
+    defer std.sys.Net.close_quiet(move c)
+    let s = std.sys.Net.accept(l)?
+    defer std.sys.Net.close_quiet(move s)
+    std.sys.Net.send(c, b"hello ")?
+    let n = std.sys.Net.send_vectored2(c, b"two ", b"parts")?
+    std.sys.Net.shutdown_write(c)?
+    let got = std.bytes.Bytes.new()
+    loop { if std.sys.Net.recv(s, mut got)? == 0 { break } }
+    std.sys.Stdio.write_out("${n} ${got.len()}\n")?
+    for i in 0..got.len() { std.sys.Stdio.write_out("${got.byte(i)} ")? }
+}
+fn datagrams() needs { std.sys.Net, std.sys.Stdio } fails { std.sys.IoError } {
+    let a = std.sys.Net.socket(.V4, .Datagram)?
+    defer std.sys.Net.close_quiet(move a)
+    let b = std.sys.Net.socket(.V4, .Datagram)?
+    defer std.sys.Net.close_quiet(move b)
+    std.sys.Net.bind(a, std.sys.SocketAddr.localhost(0))?
+    std.sys.Net.set_broadcast(b, true)?
+    std.sys.Net.join_multicast_v4(a, std.sys.Ipv4Addr.from_bits(0xE000_00FB), std.sys.Ipv4Addr.LOCALHOST)?
+    let wrong: u64 = try { std.sys.Net.join_multicast_v4(a, std.sys.Ipv4Addr.LOCALHOST, std.sys.Ipv4Addr.LOCALHOST)?; 0 } catch { std.sys.IoError { kind } => if kind is .Invalid { 1 } else { 2 } }
+    let port = std.sys.Net.local_port(a)?
+    let n = std.sys.Net.send_to(b, std.sys.SocketAddr.localhost(port), b"packet")?
+    let got = std.bytes.Bytes.new()
+    let info = std.sys.Net.recv_from(a, mut got, 100)?
+    std.sys.Stdio.write_out("\n${wrong} ${n} ${info.len} ${got.len()} ${got.byte(5)}\n")?
+}
+fn main() -> u8 needs { std.sys.Net, std.sys.Stdio } fails { std.sys.IoError } { stream()?; datagrams()?; 0 }

@@ -1,0 +1,6 @@
+pub trait other.Hash { fn hash(x: Self) -> u64; }
+@derive(other.Hash)
+struct P { n: u64 }
+@derive(std.Hash)
+struct Q { p: P }
+fn main() -> u8 { let q = Q { p: P { n: 5 } }; if q.hash() == q.hash() { 42 } else { 1 } }

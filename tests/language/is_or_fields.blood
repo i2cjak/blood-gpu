@@ -1,0 +1,14 @@
+// In the head of if and while, alternatives with fields may bind the same name.
+enum E { A { x: u8, y: u8 }, B { z: u8, w: u8 }, C, D(u8) }
+fn one(e: E) -> u8 { if e is .A { x, .. } | .B { z: x, .. } { x } else { 1u8 } }
+fn two(e: E) -> u8 { if e is .D(x) | .B { z: x, .. } && x > 3u8 { x } else { 2u8 } }
+fn three(e: E) -> u8 {
+    while e is .A { x, .. } | .B { z: x, .. } | .D(x) { return x }
+    3u8
+}
+fn four(e: E) -> u8 { if e is .C | .B { .. } { 4u8 } else { 0u8 } }
+pub fn main() -> u8 {
+    let n = one(E.A { x: 5u8, y: 90u8 }) + one(E.B { z: 6u8, w: 90u8 }) + one(E.C)
+    n = n + two(E.D(7u8)) + two(E.B { z: 3u8, w: 90u8 })
+    n + three(E.D(8u8)) + three(E.C) + four(E.B { z: 0u8, w: 0u8 }) + four(E.C) + four(E.D(1u8)) + 2u8
+}

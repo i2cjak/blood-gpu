@@ -1,0 +1,6 @@
+// A text with $name of a std.sys.IoKind, whose Show is derived. show_system checks the texts themselves.
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let k = std.sys.IoKind.NotFound
+    let s = "err: $k"
+    if s.len() > 0u64 { 42u8 } else { 1u8 }
+}

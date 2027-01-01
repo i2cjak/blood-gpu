@@ -1,0 +1,12 @@
+// Values in a block string.
+@derive(std.Show)
+struct P { n: u64 }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let p = P { n: 5 }
+    let t = """
+        one $p
+          two ${p} x
+        """
+    std.sys.Stdio.write_out(t)?
+    std.sys.Stdio.write_out("\n")?
+    0 }

@@ -1,0 +1,3 @@
+fn f(a: u64) -> u64 { a }
+fn f(b: u64) -> u64 { b }
+pub fn main() -> u8 { f(1).to_u8() }

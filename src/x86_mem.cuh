@@ -1,5 +1,6 @@
 #pragma once
 #include "mem_ops.cuh"
+#include "x86_sha256.cuh"
 #include "x86_region.cuh"
 
 D const char*trapMessage(int id){
@@ -199,6 +200,62 @@ template<class W> D int emitMem(W w,int sub,U val){
  case MemSettle:
   w.ins(0x584883c018);w.ins(0x4c39f87408); // pop rax; add rax, 24; cmp rax, r15; je past the pin
   regionPin(w);w.ins(0x6a00);break;        // push 0
+ case MemCrc32Ieee:{
+  w.ins(0x5e58);                           // pop rsi (slice), pop rax (crc)
+  w.ins(0xf7d0);                           // not eax
+  w.ins(0x488b4e08);                       // mov rcx, [rsi+8] (len)
+  w.ins(0x488b36);                         // mov rsi, [rsi] (data)
+  w.ins(0x4885c9);                         // test rcx, rcx
+  w.byte(0x74);int done=w.n;w.byte(0);     // jz done
+  w.byte(0xba);w.word(0xedb88320u);        // mov edx, 0xedb88320
+  int outer=w.n;
+  w.ins(0x0fb63e);                         // movzx edi, byte [rsi]
+  w.ins(0x31f8);                           // xor eax, edi
+  w.ins(0x41b8);w.word(8);                 // mov r8d, 8
+  int inner=w.n;
+  w.ins(0x4189c1);                         // mov r9d, eax
+  w.ins(0x4183e101);                       // and r9d, 1
+  w.ins(0x41f7d9);                         // neg r9d
+  w.ins(0x4121d1);                         // and r9d, edx
+  w.ins(0xd1e8);                           // shr eax, 1
+  w.ins(0x4431c8);                         // xor eax, r9d
+  w.ins(0x41ffc8);                         // dec r8d
+  w.byte(0x75);w.byte(inner-w.n-1);        // jnz inner
+  w.ins(0x4883c608);                       // add rsi, 8
+  w.ins(0x48ffc9);                         // dec rcx
+  w.byte(0x75);w.byte(outer-w.n-1);        // jnz outer
+  w.put(done,w.n-done-1);
+  w.ins(0xf7d0);                           // not eax
+  w.ins(0x89c0);                           // mov eax, eax (zero-extend)
+  w.byte(0x50);break;}
+ case MemSha256Blocks:{
+  w.ins(0x5e5f);                           // pop rsi (blocks), pop rdi (&state)
+  w.ins(0x488b3f);                         // mov rdi, [rdi] (state slice)
+  w.ins(0x48837f0808ull);w.require(0x73,BoundsTrap); // cmp qword [rdi+8], 8; jae ok
+  w.ins(0x488b5608);                       // mov rdx, [rsi+8] (blocks.len)
+  w.ins(0x48c1ea06);                       // shr rdx, 6 (nblocks)
+  w.ins(0x4885d2);                         // test rdx, rdx
+  w.byte(0x74);int skip=w.n;w.byte(0);     // jz skip
+  w.ins(0x488b36);                         // mov rsi, [rsi] (blocks.data)
+  w.ins(0x488b3f);                         // mov rdi, [rdi] (state.data)
+  w.byte(0xe8);w.word(7);                  // call blob (past push 0 + jmp end)
+  w.put(skip,w.n-skip-1);
+  w.ins(0x6a00);                           // push 0 (unit)
+  w.byte(0xe9);w.word(Sha256BlobLen);      // jmp end
+  for(int i=0;i<Sha256BlobLen;i++)w.byte(Sha256Blob[i]);
+  break;}
+ case MemAesCtrCheck:{
+  w.ins(0x415941585a5full);                // pop r9(src), pop r8(iv), pop rdx(rk), pop rdi(&dst)
+  w.ins(0x488b3f);                         // mov rdi, [rdi] (dst slice)
+  w.ins(0x488b4208);                       // mov rax, [rdx+8] (rk.len)
+  w.ins(0x483d);w.word(176);w.byte(0x74);int ok1=w.n;w.byte(0);
+  w.ins(0x483d);w.word(208);w.byte(0x74);int ok2=w.n;w.byte(0);
+  w.ins(0x483d);w.word(240);w.require(0x74,BoundsTrap);
+  w.put(ok1,w.n-ok1-1);w.put(ok2,w.n-ok2-1);
+  w.ins(0x4983780810ull);w.require(0x73,BoundsTrap); // iv.len >= 16
+  w.ins(0x488b4708);                       // mov rax, [rdi+8] (dst.len)
+  w.ins(0x493b4108);w.require(0x73,BoundsTrap); // dst.len >= src.len
+  w.ins(0x6a00);break;}                    // push 0 (false)
  default:w.ins(0x0f0b);break;
  }
  return w.n;

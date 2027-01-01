@@ -1,0 +1,6 @@
+namespace html
+pub struct Css.Value { priv text: str }
+fn dim(move u: str) -> Css.Value { Css.Value { text: move u } }
+pub fn go() -> u64 { dim("abcd").text.len() }
+namespace demo
+fn main() -> u8 { html.go().to_u8() + 38 }

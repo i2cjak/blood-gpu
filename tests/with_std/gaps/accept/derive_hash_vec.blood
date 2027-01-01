@@ -1,0 +1,8 @@
+// std/vec.blood:408 (impl<T: std.Hash> std.Hash for std.Vec<T>) calls v.view_of().hash(), which is not yet supported.
+@derive(std.Hash) struct WithVec { items: Vec<u64> }
+
+pub fn main() -> u8 {
+    let h1 = std.Hash.hash(WithVec { items: [10u64, 20u64, 30u64] })
+    let h2 = std.Hash.hash(WithVec { items: [10u64, 20u64, 30u64] })
+    if h1 == h2 && h1 != 0u64 { 42u8 } else { 1u8 }
+}

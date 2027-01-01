@@ -1,0 +1,9 @@
+struct P {}
+trait X { fn set(a: Self, mut v: u64) -> () }
+impl X for P { fn set(a: P, mut v: u64) -> () { v = 42 } }
+fn run<T: X>(p: T, mut n: u64) { p.set(mut { n }) }
+pub fn main() -> u8 {
+    let n = 7u64;
+    run(P {}, mut n);
+    n.to_u8()
+}

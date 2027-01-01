@@ -1,0 +1,10 @@
+namespace html
+pub struct Css { n: u64 }
+priv struct Brake { n: u64 }
+pub struct Css.Value { n: u64 }
+priv fn Css.Value.tick(v: Css.Value) -> u64 { let b = Brake { n: v.n }
+ b.n }
+pub fn go() -> u64 { Css.Value.tick(Css.Value { n: 42 }) }
+namespace html
+namespace demo
+fn main() -> u8 { html.go().to_u8() }

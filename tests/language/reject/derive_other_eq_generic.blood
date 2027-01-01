@@ -1,0 +1,5 @@
+pub trait other.Eq { fn eq(a: Self, b: Self) -> bool; }
+@derive(other.Eq)
+@align(8)
+pub struct q.P<T> { n: T }
+fn main() -> u8 { let p = q.P<u64> { n: 5 }; if p == p { 42 } else { 1 } }

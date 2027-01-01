@@ -1,0 +1,2 @@
+fn f(x: u8, y: u8 = x + 1u8) -> u8 { x + y }
+pub fn main() -> u8 { f(20u8) }

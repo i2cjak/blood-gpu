@@ -1,0 +1,3 @@
+fn a.b.sp(c: u8) -> bool { c == 32 }
+fn main() -> u8 { let f = a.b.sp
+ if f(32) { 42 } else { 1 } }

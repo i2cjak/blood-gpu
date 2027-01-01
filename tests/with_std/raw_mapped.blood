@@ -1,0 +1,19 @@
+pub fn main() -> u8 needs { std.sys.Fs } {
+ let v: Vec<u8> = [7, 255, 0, 128, 99]
+ std.sys.Fs.write("mapped.tmp", v) ?? return 3
+ let m = std.sys.Fs.mmap_ro_os(std.path.OsPath.from_str("mapped.tmp")) ?? return 2
+ let s = m.view_of()
+ let out: [u8; 5] = [9; 5]
+ let ok = s.len == 5 && s[1] == 255 && m.read_into(1, mut out[1..4]) && !m.read_into(3, mut out[1..4])
+ let guard = out[0] == 9 && out[1] == 255 && out[2] == 0 && out[3] == 128 && out[4] == 9
+ let exact = m.read_into(3, mut out[2..4])
+ let empty = m.read_into(5, mut out[4..4]) && !m.read_into(6, mut out[4..4])
+ let too_long = !m.read_into(1, mut out[0..5])
+ let extra: [u8; 6] = [77; 6]
+ let short = m.read_slice(1, 2, mut extra[1..5]) == 2 && extra[1] == 255 && extra[2] == 0 && extra[3] == 77
+ let full = m.read_slice(2, 3, mut extra[2..5]) == 3 && extra[2] == 0 && extra[3] == 128 && extra[4] == 99
+ let refused = m.read_slice(0, 5, mut extra[1..5]) == 0 && extra[0] == 77 && extra[1] == 255 && extra[5] == 77
+ let _ = try std.ReadMap.close(move m)
+ std.sys.Fs.remove("mapped.tmp") ?? return 4
+ if short && full && refused && ok && guard && exact && empty && too_long && out[0] == 9 && out[1] == 255 && out[2] == 128 && out[3] == 99 && out[4] == 9 { 42 } else { 1 }
+}

@@ -1,0 +1,2 @@
+const L: i32 = -8i32 >> 1
+fn main() -> u8 { if L == -4 { 42 } else { 1 } }

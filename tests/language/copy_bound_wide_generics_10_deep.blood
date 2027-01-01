@@ -1,0 +1,30 @@
+// Nine generic structs beside the argument in each tuple, as deep as Blood compiles it.
+@derive(Copy)
+struct Mark { n: u8 }
+@derive(Copy)
+struct Q0<T> { n: (T, Mark) }
+@derive(Copy)
+struct Q1<T> { n: (T, Mark) }
+@derive(Copy)
+struct Q2<T> { n: (T, Mark) }
+@derive(Copy)
+struct Q3<T> { n: (T, Mark) }
+@derive(Copy)
+struct Q4<T> { n: (T, Mark) }
+@derive(Copy)
+struct Q5<T> { n: (T, Mark) }
+@derive(Copy)
+struct Q6<T> { n: (T, Mark) }
+@derive(Copy)
+struct Q7<T> { n: (T, Mark) }
+@derive(Copy)
+struct Q8<T> { n: (T, Mark) }
+@derive(Copy)
+struct W<T> {
+ x: Option<(T, Q0<u64>, Q1<u64>, Q2<u64>, Q3<u64>, Q4<u64>, Q5<u64>, Q6<u64>, Q7<u64>, Q8<u64>)>,
+ y: Option<(Q0<u64>, T, Q1<u64>, Q2<u64>, Q3<u64>, Q4<u64>, Q5<u64>, Q6<u64>, Q7<u64>, Q8<u64>)>,
+ z: Option<(Q0<u64>, Q1<u64>, Q2<u64>, Q3<u64>, Q4<u64>, Q5<u64>, Q6<u64>, Q7<u64>, Q8<u64>, T)>,
+}
+// Only the type is named: a value of it would overflow the stack in a dev build.
+fn f<T: std.Copy>() -> u8 { 7 }
+fn main() -> u8 { f<W<W<W<W<W<W<W<W<W<W<u64>>>>>>>>>>>() }

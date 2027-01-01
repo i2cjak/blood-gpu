@@ -1,0 +1,10 @@
+// A tuple item stays what it was when the list is changed and the loop is left on the same pass.
+struct S { v: [(u64, u64); 2] }
+fn main() -> u8 {
+    let s = S { v: [(42, 1), (2, 2)] }
+    let k = 0u64
+    for e in s.v {
+        s.v[0].0 = 9
+        k = e.0
+        break }
+    k.to_u8() }

@@ -1,0 +1,66 @@
+@derive(Eq, Show, Copy)
+pub enum Rule {
+    /// §5.1, §5.4: a record that is not TLS 1.3's: an unknown content type, an empty handshake or
+    /// alert fragment, or a protected record whose cleartext is all zeros.
+    BadRecord
+    /// §5.1, §5.2: a fragment over 2^14 bytes, or a protected record over 2^14 + 256.
+    RecordOverflow
+    /// §5.2: the AEAD refused the record.
+    BadRecordMac
+    /// §5.3, §5.5: the record sequence number would wrap or reached the per-key read limit.
+    SeqOverflow
+    /// §4: a handshake message this state does not take.
+    UnexpectedMessage
+    /// §5.1: a handshake message that straddles a key change.
+    KeyBoundary
+    /// §6.2: a message that does not parse: a length that overruns, bytes left over.
+    Decode
+    /// §6.2: a field that parses and is not allowed: a suite or group never offered, a session
+    /// id that is not the echo, a compression method, an ALPN protocol never offered, a
+    /// HelloRetryRequest that changes nothing (§4.1.4), the `DOWNGRD` sentinel in a ServerHello's
+    /// random (§4.1.3), a supported_versions that selects anything but TLS 1.3 (§4.2.1), an
+    /// extension type twice in one block (§4.2), an alert level that is neither 1 nor 2 (§6).
+    IllegalParameter
+    /// §D.1: the server selected no version with supported_versions, which is TLS 1.2 or below,
+    /// never spoken here.
+    VersionDowngrade
+    /// §4.2: an extension never asked for, or in a message it may not appear in.
+    UnsupportedExtension
+    /// §9.2: a mandatory extension is absent.
+    MissingExtension
+    /// RFC 6066 §3: no configured identity matches the requested name or fallback.
+    UnrecognizedName
+    /// RFC 7301 §3.2: ALPN was offered and no protocol overlaps.
+    NoApplicationProtocol
+    /// §4.2.1, §4.2.3, §4.2.7: no suite, signature scheme or group both peers support.
+    NoCommonSuite
+    NoCommonSignature
+    NoCommonGroup
+    /// §4.1.4: a second HelloRetryRequest.
+    SecondHelloRetry
+    /// §4.2.8: a key share of the wrong length, off its curve, at infinity, or whose X25519
+    /// result is all zero.
+    BadKeyShare
+    /// §4.2.11: a pre-shared key or early data selected; neither is ever offered.
+    UnsupportedPsk
+    /// §4.4.3: CertificateVerify under a scheme that was not offered, may not sign a handshake,
+    /// or does not fit the leaf's key.
+    BadSignatureScheme
+    /// §4.4.3: the CertificateVerify signature does not verify.
+    BadCertificateVerify
+    /// §4.4.4: Finished does not match the transcript.
+    BadFinished
+    /// The Certificate message is over 64 KiB, which is refused before anything in it is parsed.
+    ChainTooLarge
+    /// §4.1.2, §4.6.2: renegotiation or post-handshake authentication, neither of which exists here.
+    Renegotiation
+    /// §5: a `change_cipher_spec` that is not the single byte 0x01, or one outside the handshake.
+    BadChangeCipherSpec
+    /// §6.2: an internal failure unrelated to the peer (such as an RSA-CRT signing fault check).
+    InternalError
+}
+@derive(Eq, Show, Copy)
+pub struct RuleBroken { pub rule: Rule }
+fn f(n: u8) -> u8 fails { RuleBroken } { if n == 0 { fail RuleBroken { rule: .BadKeyShare } }
+ n }
+pub fn main() -> u8 { try { f(0)? } catch { RuleBroken { rule } => if rule == Rule.BadKeyShare { 42 } else { 1 } } }

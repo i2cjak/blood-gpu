@@ -1,0 +1,5 @@
+// GAP: a number on the left of a vector is refused
+fn main() -> u8 {
+    let r = 84 / std.simd.i32x4.splat(2)
+    r.lane(0).to_u8()
+}

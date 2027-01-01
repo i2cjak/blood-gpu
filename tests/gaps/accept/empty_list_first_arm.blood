@@ -1,0 +1,4 @@
+// GAP: a match whose first arm is an empty list, while a later arm gives its type
+fn mk() -> Vec<u8> { [42] }
+fn main() -> u8 { let v = match 5u8 { 4 => [], 5 => mk(), _ => [] }
+ v[0] }

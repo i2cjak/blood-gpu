@@ -1,0 +1,25 @@
+// Edge cases for str.contains: empty needle, longer needle, start/end, repeated prefixes, non-ASCII.
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let cases: [bool; 12] = [
+        "".contains(""),
+        "abc".contains(""),
+        !"".contains("a"),
+        !"ab".contains("abc"),
+        "hello*world".contains("*"),
+        "hello".contains("he"),
+        "hello".contains("lo"),
+        "hello".contains("hello"),
+        "aaab".contains("aab"),
+        "ababaab".contains("abaab"),
+        "café naïve".contains("fé n"),
+        !"café naïve".contains("fe n"),
+    ]
+    let mask: u64 = 0u64
+    let i: u64 = 0u64
+    while i < 12u64 {
+        if cases[i] { mask |= (1u64 << i) }
+        i += 1u64
+    }
+    let _ = try { std.sys.Stdio.write_out("mask=${mask}\n")? } catch { _ => return 2u8 }
+    if mask == 4095u64 { 0u8 } else { 1u8 }
+}

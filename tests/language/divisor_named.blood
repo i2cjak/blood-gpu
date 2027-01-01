@@ -1,0 +1,2 @@
+const N: u64 = 0
+pub fn main() -> u8 { let x = 42u8; if x == 0 { let s = 1u64; s = s / N }; x }

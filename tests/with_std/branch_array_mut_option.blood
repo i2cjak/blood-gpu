@@ -1,0 +1,15 @@
+@derive(Copy)
+struct R { x: [u64; 2] }
+struct S { v: R, w: R }
+struct H { x: [u64] }
+fn view(a: R, mut dst: Option<[u64]>) -> u64 { dst = .Some(a.x[..])
+ 0 }
+fn main() -> u8 {
+ let s = S { v: R { x: [42, 1] }, w: R { x: [7, 2] } }
+ let c = s.v.x[0] == 42
+ let b = [9u64, 8]
+ let z: Option<[u64]> = .None
+ let v = view(if c { s.v } else { s.w }, mut z)
+ s.v.x[0] = 0
+ (match z { .Some(q) => q[0], .None => 99u64 }).to_u8()
+}

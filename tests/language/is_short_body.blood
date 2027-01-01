@@ -1,0 +1,7 @@
+enum E { A { x: u8 }, B }
+fn main() -> u8 {
+    let x: u8 = 42
+    let e = E.A { x: 1 }
+    if e is .A { x }
+    0
+}

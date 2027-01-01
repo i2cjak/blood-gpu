@@ -1,0 +1,9 @@
+namespace html
+pub struct Css { n: u64 }
+pub struct Css.Value { priv n: u64 }
+namespace html
+fn Css.Value.get(v: Css.Value) -> u64 { v.n }
+pub fn go() -> u64 { let s = Css.Value { n: 42 }
+ s.get() }
+namespace demo
+fn main() -> u8 { html.go().to_u8() }

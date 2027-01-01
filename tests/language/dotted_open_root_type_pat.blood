@@ -1,0 +1,5 @@
+pub struct Css { n: u64 }
+pub struct Css.Value { priv text: str }
+fn dim(move u: str) -> Css.Value { Css.Value { text: move u } }
+fn main() -> u8 { let Css.Value { text } = dim("abcd")
+ text.len().to_u8() + 38 }

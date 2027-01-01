@@ -1,0 +1,3 @@
+struct Cmd { id: u32 }
+const ROOT: Cmd = Cmd { id: 7 }
+fn main() -> u8 { ROOT.id.nothing() }

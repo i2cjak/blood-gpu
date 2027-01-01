@@ -1,0 +1,164 @@
+fn check_bare() -> u8 {
+ let s = std.sync.Shared.new<u64>(7u64)
+ let h = s.share()
+ let n = h.strong_count()
+ h.release()
+ let left = s.strong_count()
+ s.release()
+ if n == 2 && left == 1 { 42 } else { left.to_u8() }
+}
+
+fn check_branches() -> u8 {
+ let s = std.sync.Shared.new<u64>(42u64)
+ for i in 0u64..40u64 {
+   let c = s.share()
+   assert c.strong_count() == 2
+   if i % 2 == 0 { c.release() } else { let d = c.share(); c.release(); assert d.strong_count() == 2; d.release() }
+   assert s.strong_count() == 1
+ }
+ assert s.strong_count() == 1
+ s.release()
+ 42
+}
+
+struct Bad {}
+fn go(s: std.sync.Shared<u64>, ok: bool) -> u64 fails { Bad } {
+ let c = s.share()
+ defer c.release()
+ if ok { return s.strong_count() }
+ fail Bad {}
+}
+fn check_early() -> u8 {
+ let s = std.sync.Shared.new<u64>(42u64)
+ assert (go(s, true) ?? 0u64) == 2
+ assert s.strong_count() == 1
+ assert (go(s, false) ?? 0u64) == 0
+ assert s.strong_count() == 1
+ s.release()
+ 42
+}
+
+linear struct Holder { h: std.sync.Shared<u64> }
+fn check_holder() -> u8 {
+ let s = std.sync.Shared.new<u64>(42u64)
+ let a = Holder { h: s.share() }
+ assert s.strong_count() == 2
+ let Holder { h } = move a
+ h.release()
+ assert s.strong_count() == 1
+ s.release()
+ 42
+}
+
+fn check_match() -> u8 {
+ let s = std.sync.Shared.new<u64>(42u64)
+ let opt: Option<std.sync.Shared<u64>> = .Some(s.share())
+ assert s.strong_count() == 2
+ match move opt { .Some(v) => v.release(), .None => {} }
+ assert s.strong_count() == 1
+ s.release()
+ 42
+}
+
+fn check_vec() -> u8 {
+ let s = std.sync.Shared.new<u64>(42u64)
+ let v = std.Vec.new_linear<std.sync.Shared<u64>>()
+ for i in 0u64..10u64 { v.push_linear(s.share()); assert s.strong_count() == i + 2 }
+ std.Vec.drain_with(move v) { move c => c.release() }
+ assert s.strong_count() == 1
+ s.release()
+ 42
+}
+
+fn check_drop() -> u8 needs { std.sys.Stdio } {
+ let s = std.sync.Shared.new<u64>(42u64)
+ let c = s.share()
+ let count = 0u64
+ std.sync.Shared.release_with<u64>(move c, |move v: u64| { count += v })
+ assert count == 0 && s.strong_count() == 1
+ std.sync.Shared.release_with<u64>(move s, |move v: u64| { count += v })
+ std.sys.Stdio.eprintln("dropped ${count}")
+ count.to_u8()
+}
+
+@repr(C)
+@derive(Copy)
+struct Pair { a: u64, b: u64 }
+fn check_pair_copy() -> u8 {
+ let a = Pair { a: 40, b: 2 }
+ let s = std.sync.Shared.new<Pair>(a)
+ a.a = 1
+ let y = s.with(|x: Pair| -> Pair { x })
+ y.a = 3
+ let n = s.with(|x: Pair| -> u8 { (x.a+x.b).to_u8() })
+ s.release()
+ n
+}
+
+fn check_byte() -> u8 {
+ let s = std.sync.Shared.new<u8>(42u8)
+ let n = s.with(|x: u8| -> u8 { x })
+ s.release()
+ n
+}
+
+fn check_unit() -> u8 {
+ let s = std.sync.Shared.new<()>(())
+ let n = s.with(|x: ()| -> u8 { 42u8 })
+ s.release()
+ n
+}
+
+fn check_arr() -> u8 {
+ let s = std.sync.Shared.new<[u8; 2]>([40u8, 2u8])
+ let n = s.with(|x: [u8; 2]| -> u8 { x[0]+x[1] })
+ s.release()
+ n
+}
+
+fn check_text() -> u8 {
+ let s = std.sync.Shared.new<str>("ok")
+ let n = s.with(|x: str| -> u8 { if x == "ok" { 42u8 } else { 1u8 } })
+ s.release()
+ n
+}
+
+fn check_closure() -> u8 {
+ let s = std.sync.Shared.new<u64>(42u64)
+ let n = s.with(|v: u64| -> u64 { let c = s.share(); let n = c.strong_count(); c.release(); v + n })
+ assert n == 44
+ assert s.strong_count() == 1
+ s.release()
+ 42
+}
+
+fn add(mut v: std.Vec<std.sync.Shared<u64>>, i: u64) { v.push_linear(std.sync.Shared.new<u64>(i)) }
+fn check_escape() -> u8 {
+ let s = std.sync.Shared.new<u64>(42u64)
+ let v = std.Vec.new_linear<std.sync.Shared<u64>>()
+ for i in 0u64..30u64 { add(mut v, i) }
+ let sum = 0u64
+ std.Vec.drain_with(move v) { move c => sum += c.with(|x: u64| -> u64 { x }); c.release() }
+ assert sum == 435
+ assert s.strong_count() == 1
+ s.release()
+ 42
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+ assert check_pair_copy() == 42
+ assert check_byte() == 42
+ assert check_unit() == 42
+ assert check_arr() == 42
+ assert check_text() == 42
+ assert check_closure() == 42
+ assert check_escape() == 42
+ assert check_bare() == 42
+ assert check_branches() == 42
+ assert check_early() == 42
+ assert check_holder() == 42
+ assert check_match() == 42
+ assert check_vec() == 42
+ assert check_drop() == 42
+ 42
+}

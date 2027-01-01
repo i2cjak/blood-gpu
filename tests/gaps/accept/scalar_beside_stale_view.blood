@@ -1,0 +1,6 @@
+// GAP: a number beside a view in a struct may be read after the place the view shows was changed
+struct W { s: [u8], k: u64 }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let p = W { s: a[..], k: 41u64 }
+ a[0] = 3u8
+ (p.k + 1).to_u8() }

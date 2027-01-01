@@ -1,0 +1,19 @@
+// $name in a text shows the same as ${name}. An operation of std.Show gets all of the text before it.
+@derive(std.Show)
+struct P { n: u64 }
+struct Len { n: u64 }
+impl std.Show for Len { fn show(x: Self, mut s: str) { s.push("${s.len()}") } }
+struct New { n: u64 }
+impl std.Show for New { fn show(x: Self, mut s: str) { s = "new" } }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let p = P { n: 5 }
+    let k = 7u64
+    let l = Len { n: 0 }
+    let w = New { n: 0 }
+    let o: Option<u64> = .Some(2)
+    std.sys.Stdio.write_out("$p\n")?
+    std.sys.Stdio.write_out("$k a$p b$k$p${p}$p $o end\n")?
+    std.sys.Stdio.write_out("abc${k}de$l|$l|${k}$l\n")?
+    std.sys.Stdio.write_out("abc${k}de$w x${k}y\n")?
+    std.sys.Stdio.write_out("abc${k}de$w$k$l$$\n")?
+    0 }

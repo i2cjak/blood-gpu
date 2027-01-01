@@ -1,0 +1,5 @@
+linear struct Fd { n: u8 }
+enum X<T> { A(view T), C(T) }
+fn p(move x: X<Fd>) -> u8 { 42 }
+pub fn main() -> u8 { let x: X<Fd> = .C(Fd { n: 42 })
+ p(move x) }

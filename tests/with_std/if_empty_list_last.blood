@@ -1,0 +1,4 @@
+fn mk() -> Vec<u8> { [42] }
+fn main() -> u8 { let c = false
+ let v = if !c { mk() } else { [] }
+ v[0] }

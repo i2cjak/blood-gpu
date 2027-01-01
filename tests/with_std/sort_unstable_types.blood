@@ -1,0 +1,63 @@
+// sort_unstable on items of every size, at lengths on both sides of each change of method in std. Blood reads u32 and
+// str items at their own sizes in the large sorts. Here an item is a whole word, and the order must be the same.
+@derive(Copy, Eq, Ord)
+struct Pair { a: u32, b: u8 }
+@overflow(wrap)
+fn mix(i: u64, n: u64) -> u64 { let r = i * 0x9E3779B97F4A7C15u64 + n; (r ^ (r >> 29)) * 0xBF58476D1CE4E5B9u64 }
+@overflow(wrap)
+fn add(h: u64, x: u64) -> u64 { (h ^ x) * 0x100000001b3u64 }
+@overflow(wrap)
+fn numbers(n: u64, kind: u64) -> str {
+    let a = Vec.new<u8>()
+    let b = Vec.new<u32>()
+    let c = Vec.new<i32>()
+    let d = Vec.new<u64>()
+    let e = Vec.new<i64>()
+    let f = Vec.new<Pair>()
+    for i in 0..n {
+        let r = if kind == 0 { mix(i, n) } else if kind == 1 { mix(i, n) % 7 } else { (n - i) * 3 }
+        a.push((r >> 3 & 255).to_u8())
+        b.push((r & 0xFFFF_FFFFu64).to_u32())
+        c.push(((r & 0xFFFF_FFFFu64).to_i64() - 0x8000_0000i64).to_i32())
+        d.push(r)
+        e.push((r >> 1).to_i64() - 0x4000_0000_0000_0000i64)
+        f.push(Pair { a: (r >> 5 & 15).to_u32(), b: (r >> 40 & 255).to_u8() })
+    }
+    a.sort_unstable()
+    b.sort_unstable()
+    c.sort_unstable()
+    d.sort_unstable()
+    e.sort_unstable()
+    f.sort_unstable()
+    let h: [u64; 6] = [7u64; 6]
+    for i in 0..n {
+        h[0] = add(h[0], a[i].to_u64())
+        h[1] = add(h[1], b[i].to_u64())
+        h[2] = add(h[2], (c[i].to_i64() + 0x8000_0000i64).to_u64())
+        h[3] = add(h[3], d[i])
+        h[4] = add(h[4], (e[i] + 0x4000_0000_0000_0000i64).to_u64())
+        h[5] = add(h[5], f[i].a.to_u64() * 256 + f[i].b.to_u64())
+    }
+    "${h[0]} ${h[1]} ${h[2]} ${h[3]} ${h[4]} ${h[5]}"
+}
+@overflow(wrap)
+fn texts(n: u64) -> u64 {
+    let v = Vec.new<str>()
+    for i in 0..n {
+        let r = mix(i, n)
+        v.push(if r % 11 == 0 { "" } else if r % 3 == 0 { "a common start ${r % 50}" } else { "${r}" })
+    }
+    v.sort_unstable()
+    let h = 7u64
+    for i in 0..n {
+        h = add(h, v[i].len())
+        for j in 0..v[i].len() { h = add(h, std.text.byte(v[i], j).to_u64()) }
+    }
+    h
+}
+pub fn main() needs { std.sys.Stdio } {
+    for n in [0u64, 1, 2, 3, 16, 17, 33, 64, 65, 256, 257, 511, 512, 513, 1025, 4096, 4097, 9000] {
+        for kind in 0u64..3 { std.sys.Stdio.eprintln("${n} ${kind} ${numbers(n, kind)}") }
+    }
+    for n in [0u64, 1, 2, 20, 511, 512, 513, 2000] { std.sys.Stdio.eprintln("${n} ${texts(n)}") }
+}

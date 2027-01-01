@@ -1,0 +1,15 @@
+// Blood rejects this call with aliased_loop_source because another pass can follow.
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: Vec<F>, n: u64 }
+
+fn change(mut s: S) -> F { s.v[2].x = 0
+ F { x: 42 } }
+
+fn main() -> u8 {
+ let s = S { v: [F { x: x } for x in 40u64..45], n: 0 }
+ let i: u64 = 2
+ for e in s.v { change(mut s)
+ if e.x == 42 { return 42 } }
+ 1
+}

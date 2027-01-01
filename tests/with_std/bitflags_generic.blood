@@ -1,0 +1,11 @@
+// A type parameter that no variant uses needs no BitFlags of its own.
+@derive(Copy, std.BitFlags)
+enum G<T> { X, Y, Z }
+fn mask<E: std.BitFlags>(e: E) -> u64 { std.BitFlags.to_mask(e) * 100 + std.BitFlags.all_mask<E>() }
+fn show(s: str) needs { std.sys.Stdio } { try { std.sys.Stdio.write_out("${s}\n")? } catch { _ => {} } }
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let y: G<str> = .Y
+    let z: G<u8> = .Z
+    show("${std.BitFlags.to_mask(y)} ${mask(y)} ${mask(z)}")
+    0
+}

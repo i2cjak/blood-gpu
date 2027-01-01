@@ -1,0 +1,30 @@
+struct Inner { tag: u64, arr: [u64; 4] }
+struct Outer { inner: Inner, other: [u64; 4] }
+struct H { x: u64, block: [u64; 4] }
+struct Pair { a: H, b: H }
+trait Tr {
+    fn go_slice(mut a: Self, b: [u64]) -> u64;
+    fn go_scalar(mut a: Self, v: u64) -> u64;
+    fn read_slice(a: Self, b: [u64]) -> u64;
+}
+impl Tr for Inner {
+    fn go_slice(mut a: Self, b: [u64]) -> u64 { a.tag = 9u64; b[0] }
+    fn go_scalar(mut a: Self, v: u64) -> u64 { a.tag = 10u64; v }
+    fn read_slice(a: Self, b: [u64]) -> u64 { a.tag + b[0] }
+}
+trait PairOp { fn combine(mut a: Self, mut other: H) -> u64; }
+impl PairOp for H {
+    fn combine(mut a: Self, mut other: H) -> u64 { a.x = 10u64; other.x = 12u64; a.x + other.x }
+}
+fn H.disjoint(mut h: H, b: [u64]) -> u64 { h.x = 7u64; b[0] }
+pub fn main() -> u8 {
+    let o = Outer { inner: Inner { tag: 2u64, arr: [1u64, 0u64, 0u64, 0u64] }, other: [10u64, 0u64, 0u64, 0u64] }
+    let r1 = o.inner.go_slice(o.other)
+    let r2 = o.inner.go_scalar(o.inner.tag)
+    let r3 = o.inner.read_slice(o.inner.arr)
+    let h = H { x: 1u64, block: [5u64, 0u64, 0u64, 0u64] }
+    let r4 = h.disjoint(h.block)
+    let p = Pair { a: H { x: 1u64, block: [0u64, 0u64, 0u64, 0u64] }, b: H { x: 2u64, block: [0u64, 0u64, 0u64, 0u64] } }
+    let r5 = p.a.combine(mut p.b)
+    if r1 == 10u64 && r2 == 9u64 && r3 == 11u64 && r4 == 5u64 && r5 == 22u64 { 42u8 } else { 1u8 }
+}

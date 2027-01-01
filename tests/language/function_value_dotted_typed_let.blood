@@ -1,0 +1,6 @@
+fn a.b.sp(c: u8) -> bool { c == 32 }
+fn sp(c: u8) -> bool { c == 32 }
+fn ap(f: fn(u8) -> bool, x: u8) -> bool { f(x) }
+struct H { f: fn(u8) -> bool }
+fn main() -> u8 { let f: fn(u8) -> bool = a.b.sp
+ if f(32) { 42 } else { 1 } }

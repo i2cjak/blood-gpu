@@ -1,4 +1,4 @@
-# Oracle Semantics Spec (`.local/blood 0.0.26`)
+# Blood 0.0.26 reference behavior
 
 Verified identically on both `--dev` and `--release` (38/38 probes via `python3 tests/semantics/probe_semantics.py`).
 

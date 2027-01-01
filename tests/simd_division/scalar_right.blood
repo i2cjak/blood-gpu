@@ -1,0 +1,7 @@
+// A number on the right is taken for every lane.
+fn main() -> u8 {
+    let v = std.simd.i32x4.splat(-85)
+    let q = v / 2
+    let r = v % 2
+    if q.lane(0) == -42 && q.lane(3) == -42 && r.lane(0) == -1 && r.lane(3) == -1 { 42 } else { 7 }
+}

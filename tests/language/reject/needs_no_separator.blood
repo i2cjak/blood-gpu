@@ -1,0 +1,2 @@
+fn f() -> u8 needs { std.sys.Stdio std.sys.Threads } { 42u8 }
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Threads } { f() }

@@ -9,6 +9,8 @@ TYPES = Path(__file__).resolve().parents[1] / 'src/types.cuh'
 SLOTS = int(re.search(r'MinTypeSlots=(\d+)', TYPES.read_text())[1])
 ORIGINAL = 1 << 12  # Retain the original wrong-value example unchanged.
 FULL = 'arena or nesting limit at byte 0\n'
+BAD = 'struct Broken{x:Missing}\n'
+MISSING = f'type mismatch at byte {BAD.index("Missing")}\n'
 MAIN = 'pub fn main()->u8{42}\n'
 
 
@@ -102,19 +104,52 @@ pub fn main()->u8 {
     assert len(occupied) == 5 and field not in occupied
     lengths = [n for k, n in homes.items() if k not in occupied]
     return [('copy_fit', source + records([n for n in lengths if n != homes[field]]), ''),
-            ('copy_full', source + records(lengths), FULL)]
+            ('copy_full', source + records(lengths), '')]
+
+
+def distinct(depth):
+    # Two different arguments per level force the Copy walk to intern
+    # exponentially many types from a small source.
+    lines = ['fn one<T: std.Copy>() -> u8 { 42 }',
+             '@derive(Copy) struct L<T> { x: T }']
+    prev = 'L'
+    for i in range(depth):
+        fields = [f'{name}: Option<{prev}<(T, {ty})>>' for name, ty in [('a', 'u8'), ('b', 'u16')]]
+        prev = f'S{i}'
+        lines.append('@derive(Copy) struct ' + prev + '<T> { ' + ', '.join(fields) + ' }')
+    lines.append('pub fn main() -> u8 { one<' + prev + '<u64>>() }')
+    return '\n'.join(lines) + '\n'
+
+
+def unused_tuples():
+    # Known accept gaps on 7ebb2e4, each about 54 KB. The first refusal
+    # is at 4094 distinct array types. Two Cons nodes and one TupleOf
+    # need three more slots even if the tuple is discarded. The request
+    # retry must also recover the original examples with all 4096 occupied.
+    lengths = list(home_lengths(ORIGINAL).values())
+    for label, tail in [
+        ('discard', 'pub fn main()->u8{let _=(1u64,2u8);42}'),
+        ('unused', 'pub fn main()->u8{let z=(1u64,2u8);42}'),
+        ('sample', 'struct Sample{x:u64} pub fn main()->u8{let z=(Sample{x:1u64},2u8);42}'),
+    ]:
+        for n in (ORIGINAL - 3, ORIGINAL - 2, ORIGINAL):
+            yield f'{label}{n}', records(lengths[:n]) + tail + '\n', FULL if n > ORIGINAL - 3 else ''
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--gpu', type=Path, default=Path('build/blood-gpu'))
     parser.add_argument('--repeat', type=int, default=50)
+    parser.add_argument('--before-retry', type=Path, help='also verify the three known gaps on 7ebb2e4')
     args = parser.parse_args()
     gpu = args.gpu.resolve()
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
+        if args.before_retry:
+            requests(args.before_retry.resolve(), [], root, list(unused_tuples()), 1)
+        requests(gpu, [], root, [(name, src, '') for name, src, _ in unused_tuples()], 1)
         lengths = list(range(40000, 40000 + SLOTS + 1))
-        cases = [(f'rows{n}', records(lengths[:n]) + MAIN, FULL if n > SLOTS else '')
+        cases = [(f'rows{n}', records(lengths[:n]) + MAIN, '')
                  for n in (SLOTS - 1, SLOTS + 1, SLOTS)]
         # Fill every home slot exactly once. A new tuple then runs out
         # of room in lowering, after every signature has succeeded.
@@ -122,10 +157,24 @@ def main():
         packed = records(list(homes.values()))
         cases.extend([
             ('packed', packed + MAIN, ''),
-            ('tuple', packed + 'struct Sample{x:u64} pub fn main()->u8{let z=(Sample{x:1u64},2u8);42}\n', FULL),
-            ('competing', 'struct Broken{x:Missing}\n' + records(lengths) + MAIN, FULL)])
+            ('tuple', packed + 'struct Sample{x:u64} pub fn main()->u8{let z=(Sample{x:1u64},2u8);42}\n', ''),
+            ('bad', BAD + MAIN, MISSING),
+            ('competing', BAD + records(lengths) + MAIN, MISSING),
+            ('recovered', MAIN, '')])
         for flags in ([], ['--std', 'ref/blood/std']):
             requests(gpu, flags, root, cases, args.repeat)
+        # A growing argument never repeats. The final refusal must not
+        # leave the next request in the same server with a larger minimum.
+        growing = """@derive(Copy)
+struct G<T> { x: Option<G<(T, u8)>> }
+fn one<T: std.Copy>() -> u8 { 42 }
+pub fn main() -> u8 { one<G<u8>>() }
+"""
+        requests(gpu, [], root, [
+            ('distinct10', distinct(10), ''),
+            ('growing', growing, FULL),
+            ('bad', BAD + MAIN, MISSING),
+            ('recovered', MAIN, '')], min(args.repeat, 3))
         copies = copy_cases(homes)
         if SLOTS > ORIGINAL:
             for label, source, _ in copy_cases(home_lengths(ORIGINAL)):
@@ -140,10 +189,10 @@ def main():
         # Every retained id must be reused, or the exact-fit request overflows.
         requests(gpu, ['--std', lib], root, [
             ('reuse', records(lengths[:-1] + chain) + MAIN, ''),
-            ('extra', records(lengths + chain) + MAIN, FULL),
+            ('extra', records(lengths + chain) + MAIN, ''),
             # Grow the allocation, then shrink the logical table on reuse.
             ('larger', records(lengths + chain) + MAIN + ' ' * (16 * SLOTS), ''),
-            ('again', records(lengths + chain) + MAIN, FULL)], args.repeat)
+            ('again', records(lengths + chain) + MAIN, '')], args.repeat)
         kept.write_text(records(lengths))
         result = sp.run([gpu, '--std', lib, '--server'], input='', text=True,
                         capture_output=True, timeout=30)

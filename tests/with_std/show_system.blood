@@ -1,0 +1,18 @@
+// Failures of the system in a text, by name and as an expression, alone and inside other types.
+@derive(std.Show)
+struct Report { kind: std.sys.IoKind, last: Option<std.sys.IoError> }
+fn describe(kind: std.sys.IoKind) -> str { "$kind" }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    for kind in [std.sys.IoKind.NotFound, .Denied, .Exists, .TimedOut, .BrokenPipe, .UnexpectedEof, .WouldBlock, .Other { code: 5 }, .Other { code: 9999 }] {
+        let named = std.sys.IoError { kind: kind.clone(), path: "/tmp/ü x" }
+        let bare = std.sys.IoError { kind: kind.clone(), path: "" }
+        std.sys.Stdio.write_out("$kind|${describe(kind.clone())}|$named|$bare|")?
+        std.sys.Stdio.write_out("${Report { kind: kind.clone(), last: .Some(named.clone()) }} ${Report { kind: kind.clone(), last: .None }}\n")?
+    }
+    for exit in [std.sys.Exit.Code { code: 7 }, .Signal { number: 9 }, .Unknown] { std.sys.Stdio.write_out("$exit ${exit}|")? }
+    let order: Vec<Ordering> = Vec.new()
+    order.push(1u64.cmp(2))
+    order.push(2u64.cmp(2))
+    order.push(3u64.cmp(2))
+    std.sys.Stdio.write_out("$order\n")?
+    0 }

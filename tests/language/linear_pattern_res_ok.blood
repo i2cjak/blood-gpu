@@ -1,0 +1,8 @@
+linear struct Tok { id: u64 }
+fn drop_tok(move t: Tok) -> u64 { let Tok { id } = move t; id }
+
+pub fn main() -> u8 {
+ let opt: Result<u64,Tok> = .Err(Tok { id: 1 })
+ if move opt is .Err(v) { let _ = drop_tok(move v) }
+ 42
+}

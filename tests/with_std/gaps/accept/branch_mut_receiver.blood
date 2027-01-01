@@ -1,0 +1,16 @@
+// Blood returns 42. The caller is not told that the callee stores a view.
+@derive(Copy)
+struct R { x: [u64; 2] }
+struct S { v: R, w: R }
+struct H { x: [u64] }
+fn H.save(mut dst: H, a: R) -> u64 { dst.x = a.x[..]
+ 0 }
+fn main() -> u8 {
+ let s = S { v: R { x: [42, 1] }, w: R { x: [7, 2] } }
+ let c = s.v.x[0] == 42
+ let b = [9u64, 8]
+ let z = H { x: b[..] }
+ let v = z.save(if c { s.v } else { s.w })
+ s.v.x[0] = 0
+ (z.x[0]).to_u8()
+}

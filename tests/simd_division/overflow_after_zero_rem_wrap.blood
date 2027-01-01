@@ -1,0 +1,6 @@
+// A zero in the first lane comes before the overflow in the last.
+@overflow(wrap) fn f(a: simd<i32, 4>, b: simd<i32, 4>) -> simd<i32, 4> { a % b }
+fn main() -> u8 {
+    let r = f(std.simd.i32x4.from_array([1i32, 1i32, 1i32, -2147483648i32]), std.simd.i32x4.from_array([0i32, 1i32, 1i32, -1i32]))
+    if r.lane(1) == 1 { 7 } else { 8 }
+}

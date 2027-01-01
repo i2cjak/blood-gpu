@@ -1,0 +1,9 @@
+// std.sys.RootSource holds vectors, so it gets a generated clone function when std is loaded. The defaults of
+// ca_only and denied must still be there after that.
+fn main() -> u8 {
+    let s = std.sys.RootSource.Der { certs: [[1u8]] }
+    match s {
+        .Der { certs, ca_only, denied } => if certs.len() == 1 && !ca_only && denied.len() == 0 { 42 } else { 1 },
+        _ => 2,
+    }
+}

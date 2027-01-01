@@ -1,0 +1,65 @@
+// std.json over strings that are not ASCII. std scans 16 bytes at a time and finds the bytes from 128 up
+// by comparing them as signed numbers. Compared as unsigned they pass for plain text: a character that lies
+// across a border of 16 bytes is then refused, and invalid UTF-8 before the border is accepted.
+fn show(s: str) needs { std.sys.Stdio } { try { std.sys.Stdio.write_out("${s}\n")? } catch { _ => {} } }
+
+// Byte i of: a character of 2, 3 and 4 bytes, a lone 0x80, a lone 0xFF. 0 is the end.
+const PARTS: [u64; 20] = [195, 164, 0, 0, 230, 151, 165, 0, 240, 159, 152, 128, 128, 0, 0, 0, 255, 0, 0, 0]
+const VALID: [bool; 5] = [true, true, true, false, false]
+// Letters before it and after it: around the first border, and around the second one,
+// which std passes in steps of 16 only when fewer than 32 bytes are left.
+const BEFORE: [u64; 10] = [12, 13, 14, 15, 16, 28, 29, 30, 31, 32]
+const AFTER: [u64; 10] = [12, 12, 12, 12, 12, 2, 2, 2, 2, 2]
+
+fn quoted(part: u64, before: u64, after: u64) -> Vec<u8> {
+    let v = Vec.new<u8>()
+    v.push(34u8)
+    for i in 0..before { v.push(97u8) }
+    for i in 0u64..4 { let b = PARTS[part * 4 + i]
+        if b != 0 { v.push(b.to_u8()) } }
+    for i in 0..after { v.push(98u8) }
+    v.push(34u8)
+    v
+}
+fn skip(v: [u8]) -> bool {
+    let at = 0u64
+    try { std.json.skip_value(v, mut at)?
+        at == v.len() } catch { _ => false }
+}
+fn get(v: [u8]) -> bool {
+    let at = 0u64
+    try { let s = std.json.get_str(v, mut at)?
+        at == v.len() } catch { _ => false }
+}
+
+// Whole texts, as a member of an object.
+const TEXTS: [str; 24] = ["", "a", "plain ascii only", "größer als fünf", "日本語のテキストです", "mixed ascii and 日本語 and \u{1F600} emoji \u{1F680}",
+    "0123456789012345678901234567890123456789012345678901234567890123456789", "éééééééééééééééééééééééééééééééééééééééééééééééééééé",
+    "漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字", "\u{1F600}\u{1F601}\u{1F602}\u{1F603}\u{1F604}\u{1F605}\u{1F606}\u{1F607}\u{1F608}\u{1F609}\u{1F60A}\u{1F60B}\u{1F60C}\u{1F60D}\u{1F60E}\u{1F60F}\u{1F610}\u{1F611}",
+    "a long ascii part comes first here, then äöü ÄÖÜ ß, then more ascii to the end of it", "e\u{301}e\u{301}e\u{301} combining, and family \u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467} here",
+    "aaaaaaaaaaaaaü", "aaaaaaaaaaaaaaü", "aaaaaaaaaaaaaaaü", "aaaaaaaaaaaaaaaaü", "aaaaaaaaaaaaaaaaaü", "aaaaaaaaaaaa😀", "aaaaaaaaaaaaa😀", "aaaaaaaaaaaaaa😀", "aaaaaaaaaaaaaaa😀", "aaaaaaaaaaaaaaaa😀", "Schöne Grüße aus München", "Jalapeño, crème brûlée"]
+fn whole(s: str) needs { std.sys.Stdio } {
+    let t = "{\"key\": \"${s}\", \"list\": [1, 2.5, -3e10, 12345678901234567, 0.1234567890123456789, 123456789012345678901234567890.5]}"
+    let at = 0u64
+    let ok = try { std.json.skip_value(t, mut at)?
+        true } catch { _ => false }
+    show("${ok} ${at} ${try { std.json.Cursor.new(t).raw()?.len() } catch { _ => 0u64 }}")
+}
+
+fn main() -> u8 needs { std.sys.Stdio } {
+    let wrong = 0u64
+    for row in 0u64..10 {
+        for part in 0u64..5 {
+            let v = quoted(part, BEFORE[row], AFTER[row])
+            let skipped = skip(v)
+            let read = get(v)
+            if skipped != VALID[part] || read != VALID[part] {
+                wrong += 1
+                show("${BEFORE[row]} letters, part ${part}: skip_value ${skipped}, get_str ${read}")
+            }
+        }
+    }
+    show("${wrong} wrong")
+    for s in TEXTS { whole(s) }
+    if wrong == 0 { 42 } else { 1 }
+}

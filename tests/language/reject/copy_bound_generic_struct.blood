@@ -1,0 +1,2 @@
+struct B<T: std.Copy> { x: T }
+fn main() -> u8 { let b = B { x: "a" }; 1 }

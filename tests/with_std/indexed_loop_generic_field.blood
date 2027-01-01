@@ -1,0 +1,14 @@
+@derive(Copy)
+struct E { x: u64 }
+struct S { v: Vec<E> }
+fn step<T: std.Copy>(mut v: Vec<E>, seed: T) -> u8 {
+ for e in v {
+  v[0].x = 0
+  return e.x.to_u8()
+ }
+ 1
+}
+fn main() -> u8 {
+ let s = S { v: [E { x: 42 }, E { x: 1 }] }
+ step(mut s.v, 0u64)
+}

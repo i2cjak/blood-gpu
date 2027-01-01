@@ -1,0 +1,13 @@
+@derive(Copy)
+struct E { x: u64 }
+struct S { v: Vec<E> }
+fn zero(mut s: S) { s.v[0].x = 0 }
+fn main() -> u8 {
+ let s = S { v: [E { x: 42 }, E { x: 1 }] }
+ for e in s.v {
+  let k = e.x
+  zero(mut s)
+  return k.to_u8()
+ }
+ 1
+}

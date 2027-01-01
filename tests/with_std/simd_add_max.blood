@@ -1,0 +1,5 @@
+// + past the limit on simd<i8, 16> traps integer_overflow.
+pub fn main() -> u8 {
+    let r = std.simd.i8x16.splat(std.i8.MAX) + std.simd.i8x16.splat(1i8)
+    if r.lane(0u64) == std.i8.MIN { 42 } else { 7 }
+}

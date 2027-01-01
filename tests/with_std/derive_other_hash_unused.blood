@@ -1,0 +1,4 @@
+pub trait other.Hash { fn hash(x: Self) -> u64; }
+@derive(other.Hash)
+struct P { n: u64 }
+fn main() -> u8 { let p = P { n: 42 }; p.n.to_u8() }

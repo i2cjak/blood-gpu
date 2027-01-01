@@ -1,0 +1,15 @@
+// GAP: 11 levels need more than 16,384 type slots after the retry. Blood returns 42.
+fn one<T: std.Copy>() -> u8 { 42 }
+@derive(Copy) struct L<T> { x: T }
+@derive(Copy) struct S0<T> { a: Option<L<(T, u8)>>, b: Option<L<(T, u16)>> }
+@derive(Copy) struct S1<T> { a: Option<S0<(T, u8)>>, b: Option<S0<(T, u16)>> }
+@derive(Copy) struct S2<T> { a: Option<S1<(T, u8)>>, b: Option<S1<(T, u16)>> }
+@derive(Copy) struct S3<T> { a: Option<S2<(T, u8)>>, b: Option<S2<(T, u16)>> }
+@derive(Copy) struct S4<T> { a: Option<S3<(T, u8)>>, b: Option<S3<(T, u16)>> }
+@derive(Copy) struct S5<T> { a: Option<S4<(T, u8)>>, b: Option<S4<(T, u16)>> }
+@derive(Copy) struct S6<T> { a: Option<S5<(T, u8)>>, b: Option<S5<(T, u16)>> }
+@derive(Copy) struct S7<T> { a: Option<S6<(T, u8)>>, b: Option<S6<(T, u16)>> }
+@derive(Copy) struct S8<T> { a: Option<S7<(T, u8)>>, b: Option<S7<(T, u16)>> }
+@derive(Copy) struct S9<T> { a: Option<S8<(T, u8)>>, b: Option<S8<(T, u16)>> }
+@derive(Copy) struct S10<T> { a: Option<S9<(T, u8)>>, b: Option<S9<(T, u16)>> }
+pub fn main() -> u8 { one<S10<u64>>() }

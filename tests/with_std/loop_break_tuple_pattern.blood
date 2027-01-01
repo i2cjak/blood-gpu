@@ -1,0 +1,10 @@
+// The names of a tuple pattern are copies when the item is.
+struct S { v: Vec<(u64, u64)>, n: u64 }
+fn main() -> u8 {
+ let s = S { v: [(x, x) for x in 40u64..45], n: 0 }
+ let k = 0u64
+ for (a, _) in s.v { s.v[0].0 = 0
+ k = a
+ break }
+ (k + 2).to_u8()
+}

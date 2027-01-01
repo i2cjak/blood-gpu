@@ -1,0 +1,75 @@
+// for i in lo..=hi reaches the largest value of its type and ends there.
+const TOP: u8 = 255
+fn same(x: u8) -> u8 { x }
+fn count(lo: u8, hi: u8) -> u64 {
+    let n: u64 = 0
+    for i in lo..=hi { n = n + 1 }
+    n
+}
+fn signed(lo: i8, hi: i8) -> u64 {
+    let n: u64 = 0
+    for i in lo..=hi { n = n + 1 }
+    n
+}
+fn wide() -> u64 {
+    let hi: u64 = 18446744073709551615
+    let top: i64 = 9223372036854775807
+    let n: u64 = 0
+    for i in hi - 2..=hi { n = n + 1 }
+    for i in top - 3..=top { n = n + 1 }
+    for i in 4294967291u32..=4294967295 { n = n + 1 }
+    n
+}
+fn leaves(hi: u8) -> u64 {
+    let n: u64 = 0
+    for i in 250u8..=hi { if i == 255u8 { continue }
+        n = n + 1 }
+    for i in 250u8..=hi { if i == 253u8 { break }
+        n = n + 1 }
+    let r = for i in 254u8..=hi { if i == 0u8 { break 90u64 } } else { 10u64 }
+    n + r
+}
+@overflow(wrap)
+fn wrapping(lo: u8, hi: u8) -> u64 {
+    let n: u64 = 0
+    for i in lo..=hi { n = n + 1
+        if n > 1000 { return 9999 } }
+    n
+}
+fn written(hi: u8) -> u64 {
+    let n: u64 = 0
+    for i in 250u8..=hi { n = n + 1
+        i = 0
+        continue }
+    n
+}
+fn constant() -> u64 {
+    let n: u64 = 0
+    for i in 250u8..=(254 + 1) { n = n + 1 }
+    for i in 250u8..=(255 - 2) { n = n + 1 }
+    for i in -3i8..=-1 { n = n + 1 }
+    for i in -128i8..=-128 { n = n + 1 }
+    n
+}
+fn main() -> u8 {
+    let n: u64 = 0
+    let lo: u8 = 250
+    for i in lo..=255 { n = n + i.to_u64() % 7 }
+    if n != 17 { return 1 }
+    if count(0, 255) != 256 || count(255, 255) != 1 || count(5, 4) != 0 || count(0, 0) != 1 { return 2 }
+    if signed(-128, 127) != 256 || signed(1, -1) != 0 || signed(-3, -1) != 3 { return 3 }
+    if wide() != 12 { return 4 }
+    if leaves(255) != 18 { return 5 }
+    let m: u64 = 0
+    for i in 253u8..=TOP { for j in same(254)..=same(255) { m = m + 1 } }
+    let end: u8 = 5
+    for i in 0u8..=end { end = 200
+        m = m + 1 }
+    for i in 250u8..=TOP { i = 0
+        m = m + 1 }
+    if m != 18 { return 6 }
+    if wrapping(250, 255) != 6 || wrapping(0, 255) != 256 { return 7 }
+    if written(255) != 6 || written(252) != 3 { return 8 }
+    if constant() != 14 { return 9 }
+    42
+}

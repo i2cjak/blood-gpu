@@ -1,0 +1,13 @@
+// Blood returns 42. An item that may be changed is not used after the change, and the loop is left.
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: Vec<F>, n: u64 }
+fn main() -> u8 {
+ let s = S { v: [F { x: x } for x in 40u64..45], n: 0 }
+ let k = 0u64
+ for e in mut s.v { e.x = 7
+ s.v.push(F { x: 1 })
+ k = 42
+ break }
+ k.to_u8()
+}

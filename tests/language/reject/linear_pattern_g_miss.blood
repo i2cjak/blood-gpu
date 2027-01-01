@@ -1,0 +1,8 @@
+linear struct Tok { id: u64 }
+fn drop_tok(move t: Tok) -> u64 { let Tok { id } = move t; id }
+enum G<T> { A(Option<T>), B }
+pub fn main() -> u8 {
+ let opt: G<Tok> = .A(.Some(Tok { id: 1 }))
+ if move opt is .B {}
+ 42
+}

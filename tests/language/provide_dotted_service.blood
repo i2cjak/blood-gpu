@@ -1,0 +1,11 @@
+// provide { S = L } takes dotted names on both sides.
+namespace a
+pub service S { fn get() -> u8 }
+pub service T { fn t() -> u8 }
+pub layer L: S { fn get() -> u8 { 20u8 } }
+pub layer N: T { fn t() -> u8 { 1u8 } }
+pub fn main() -> u8 {
+    let n = provide { a.S = a.L, a.T = a.N } { a.S.get() + a.T.t() }
+    n = n + provide { a.S = L } { S.get() }
+    n + provide { T = a.N } { a.T.t() }
+}

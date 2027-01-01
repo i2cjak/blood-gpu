@@ -1,0 +1,8 @@
+linear struct Tok { id: u64 }
+fn drop_tok(move t: Tok) -> u64 { let Tok { id } = move t; id }
+linear struct Pair { x: Tok, y: u64 }
+pub fn main() -> u8 {
+ let opt: Pair = Pair { x: Tok { id: 1 }, y: 2 }
+ match move opt { Pair { y, .. } => {} }
+ 42
+}

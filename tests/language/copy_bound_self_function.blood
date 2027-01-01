@@ -1,0 +1,5 @@
+@derive(Copy)
+struct N<T> { x: T, go: fn(N<T>) -> u64 }
+fn f<T: std.Copy>(x: T) -> u64 { 7 }
+pub fn main() -> u8 { let r: N<u64> = N { x: 1, go: |n| 1 }
+ f(r).to_u8() }

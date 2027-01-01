@@ -1,0 +1,6 @@
+fn set(mut n: u64) { n = 42 }
+pub fn main() -> u8 {
+    let n = 1u64;
+    set(mut { n; });
+    n.to_u8()
+}

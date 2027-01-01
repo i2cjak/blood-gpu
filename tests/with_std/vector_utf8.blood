@@ -1,0 +1,25 @@
+// std functions that use integer vectors: lane overflow traps outside @overflow(wrap).
+fn show(s: str) needs { std.sys.Stdio } { std.sys.Stdio.eprintln(s) }
+fn fill(n: u64, k: u64) -> Vec<u8> {
+    let v = Vec.new<u8>()
+    for i in 0..n { v.push(((i * k + 11 * (i / 7) + k) % 256).to_u8()) }
+    v
+}
+const TEXTS: [str; 12] = ["", "a", "plain ascii only", "größer als fünf", "日本語のテキストです", "mixed ascii and 日本語 and \u{1F600} emoji \u{1F680}",
+    "0123456789012345678901234567890123456789012345678901234567890123456789", "éééééééééééééééééééééééééééééééééééééééééééééééééééé",
+    "漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字漢字", "\u{1F600}\u{1F601}\u{1F602}\u{1F603}\u{1F604}\u{1F605}\u{1F606}\u{1F607}\u{1F608}\u{1F609}\u{1F60A}\u{1F60B}\u{1F60C}\u{1F60D}\u{1F60E}\u{1F60F}\u{1F610}\u{1F611}",
+    "a long ascii part comes first here, then äöü ÄÖÜ ß, then more ascii to the end of it", "e\u{301}e\u{301}e\u{301} combining, and family \u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467} here"]
+fn run() needs { std.sys.Stdio } {
+    for s in TEXTS { for r in 0..4u64 {
+        let d = Vec.new<u8>()
+        for i in 0..s.len { d.push(s.byte(i)) }
+        for i in 0..r { d.push(65u8) }
+        show("${std.text.char_count(s)} ${std.text.grapheme_count(s)} ${std.text.str_width(s)} ${std.bytes.is_valid_utf8(d.view_of())} ${std.bytes.count_byte(d.view_of(), 97u8)}")
+        if d.len() > 5 { d[d.len() - 3] = 200u8 }
+        show("${std.bytes.is_valid_utf8(d.view_of())}")
+    } }
+}
+fn main() -> u8 needs { std.sys.Stdio } {
+    run()
+    42
+}

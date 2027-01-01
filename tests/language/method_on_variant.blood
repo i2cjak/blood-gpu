@@ -1,0 +1,5 @@
+// A method on a variant that is written as a path.
+@derive(Copy)
+enum S { A, B, C { x: u8 } }
+fn S.num(s: S) -> u8 { match s { .A => 1, .B => 2, .C { x } => x } }
+fn main() -> u8 { S.A.num() * 10 + S.B.num() }

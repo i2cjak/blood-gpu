@@ -38,12 +38,12 @@ static std::vector<int> starts; // where each file of the request begins
 // these items again: the first one counts, so both spellings of a name mean the same item.
 static const char prelude[]=
  "@derive(Eq,Copy)enum std.sys.IoKind{NotFound,Denied,Exists,NotDir,IsDir,Invalid,Other{code:i32},NotEmpty,TimedOut,BrokenPipe,UnexpectedEof,WouldBlock,NotPermitted}"
- "@derive(Eq)struct std.sys.IoError{kind:std.sys.IoKind,path:str}@prelude struct std.Malformed{at:u64}"
+ "@derive(Eq)struct std.sys.IoError{kind:std.sys.IoKind,path:str}@prelude @derive(Eq,Show,Copy)struct std.Malformed{at:u64}"
  "@prelude enum std.Ordering{Less,Equal,Greater}@prelude trait std.Eq{fn eq(a:Self,b:Self)->bool}@prelude trait std.Ord{fn cmp(a:Self,b:Self)->Ordering;fn unordered(v:Self)->bool}@prelude trait std.Clone{fn clone(a:Self)->Self}struct std.Range{cur:u64,end:u64}"
  "@prelude enum std.Option<T>{None,Some{value:T}}@prelude enum std.Result<T,E>{Ok{value:T},Err{error:E}}\n";
 // What the server keeps on the card between requests: the text, tokens, items, names and types of
 // everything loaded before the first one. Requests only read it, and continue behind it.
-static struct{int bytes=0,tokens=0,items=0,names=0,types=0;U writers=0;std::vector<int> files;}kept;
+static struct{int bytes=0,tokens=0,items=0,names=0,types=0;U writers=0;bool linear=false;std::vector<int> files;}kept;
 // Appends every file and a newline after each. Returns the size, or 0 after reporting an error.
 size_t load(const std::vector<string>&args){
  size_t n=0;starts.clear();
@@ -67,25 +67,26 @@ KERNEL void headStart(const volatile bool*started){U t=nanoseconds();while(!*sta
 // Brings the first n bytes of source.data, which hold the files in starts, up to allocated IR, and
 // if `measured` up to the length of their code. `checking` stops after the ownership check. Function bodies go to `bodies`. Leaves the number
 // of items in count. False with an error in r.
-bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured,bool checking=false){
+bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured,bool checking,U growth,int minimum){
  static Buffer input,tokens,members,report,decl,func,output,heads,table;
  // The text of a request starts at a multiple of 8, so words of it can be read at once.
  int P=kept.bytes,T=kept.tokens,I=kept.items;
  int cap=n/8+1,files=(n+4)&~3,total=kept.files.size()+starts.size(),bytes=files+total*sizeof(int);
- // Code must end below the data segment.
- int room=std::min<size_t>(Heap-Base-4096,size_t(n)*64+65536+(library.items?LibraryCode:0)),names=0;
+ // Expanded operations can outgrow the source-based code estimate as well.
+ // Keep the same upper bound below the data segment on every replay.
+ int room=std::min<size_t>(Heap-Base-4096,size_t(n)*64+65536+growth+(library.items?LibraryCode:0)),names=0;
  // File starts travel behind the text, in the same upload.
  int*where=(int*)(source.reserve(bytes,n+1)+files);
  std::copy(kept.files.begin(),kept.files.end(),where);
  for(size_t j=0;j<starts.size();j++)where[kept.files.size()+j]=P+starts[j];
  char*s=input.grow<char>(P+bytes+8,P);
  Token*t=tokens.grow<Token>(T+n+Before+After,T?T+Before:0)+Before;
- Source text{s,t,report.get<Report>(1),heads.get<int>(cap)-I,(int*)(s+P+files),P+n,cap,total,I,T,P};
+ Source text{s,t,report.get<RequestReport>(1),heads.get<int>(cap)-I,(int*)(s+P+files),P+n,cap,total,I,T,P};
  Source part=text;part.s+=P;part.t+=T;part.n=n; // what the frontend reads
  GPU(cudaMemcpy(part.s,source.data,bytes,cudaMemcpyHostToDevice));
  auto reset=[&]{r={};r.writers=kept.writers;r.entry=checking?CheckPackage:-1;GPU(cudaMemcpy(text.r,&r,sizeof r,cudaMemcpyHostToDevice));};
  reset(); // a blocking copy, so before the device timer starts
- profile.host("upload");profile.mark("begin");
+ if(!growth&&minimum==MinTypeSlots){profile.host("upload");profile.mark("begin");}else profile.retry();
  // Waiting for the exact item count idles the device, so only sources too large for buffers
  // sized by the most items that fit do it.
  bool exact=n>4<<20;
@@ -99,16 +100,16 @@ bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured,bool che
  if(!r.error)text.cap=cap=std::max(1,r.nf-I);}
  if(!exact||!r.error){
  names=tableSize(cap);int*slot=table.grow<int>(kept.names+names,kept.names);
- g=Job{text,decl.grow<Decl>(I+cap,I),func.grow<Function>(I+cap,I),checking?nullptr:output.get<unsigned char>(room),room,{slot+kept.names,names-1},reserveTypes(n,text.r,P,kept.types)};
+ g=Job{text,decl.grow<Decl>(I+cap,I),func.grow<Function>(I+cap,I),checking?nullptr:output.get<unsigned char>(room),room,{slot+kept.names,names-1},reserveTypes(n,I+cap,text.r,P,kept.types,minimum)};
  // See place() in tree.cuh.
  static int*home=nullptr;
- int*pool=members.grow<int>(4*size_t(T+n+After),4*size_t(T));
+ int*pool=members.grow<int>(MemberLists*size_t(T+n+After),MemberLists*size_t(T));
  if(I&&pool!=home)rebase<<<(I+63)/64,64>>>(g.d,pool-home,I);
  home=pool;
  if(I)g.names.kept=kept.names|(library.items>0);
  items<<<(cap+63)/64,64>>>(g,pool);
  profile.mark("items");
- count=allot(g,exact?r.nt:-1,r,bodies);}
+ count=allot(g,exact?r.nt:-1,r,bodies,growth!=0);}
  if(special||!r.special)break;
  special=true;profile.retry();reset();}
  special=r.special;
@@ -117,15 +118,21 @@ bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured,bool che
  // alone is slower: the stack is laid out for 32 lanes, so each word it saves fills a cache line.
  // Past the warps the card can hold at once, dense packing wins. Measured crossover: between 1060
  // and 2048 functions.
- bool laws=(r.features&1)||!g.base;
+ bool laws=(r.features&FeatureLaws)||!g.base;
  bool small=count<=1280;
  int lanes=small?2:64,blocks=(count+lanes-1)/lanes;
+ // One head and one seed per declaration, at most one edge per type
+ // name in the source. No retained declaration is changed by an app.
+ static Buffer payloads;
+ int2*graph=(r.features&HasEnums)&&(kept.linear||(r.features&HasLinearType))?
+     payloads.get<int2>(2*count+r.nt-g.from):nullptr;
  profile.mark("allot");
  signatures<<<blocks,lanes>>>(g);
  profile.mark("signatures");
+ if(graph){payloadGraph<<<1,64>>>(g,graph);profile.mark("payloadGraph");}
  if(small){
  parse<<<blocks,lanes>>>(g,Everyone);
- if(r.features&4)finishLayouts(g,count);
+ if(r.features&FeatureLayouts)finishLayouts(g,count);
  profile.mark("parse");
  resolve<<<blocks,lanes>>>(g,Everyone);
  if(laws)checkLaws(g,count);
@@ -158,7 +165,7 @@ bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured,bool che
  GPU(cudaStreamWaitEvent(nullptr,open));headStart<<<1,1>>>(&text.r->started);}
  parse<<<blocks,lanes>>>(g,most);
  // main cannot be generic, so only the ordinary stream adds edges.
- if(r.features&4)finishLayouts(g,count);
+ if(r.features&FeatureLayouts)finishLayouts(g,count);
  profile.mark("parse");
  if(beside){
  GPU(cudaEventRecord(parsed));GPU(cudaStreamWaitEvent(side,parsed));
@@ -189,7 +196,37 @@ bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured,bool che
  GPU(cudaStreamWaitEvent(nullptr,done));
  profile.mark("main");}}
  return true;}
-// Synthesizes shared/recursive clone functions into each requested Struct/Enum's unused g.f[decl] slot.
+// Read the counter only on exhaustion. All parse and lowering workers contribute
+// before the normal final report download, including the side stream.
+static bool retryArena(const Job&g,Report&r,U&growth){
+ if(!(r.special&GrowBody))return false;
+ bool shortStage=r.pos==LastParse||r.pos==LastResolve;
+ if(r.error&&!shortStage&&!r.typesFull)return false;
+ RequestReport rep;
+ GPU(cudaMemcpy(&rep,static_cast<RequestReport*>(g.r),sizeof rep,cudaMemcpyDeviceToHost));
+ if(!rep.growth||rep.growth>LowerGrowthLimit-growth){
+ // A kept item already carries its own failure. Unrelated items survive.
+ if(shortStage)r.pos=rep.firstShort;
+ return false;}
+ if(getenv("BLOOD_ARENA_LOG"))fprintf(stderr,"retry %s: %llu additional bytes, first at %d\n",r.pos==LastParse?"parse":"lowering",rep.growth,rep.firstShort-g.bytes);
+ growth+=rep.growth;return true;}
+// Both capacity signals arrive in the normal final report. Retain body
+// shifts across table growth and the enlarged table across body retries.
+// A library has a fixed table. Only application slots can grow, once.
+template<class Finish>
+static bool runRequest(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured,bool checking,Finish finish){
+ U growth=0;int minimum=MinTypeSlots;
+ for(;;){
+ if(!analyse(n,g,count,bodies,r,measured,checking,growth,minimum))return false;
+ finish();
+ bool table=r.typesFull&&g.base&&minimum==MinTypeSlots&&g.types.mask+1<int(MaxSource/16);
+ if(r.typesFull&&!table)return true;
+ bool arena=retryArena(g,r,growth);
+ // A deferred body expansion already changed its per-item shifts. Never
+ // replay those shifts without charging their full allocation.
+ if(!arena&&(!table||(r.special&GrowBody)))return true;
+ if(table)minimum=std::min(4*(g.types.mask+1),int(MaxSource/16));}}
+// Synthesizes shared/recursive clone functions into each requested Struct/Enum's g.f[decl] slot, beside the defaults of its fields.
 // Launched only when Report.needClone > 0 (zero launches and zero memory on ordinary programs).
 KERNEL void markClones(Job g){
  INDEX+g.base;if(g.r->error||i>=g.r->nf)return;
@@ -208,11 +245,14 @@ KERNEL void markLibraryClones(Job g){
 KERNEL void emitClones(Job g,char*base,int stride,int maxSlots,int*cursor){
  INDEX+g.base;if(g.r->error||i>=g.r->nf)return;
  Decl&d=g.d[i];if(!(d.flags&NeedClone)||(d.flags&HasCloneFn))return;
+ if(g.r->needClone>maxSlots)return; // all workers see the same number
  int slot=atomicAdd(cursor,1);
  if(slot>=maxSlots){g.fail(8,d.name);return;}
  char*p=base+U(slot)*U(stride);
  int maxOps=(stride-64*int(sizeof(Local))-64*int(sizeof(int)))/int(sizeof(Op)+sizeof(int));
  Function own{};own.ops=maxOps;own.names=64;
+ // The slot holds the defaults of its fields already, which later calls copy, see Lower::fetch.
+ own.tree=g.f[i].tree;own.nodes=g.f[i].nodes;
  own.ir=(Op*)p;p+=U(maxOps)*sizeof(Op);
  own.locals=(Local*)p;p+=64*sizeof(Local);
  own.pc=(int*)p;p+=U(maxOps+1)*sizeof(int);
@@ -227,30 +267,43 @@ KERNEL void emitClones(Job g,char*base,int stride,int maxSlots,int*cursor){
  l.emit(Ret);
  if(localReport.error)own.no=0;
  g.f[i]=own;}
-KERNEL void allocateClones(Job g){
+KERNEL void allocateClones(Job g,int maxSlots){
  int i=g.base+blockIdx.x;
- if(g.r->error||i>=g.r->nf||!(g.d[i].flags&NeedClone)||(g.d[i].flags&HasCloneFn)||!g.f[i].no)return;
+ if(!blockIdx.x&&!threadIdx.x&&g.r->needClone<=maxSlots)g.r->needClone=0; // the stages behind may run
+ if(g.r->error||g.r->needClone>maxSlots)return; // nothing was built
+ if(i>=g.r->nf||!(g.d[i].flags&NeedClone)||(g.d[i].flags&HasCloneFn)||!g.f[i].no)return;
  __syncwarp();
  if(!threadIdx.x)g.d[i].flags|=HasCloneFn;
  __syncwarp();
  allocateFor(g,i);}
-inline void buildClones(Job g,int count,Buffer&bodies,Report&r){
+// The host does not wait here: each round trip costs as much as a stage. markClones finds more types than the `known`
+// ones, so there is room for some. If that is too little, nothing is built, needClone keeps the full number, and the
+// caller, who reads the report anyway, comes again with it.
+inline void buildClones(Job g,int count,Buffer&bodies,int known){
  static Buffer cur;
  constexpr int Stride=32768;
- int blocks=(count+63)/64;
- markClones<<<blocks,64>>>(g);
- GPU(cudaMemcpy(&r,g.r,sizeof r,cudaMemcpyDeviceToHost));
- if(r.error||!r.needClone)return;
+ int blocks=(count+63)/64,slots=std::max(known,64);
  int*cursor=cur.get<int>(1);
- GPU(cudaMemset(cursor,0,sizeof(int)));
- char*base=bodies.get<char>(size_t(r.needClone)*Stride);
- emitClones<<<blocks,64>>>(g,base,Stride,r.needClone,cursor);
- allocateClones<<<count,32>>>(g);
- GPU(cudaMemcpy(&r,g.r,sizeof r,cudaMemcpyDeviceToHost));}
+ char*base=bodies.get<char>(size_t(slots)*Stride);
+ markClones<<<blocks,64>>>(g);
+ GPU(cudaMemsetAsync(cursor,0,sizeof(int)));
+ emitClones<<<blocks,64>>>(g,base,Stride,slots,cursor);
+ allocateClones<<<count,32>>>(g,slots);}
 // Compiles the prelude and the files of a library, and keeps them for all later requests. A file the
 // frontend cannot read is left out. BLOOD_LIBRARY_LOG names a file for everything that failed.
 void keep(std::vector<string> files){
  static Buffer bodies,cloneBodies;
+ // Pin the library input once. Growing it file by file pins a new buffer,
+ // copies the prefix and unpins the old one on every growth. Sizes are a
+ // hint only: load() still checks the open files and can grow the buffer.
+ if(!files.empty()){
+ size_t hint=sizeof prelude+16+sizeof(int); // padding and the prelude's file offset
+ for(const auto&file:files){
+ std::error_code ec;auto bytes=std::filesystem::file_size(file,ec);
+ constexpr size_t extra=1+sizeof(int); // newline and file offset
+ if(ec||bytes>MaxSource||hint+extra+bytes>MaxSource){hint=0;break;}
+ hint+=extra+bytes;}
+ if(hint)source.reserve(hint,0);}
  std::ofstream log;if(const char*to=getenv("BLOOD_LIBRARY_LOG"))log.open(to);
  for(;;){
  std::vector<string>args{""};args.insert(args.end(),files.begin(),files.end());
@@ -262,8 +315,8 @@ void keep(std::vector<string> files){
  starts.insert(starts.begin(),0);n+=start;
  while(n%8)source.data[n++]='\n';
  Job g;int count;Report r{};
- bool fine=analyse(n,g,count,bodies,r,false);
- if(fine)GPU(cudaMemcpy(&r,g.r,sizeof r,cudaMemcpyDeviceToHost));
+ bool fine=runRequest(n,g,count,bodies,r,false,false,[&]{
+ GPU(cudaMemcpy(&r,g.r,sizeof r,cudaMemcpyDeviceToHost));});
  if(r.error){
  int at=std::upper_bound(starts.begin(),starts.end(),r.where())-starts.begin()-1;
  if(at<1||fine){std::cerr<<"the library does not load: "<<errors[r.error]<<" at byte "<<r.where()<<"\n";exit(2);}
@@ -272,7 +325,9 @@ void keep(std::vector<string> files){
  if(!files.empty()){
  markLibraryClones<<<(count+63)/64,64>>>(g);
  GPU(cudaMemcpy(&r,g.r,sizeof r,cudaMemcpyDeviceToHost));}
- if(r.needClone)buildClones(g,count,cloneBodies,r);
+ while(r.needClone&&!r.error){
+ buildClones(g,count,cloneBodies,r.needClone);
+ GPU(cudaMemcpy(&r,g.r,sizeof r,cudaMemcpyDeviceToHost));}
  // The prelude alone names nothing that a request would have to follow.
  if(!files.empty())linkLibrary(g,r.nt,r.nf);
  std::vector<U>failed(r.nf);std::vector<Decl>items;
@@ -299,7 +354,7 @@ void keep(std::vector<string> files){
  for(int j=0;j<r.nf;j++)if(blocked[j]&&!failed[j]){
  line(log,tokens[items[j].name].pos);log<<": waits for ";line(log,blocked[j]>>32);log<<"\n";}}
  if(log)log<<files.size()<<" files, "<<r.nf<<" items, "<<own<<" failed, "<<all<<" unusable\n";}
- kept.files=starts;kept.bytes=n;kept.tokens=r.nt+After;kept.items=r.nf;kept.names=g.names.mask+1;kept.types=g.types.mask+1;kept.writers=r.writers;
+ kept.linear=r.features&HasLinearType;kept.writers=r.writers;kept.files=starts;kept.bytes=n;kept.tokens=r.nt+After;kept.items=r.nf;kept.names=g.names.mask+1;kept.types=g.types.mask+1;
  return;}}
 int compile(const std::vector<string>&args){
  if(args.size()<2){std::cerr<<"usage: blood-gpu [--profile] [--std DIR] (OUTPUT | --check) INPUT.blood [...] or --server (tab-separated requests)\n";return 2;}
@@ -308,14 +363,15 @@ int compile(const std::vector<string>&args){
  int n=load(args);if(!n)return 2;
  profile.host("read");
  Job g;int count;Report r;
- if(!analyse(n,g,count,scratch,r,!library.items&&!checking,checking)){std::cerr<<errors[r.error]<<" at byte "<<r.where()-kept.bytes<<"\n";return 1;}
+ bool fine=runRequest(n,g,count,scratch,r,!library.items&&!checking,checking,[&]{
  static Buffer cloneScratch;
  if(library.items){
  // Retained clone bodies already exist. With no local target, allot supplied
  // everything publishUsed needs, so enqueue reach without a host round trip.
  if(r.features&LocalCloneTarget)GPU(cudaMemcpy(&r,g.r,sizeof(r),cudaMemcpyDeviceToHost));
- if(r.needClone&&!r.error){
- buildClones(g,count,cloneScratch,r);
+ while(r.needClone&&!r.error){
+ buildClones(g,count,cloneScratch,r.needClone);
+ GPU(cudaMemcpy(&r,g.r,sizeof(r),cudaMemcpyDeviceToHost));
  profile.mark("clones");}
  if(!r.error)publishUsed(g,count,r.nt-kept.tokens+1,checking);
  GPU(cudaGetLastError());
@@ -328,11 +384,14 @@ int compile(const std::vector<string>&args){
  profile.mark("publish");}
  GPU(cudaGetLastError());
  GPU(cudaMemcpy(&r,g.r,sizeof(r),cudaMemcpyDeviceToHost));
- if(r.needClone&&!r.error){
+ // The stages above did nothing if a clone function was missing, see Report::idle.
+ while(r.needClone&&!r.error){
  // A second publication must not overwrite the first pass in profile JSON.
- buildClones(g,count,cloneScratch,r);
+ buildClones(g,count,cloneScratch,r.needClone);
  profile.mark("clones");
- if(!r.error&&!checking){
+ if(!checking){
+ // layout replaced the helper flags with the first ELF length. Measure them afresh.
+ GPU(cudaMemsetAsync(&g.r->bytes,0,sizeof(g.r->bytes)));
  generateWarp<<<count,32>>>(g,Everyone);
  profile.mark("generate2");
  layout<<<1,256>>>(g);
@@ -341,6 +400,8 @@ int compile(const std::vector<string>&args){
  profile.mark("publish2");}
  GPU(cudaGetLastError());
  GPU(cudaMemcpy(&r,g.r,sizeof(r),cudaMemcpyDeviceToHost));}}
+ });
+ if(!fine){std::cerr<<errors[r.error]<<" at byte "<<r.where()-kept.bytes<<"\n";return 1;}
  profile.host("compile");
  if(r.error){std::cerr<<errors[r.error]<<" at byte "<<r.where()-kept.bytes<<"\n";return 1;}
  if(checking){profile.print();return 0;}
@@ -368,7 +429,10 @@ int main(int argc,char**argv){
  string f=e.path();auto rel=e.path().lexically_relative(root);
  if(f.size()>6&&f.substr(f.size()-6)==".blood"&&rel!="package.blood"&&rel!="workspace.blood"&&f.find("_tests.blood")==string::npos&&f.find("_fixture")==string::npos)files.push_back(f);}
  std::sort(files.begin(),files.end());argc-=2;argv+=2;}
- keep(files);profile.on=timed;
+ // The library is loaded before the first request. A full card ends the server here, with the same words as later.
+ try{keep(files);}
+ catch(const std::bad_alloc&){std::cerr<<"out of memory\n";return 2;}
+ profile.on=timed;
  if(argc!=2||string(argv[1])!="--server")return attempt({argv+1,argv+argc});
  string line;
  while(std::getline(std::cin,line)){

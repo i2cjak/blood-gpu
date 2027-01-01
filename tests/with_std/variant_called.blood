@@ -1,0 +1,11 @@
+// A method called on a variant without fields, which looks like a path until its enum is found.
+enum E { A, B(u64) }
+fn E.own(a: E) -> u64 { match a { .A => 7, .B(n) => n } }
+trait M { fn of(a: Self) -> u64 }
+impl M for E { fn of(a: E) -> u64 { match a { .A => 70, .B(n) => n * 10 } } }
+@derive(std.Eq, std.Ord)
+enum C { Red, Green }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("${E.A.own()} ${E.B(2).own()} ${E.A.of()} ${E.B(2).of()}\n")?
+    std.sys.Stdio.write_out("${C.Red.eq(C.Red)} ${C.Red.eq(C.Green)} ${C.Red.cmp(C.Green)}\n")?
+    0 }

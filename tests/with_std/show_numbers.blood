@@ -1,0 +1,13 @@
+// Whole numbers at their borders and truth values, inside derived types.
+@derive(std.Show)
+struct I { a: i8, b: i16, c: i32, d: i64 }
+@derive(std.Show)
+struct U { a: u8, b: u16, c: u32, d: u64, e: bool, f: () }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("${I { a: -128, b: -32768, c: -2147483648, d: -9223372036854775808 }}\n")?
+    std.sys.Stdio.write_out("${I { a: 127, b: 32767, c: 2147483647, d: 9223372036854775807 }}\n")?
+    std.sys.Stdio.write_out("${U { a: 255, b: 65535, c: 4294967295, d: 18446744073709551615, e: true, f: () }} ${U { a: 0, b: 0, c: 0, d: 0, e: false, f: () }}\n")?
+    let c: u8 = 'a'
+    std.sys.Stdio.write_out("$c ${(c, true)}\n")?
+    0
+}

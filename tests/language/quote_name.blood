@@ -1,0 +1,14 @@
+// Directly in the head of if, for and match, quote before a brace is a name.
+fn id(b: bool) -> bool { b }
+pub fn main() -> u8 {
+    let quote: bool = true
+    let n = 0u8
+    if quote { n = n + 1u8 }
+    if n == 1u8 && quote { n = n + 2u8 }
+    if !quote { n = 100u8 }
+    if id(quote) { n = n + 4u8 }
+    if (quote) { n = n + 8u8 }
+    match quote { true => n = n + 16u8, false => n = 100u8 }
+    while quote { n = n + 11u8; quote = false }
+    n
+}

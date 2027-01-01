@@ -1,0 +1,7 @@
+// A slice that another call returned is passed next to its own array lent as mut.
+fn both(v: [u8], mut w: [u8]) -> u64 { w[0] = 9u8
+ v[0].to_u64() }
+fn id(v: [u8]) -> [u8] { v }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ both(id(a[..]), mut a).to_u8() }

@@ -1,0 +1,3 @@
+fn main() -> u8 { let c = false
+ let v = if c { Option.Some(3u64) } else { Option.None<u64> }
+ if v is .None { 42 } else { 1 } }

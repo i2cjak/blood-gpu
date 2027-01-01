@@ -1,0 +1,3 @@
+enum M { Key, B }
+fn M.Key() -> u8 {42}
+pub fn main() -> u8 { 42 }

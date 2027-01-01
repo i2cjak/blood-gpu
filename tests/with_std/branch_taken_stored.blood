@@ -1,0 +1,13 @@
+struct R { x: Vec<u64> }
+struct S { v: R, w: R }
+fn drop_r(move a: R) -> () { }
+fn bump(mut a: R) -> () { a.x[0] = 0 }
+fn read(a: R) -> u64 { a.x[0] }
+fn main() -> u8 {
+ let s = S { v: R { x: [42, 1] }, w: R { x: [42, 1] } }
+ let c = s.v.x[0] == 42
+ let o: Option<R> = .None
+ let v = if c { s.v } else { R { x: [7, 1] } }
+ let z = (v, 1u64)
+ s.v.x[0].to_u8()
+}

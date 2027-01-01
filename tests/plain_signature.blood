@@ -1,0 +1,22 @@
+// Signatures of scalar types are read on a path of their own. Each of these but the first three leaves it.
+fn none() -> u8 { 1 }
+fn nothing(x: u64) { let _y = x }
+fn plain(a: u8, b: bool, c: i32, d: f64, e: str,) -> bool { b && a == 1 && c == 2 && d > 1.0 && e.len() == 2 }
+fn lines(
+    a: u64
+    b: u64
+) -> u64 { a + b }
+fn changes(mut a: u64) { a += 1 }
+fn skips(_: u64, _: u64) -> u64 { 3 }
+fn least(a: u64) -> u64
+    requires a > 1
+{ a - 1 }
+fn pair(a: (u64, u64)) -> u64 { a.0 + a.1 }
+fn preset(a: u64, b: u64 = 4) -> u64 { a + b }
+pub fn main() -> u8 {
+    let n: u64 = 5
+    nothing(n)
+    changes(mut n)
+    if !plain(1, true, 2, 1.5, "ab") { return 1 }
+    (none().to_u64() + lines(n, 7) + skips(1, 2) + least(4) + pair((5, 6)) + preset(5)).to_u8()
+}

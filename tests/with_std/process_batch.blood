@@ -1,0 +1,16 @@
+// Several programs at a time, and output that is no text.
+fn end(e: std.sys.Exit) -> str {
+    match e { .Code { code } => "code ${code}", .Signal { number } => "signal ${number}", .Unknown => "unknown" }
+}
+fn all() needs { std.sys.Stdio, std.sys.Process } fails { std.sys.IoError } {
+    let cmds: Vec<std.sys.Command> = Vec.new()
+    for i in 0u64..9 { let c = std.sys.argv_command(["sh", "-c", "echo ${i}; exit ${i}"]); c.stdout = .Capture; cmds.push(c) }
+    for o in std.sys.run_batch(cmds, 4)? { std.sys.Stdio.eprintln("${end(o.status)} ${o.stdout.trim()}") }
+    let p = std.sys.argv_command(["printf", "\\377\\000a"])
+    p.stdout = .Capture
+    let b = std.sys.run_bytes(p, 100)?
+    std.sys.Stdio.eprintln("${b.stdout.len()} ${b.stdout[0]} ${b.stdout[1]} ${b.stdout[2]}")
+}
+fn main() needs { std.sys.Stdio, std.sys.Process } {
+    try { all()? } catch { std.sys.IoError { path, .. } => std.sys.Stdio.eprintln("failed: ${path}") }
+}

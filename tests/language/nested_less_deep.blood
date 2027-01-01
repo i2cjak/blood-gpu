@@ -1,0 +1,24 @@
+// `<` on derived structs nested four levels deep.
+@derive(Eq, Ord)
+struct S0 { n: u8 }
+@derive(Eq, Ord)
+struct S1 { n: S0, k: u8 }
+@derive(Eq, Ord)
+struct S2 { n: S1, k: u8 }
+@derive(Eq, Ord)
+struct S3 { n: S2, k: u8 }
+@derive(Eq, Ord)
+struct S4 { n: S3, k: u8 }
+fn mk(n: u8) -> S4 {
+    let v0 = S0 { n }
+    let v1 = S1 { n: v0, k: 1 }
+    let v2 = S2 { n: v1, k: 1 }
+    let v3 = S3 { n: v2, k: 1 }
+    let v4 = S4 { n: v3, k: 1 }
+    v4
+}
+pub fn main() -> u8 {
+    let a = mk(1)
+    let b = mk(2)
+    if a < b { 42 } else { 1 }
+}

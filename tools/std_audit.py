@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Upstream Blood stdlib/examples/apps blocker audit and backend differential runner.
+"""Audit upstream Blood examples, standard library code and apps, and run differential tests.
 
 Usage:
   python3 tools/std_audit.py --audit              # Scan ref/blood/{examples,std,apps} & emit report
@@ -39,7 +39,7 @@ for _name, _folder in dict(
 
 TRAP_RE = re.compile(rb"blood trap:\s*([a-z0-9_]+)")
 
-# Feature detectors split into the backend (lowering/ABI/x86/runtime) vs the frontend (parser/types).
+# Group feature detectors by compiler stage.
 BACKEND_PATTERNS: dict[str, re.Pattern[str]] = {
     "int_widths_narrow": re.compile(r"\b(u16|u32|i8|i16|i32|usize|isize)\b"),
     "float_f32_f64": re.compile(r"\b(f32|f64)\b|\d+\.\d+(f32|f64)?\b"),
@@ -219,13 +219,13 @@ def run_audit(gpu_bin: Path) -> None:
     )
     (OUT_DIR / "audit_report.json").write_text(json.dumps(report, indent=2) + "\n")
 
-    md = ["# Upstream Blocker Audit\n"]
+    md = ["# Upstream Compatibility Audit\n"]
     md.append(
         f"Scanned **{len(all_files)}** upstream files "
         f"({len(examples)} examples, {len(std_files)} core stdlib, {len(app_files)} apps). "
         f"Current `build/blood-gpu` compiles **{report['summary']['gpu_ok']}/{len(all_files)}**.\n"
     )
-    md.append("## Backend blockers (Lowering / ABI / x86-64 / Runtime)\n")
+    md.append("## Lowering, ABI, x86-64 and Runtime Blockers by File Count\n")
     md.append("| Feature | Total Files | Examples | Core Std | Apps |")
     md.append("|---|---:|---:|---:|---:|")
     for k, total in backend_counts.most_common():
@@ -233,13 +233,13 @@ def run_audit(gpu_bin: Path) -> None:
             f"| `{k}` | {total} | {backend_by_group['examples'][k]} | "
             f"{backend_by_group['core_std'][k]} | {backend_by_group['apps'][k]} |"
         )
-    md.append("\n## Frontend dependencies (Parser / Types)\n")
+    md.append("\n## Parser and Type System Dependencies by File Count\n")
     md.append("| Feature | Files |")
     md.append("|---|---:|")
     for k, total in frontend_counts.most_common():
         md.append(f"| `{k}` | {total} |")
     md.append("\n## Upstream Examples Current `blood-gpu` Status\n")
-    md.append("| File | Lines | `blood-gpu` result | backend features |")
+    md.append("| File | Lines | `blood-gpu` result | Backend features |")
     md.append("|---|---:|---|---|")
     for r in file_rows:
         if r["group"] != "examples":
@@ -254,7 +254,7 @@ def run_audit(gpu_bin: Path) -> None:
     )
     (OUT_DIR / "audit_report.md").write_text("\n".join(md) + "\n")
     print(f"Wrote {OUT_DIR / 'audit_report.md'} and {OUT_DIR / 'audit_report.json'}")
-    print("\nTop backend blockers:")
+    print("\nMost common backend blockers")
     for k, total in backend_counts.most_common(12):
         print(
             f"  {k:26s} total={total:2d} (ex={backend_by_group['examples'][k]:2d}, "

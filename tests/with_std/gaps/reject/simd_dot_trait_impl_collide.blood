@@ -1,0 +1,4 @@
+// GAP: impl Trait for simd<T, N> is accepted here while Blood refuses impl target cannot be a simd vector type
+trait MySimd { fn reduce_add(v: Self) -> u8 }
+impl MySimd for simd<u8, 16> { fn reduce_add(v: simd<u8, 16>) -> u8 { 99u8 } }
+pub fn main() -> u8 { std.simd.u8x16.splat(1u8).reduce_add() }

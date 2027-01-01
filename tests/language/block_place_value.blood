@@ -1,0 +1,7 @@
+fn set(mut v: u64) -> () { v = 42 }
+pub fn main() -> u8 {
+    let n = 7u64;
+    let g: fn(mut u64) -> () = set;
+    g(mut { n });
+    n.to_u8()
+}

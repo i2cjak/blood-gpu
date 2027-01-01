@@ -1,0 +1,11 @@
+// Alternatives bind the same names, in any order, and may leave fields out.
+enum E { A { x: u8, y: u8 }, B { z: u8, w: u8 }, C, D(u8), F(u8, u8) }
+fn m(e: E) -> u8 { match e { .A { x: p, y: q } | .B { w: q, z: p } => p - q, .D(x) | .F(x, _) => x, .C => 0u8 } }
+fn w(e: E) -> u8 { match e { .A { x: _, .. } | .C => 1u8, _ => 2u8 } }
+fn o(e: Option<E>) -> u8 { match e { .Some(.A { x, .. } | .B { z: x, .. }) => x, _ => 3u8 } }
+fn i(e: E) -> u8 { if (e is .A { x: _, .. } | .B { z: _, .. }) { 4u8 } else { 5u8 } }
+pub fn main() -> u8 {
+    let n = m(E.A { x: 9u8, y: 2u8 }) + m(E.B { z: 9u8, w: 3u8 }) + m(E.D(1u8)) + m(E.F(2u8, 90u8)) + m(E.C)
+    n = n + w(E.C) + w(E.D(0u8)) + o(.Some(E.B { z: 8u8, w: 0u8 })) + o(.None)
+    n + i(E.B { z: 0u8, w: 0u8 }) + i(E.C) + 3u8
+}

@@ -8,6 +8,7 @@
 enum {Deferred=-4,        // Local.name. ty=first operation of the action, ref=the flags below
  OnError=1,MayFail=2};    // an errdefer. An action whose own error is in the local before it
 static_assert(Deferred>=-Before);
+static_assert(Deferred!=Showing);
 // Where an error goes inside the current function: to a catch clause, or out of an action.
 struct Handler{int exits,base,live,error,row;Handler*outer;};
 D bool Lower::listed(int row,int ty){
@@ -148,8 +149,8 @@ D __noinline__ int Lower::fallback(Node v,int want,int own){
  int id=bind(-1,ty);emit(Store,id);pending=base;
  emit(Load,id);emit(Field,0);int zero=emit(Zero),end;ty=types.a(ty);
  // Some is variant 1, Ok is variant 0.
- if(kind==ResultOf){owning=own;lower(v.b,ty);end=emit(Jump);patch(zero);emit(Load,id);emit(Field,1);}
- else{emit(Load,id);emit(Field,1);end=emit(Jump);patch(zero);owning=own;lower(v.b,ty);}
+ if(kind==ResultOf){owning=own;lower(v.b,ty);end=emit(Jump);patch(zero);emit(Load,id);emit(Field,1);if(v.ty==ChosenArm)cloneArm(ty,v.pos);}
+ else{emit(Load,id);emit(Field,1);if(v.ty==ChosenArm)cloneArm(ty,v.pos);end=emit(Jump);patch(zero);owning=own;lower(v.b,ty);}
  patch(end);return ty;}
 D __noinline__ int Lower::attemptBlock(Node v,int want,int own){
  int old=live,base=pending,x=v.pos,slot=bind(-1,U64),errors,err;
@@ -166,6 +167,8 @@ D __noinline__ int Lower::attemptBlock(Node v,int want,int own){
  if(!here.row||types.b(here.row)){fail(9,x);return Bottom;} // exactly one error type
  patchChain(here.exits);emit(Push,0,1);emit(Load,slot);emit(Field,1);emit(Pack,2);patch(end);
  live=old;return types.make(ResultOf,ty==Bottom&&inner?inner:ty,types.a(here.row));}
+ // In the library the calls that can fail may all lie in a branch for another system, see targeted().
+ if(!here.row&&keeps()){pending=base;live=old;return ty;}
  int end=emit(Jump,-1);patchChain(here.exits);pending=base;
  cover(v.b,here.row,x);
  ty=catches(v.b,slot,here.row,ty,want,own,end);
@@ -175,29 +178,32 @@ D __noinline__ int Lower::attemptBlock(Node v,int want,int own){
 // left when it is reached as its ty. Catches nest in their arms, so the tables for this must not lie
 // in the frame of catches().
 D __noinline__ void Lower::cover(int arms,int row,int x){
- int error[MaxFields],n=0;U seen[MaxFields]={};
- for(int q=row;q;q=types.b(q)){if(n==MaxFields){fail(8,x);return;}error[n++]=types.a(q);}
- auto full=[&](int j){int decl=nominal(error[j]);return decl>=0&&d[decl].tag==Enum?members(d[decl].count):1ull;};
- auto left=[&]{int m=0;for(int j=0;j<n;j++)m+=seen[j]!=full(j);return m;};
+ // Each variant has a bit in seen, those of one error type stand together from its from[] on. open[]: how many are not covered.
+ int error[MaxFields],n=0,bits=0;unsigned short open[MaxFields],from[MaxFields];U seen[MaxFields]={};
+ for(int q=row;q;q=types.b(q)){if(n==MaxFields){fail(8,x);return;}
+ int decl=nominal(error[n]=types.a(q));from[n]=bits;bits+=open[n]=decl>=0&&d[decl].tag==Enum?d[decl].count:1;n++;}
+ if(bits>64*MaxFields){fail(8,x);return;}
+ auto left=[&]{int m=0;for(int j=0;j<n;j++)m+=open[j]!=0;return m;};
  for(int arm=arms;arm;arm=node(arm).next){
  Node&a=node(arm);bool many=node(a.b).op==PatOr;
  if(!left()){fail(4,a.pos);return;}
  for(int p=many?node(a.b).a:a.b;p;p=many?node(p).next:0){
  Node&q=node(p);
  if(q.op==PatWild||q.op==PatBind){
- int rest=0;for(int j=n-1;j>=0;j--)if(seen[j]!=full(j))rest=types.make(Cons,error[j],rest);
+ int rest=0;for(int j=n-1;j>=0;j--)if(open[j])rest=types.make(Cons,error[j],rest);
  q.ty=rest;
- if(!a.c)for(int j=0;j<n;j++)seen[j]=full(j);
+ if(!a.c)for(int j=0;j<n;j++)open[j]=0;
  continue;}
  // The arm must name the error type. A bare or leading-dot variant is not enough.
  int decl=named(p),at=-1;
  for(int j=0;decl>=0&&j<n;j++)if(nominal(error[j])==decl)at=j;
- if(at<0||seen[at]==full(at)){fail(4,q.pos);return;}
+ if(at<0||!open[at]){fail(4,q.pos);return;}
  bool whole=!a.c;
  for(int z=q.a;z;z=node(z).next){int sub=node(z).op==PatField?node(z).a:z;whole&=!sub||irrefutable(sub);}
  if(!whole)continue;
  int slot=d[decl].tag==Struct?0:field(error[at],q.pos,Enum);if(slot<0)return;
- seen[at]|=1ull<<slot;}}
+ slot+=from[at];
+ if(!(seen[slot>>6]>>(slot&63)&1)){seen[slot>>6]|=1ull<<(slot&63);open[at]--;}}}
  if(left())fail(9,x);}
 // The arms of a catch clause, after cover().
 D __noinline__ int Lower::catches(int arms,int slot,int row,int ty,int want,int own,int&end){

@@ -42,10 +42,12 @@ D __noinline__ int implOperation(Job&g,int ty,int name){
  return found;}
 // The trait a path names, -1 for a marker with no operations, -2 for an unknown name.
 D int traitAt(Cursor&c){
- int x=0,j=c.path(x);
+ int first=c.p,x=0,j=c.path(x);
  // A type meets a marker by its parts, never by an impl. std declares them as @prelude traits.
  bool marker=c.eq(x,"Copy")||c.eq(x,"Discard")||c.eq(x,"Storable")||c.eq(x,"Portable")||c.eq(x,"Shareable");
  if(j>=0)return c.d[j].tag!=Trait?-2:marker&&c.d[j].flags&Everywhere?-1:j;
+ // Only the prelude and std can supply a built-in when lookup failed.
+ if(x!=first&&!(x==first+2&&c.eq(first,W("std"))))return -2;
  return c.eq(x,"Eq")?EqTrait:c.eq(x,"Ord")?OrdTrait:c.eq(x,"Clone")?CloneTrait:marker?-1:-2;}
 D __noinline__ int traitArgs(Cursor&c,int trait){
  int count=c.d[trait].generics,list=0;
@@ -90,6 +92,25 @@ D __noinline__ int implHead(Cursor&c,int&trait,int&args){
  args=traitArgs(c,trait);
  if(!c.eat(W("for"))){c.fail(3,c.p);return 0;}
  return c.type();}
+// Takes back the derives of d that do not mean a trait of std. modifiers() reads them before names can be
+// looked up, so there the last word alone sets the flag: @derive(other.Hash) sets DeriveHash. Blood lets a type
+// derive a trait without a deriver while nothing uses it, but refuses a path that leads nowhere.
+D __noinline__ void ownDerives(Job&g,Decl&d){
+ int at=d.name;while(g.k(at-1)=='.')at-=2;
+ at--;while(g.eq(at-1,W("pub"))||g.eq(at-1,W("priv"))||g.eq(at-1,W("linear")))at--;
+ for(int p=attributesFrom(g,at);p<at;p++){
+ if(g.k(p)!='@'||!g.eq(p+1,W("derive")))continue;
+ for(int q=p+3,end=g.t[p+2].mate;q<end;q++){
+ if(g.k(q)!='a')continue;
+ int first=q,last=0;Path path,above;
+ while(g.k(q+1)=='.'&&g.k(q+2)=='a'){above=path;last=q;path.add(g,q);q+=2;}
+ int flag=derived(g,q);
+ // Without std loaded, std.Hash and a bare Hash name nothing. A bare Copy is that of std even beside another.
+ if(flag&&(last?g.eq(first,W("std")):flag==Copied))continue;
+ int j=last&&g.upper(last)?above.find(g,last,q):path.find(g,q);
+ // Without std loaded, one of its names cannot be looked up. Default is the only other one that is found bare.
+ if(j<0){if(last?flag||g.names.library()||!g.eq(first,W("std")):!flag&&!g.eq(q,"Default"))g.fail(10,first);}
+ else if(g.d[j].tag!=Trait||g.d[j].space!=StdSpace)d.flags&=~flag;}}}
 // Parses an impl, or prepares Self for an operation of a trait or impl.
 D void implement(Cursor&c,Decl&d,int i){
  if(d.tag==Impl){
@@ -108,7 +129,8 @@ D void conform(Job&g,Decl&d,int i){
  Decl&o=g.d[d.tag==Impl?i:d.owner];
  if(d.tag==Impl){
  Decl&t=g.d[d.home];
- if(implOf(g,d.home,d.types[0])!=i)g.fail(7,d.name);
+ int of=outer(g.types,d.types[0]),derived=d.home==EqTrait?DeriveEq:d.home==OrdTrait?DeriveOrd:t.space!=StdSpace?0:g.eq(t.name,"Show")?DeriveShow:g.eq(t.name,"Hash")?DeriveHash:g.eq(t.name,"BitFlags")?DeriveBits:0;
+ if(implOf(g,d.home,d.types[0])!=i||(of>=Named&&of<Composite&&g.d[of-Named].flags&derived))g.fail(7,d.name);
  for(int j=1;j<=t.ops;j++)if(!g.d[d.home+j].standard()&&operation(g,i,g.d[d.home+j].name)<0)g.fail(4,d.name);
  return;}
  d.home=o.home;int s=operation(g,o.home,d.name);

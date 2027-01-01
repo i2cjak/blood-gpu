@@ -1,0 +1,15 @@
+struct R { x: u64 }
+struct S { v: R, w: R }
+fn first(a: R, z: u64) -> u64 { a.x + z }
+fn g(mut s: S, a: R) -> u64 { s.v.x = 0
+ a.x }
+fn g2(mut r: R, a: R) -> u64 { r.x = 0
+ a.x }
+fn main() -> u8 {
+ let s = S { v: R { x: 42 }, w: R { x: 42 } }
+ let c = s.v.x == 42
+ let o: Option<R> = .None
+ let r = first(if c { s.v } else { s.v }, { s.v = R { x: 7 }
+ 0u64 })
+ if s.v.x == 7 { r.to_u8() } else { 99 }
+}

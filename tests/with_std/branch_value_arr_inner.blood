@@ -1,0 +1,13 @@
+struct R { x: [u64; 2] }
+struct S { v: R, w: R }
+fn first(a: R, z: u64) -> u64 { a.x[0] + z }
+fn view(a: R) -> [u64] { a.x[..] }
+fn g(mut s: S, a: R) -> u64 { s.v.x[0] = 0
+ a.x[0] }
+fn main() -> u8 {
+ let s = S { v: R { x: [42, 1] }, w: R { x: [42, 1] } }
+ let c = s.v.x[0] == 42
+ let t = R { x: [5, 5] }
+ let r = g(mut s, if c { if c { s.v } else { s.v } } else { t })
+ if s.v.x[0] == 0 { r.to_u8() } else { 99 }
+}

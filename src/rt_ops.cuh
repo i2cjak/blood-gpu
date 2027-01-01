@@ -25,7 +25,7 @@ enum {
                       // of a std.Malformed declared at item `val` when text is not UTF-8
  RtSyscall = 19,      // (arguments) -> rax. val = number | count<<32, and number -1: it is the first argument
  RtBytesBack = 20,    // (slice of u8, bytes) -> 0. Copies packed bytes into the words of the slice
- RtPath = 21,         // (str) -> NUL-terminated copy (BoundsTrap when the text holds a NUL)
+ RtPath = 21,         // (str) -> NUL-terminated copy (BoundsTrap when the text holds a NUL). val 1: -> whether it holds none
  RtCopyC = 22,        // (record, C memory) -> 0. Copies fields between the words of a record and the bytes
                       // of a C struct. val = CopyC::bits
  RtAuxValue = 25,     // (kind: u64) -> u64 from the Linux startup vector, or zero
@@ -33,7 +33,12 @@ enum {
  RtStrCmp = 16,       // (a: str, b: str) -> 0 (less), 1 (equal), 2 (greater); unsigned bytes
  RtCallC = 26,        // (address, arguments) -> rax. Calls a C function with val words, up to MaxCWords
  RtStrFromChar = 23,  // (c: u32) -> str (1..4 UTF-8 bytes; surrogate/>0x10FFFF -> U+FFFD)
+ RtProcess = 30,      // (arguments) -> 0, a value or -errno. val: which of processCalls
+ RtCBack = 31,        // a function that C calls. val: 0 to 5 pushes that argument, 6 enters, 7 leaves with the value on top,
+                      // 8 sets heap aside for these functions
  RtLocaltime = 27,    // (t_ptr, tm_ptr) -> tm_ptr or 0 (Linux TZif/POSIX localtime_r)
+ RtAffinity = 28,     // (pid, bytes, mask) -> 0 or -errno. sched_getaffinity, which clears the rest of the mask
+ RtOnlineCpus = 29,   // (name) -> sysconf(name) for _SC_NPROCESSORS_ONLN, else or on failure -1
 };
 
 // count words from word `word` of a record on, each 1<<log bytes from byte `at` of the C struct on. With

@@ -1,0 +1,13 @@
+// The items are copied, and a str is not Copy.
+@derive(Copy, Eq, Ord)
+struct P { a: u64, b: u8 }
+fn p(a: u64) -> P { P { a, b: 7 } }
+struct H { n: u64, a: [str; 5], z: u64 }
+fn pack(x: [str]) -> str { let s = ""; for v in x { s = "${s} ${v}" }; s }
+fn main() needs { std.sys.Stdio } {
+    let x: [str; 5] = ["e", "iota", "", "g", "c"]
+    let y: [str; 5] = ["e", "iota", "", "g", "c"]
+    let o: [str; 5] = ["c", "g", "", "iota", "e"]
+    x.copy_within(0, 2, 3)
+    std.sys.Stdio.eprintln("${pack(x)}")
+}

@@ -11,6 +11,24 @@ template<class L> D __noinline__ int vecElement(L&l,int ty){
  return l.types.a(l.types.b(ty));
 }
 
+// Bytes lends its initialized prefix to a slice parameter. Unlike Vec
+// it does not support indexing, iteration, or literals on the owner itself.
+constexpr U StdBytesSpace=spaceOf("std.bytes");
+template<class L> D __noinline__ bool bytesOwner(L&l,int ty){
+ if(ty<Named||ty>=Named+l.r->nf)return false;
+ Decl&v=l.d[ty-Named];
+ return v.tag==Struct&&v.space==StdBytesSpace&&!v.generics&&v.count==2&&
+        l.eq(v.name,"Bytes")&&l.eq(v.fields[0],"data")&&l.eq(v.fields[1],"len")&&
+        l.types.kind(v.types[0])==BufOf&&l.types.a(v.types[0])==Byte&&v.types[1]==U64;
+}
+
+template<class L> D __noinline__ void bytesView(L&l,int ty){
+ // Evaluate the owner once. data.len is capacity, so slice data[0..len].
+ int owner=l.hidden(ty);
+ l.emit(Dup);l.emit(Store,owner);l.emit(Field,0);l.emit(Push);
+ l.emit(Load,owner);l.emit(Field,1);l.emit(BufOp,BufSlice);
+}
+
 // A Vec owns its buffer. Project the handle once and then use ordinary slice
 // reads, writable places, iteration and bounds checks, without copying data.
 template<class L> D int collectionType(L&l,int list){

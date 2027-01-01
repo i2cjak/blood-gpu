@@ -1,0 +1,13 @@
+struct G0<T> { v: T }
+struct G1<T> { f0: Vec<G0<T>>, f1: Vec<G0<T>>, f2: Vec<G0<T>>, f3: Vec<G0<T>> }
+struct G2<T> { f0: Vec<G1<T>>, f1: Vec<G1<T>>, f2: Vec<G1<T>>, f3: Vec<G1<T>> }
+fn dup(x: G2<u64>) -> G2<u64> { x.clone() }
+pub fn main() -> u8 {
+    let a: G1<u64> = G1 { f0: Vec.new(), f1: Vec.new(), f2: Vec.new(), f3: Vec.new() }
+    a.f3.push(G0 { v: 41u64 })
+    let b: G2<u64> = G2 { f0: Vec.new(), f1: Vec.new(), f2: Vec.new(), f3: Vec.new() }
+    b.f3.push(move a)
+    let c = dup(b)
+    c.f3[0].f3[0].v = 1u64
+    (b.f3[0].f3[0].v + c.f3[0].f3[0].v).to_u8()
+}

@@ -1,0 +1,5 @@
+pub fn main() -> u8 {
+    let a: [u8; 16] = [1u8, 2, 3, 4, 5, 6, 7, 8, 1, 1, 1, 1, 1, 1, 0, 0]
+    let v: simd<i16, 16> = std.simd.i16x16.widen_u8(std.simd.u8x16.load(a[0..16], 0u64))
+    v.reduce_add().to_u8()
+}

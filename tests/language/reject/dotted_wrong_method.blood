@@ -1,0 +1,4 @@
+struct M.Key { word: u64 }
+struct M { word: u64 }
+fn M.raw(k: M.Key) -> u64 { 42 }
+pub fn main() -> u8 { let k: M.Key = M.Key { word: 42 }; k.raw().to_u8() }

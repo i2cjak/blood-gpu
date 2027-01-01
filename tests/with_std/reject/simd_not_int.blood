@@ -1,0 +1,6 @@
+pub fn main() -> u8 {
+    let d = [1u8; 16]
+    let v = std.simd.u8x16.load(d[..], 0u64)
+    let _ = !v
+    0u8
+}

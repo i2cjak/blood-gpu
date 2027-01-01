@@ -1,0 +1,6 @@
+// std.text.next_word passes std.text.is_ascii_space, a function with a dotted name, as a value.
+pub fn main() -> u8 {
+    let (a, b) = std.text.next_word("  ab cd", 0)
+    let (c, d) = std.text.next_word("  ab cd", b)
+    if a == 2 && b == 4 && c == 5 && d == 7 { 42 } else { 1 }
+}

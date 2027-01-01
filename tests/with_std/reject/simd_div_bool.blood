@@ -1,0 +1,6 @@
+// Masks have no /.
+fn main() -> u8 {
+    let t = std.simd.boolx16.splat(true)
+    let r = t / t
+    if r.bitmask() == 0 { 1 } else { 2 }
+}

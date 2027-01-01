@@ -1,0 +1,10 @@
+// A bare Show is looked up where the type stands: this namespace has its own trait, so @Show is not that of std.
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let p = app.P { n: 1, m: 2 }
+    std.sys.Stdio.write_out("${p}\n")?
+    0 }
+namespace app
+pub trait Show { fn show(x: Self, mut s: str); }
+pub fn hex(x: u64, mut s: str) { s.push("app") }
+@derive(std.Show)
+pub struct P { @Show(show: hex) pub n: u64, @std.Show(show: hex) pub m: u64 }

@@ -1,0 +1,2 @@
+const L: i64 = 1i64 << 63
+fn main() -> u8 { if L < 0 { 42 } else { 1 } }

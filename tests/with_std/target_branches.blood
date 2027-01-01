@@ -1,0 +1,27 @@
+// A linear value used up in the branch of every system, and the forms of a test for the system.
+linear struct Tok { n: u64 }
+fn Tok.done(move t: Tok) { let Tok { n: _ } = move t }
+fn all() -> u64 {
+    let t = Tok { n: 7 }
+    match std.os.target() { .Linux => { t.done(); 1 }, .MacOs | .Windows => { t.done(); 2 }, _ => { t.done(); 3 } }
+}
+fn either_all() -> u64 {
+    let t = Tok { n: 7 }
+    if std.os.target() is .Linux | .MacOs { t.done(); 1 } else { t.done(); 2 }
+}
+fn stored() -> u64 {
+    let t = Tok { n: 7 }
+    let os = std.os.target()
+    t.done()
+    match os { .Windows => 1, .MacOs => 2, _ => 3 }
+}
+fn guards() -> u64 {
+    let t = Tok { n: 7 }
+    t.done()
+    let q = std.os.target() is .Linux
+    match std.os.target() { .Linux if !q => 1, .Linux => 2, _ => 3 }
+}
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("${all()} ${either_all()} ${stored()} ${guards()}\n")?
+    0
+}

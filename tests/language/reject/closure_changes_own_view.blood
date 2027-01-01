@@ -1,0 +1,10 @@
+// A closure reads a held view and then changes its owner, so its next call would read the change.
+struct R { s: str, n: u64 }
+fn poke(mut r: R) { r.n = 1 }
+fn look(r: R) -> u64 { r.n }
+fn run(g: (u64) -> u64) -> u64 { g(1u64) + g(2u64) }
+pub fn main() -> u8 { let a = R { s: "x", n: 2 }
+ let v: view R = a
+ run(|x| { let q = look(v)
+  poke(mut a)
+  x + q }).to_u8() }

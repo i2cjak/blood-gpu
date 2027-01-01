@@ -44,4 +44,7 @@ enum {
  MemRecordAddr = 31,   // (record_ptr) -> u64 (pins region floor, returns ptr + 8)
  MemKeep = 32,         // (word) -> 0 (pins region floor if the word may point to memory above it)
  MemSettle = 33,       // (record of two words) -> 0 (pins region floor if anything was allocated after the record)
+ MemCrc32Ieee = 34,    // (crc: u32, d: [u8]) -> u32 (IEEE 802.3 CRC-32 update)
+ MemSha256Blocks = 35, // (mut state: [u32], blocks: [u8]) -> 0 (FIPS 180-4 SHA-256 block compression)
+ MemAesCtrCheck = 36,  // (mut dst: [u8], rk: [u8], iv: [u8], src: [u8]) -> false (bounds-checked decline)
 };

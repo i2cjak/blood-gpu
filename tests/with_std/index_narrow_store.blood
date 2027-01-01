@@ -1,0 +1,8 @@
+struct Q { xs: Vec<u64> }
+fn set(mut q: Q, i: u32) { q.xs[i] = 42 }
+fn main() -> u8 {
+    let q = Q { xs: Vec.new() }
+    q.xs.push(1)
+    set(mut q, 0)
+    q.xs[0].to_u8()
+}

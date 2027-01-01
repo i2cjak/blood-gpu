@@ -1,0 +1,6 @@
+@derive(Copy)
+struct F { x: u64 }
+fn g(mut a: F, b: F) -> u64 { a.x = 0
+ b.x }
+fn main() -> u8 { let v = [F { x: x } for x in 42u64..44]
+ g(mut v[0], v[0]).to_u8() }

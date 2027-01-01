@@ -1,0 +1,12 @@
+struct H { x: u64, block: [u64; 4] }
+trait Tr { fn take(move a: Self, b: [u64]) -> u64; }
+impl Tr for H {
+    fn take(move a: Self, b: [u64]) -> u64 {
+        let _ = a
+        b[0]
+    }
+}
+pub fn main() -> u8 {
+    let h = H { x: 1u64, block: [42u64, 2u64, 3u64, 4u64] }
+    if h.take(h.block) == 42u64 { 42u8 } else { 1u8 }
+}

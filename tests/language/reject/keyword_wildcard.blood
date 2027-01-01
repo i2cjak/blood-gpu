@@ -1,0 +1,2 @@
+struct W { _: u64 }
+pub fn main() -> u8 { 7 }

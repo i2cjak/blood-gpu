@@ -1,0 +1,8 @@
+fn go(a: [u64; 8], b: [u64; 8]) -> u32 {
+    let x = std.simd.u64x8.from_array(a)
+    let y = std.simd.u64x8.from_array(b)
+    ((x - y) == y).bitmask() }
+fn main() -> u8 {
+    let r = go([0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64], [2u64, 2u64, 2u64, 2u64, 2u64, 2u64, 2u64, 2u64])
+    if r != 0u32 { return 7 }
+    42 }

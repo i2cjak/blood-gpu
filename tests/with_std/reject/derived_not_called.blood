@@ -1,0 +1,4 @@
+struct P { n: u64 }
+@derive(std.Eq)
+struct R { n: u64 }
+fn main() -> u8 { let r = R { n: 1 }; if r.cmp(R { n: 2 }) is .Less { 1 } else { 0 } }

@@ -1,0 +1,9 @@
+struct S { v: [(u64, u64); 2] }
+fn g(a: (u64, u64), b: u64) -> u64 { a.0 + b }
+fn w(mut s: S) -> u64 { s.v[1].0 = 0
+    0 }
+fn main() -> u8 {
+    let s = S { v: [(1, 1), (42, 2)] }
+    let o: Option<(u64, u64)> = .None
+    let c = s.v[0].0 == 1
+    g({ let k = 1u64; s.v[k] }, w(mut s)).to_u8() }

@@ -1,0 +1,2 @@
+fn main() -> u8 { let o = [Option.None<u8>, Option.Some<u8>(1)]
+ o[0] ?? 42 }

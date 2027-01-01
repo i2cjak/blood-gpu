@@ -1,0 +1,9 @@
+@derive(std.Hash)
+struct HasFn { f: fn(u64) -> u64 }
+
+fn id(x: u64) -> u64 { x }
+
+pub fn main() -> u8 {
+    let _ = std.Hash.hash(HasFn { f: id });
+    0u8
+}

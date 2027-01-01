@@ -1,0 +1,4 @@
+service S { fn get() -> u8 }
+layer L: S { fn get() -> u8 { 42 } }
+bundle B = { N }
+pub fn main() -> u8 { 42 }

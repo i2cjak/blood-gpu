@@ -1,3 +1,0 @@
-// GAP: empty needs { } clause; blocks bsqlite
-fn f() -> u8 needs { } { 42u8 }
-pub fn main() -> u8 { f() }

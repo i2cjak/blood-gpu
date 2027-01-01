@@ -1,0 +1,14 @@
+// A derived std.Hash over three doublings, written out in line.
+@derive(Copy, std.Hash) struct S0 { x: u64 }
+@derive(Copy, std.Hash) struct S1 { a: S0, b: S0 }
+@derive(Copy, std.Hash) struct S2 { a: S1, b: S1 }
+@derive(Copy, std.Hash) struct S3 { a: S2, b: S2 }
+
+pub fn main() -> u8 {
+    let v0 = S0 { x: 1u64 }
+    let v1 = S1 { a: v0, b: v0 }
+    let v2 = S2 { a: v1, b: v1 }
+    let v3 = S3 { a: v2, b: v2 }
+    let h = std.Hash.hash(v3)
+    if h != 0u64 { 42u8 } else { 1u8 }
+}

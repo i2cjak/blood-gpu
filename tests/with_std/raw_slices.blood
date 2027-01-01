@@ -1,0 +1,9 @@
+pub fn main() -> u8 {
+ let v: Vec<u8> = [7, 255, 0, 128, 99]
+ let m = std.ReadMap.from_vec(v)
+ let s = m.view_of()
+ let out: [u8; 5] = [9; 5]
+ let ok = s.len == 5 && s[1] == 255 && m.read_into(1, mut out[1..4]) && !m.read_into(3, mut out[1..4])
+ let _ = try std.ReadMap.close(move m)
+ if ok && out[0] == 9 && out[1] == 255 && out[2] == 0 && out[3] == 128 && out[4] == 9 { 42 } else { 1 }
+}

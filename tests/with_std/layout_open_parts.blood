@@ -1,0 +1,41 @@
+// Layouts of types that hold a type parameter directly, several times, nested,
+// in arrays and in tuples. A default record adds its fields up and rounds to
+// the largest alignment. A tuple and a C record keep their order.
+struct One<T> { v: T }
+struct Small<T> { v: T, n: u8 }
+struct Twice<T> { v: T, w: T }
+struct Pair<K, V> { k: K, n: u16, v: V }
+struct Nest<T> { q: Small<T>, p: Pair<T, u32>, k: u8 }
+struct Row<T> { v: [T; 3], k: u16 }
+struct Turn<T> { p: (u8, T, u8), k: u16 }
+struct Away<T> { v: Vec<T>, k: u8 }
+@repr(C)
+struct InC<T> { a: u8, v: T, b: u8, w: Small<T>, c: u32, d: u8 }
+@align(32)
+struct Wide<T> { v: T, n: u8 }
+
+fn size<T>() -> u64 { std.mem.size_of<T>() }
+fn both<T>() -> u64 { std.mem.size_of<T>() * 1000 + std.mem.align_of<T>() }
+fn relay<T>() -> u64 { both<Nest<T>>() }
+
+fn check<T>(one: u64, small: u64, twice: u64, pair: u64, nest: u64, row: u64, turn: u64, c: u64, wide: u64) -> bool {
+    both<One<T>>() == one && std.mem.size_of<One<T>>() * 1000 + std.mem.align_of<One<T>>() == one
+        && both<Small<T>>() == small && std.mem.size_of<Small<T>>() == small / 1000
+        && both<Twice<T>>() == twice && std.mem.align_of<Twice<T>>() == twice % 1000
+        && both<Pair<T, u32>>() == pair && both<Pair<u32, T>>() == pair
+        && both<Nest<T>>() == nest && relay<T>() == nest
+        && both<Row<T>>() == row && both<Turn<T>>() == turn
+        && both<InC<T>>() == c && std.mem.size_of<InC<T>>() == c / 1000
+        && both<Wide<T>>() == wide && both<Away<T>>() == 32008
+        && both<(u8, T)>() == both<Small<T>>() && size<[Small<T>; 5]>() == small / 1000 * 5
+}
+fn mixed<A, B>() -> u64 { both<Pair<A, B>>() + both<Twice<(B, A)>>() }
+
+fn main() -> u8 {
+    if !check<u8>(1001, 2001, 2001, 8004, 12004, 6002, 6002, 16004, 32032) { return 1 }
+    if !check<u32>(4004, 8004, 8004, 12004, 24004, 16004, 16004, 28004, 32032) { return 2 }
+    if !check<u64>(8008, 16008, 16008, 16008, 40008, 32008, 32008, 48008, 32032) { return 3 }
+    if !check<str>(24008, 32008, 48008, 32008, 72008, 80008, 48008, 80008, 32032) { return 4 }
+    if mixed<u8, u64>() != 48016 { return 5 }
+    42
+}

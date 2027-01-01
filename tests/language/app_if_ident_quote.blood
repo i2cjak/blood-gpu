@@ -1,0 +1,4 @@
+pub fn main() -> u8 {
+    let quote: bool = true
+    if quote { 42u8 } else { 1u8 }
+}

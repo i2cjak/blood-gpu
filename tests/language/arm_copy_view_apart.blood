@@ -1,0 +1,18 @@
+// The value of a choice between two places is a copy, also when the record holds a view.
+@derive(Copy)
+struct Cur { src: [u8], at: u64 }
+fn pick(c: bool, xs: [u8]) -> u64 {
+    let a = Cur { src: xs, at: 1 }
+    let b = Cur { src: xs, at: 2 }
+    let d = if c { a } else { b }
+    d.at += 10
+    let e = match c { true => b, false => a }
+    e.at += 20
+    a.at * 1000 + b.at * 100 + d.at + e.at
+}
+fn main() -> u8 {
+    let xs: [u8; 2] = [7, 8]
+    if pick(true, xs) != 1233 { return 1 }
+    if pick(false, xs) != 1233 { return 2 }
+    42
+}

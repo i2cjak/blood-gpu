@@ -1,0 +1,2 @@
+const L: u8 = 1u8 << 9
+fn main() -> u8 { L }

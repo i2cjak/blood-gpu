@@ -1,0 +1,6 @@
+struct S<T> { x: T }
+fn main() -> u8 { let a: u64 = 1
+ let b: u64 = 2
+ let c: u64 = 3
+ let (p, q) = (a < b, c > (b))
+ if p && q { 42 } else { 1 } }

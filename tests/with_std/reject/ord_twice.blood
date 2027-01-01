@@ -1,0 +1,5 @@
+@derive(std.Eq, std.Ord)
+struct P { n: u64 }
+impl std.Ord for P { fn cmp(a: Self, b: Self) -> Ordering { .Less }
+ fn unordered(a: Self) -> bool { false } }
+fn main() -> u8 { if (P { n: 5 }) < (P { n: 6 }) { 1 } else { 0 } }

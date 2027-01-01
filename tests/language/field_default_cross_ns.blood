@@ -1,0 +1,12 @@
+namespace a
+pub enum Mode { A, B }
+pub struct Opts { pub x: u8 = 1u8, pub m: Mode = Mode.B }
+pub struct GenOpts<T> { pub v: T, pub m: Mode = Mode.B }
+namespace b
+pub fn main() -> u8 {
+  let o = a.Opts { x: 40u8 }
+  let g = a.GenOpts<u8> { v: 2u8 }
+  let r1 = match o.m { .B => o.x, .A => 1u8 }
+  let r2 = match g.m { .B => g.v, .A => 0u8 }
+  r1 + r2
+}

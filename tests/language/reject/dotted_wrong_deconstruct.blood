@@ -1,0 +1,3 @@
+struct M.Key { word: u64 }
+struct B.Key { word: u64 }
+pub fn main() -> u8 { let B.Key { word } = M.Key {word:42}; word.to_u8() }

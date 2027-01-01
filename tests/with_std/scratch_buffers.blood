@@ -1,0 +1,12 @@
+// The scratch buffers of std.rt, below and above the 128 KiB from which Blood maps them: zeros at first, then what is
+// written, and zeros again in the next one. argon2id and scrypt take theirs from here.
+fn show(s: str) needs { std.sys.Stdio } { std.sys.Stdio.eprintln(s) }
+fn key(memory: u32, lanes: u32) -> str {
+    try { std.enc.hex_str(std.crypto.argon2id("password", "somesalt", memory, 2u32, lanes, 48u64)?.view_of()) } catch { _ => "refused" }
+}
+pub fn main() needs { std.sys.Stdio } {
+    for m in [8u32, 16, 64, 128, 300] {
+        for p in [1u32, 2] { show("${m} ${p} ${key(m * p, p)}") }
+    }
+    show(key(7u32, 1u32))
+}

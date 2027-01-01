@@ -1,0 +1,4 @@
+pub fn main() -> u8 {
+    let v = std.simd.i8x16.splat(42i8)
+    v.widen_i8().lane(0u64).to_u8()
+}

@@ -1,0 +1,12 @@
+@derive(Copy)
+struct Q<A> { a: A, b: Option<A> }
+fn f<T: std.Copy>(x: T) -> u64 { 7 }
+pub fn main() -> u8 { let q0: Q<u64> = Q { a: 1, b: .None }
+ let q1 = Q { a: q0, b: .Some(q0) }
+ let q2 = Q { a: q1, b: .Some(q1) }
+ let q3 = Q { a: q2, b: .Some(q2) }
+ let q4 = Q { a: q3, b: .Some(q3) }
+ let q5 = Q { a: q4, b: .Some(q4) }
+ let q6 = Q { a: q5, b: .Some(q5) }
+ let q7 = Q { a: q6, b: .Some(q6) }
+ f(q7).to_u8() }

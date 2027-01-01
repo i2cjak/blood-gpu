@@ -1,0 +1,23 @@
+namespace html
+pub struct Css { priv text: str }
+pub struct Css.Value { priv text: str }
+pub linear struct Css.Token { id: u64 }
+pub enum Css.Kind { Plain, Sized { priv n: u64 } }
+priv struct Scale { by: u64 }
+pub fn Css.Value.len(v: Css.Value) -> u64 { let s = Scale { by: 2 }
+    v.text.len() * s.by }
+priv fn dimension(unit: str) -> Css.Value {
+    Css.Value { text: "${unit}" }
+}
+pub fn px() -> Css.Value { dimension("px") }
+pub fn longer(v: Css.Value) -> u64 {
+    let w = v.clone()
+    w.text = "${w.text}!!"
+    let Css.Value { text } = w
+    text.len()
+}
+pub fn open() -> Css.Token { Css.Token { id: 20 } }
+pub fn close(move t: Css.Token) -> u64 { let Css.Token { id } = move t
+    id }
+pub fn kind(n: u64) -> Css.Kind { if n == 0 { Css.Kind.Plain } else { Css.Kind.Sized { n } } }
+pub fn size(k: Css.Kind) -> u64 { match k { .Plain => 0, .Sized { n } => n } }

@@ -1,0 +1,15 @@
+struct R { x: [u64; 2], q: Option<Vec<u64>> }
+struct S { v: R, w: R }
+fn first(a: R, z: u64) -> u64 { a.x[0] + z }
+fn g(mut s: S, a: R) -> u64 { s.v.x[0] = 0
+ a.x[0] }
+fn g2(mut r: R, a: R) -> u64 { r.x[0] = 0
+ a.x[0] }
+fn main() -> u8 {
+ let s = S { v: R { x: [42, 1], q: .Some([1]) }, w: R { x: [42, 1], q: .Some([1]) } }
+ let c = s.v.x[0] == 42
+ let o: Option<R> = .None
+ let r = first(if c { s.v } else { s.v }, { s.v.x[0] = 0
+ 0u64 })
+ if s.v.x[0] == 0 { r.to_u8() } else { 99 }
+}

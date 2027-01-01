@@ -1,0 +1,3 @@
+struct Eq { a: u64 }
+@derive(Eq) struct P { a: u64 }
+pub fn main() -> u8 { let x = P { a: 1 }; let y = P { a: 1 }; if x == y { 42 } else { 1 } }

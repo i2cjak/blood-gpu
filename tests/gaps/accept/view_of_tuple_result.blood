@@ -1,0 +1,4 @@
+// GAP: a name bound to the view in a tuple that a call returned, then copied with to_owned
+fn v(s: view str) -> (u8, view str) { (1, s) }
+fn main() -> u8 { let (a, x) = v("abc")
+ x.to_owned().len.to_u8() }

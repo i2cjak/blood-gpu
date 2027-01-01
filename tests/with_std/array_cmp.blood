@@ -1,0 +1,13 @@
+@derive(Copy, Eq, Ord)
+struct P { a: u64, b: u8 }
+fn p(a: u64) -> P { P { a, b: 7 } }
+struct H { n: u64, a: [u8; 5], z: u64 }
+fn pack(x: [u8]) -> str { let s = ""; for v in x { s = "${s} ${v}" }; s }
+fn main() needs { std.sys.Stdio } {
+    let x: [u8; 5] = [5, 9, 1, 7, 3]
+    let y: [u8; 5] = [5, 9, 1, 7, 3]
+    let o: [u8; 5] = [3, 7, 1, 9, 5]
+    let r = match x.cmp(o) { .Less => "less", .Equal => "same", .Greater => "more" }
+    std.sys.Stdio.eprintln(r)
+    std.sys.Stdio.eprintln("${pack(x)}")
+}

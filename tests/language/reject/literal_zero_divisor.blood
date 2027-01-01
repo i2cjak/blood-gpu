@@ -1,0 +1,5 @@
+pub fn main() -> u8 {
+    let s: u64 = 5
+    if s == 1 { s = s / 0 + s % 0 }
+    s.to_u8()
+}

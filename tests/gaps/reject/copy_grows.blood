@@ -1,5 +1,0 @@
-// GAP: a type that holds a larger one of itself never ends, so it is not Copy; upstream refuses it where it is declared, we accept it
-@derive(Copy)
-struct G<T> { x: Option<G<(T, u8)>> }
-fn one<T: std.Copy>() -> u8 { 7 }
-fn main() -> u8 { one<G<u8>>() }

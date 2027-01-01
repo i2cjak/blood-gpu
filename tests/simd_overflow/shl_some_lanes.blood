@@ -1,0 +1,5 @@
+// Counts that differ per lane, of which two are too large.
+fn main() -> u8 {
+    let r = std.simd.u32x4.splat(3) << std.simd.u32x4.from_array([1u32, 32, 31, 40])
+    std.simd.u32x4.lane(r, 0).to_u8()
+}

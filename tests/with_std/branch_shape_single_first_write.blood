@@ -1,0 +1,10 @@
+struct R { x: Vec<u64> }
+struct S { v: R }
+
+fn main() -> u8 {
+ let s = S { v: R { x: [42, 1] } }
+ let c = s.v.x[0] == 42
+ let v = if !c { R { x: [7, 1] } } else { s.v }
+ s.v.x[0] = 0
+ v.x[0].to_u8()
+}

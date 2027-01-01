@@ -1,0 +1,9 @@
+// The comparison is made in line, in a very short function for so many types.
+@derive(Eq, Ord)
+struct S { a: str, b: str, c: u8, d: str, e: Option<str>, f: (u64, str) }
+fn less(x: S, y: S) -> bool { x < y }
+pub fn main() -> u8 {
+    let x = S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "f") }
+    let y = S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "g") }
+    if less(x, y) { 9 } else { 4 }
+}

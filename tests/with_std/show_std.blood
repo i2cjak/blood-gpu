@@ -1,0 +1,17 @@
+// Types of std in a text.
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let some: Option<u64> = .Some(3)
+    let none: Option<u64> = .None
+    let ok: Result<u64, str> = .Ok(3)
+    let bad: Result<u64, str> = .Err("no")
+    let v: Vec<u64> = Vec.new()
+    std.sys.Stdio.write_out("${v}")?
+    v.push(1)
+    v.push(2)
+    std.sys.Stdio.write_out("${v} ${some} ${none} ${ok} ${bad} ${(1u64, "a")} ${()}\n")?
+    std.sys.Stdio.write_out("${std.sys.Ipv4Addr.LOCALHOST} ${std.sys.SocketAddr.localhost(80)}\n")?
+    let m = std.Malformed { at: 3 }
+    let n = m
+    std.sys.Stdio.write_out("${m == n} ${m} ${n.at}\n")?
+    0
+}

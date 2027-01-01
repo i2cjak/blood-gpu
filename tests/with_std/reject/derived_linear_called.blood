@@ -1,0 +1,11 @@
+// A linear type derives nothing, so it has no eq.
+@derive(std.Eq, std.Ord)
+linear struct P { n: u64 }
+fn main() -> u8 {
+    let p = P { n: 1 }
+    let q = P { n: 1 }
+    let r = p.eq(q)
+    let P { n } = p
+    let P { n: m } = q
+    if r { 42 } else { (n + m).to_u8() }
+}

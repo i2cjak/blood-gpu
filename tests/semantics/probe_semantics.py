@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Empirically probe .local/blood 0.0.26 (--dev and --release) for backend ABI & codegen semantics.
+"""Probe ABI and code generation behavior in Blood 0.0.26 (--dev and --release).
 
 Produces exact ground-truth behavior for:
   1. Integer widths (u8/u16/u32/u64/i8/i16/i32/i64): overflow, MIN/-1, div/rem by 0, shifts, casts

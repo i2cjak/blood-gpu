@@ -2,7 +2,8 @@
 
 Compile programs that read std.sys.Env with --std ref/blood/std, and compare them
 with Blood's --dev and --release builds under several variables and argument lists,
-bytes that are no UTF-8 included. tests/with_std.py runs programs without arguments.
+bytes that are no UTF-8 included. tests/with_std.py runs programs without arguments, and none that
+ends by a signal, as process_sigterm.blood does.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -17,7 +18,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import verify as V
 
-FILES = [ROOT / "tests" / f for f in ("semantics/env_raw.blood", "semantics/env_arguments.blood", "with_std/env_missing.blood", "with_std/env_args.blood")]
+FILES = [
+    ROOT / "tests/semantics/env_raw.blood",
+    ROOT / "tests/semantics/env_arguments.blood",
+    ROOT / "tests/with_std/env_missing.blood",
+    ROOT / "tests/with_std/env_args.blood",
+    ROOT / "tests/semantics/process_sigterm.blood",
+]
 ARGUMENTS = {"none": [], "two": [b"-l", b"a b"], "empty": [b""], "long": [b"x" * 300, b"\xc3\xa9"],
              "no UTF-8": [b"a\xffb", b"\xe2\x82", b"\xed\xa0\x80"]}
 VARIABLES = {b"PATH": b"/usr/bin", b"X" * 256: b"long", b"BLOOD_ENV_RAW": b"hello", b"BLOOD_ENV_EMPTY": b"", b"BLOOD_ENV_BYTES": b"\xff",

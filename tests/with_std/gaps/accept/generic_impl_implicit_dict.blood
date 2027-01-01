@@ -1,0 +1,21 @@
+// Generic function passing an implicit generic Impl dictionary that needs layout/type-id words.
+pub trait Inspect {
+    fn size(x: Self) -> u64
+    fn tag(x: Self) -> u64
+    fn compare(x: Self) -> u64
+}
+
+impl<T: std.Eq + std.Hash> Inspect for [T] {
+    fn size(x: Self) -> u64 { std.mem.size_of<T>() * 100 + std.mem.align_of<T>() }
+    fn tag(x: Self) -> u64 { if std.mem.same_type<T, u8>() { 11 } else { 22 } }
+    fn compare(x: Self) -> u64 { if std.Eq.eq(x[0], x[1]) { 0 } else { std.Hash.hash(x[0]) } }
+}
+
+pub fn read<A: Inspect>(x: A) -> u64 { x.size() + x.tag() + x.compare() }
+fn bridge<T: std.Eq + std.Hash>(xs: [T]) -> u64 { read<[T]>(xs) }
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let a = bridge<u64>([1u64, 2u64])
+    std.sys.Stdio.eprintln("$a")
+    42u8
+}

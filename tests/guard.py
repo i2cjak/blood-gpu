@@ -18,6 +18,7 @@ import verify
 from bench import run as bench
 from gate import features
 from totality_long import shapes
+from refused_nesting import LIMIT, USES, nested
 
 SIDES = {"start": "before", "end": "behind"}
 BUFFER = r'''struct Buffer{
@@ -110,6 +111,15 @@ def programs():
     yield "tree-8192", bench.generate_tree(13, 32)[0]
     for name, source in shapes():
         yield f"totality {name}", {"main.blood": source}
+    yield from deep("eq", "ord", "short eq", "short ord")
+
+
+def deep(*operations):
+    """Derived operations of nested types, up to and past the first size that is refused. After a refusal the
+    worker still runs to its end, and it may not look at anything outside its buffers either."""
+    for name in operations:
+        for levels in range(2, 41, 2 if name in ("eq", "ord", "show") else 1):
+            yield f"nested {name} {levels}", {"main.blood": nested(levels, *USES[name])}
 
 
 LIBRARY = verify.library()
@@ -119,6 +129,7 @@ def library_programs():
     """Programs that need the real std, which the server compiles and keeps before the first of them."""
     for f in sorted((ROOT / "tests/with_std").glob("*.blood")):
         yield f"with_std/{f.stem}", {f.name: f.read_bytes()}
+    yield from deep(*USES)
 
 
 def check(exe, side, only, library=""):
@@ -153,7 +164,7 @@ def check(exe, side, only, library=""):
                 bad.append([name, said[-1] if said and not answer else "no answer within 30 s"])
             elif "out of memory" in said:
                 bad.append([name, "not tested: out of device memory"])
-            elif library and answer.strip() != "0":
+            elif library and answer.strip() != "0" and not (name.startswith("nested ") and said and LIMIT in said[-1]):
                 bad.append([name, f"not compiled: {said[-1] if said else answer.strip()}"])
         if server:
             server.kill()

@@ -1,4 +1,0 @@
-// GAP: @overflow takes only wrap or trap; here any word is accepted
-@overflow(saturate)
-fn half(a: i64, b: i64) -> i64 { a / b }
-pub fn main() -> u8 { half(6, 2).to_u8() }

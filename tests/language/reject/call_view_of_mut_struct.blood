@@ -1,0 +1,8 @@
+// A struct that holds a slice is passed next to the array it shows, lent as mut.
+struct W { s: [u8], k: u64 }
+fn wb(v: W, mut w: [u8]) -> u64 { w[0] = 9u8
+ v.s[0].to_u64() }
+pub fn main() -> u8 { let a: [u8; 2] = [1u8, 2]
+ let o: [u8; 2] = [3u8, 4]
+ let p = W { s: a[..], k: 1u64 }
+ wb(p, mut a).to_u8() }

@@ -1,0 +1,6 @@
+struct Item { n: i64 }
+pub fn main() -> u8 {
+    let x = Item { n: 5 }
+    if x.n == 1 { x.n /= -0 }
+    7
+}

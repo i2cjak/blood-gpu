@@ -1,0 +1,2 @@
+fn show(o: Option<u8>) -> u8 { o ?? 42 }
+fn main() -> u8 { show(Option.None<u8>) }

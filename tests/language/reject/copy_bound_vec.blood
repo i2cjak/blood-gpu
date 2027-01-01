@@ -1,0 +1,2 @@
+fn f<T: std.Copy>(x: Vec<T>) -> u64 { x.len() }
+fn main() -> u8 { let v: Vec<str> = ["a"]; f(v).to_u8() }

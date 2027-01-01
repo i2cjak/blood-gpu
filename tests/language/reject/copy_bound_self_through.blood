@@ -1,0 +1,7 @@
+@derive(Copy)
+struct A<T> { x: T, b: Option<B<T>> }
+@derive(Copy)
+struct B<T> { a: Option<A<T>> }
+fn f<T: std.Copy>(x: T) -> u64 { 7 }
+pub fn main() -> u8 { let r: A<u64> = A { x: 1, b: .None }
+ f(r).to_u8() }

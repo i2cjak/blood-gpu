@@ -1,0 +1,3 @@
+@overflow(wrap)
+fn at(d: [u8], i: u8) -> u8 { d[i + 1] }
+fn main() -> u8 { at([42, 2], 255) }

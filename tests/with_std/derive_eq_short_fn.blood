@@ -1,0 +1,20 @@
+// A derived std.Eq over 3 levels, 8 leaf fields, in a short function. derive_eq_long_fn.blood is the same in a long one.
+@derive(std.Eq) struct Point { x: u64, y: u64 }
+@derive(std.Eq) struct Edge { a: Point, b: Point }
+@derive(std.Eq) struct Box2 { e0: Edge, e1: Edge }
+
+fn same(a: Box2, b: Box2) -> bool {
+    a == b
+}
+
+pub fn main() -> u8 {
+    let x = Box2 {
+        e0: Edge { a: Point { x: 1u64, y: 2u64 }, b: Point { x: 3u64, y: 4u64 } },
+        e1: Edge { a: Point { x: 5u64, y: 6u64 }, b: Point { x: 7u64, y: 8u64 } },
+    }
+    let y = Box2 {
+        e0: Edge { a: Point { x: 1u64, y: 2u64 }, b: Point { x: 3u64, y: 4u64 } },
+        e1: Edge { a: Point { x: 5u64, y: 6u64 }, b: Point { x: 7u64, y: 8u64 } },
+    }
+    if same(x, y) { 42u8 } else { 1u8 }
+}

@@ -1,0 +1,10 @@
+@derive(Copy) struct S { x: u64 }
+fn S.read(mut s: S) -> u64 {
+    s.x = 22
+    s.x
+}
+pub fn main() -> u8 {
+    let s = S { x: 20 }
+    let x = { s }.read()
+    (x + s.x).to_u8()
+}

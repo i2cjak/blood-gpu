@@ -1,0 +1,8 @@
+// GAP: a closure changes s while another argument is a field of s that can be copied: the callee sees the change, a wrong value. Blood refuses it when the callee names that parameter.
+@derive(Copy)
+struct F { x: u64 }
+struct S { v: F, n: u64 }
+fn use(a: F, f: () -> ()) -> u64 { f()
+ a.x }
+fn main() -> u8 { let s = S { v: F { x: 42 }, n: 0 }
+ use(s.v, || -> () { s.v.x = 0 }).to_u8() }

@@ -1,0 +1,5 @@
+pub fn main() -> u8 {
+    let x: u8 = 1u8
+    let s: u32 = 3u32
+    x << s
+}

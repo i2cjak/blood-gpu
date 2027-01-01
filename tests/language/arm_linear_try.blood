@@ -1,0 +1,17 @@
+struct Bad { code: u8 }
+linear struct H { n: u8 }
+fn make(n: u8) -> H fails { Bad } { if n == 0 { fail Bad { code: 1 } } else { H { n } } }
+fn take(n: u8) -> u8 fails { Bad } {
+    let opened: std.Result<H, Bad> = try {
+        std.Result.Ok { value: make(n)? }
+    } catch {
+        Bad { code } => fail Bad { code: code + 1 },
+    };
+    let h: H = match opened {
+        std.Result.Ok { value } => value,
+        std.Result.Err { error } => fail error,
+    };
+    let H { n: k } = move h
+    k
+}
+fn main() -> u8 { take(42) catch { Bad { code } => return code } }

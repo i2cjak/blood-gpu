@@ -1,0 +1,7 @@
+@derive(Copy, std.Ord)
+struct B { x: u8 }
+impl std.Ord for B {
+    fn cmp(a: B, b: B) -> std.Ordering { .Equal }
+    fn unordered(v: B) -> bool { false }
+}
+pub fn main() -> u8 { if (B { x: 1 }) < (B { x: 2 }) { 3 } else { 4 } }

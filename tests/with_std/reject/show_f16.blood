@@ -1,0 +1,4 @@
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let f: f16 = 1.5
+    std.sys.Stdio.write_out("${f}\n")?
+    0 }

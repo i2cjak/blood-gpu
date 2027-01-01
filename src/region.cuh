@@ -40,8 +40,9 @@ D __noinline__ int regionResult(Job&g,int ty){
  for(int j=0;j<n;j++)if(!flat(g,part[j]))return RegionNone;
  return RegionWords;}
 // Whether a value of this type can hold a function, whose closure may write to its parent's
-// locals, or with views, a view or slice.
-D __noinline__ bool holds(Job&g,int ty,bool views){
+// locals, or with views, a view or slice. Of a type too large to look through, this assumes a function
+// but no view; with known, neither.
+D __noinline__ bool holds(Job&g,int ty,bool views,bool known=false){
  int seen[24],n=0;bool full=false;
  // Each type is looked through once, so a type may contain itself.
  auto add=[&](int q){
@@ -51,8 +52,8 @@ D __noinline__ bool holds(Job&g,int ty,bool views){
  add(ty);
  for(int i=0;i<n;i++){
  int q=seen[i],k=g.types.kind(q);
- if(views?k==SliceOf:k==FnOf||k==Failing)return true;
- if(k==FnOf||k==Failing)continue;
+ if(views?k==SliceOf:k==FnOf||k==BareFnOf||k==Failing)return true;
+ if(k==FnOf||k==BareFnOf||k==Failing)continue;
  if(k){
  add(g.types.a(q));
  if(k!=ArrayOf&&k!=SimdOf)add(g.types.b(q));
@@ -61,8 +62,7 @@ D __noinline__ bool holds(Job&g,int ty,bool views){
  if(views&&(d.tag==Struct||d.tag==Enum)&&d.views)return true;
  int parts=d.tag==Struct?d.count:d.tag==Enum?d.arity:d.tag==Refined?1:0;
  for(int j=0;j<parts;j++)add(d.tag==Enum?d.params[j]:d.types[j]);}}
- // Of a type too large to look through, assume a function but no view.
- return full&&!views;}
+ return full&&!views&&!known;}
 D bool callable(Job&g,int ty){return holds(g,ty,false);}
 // What the signature of d allows. Runs once all signatures are known.
 D __noinline__ int regionOf(Job&g,Decl&d){

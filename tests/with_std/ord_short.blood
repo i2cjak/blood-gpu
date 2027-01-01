@@ -1,0 +1,173 @@
+// Short functions that compare types with many fields: each function has room for few locals.
+@derive(Copy, Eq, Ord)
+struct A { f0: u64, f1: u64 }
+fn lt_A(x: A, y: A) -> bool { x < y }
+fn ge_A(x: A, y: A) -> bool { x >= y }
+@derive(Copy, Eq, Ord)
+struct B { f0: i64, f1: i64, f2: i64 }
+fn lt_B(x: B, y: B) -> bool { x < y }
+fn ge_B(x: B, y: B) -> bool { x >= y }
+@derive(Copy, Eq, Ord)
+struct C { f0: u8, f1: u8, f2: u8, f3: u8, f4: u8, f5: u8, f6: u8, f7: u8 }
+fn lt_C(x: C, y: C) -> bool { x < y }
+fn ge_C(x: C, y: C) -> bool { x >= y }
+@derive(Copy, Eq, Ord)
+struct E { f0: u64, f1: u64, f2: u64, f3: u64, f4: u64, f5: u64, f6: u64, f7: u64, f8: u64, f9: u64, f10: u64, f11: u64, f12: u64, f13: u64, f14: u64, f15: u64 }
+fn lt_E(x: E, y: E) -> bool { x < y }
+fn ge_E(x: E, y: E) -> bool { x >= y }
+@derive(Copy, Eq, Ord)
+struct F { f0: f64, f1: f64, f2: f64, f3: f64 }
+fn lt_F(x: F, y: F) -> bool { x < y }
+fn ge_F(x: F, y: F) -> bool { x >= y }
+@derive(Copy, Eq, Ord)
+struct G { f0: bool, f1: bool, f2: bool }
+fn lt_G(x: G, y: G) -> bool { x < y }
+fn ge_G(x: G, y: G) -> bool { x >= y }
+@derive(Copy, Eq, Ord)
+struct H { f0: A, f1: A, f2: A, f3: A }
+fn lt_H(x: H, y: H) -> bool { x < y }
+fn ge_H(x: H, y: H) -> bool { x >= y }
+@derive(Eq, Ord)
+struct S { a: str, b: str, c: u8, d: str, e: Option<str>, f: (u64, str) }
+// Parts of many types need more operations than so short a function has, see gaps/accept/ord_short_strings.
+@overflow(wrap)
+fn lt_S(x: S, y: S) -> bool {
+    let n = 1u64
+    n += n * 3 + n * (n + 5) + n * 7
+    n += n * 3 + n * (n + 5) + n * 7
+    x < y && n > 0
+}
+fn lt_t(x: (u64, bool, u8), y: (u64, bool, u8)) -> bool { x < y }
+fn lt_o(x: Option<A>, y: Option<A>) -> bool { x < y }
+fn less<T: std.Ord>(x: T, y: T) -> bool { x < y }
+fn via(x: E, y: E) -> bool { less(x, y) }
+fn pick(n: u64, m: u64, a: u64) -> u64 { if n == m { a } else { 1 } }
+fn main() needs { std.sys.Stdio } {
+    let s = ""
+    s = "${s}${if lt_A(A { f0: 1, f1: 1 }, A { f0: 2, f1: 1 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_A(A { f0: 2, f1: 1 }, A { f0: 1, f1: 1 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_A(A { f0: 1, f1: 1 }, A { f0: 1, f1: 1 }) { "1" } else { "0" }}"
+    s = "${s}${if ge_A(A { f0: 2, f1: 1 }, A { f0: 1, f1: 1 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_A(A { f0: 2, f1: 1 }, A { f0: 2, f1: 2 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_A(A { f0: 1, f1: 1 }, A { f0: 1, f1: 2 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_A(A { f0: 1, f1: 2 }, A { f0: 1, f1: 1 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_A(A { f0: 1, f1: 1 }, A { f0: 1, f1: 1 }) { "1" } else { "0" }}"
+    s = "${s}${if ge_A(A { f0: 1, f1: 2 }, A { f0: 1, f1: 1 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_A(A { f0: 1, f1: 2 }, A { f0: 1, f1: 2 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_B(B { f0: -2, f1: -2, f2: -2 }, B { f0: 1, f1: -2, f2: -2 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_B(B { f0: 1, f1: -2, f2: -2 }, B { f0: -2, f1: -2, f2: -2 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_B(B { f0: -2, f1: -2, f2: -2 }, B { f0: -2, f1: -2, f2: -2 }) { "1" } else { "0" }}"
+    s = "${s}${if ge_B(B { f0: 1, f1: -2, f2: -2 }, B { f0: -2, f1: -2, f2: -2 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_B(B { f0: 1, f1: -2, f2: -2 }, B { f0: 1, f1: 1, f2: 1 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_B(B { f0: -2, f1: -2, f2: -2 }, B { f0: -2, f1: 1, f2: -2 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_B(B { f0: -2, f1: 1, f2: -2 }, B { f0: -2, f1: -2, f2: -2 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_B(B { f0: -2, f1: -2, f2: -2 }, B { f0: -2, f1: -2, f2: -2 }) { "1" } else { "0" }}"
+    s = "${s}${if ge_B(B { f0: -2, f1: 1, f2: -2 }, B { f0: -2, f1: -2, f2: -2 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_B(B { f0: -2, f1: 1, f2: -2 }, B { f0: -2, f1: 1, f2: 1 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_B(B { f0: -2, f1: -2, f2: -2 }, B { f0: -2, f1: -2, f2: 1 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_B(B { f0: -2, f1: -2, f2: 1 }, B { f0: -2, f1: -2, f2: -2 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_B(B { f0: -2, f1: -2, f2: -2 }, B { f0: -2, f1: -2, f2: -2 }) { "1" } else { "0" }}"
+    s = "${s}${if ge_B(B { f0: -2, f1: -2, f2: 1 }, B { f0: -2, f1: -2, f2: -2 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_B(B { f0: -2, f1: -2, f2: 1 }, B { f0: -2, f1: -2, f2: 1 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_C(C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 7 }, C { f0: 200, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 7 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_C(C { f0: 200, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 7 }, C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 7 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_C(C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 7 }, C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 7 }) { "1" } else { "0" }}"
+    s = "${s}${if ge_C(C { f0: 200, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 7 }, C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 7 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_C(C { f0: 200, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 7 }, C { f0: 200, f1: 200, f2: 200, f3: 200, f4: 200, f5: 200, f6: 200, f7: 200 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_C(C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 7 }, C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 200, f5: 7, f6: 7, f7: 7 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_C(C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 200, f5: 7, f6: 7, f7: 7 }, C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 7 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_C(C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 7 }, C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 7 }) { "1" } else { "0" }}"
+    s = "${s}${if ge_C(C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 200, f5: 7, f6: 7, f7: 7 }, C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 7 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_C(C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 200, f5: 7, f6: 7, f7: 7 }, C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 200, f5: 200, f6: 200, f7: 200 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_C(C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 7 }, C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 200 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_C(C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 200 }, C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 7 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_C(C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 7 }, C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 7 }) { "1" } else { "0" }}"
+    s = "${s}${if ge_C(C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 200 }, C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 7 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_C(C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 200 }, C { f0: 7, f1: 7, f2: 7, f3: 7, f4: 7, f5: 7, f6: 7, f7: 200 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_E(E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }, E { f0: 4, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_E(E { f0: 4, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }, E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_E(E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }, E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }) { "1" } else { "0" }}"
+    s = "${s}${if ge_E(E { f0: 4, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }, E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_E(E { f0: 4, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }, E { f0: 4, f1: 4, f2: 4, f3: 4, f4: 4, f5: 4, f6: 4, f7: 4, f8: 4, f9: 4, f10: 4, f11: 4, f12: 4, f13: 4, f14: 4, f15: 4 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_E(E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }, E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 4, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_E(E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 4, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }, E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_E(E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }, E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }) { "1" } else { "0" }}"
+    s = "${s}${if ge_E(E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 4, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }, E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_E(E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 4, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }, E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 4, f9: 4, f10: 4, f11: 4, f12: 4, f13: 4, f14: 4, f15: 4 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_E(E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }, E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 4 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_E(E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 4 }, E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_E(E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }, E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }) { "1" } else { "0" }}"
+    s = "${s}${if ge_E(E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 4 }, E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_E(E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 4 }, E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 4 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_F(F { f0: -0.5, f1: -0.5, f2: -0.5, f3: -0.5 }, F { f0: 1.5, f1: -0.5, f2: -0.5, f3: -0.5 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_F(F { f0: 1.5, f1: -0.5, f2: -0.5, f3: -0.5 }, F { f0: -0.5, f1: -0.5, f2: -0.5, f3: -0.5 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_F(F { f0: -0.5, f1: -0.5, f2: -0.5, f3: -0.5 }, F { f0: -0.5, f1: -0.5, f2: -0.5, f3: -0.5 }) { "1" } else { "0" }}"
+    s = "${s}${if ge_F(F { f0: 1.5, f1: -0.5, f2: -0.5, f3: -0.5 }, F { f0: -0.5, f1: -0.5, f2: -0.5, f3: -0.5 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_F(F { f0: 1.5, f1: -0.5, f2: -0.5, f3: -0.5 }, F { f0: 1.5, f1: 1.5, f2: 1.5, f3: 1.5 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_F(F { f0: -0.5, f1: -0.5, f2: -0.5, f3: -0.5 }, F { f0: -0.5, f1: -0.5, f2: 1.5, f3: -0.5 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_F(F { f0: -0.5, f1: -0.5, f2: 1.5, f3: -0.5 }, F { f0: -0.5, f1: -0.5, f2: -0.5, f3: -0.5 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_F(F { f0: -0.5, f1: -0.5, f2: -0.5, f3: -0.5 }, F { f0: -0.5, f1: -0.5, f2: -0.5, f3: -0.5 }) { "1" } else { "0" }}"
+    s = "${s}${if ge_F(F { f0: -0.5, f1: -0.5, f2: 1.5, f3: -0.5 }, F { f0: -0.5, f1: -0.5, f2: -0.5, f3: -0.5 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_F(F { f0: -0.5, f1: -0.5, f2: 1.5, f3: -0.5 }, F { f0: -0.5, f1: -0.5, f2: 1.5, f3: 1.5 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_F(F { f0: -0.5, f1: -0.5, f2: -0.5, f3: -0.5 }, F { f0: -0.5, f1: -0.5, f2: -0.5, f3: 1.5 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_F(F { f0: -0.5, f1: -0.5, f2: -0.5, f3: 1.5 }, F { f0: -0.5, f1: -0.5, f2: -0.5, f3: -0.5 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_F(F { f0: -0.5, f1: -0.5, f2: -0.5, f3: -0.5 }, F { f0: -0.5, f1: -0.5, f2: -0.5, f3: -0.5 }) { "1" } else { "0" }}"
+    s = "${s}${if ge_F(F { f0: -0.5, f1: -0.5, f2: -0.5, f3: 1.5 }, F { f0: -0.5, f1: -0.5, f2: -0.5, f3: -0.5 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_F(F { f0: -0.5, f1: -0.5, f2: -0.5, f3: 1.5 }, F { f0: -0.5, f1: -0.5, f2: -0.5, f3: 1.5 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_G(G { f0: false, f1: false, f2: false }, G { f0: true, f1: false, f2: false }) { "1" } else { "0" }}"
+    s = "${s}${if lt_G(G { f0: true, f1: false, f2: false }, G { f0: false, f1: false, f2: false }) { "1" } else { "0" }}"
+    s = "${s}${if lt_G(G { f0: false, f1: false, f2: false }, G { f0: false, f1: false, f2: false }) { "1" } else { "0" }}"
+    s = "${s}${if ge_G(G { f0: true, f1: false, f2: false }, G { f0: false, f1: false, f2: false }) { "1" } else { "0" }}"
+    s = "${s}${if lt_G(G { f0: true, f1: false, f2: false }, G { f0: true, f1: true, f2: true }) { "1" } else { "0" }}"
+    s = "${s}${if lt_G(G { f0: false, f1: false, f2: false }, G { f0: false, f1: true, f2: false }) { "1" } else { "0" }}"
+    s = "${s}${if lt_G(G { f0: false, f1: true, f2: false }, G { f0: false, f1: false, f2: false }) { "1" } else { "0" }}"
+    s = "${s}${if lt_G(G { f0: false, f1: false, f2: false }, G { f0: false, f1: false, f2: false }) { "1" } else { "0" }}"
+    s = "${s}${if ge_G(G { f0: false, f1: true, f2: false }, G { f0: false, f1: false, f2: false }) { "1" } else { "0" }}"
+    s = "${s}${if lt_G(G { f0: false, f1: true, f2: false }, G { f0: false, f1: true, f2: true }) { "1" } else { "0" }}"
+    s = "${s}${if lt_G(G { f0: false, f1: false, f2: false }, G { f0: false, f1: false, f2: true }) { "1" } else { "0" }}"
+    s = "${s}${if lt_G(G { f0: false, f1: false, f2: true }, G { f0: false, f1: false, f2: false }) { "1" } else { "0" }}"
+    s = "${s}${if lt_G(G { f0: false, f1: false, f2: false }, G { f0: false, f1: false, f2: false }) { "1" } else { "0" }}"
+    s = "${s}${if ge_G(G { f0: false, f1: false, f2: true }, G { f0: false, f1: false, f2: false }) { "1" } else { "0" }}"
+    s = "${s}${if lt_G(G { f0: false, f1: false, f2: true }, G { f0: false, f1: false, f2: true }) { "1" } else { "0" }}"
+    s = "${s}${if lt_H(H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 1 } }, H { f0: A { f0: 1, f1: 9 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 1 } }) { "1" } else { "0" }}"
+    s = "${s}${if lt_H(H { f0: A { f0: 1, f1: 9 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 1 } }, H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 1 } }) { "1" } else { "0" }}"
+    s = "${s}${if lt_H(H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 1 } }, H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 1 } }) { "1" } else { "0" }}"
+    s = "${s}${if ge_H(H { f0: A { f0: 1, f1: 9 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 1 } }, H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 1 } }) { "1" } else { "0" }}"
+    s = "${s}${if lt_H(H { f0: A { f0: 1, f1: 9 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 1 } }, H { f0: A { f0: 1, f1: 9 }, f1: A { f0: 1, f1: 9 }, f2: A { f0: 1, f1: 9 }, f3: A { f0: 1, f1: 9 } }) { "1" } else { "0" }}"
+    s = "${s}${if lt_H(H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 1 } }, H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 9 }, f3: A { f0: 1, f1: 1 } }) { "1" } else { "0" }}"
+    s = "${s}${if lt_H(H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 9 }, f3: A { f0: 1, f1: 1 } }, H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 1 } }) { "1" } else { "0" }}"
+    s = "${s}${if lt_H(H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 1 } }, H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 1 } }) { "1" } else { "0" }}"
+    s = "${s}${if ge_H(H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 9 }, f3: A { f0: 1, f1: 1 } }, H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 1 } }) { "1" } else { "0" }}"
+    s = "${s}${if lt_H(H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 9 }, f3: A { f0: 1, f1: 1 } }, H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 9 }, f3: A { f0: 1, f1: 9 } }) { "1" } else { "0" }}"
+    s = "${s}${if lt_H(H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 1 } }, H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 9 } }) { "1" } else { "0" }}"
+    s = "${s}${if lt_H(H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 9 } }, H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 1 } }) { "1" } else { "0" }}"
+    s = "${s}${if lt_H(H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 1 } }, H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 1 } }) { "1" } else { "0" }}"
+    s = "${s}${if ge_H(H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 9 } }, H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 1 } }) { "1" } else { "0" }}"
+    s = "${s}${if lt_H(H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 9 } }, H { f0: A { f0: 1, f1: 1 }, f1: A { f0: 1, f1: 1 }, f2: A { f0: 1, f1: 1 }, f3: A { f0: 1, f1: 9 } }) { "1" } else { "0" }}"
+    s = "${s}${if lt_F(F { f0: 1.0, f1: 0.0 / 0.0, f2: 1.0, f3: 1.0 }, F { f0: 1.0, f1: 1.0, f2: 1.0, f3: 1.0 }) { "1" } else { "0" }}"
+    s = "${s}${if ge_F(F { f0: 1.0, f1: 0.0 / 0.0, f2: 1.0, f3: 1.0 }, F { f0: 1.0, f1: 1.0, f2: 1.0, f3: 1.0 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_F(F { f0: 1.0, f1: 1.0, f2: 1.0, f3: 1.0 }, F { f0: 1.0, f1: 0.0 / 0.0, f2: 1.0, f3: 1.0 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_F(F { f0: -0.0, f1: -0.0, f2: -0.0, f3: -0.0 }, F { f0: 0.0, f1: 0.0, f2: 0.0, f3: 0.0 }) { "1" } else { "0" }}"
+    s = "${s}${if lt_S(S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "f") }, S { a: "b", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "f") }) { "1" } else { "0" }}"
+    s = "${s}${if lt_S(S { a: "b", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "f") }, S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "f") }) { "1" } else { "0" }}"
+    s = "${s}${if lt_S(S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "f") }, S { a: "a", b: "bb", c: 1, d: "d", e: .Some("e"), f: (1, "f") }) { "1" } else { "0" }}"
+    s = "${s}${if lt_S(S { a: "a", b: "bb", c: 1, d: "d", e: .Some("e"), f: (1, "f") }, S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "f") }) { "1" } else { "0" }}"
+    s = "${s}${if lt_S(S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "f") }, S { a: "a", b: "b", c: 2, d: "d", e: .Some("e"), f: (1, "f") }) { "1" } else { "0" }}"
+    s = "${s}${if lt_S(S { a: "a", b: "b", c: 2, d: "d", e: .Some("e"), f: (1, "f") }, S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "f") }) { "1" } else { "0" }}"
+    s = "${s}${if lt_S(S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "f") }, S { a: "a", b: "b", c: 1, d: "da", e: .Some("e"), f: (1, "f") }) { "1" } else { "0" }}"
+    s = "${s}${if lt_S(S { a: "a", b: "b", c: 1, d: "da", e: .Some("e"), f: (1, "f") }, S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "f") }) { "1" } else { "0" }}"
+    s = "${s}${if lt_S(S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "f") }, S { a: "a", b: "b", c: 1, d: "d", e: .Some("f"), f: (1, "f") }) { "1" } else { "0" }}"
+    s = "${s}${if lt_S(S { a: "a", b: "b", c: 1, d: "d", e: .Some("f"), f: (1, "f") }, S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "f") }) { "1" } else { "0" }}"
+    s = "${s}${if lt_S(S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "f") }, S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (2, "f") }) { "1" } else { "0" }}"
+    s = "${s}${if lt_S(S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (2, "f") }, S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "f") }) { "1" } else { "0" }}"
+    s = "${s}${if lt_S(S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "f") }, S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "g") }) { "1" } else { "0" }}"
+    s = "${s}${if lt_S(S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "g") }, S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "f") }) { "1" } else { "0" }}"
+    s = "${s}${if lt_S(S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "f") }, S { a: "a", b: "b", c: 1, d: "d", e: .Some("e"), f: (1, "f") }) { "1" } else { "0" }}"
+    s = "${s}${if lt_t((1, false, 200), (1, true, 0)) { "1" } else { "0" }}"
+    s = "${s}${if lt_t((2, false, 0), (1, true, 0)) { "1" } else { "0" }}"
+    s = "${s}${if lt_o(.None, .Some(A { f0: 0, f1: 0 })) { "1" } else { "0" }}"
+    s = "${s}${if lt_o(.Some(A { f0: 1, f1: 0 }), .Some(A { f0: 1, f1: 1 })) { "1" } else { "0" }}"
+    s = "${s}${if via(E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }, E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 4 }) { "1" } else { "0" }}"
+    s = "${s}${if via(E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }, E { f0: 3, f1: 3, f2: 3, f3: 3, f4: 3, f5: 3, f6: 3, f7: 3, f8: 3, f9: 3, f10: 3, f11: 3, f12: 3, f13: 3, f14: 3, f15: 3 }) { "1" } else { "0" }}"
+    std.sys.Stdio.eprintln(s)
+}

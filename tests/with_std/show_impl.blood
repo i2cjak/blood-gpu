@@ -1,0 +1,32 @@
+// "${x}" calls the operation of a std.Show impl. It gets all of the text so far, and may replace it.
+struct P { n: u64 }
+impl std.Show for P { fn show(x: Self, mut s: str) { s.push("<${x.n}>") } }
+struct Q { a: P, b: P }
+impl std.Show for Q { fn show(x: Self, mut s: str) { s.push("${x.a}/${x.b}") } }
+struct Len { n: u64 }
+impl std.Show for Len { fn show(x: Self, mut s: str) { s.push("${s.len()}") } }
+struct New { n: u64 }
+impl std.Show for New { fn show(x: Self, mut s: str) { s = "new" } }
+struct W<T> { v: T }
+impl<T: std.Show> std.Show for W<T> { fn show(x: Self, mut s: str) { s.push("W${x.v}") } }
+struct H { p: P, k: Vec<u64> }
+fn text<T: std.Show>(x: T) -> str { "[${x}]" }
+fn seen(p: view P) -> str { "${p}" }
+fn up(mut p: P) -> u64 { p.n += 1; p.n }
+fn make(n: u64) -> P needs { std.sys.Stdio } fails { std.sys.IoError } { std.sys.Stdio.write_out("make${n} ")?; P { n } }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let p = P { n: 5 }
+    let s = "x"
+    p.show(mut s)
+    std.sys.Stdio.write_out("${s} a${p}b${p}c${p.n} ${seen(p)} ${Q { a: P { n: 1 }, b: P { n: 2 } }}\n")?
+    std.sys.Stdio.write_out("${text(P { n: 3 })} ${text(4u64)} ${text("t")} ${text(true)}\n")?
+    std.sys.Stdio.write_out("${W { v: 7u64 }} ${W { v: W { v: "in" } }}\n")?
+    std.sys.Stdio.write_out("old ${Len { n: 0 }} end\n")?
+    std.sys.Stdio.write_out("old ${New { n: 0 }} end\n")?
+    std.sys.Stdio.write_out("${make(1)?}${make(2)?}\n")?
+    std.sys.Stdio.write_out("${p} ${up(mut p)} ${p}\n")?
+    let h = H { p: P { n: 1 }, k: Vec.new() }
+    h.k.push(3)
+    std.sys.Stdio.write_out("${h.p} ${h.k} ${h.p}\n")?
+    0
+}

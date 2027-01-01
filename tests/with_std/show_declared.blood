@@ -1,0 +1,25 @@
+// The derive list of a type is read backwards from its declaration, whatever stands in between.
+@derive(std.Show)
+struct A { n: u64 }
+@derive(std.Show)
+pub struct app.B { pub n: u64 }
+@derive(
+    std.Eq
+    std.Show
+)
+priv struct C { n: u64 }
+@derive(Copy, Show)
+pub enum app.deep.E { One(u64), Two }
+@align(16)
+@derive(std.Show, Copy)
+@repr(C)
+pub struct F { n: u64 }
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let a = A { n: 1 }
+    let b = app.B { n: 2 }
+    let c = C { n: 3 }
+    let e = app.deep.E.One(5)
+    let f = F { n: 6 }
+    std.sys.Stdio.write_out("${a} ${b} ${c} ${e} ${f}\n")?
+    0
+}

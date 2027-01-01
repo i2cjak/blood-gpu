@@ -1,0 +1,6 @@
+namespace a
+pub trait b.Copy { fn f(x: Self) -> u64; }
+@derive(b.Copy)
+struct P { n: u64 }
+fn take(move p: P) -> u64 { p.n }
+pub fn main() -> u8 { let p = P { n: 21 }; (take(p) + take(p)).to_u8() }

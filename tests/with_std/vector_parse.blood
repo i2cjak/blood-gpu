@@ -1,0 +1,28 @@
+// std functions that use integer vectors: lane overflow traps outside @overflow(wrap).
+fn show(s: str) needs { std.sys.Stdio } { std.sys.Stdio.eprintln(s) }
+fn fill(n: u64, k: u64) -> Vec<u8> {
+    let v = Vec.new<u8>()
+    for i in 0..n { v.push(((i * k + 11 * (i / 7) + k) % 256).to_u8()) }
+    v
+}
+fn run() needs { std.sys.Stdio } {
+    for s in ["0", "123456789012345678", "18446744073709551615", "99999999999999999999", "1234567812345678x"] {
+        show("${try { std.num.parse_u64(s)? } catch { _ => 7u64 }}")
+    }
+    for s in ["ffffffffffffffff", "0123456789abcdef", "DEADBEEFcafe0123", "123456789abcdefg", "1"] {
+        show("${try { std.num.parse_u64_radix(s, 16)? } catch { _ => 7u64 }}")
+    }
+    for s in ["1010101010101010101010101010101010101010101010101010101010101010", "11111111111111111111111111111111", "2"] {
+        show("${try { std.num.parse_u64_radix(s, 2)? } catch { _ => 7u64 }}")
+    }
+    for s in ["3.141592653589793238462643383279", "1234567890123456.7890123456789012", "0.000000000000000000000012345678901234567", "1e308", "12345678901234567890123456789012345678901234567890"] {
+        show("${try { std.num.parse_f64(s)? } catch { _ => 7.0 }}")
+    }
+    let x: u64 = 18446744073709551615
+    for i in 0..20 { show("${x} ${0.0 - x.to_f64()}")
+        x = x / 10 }
+}
+fn main() -> u8 needs { std.sys.Stdio } {
+    run()
+    42
+}

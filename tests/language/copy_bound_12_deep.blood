@@ -1,0 +1,5 @@
+@derive(Copy)
+struct W<T> { x: T }
+fn f<T: std.Copy>(x: T) -> u64 { 7 }
+pub fn main() -> u8 { let w: W<W<W<W<W<W<W<W<W<W<W<W<u64>>>>>>>>>>>> = W { x: W { x: W { x: W { x: W { x: W { x: W { x: W { x: W { x: W { x: W { x: W { x: 1 } } } } } } } } } } } }
+ f(w).to_u8() }

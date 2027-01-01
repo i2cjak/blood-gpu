@@ -1,0 +1,3 @@
+struct H { t: view str }
+fn main() -> u8 { let h = H { t: "abc" }
+ h.t.to_owned().len.to_u8() }

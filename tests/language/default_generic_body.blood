@@ -1,0 +1,23 @@
+// A generic function with a default parameter still knows its type parameters in its body.
+struct Thread<T> { id: T }
+struct Thread.SpawnError<A> { arg: A, code: u64 }
+fn attempt<A, T>(move arg: A, code: u64 = 5) -> Result<Thread<T>, Thread.SpawnError<A>> {
+    if code != 0 { return .Err(Thread.SpawnError<A> { arg: move arg, code: code }) }
+    return .Err(Thread.SpawnError<A> { arg: move arg, code: 1 })
+}
+fn second<T>(move a: T, move b: T, first: bool = false) -> T {
+    let r: T = if first { move a } else { move b }
+    r
+}
+fn count<T>(a: [T; 3], from: u64 = 1) -> u64 {
+    let n: u64 = from
+    let none: Option<T> = .None
+    if none is .None { n = n + a.len() }
+    n
+}
+fn main() -> u8 {
+    let r = attempt<u64, u8>(20u64)
+    let n: u64 = match r { .Ok(_) => 1, .Err(e) => e.arg + e.code }
+    let s = second<u64>(1, 8) + second<u64>(5, 1, true)
+    (n + s + count<u8>([1, 2, 3])).to_u8()
+}

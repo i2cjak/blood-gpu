@@ -1,0 +1,12 @@
+struct S { f: fn(u64) -> u64 }
+fn burn(n: u64) -> u64 { let a = [n, n + 1, n + 2, n + 3, n + 4, n + 5, n + 6, n + 7]
+ let s: u64 = 0
+ for i in 0..8 { s = s + a[i] * 3 }
+ if n > 0 { s + burn(n - 1) } else { s } }
+fn id(x: u64) -> u64 { x }
+pub fn main() -> u8 { let s = S { f: id }
+ if true { let k: u64 = 40
+ s = S { f: |x| x + k } }
+ let a: u64 = 7
+ let z = burn(a)
+ if (s.f)(2) == 42 { 42 } else { if z == 0 { 2 } else { 1 } } }

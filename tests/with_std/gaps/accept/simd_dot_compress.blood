@@ -1,0 +1,6 @@
+// GAP: @intrinsic("simd_compress") is not implemented in lower_simd.cuh
+pub fn main() -> u8 {
+    let a = std.simd.u8x16.splat(42u8)
+    let m = a == a
+    a.compress(m).lane(0u64)
+}

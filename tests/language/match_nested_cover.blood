@@ -1,0 +1,165 @@
+// A match is complete when its arms take every value together, however deep they look.
+fn yes() -> bool { true }
+enum A0 { P(u64), Q, R { x: bool, y: bool } }
+enum B0 { One(A0), Two(A0, A0), Z }
+fn f0(move v: Option<bool>) -> u8 {
+ match v { .Some(true) | .Some(false) => 1, .None => 42 }
+}
+enum A1 { P(u64), Q, R { x: bool, y: bool } }
+enum B1 { One(A1), Two(A1, A1), Z }
+fn f1(move v: Option<Option<bool>>) -> u8 {
+ match v { .Some(.Some(true)) => 1, .Some(.Some(false)) => 2, .Some(.None) => 42, .None => 3 }
+}
+enum A2 { P(u64), Q, R { x: bool, y: bool } }
+enum B2 { One(A2), Two(A2, A2), Z }
+fn f2(move v: A2) -> u8 {
+ match v { .R { x: true, y: true } => 1, .R { x: true, y: false } => 2, .R { x: false, y: _ } => 42, .P(_) | .Q => 3 }
+}
+enum A3 { P(u64), Q, R { x: bool, y: bool } }
+enum B3 { One(A3), Two(A3, A3), Z }
+fn f3(move v: A3) -> u8 {
+ match v { .R { x: true, .. } => 1, .R { y: true, .. } => 42, .R { x: false, y: false } => 2, .P(_) | .Q => 3 }
+}
+fn f4(move v: (bool, bool, bool)) -> u8 {
+ match v { (true, true, _) => 1, (true, false, true) => 42, (true, false, false) => 2, (false, _, _) => 3 }
+}
+enum A5 { P(u64), Q, R { x: bool, y: bool } }
+enum B5 { One(A5), Two(A5, A5), Z }
+fn f5(move v: B5) -> u8 {
+ match v { .Two(.Q, .P(_)) => 42, .Two(.Q, _) => 1, .Two(_, .Q) => 2, .Two(_, _) => 3, .One(_) | .Z => 4 }
+}
+enum A6 { P(u64), Q, R { x: bool, y: bool } }
+enum B6 { One(A6), Two(A6, A6), Z }
+fn f6(move v: B6) -> u8 {
+ match v { .One(.P(7)) => 42, .One(.P(8)) => 1, .One(.P(_)) => 2, .One(.Q) => 3, .One(.R { .. }) => 4, .Two(_, _) | .Z => 5 }
+}
+enum A7 { P(u64), Q, R { x: bool, y: bool } }
+enum B7 { One(A7), Two(A7, A7), Z }
+fn f7(move v: B7) -> u8 {
+ match v { .One(.P(n)) if n == 7 => 42, .One(.P(_)) => 2, .One(.Q) => 3, .One(.R { .. }) => 4, .Two(_, _) | .Z => 5 }
+}
+fn f8(move v: Option<bool>) -> u8 {
+ match v { .Some(true) if !yes() => 1, .Some(true) => 42, .Some(false) => 3, .None => 4 }
+}
+const LIM9: u64 = 7
+fn f9(move v: Option<u64>) -> u8 {
+ match v { .Some(LIM9) => 42, .Some(8) => 1, .Some(_) => 2, .None => 3 }
+}
+const YES10: bool = true
+fn f10(move v: (Option<bool>, u8)) -> u8 {
+ match v { (.Some(YES10), _) => 1, (.Some(false), _) => 42, (.None, _) => 3 }
+}
+enum L11 { L(u64), E }
+enum T11 { N(L11, L11), E }
+fn f11(move v: T11) -> u8 {
+ match v { .N(.L(1), .L(2)) => 42, .N(.L(_), .L(_)) => 1, .N(.E, _) => 2, .N(_, .E) => 3, .E => 4 }
+}
+fn f12(move v: Option<Option<str>>) -> u8 {
+ match v { .Some(.Some("a")) => 42, .Some(.Some("b")) => 1, .Some(.Some(_)) => 2, .Some(.None) => 3, .None => 4 }
+}
+enum K13 { V0, V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23 }
+enum P13 { A(K13, bool), B }
+fn f13(move v: P13) -> u8 {
+ match v {
+ .A(.V0, true) => 2,
+ .A(.V0, false) => 3,
+ .A(.V1, true) => 2,
+ .A(.V1, false) => 3,
+ .A(.V2, true) => 2,
+ .A(.V2, false) => 3,
+ .A(.V3, true) => 2,
+ .A(.V3, false) => 3,
+ .A(.V4, true) => 2,
+ .A(.V4, false) => 3,
+ .A(.V5, true) => 2,
+ .A(.V5, false) => 3,
+ .A(.V6, true) => 2,
+ .A(.V6, false) => 3,
+ .A(.V7, true) => 2,
+ .A(.V7, false) => 3,
+ .A(.V8, true) => 2,
+ .A(.V8, false) => 3,
+ .A(.V9, true) => 2,
+ .A(.V9, false) => 3,
+ .A(.V10, true) => 2,
+ .A(.V10, false) => 3,
+ .A(.V11, true) => 2,
+ .A(.V11, false) => 3,
+ .A(.V12, true) => 2,
+ .A(.V12, false) => 3,
+ .A(.V13, true) => 2,
+ .A(.V13, false) => 3,
+ .A(.V14, true) => 2,
+ .A(.V14, false) => 3,
+ .A(.V15, true) => 2,
+ .A(.V15, false) => 3,
+ .A(.V16, true) => 2,
+ .A(.V16, false) => 3,
+ .A(.V17, true) => 2,
+ .A(.V17, false) => 3,
+ .A(.V18, true) => 2,
+ .A(.V18, false) => 3,
+ .A(.V19, true) => 2,
+ .A(.V19, false) => 3,
+ .A(.V20, true) => 2,
+ .A(.V20, false) => 3,
+ .A(.V21, true) => 2,
+ .A(.V21, false) => 3,
+ .A(.V22, true) => 2,
+ .A(.V22, false) => 3,
+ .A(.V23, true) => 2,
+ .A(.V23, false) => 42,
+ .B => 1 }
+}
+struct S14 { a: bool, o: Option<u64> }
+fn f14(move v: S14) -> u8 {
+ match v { S14 { a: true, o: .Some(_) } => 1, S14 { a: true, o: .None } => 42, S14 { a: false, .. } => 2 }
+}
+struct S15 { a: bool, o: Option<u64> }
+fn f15(move v: Option<S15>) -> u8 {
+ match v { .Some(S15 { a: true, o: .Some(_) }) => 1, .Some(S15 { a: true, o: .None }) => 42, .Some(S15 { a: false, .. }) => 2, .None => 3 }
+}
+fn f16(move v: Option<i64>) -> u8 {
+ match v { .Some(-1) => 42, .Some(1) => 3, .Some(_) => 1, .None => 2 }
+}
+enum X17 { P, Q }
+fn f17(v: Option<(X17, bool)>) -> u8 { match v { .Some((.P, true)) => 1, .Some((.P, false)) => 42, .Some((.Q, _)) => 2, .None => 3 } }
+enum A18 { P(u64), Q, R { x: bool, y: bool } }
+enum B18 { One(A18), Two(A18, A18), Z }
+fn f18(move v: Option<bool>) -> u8 {
+ match v { .Some(true) => 1, .Some(true) | .Some(false) => 2, .None => 42 }
+}
+enum A19 { P(u64), Q, R { x: bool, y: bool } }
+enum B19 { One(A19), Two(A19, A19), Z }
+fn f19(move v: Option<bool>) -> u8 {
+ match v { .Some(true) | .Some(true) => 1, .Some(false) => 2, .None => 42 }
+}
+enum A20 { P(u64), Q, R { x: bool, y: bool } }
+enum B20 { One(A20), Two(A20, A20), Z }
+fn f20(move v: B20) -> u8 {
+ match v { .One(.Q) => 1, .One(.Q | .P(_)) => 2, .One(.R { .. }) => 3, .Two(_, _) => 4, .Z => 42 }
+}
+fn main() -> u8 {
+    if { f0(move Option.None) } != 42 { return 1 }
+    if { f1(move .Some(.None)) } != 42 { return 2 }
+    if { f2(move A2.R { x: false, y: true }) } != 42 { return 3 }
+    if { f3(move A3.R { x: false, y: true }) } != 42 { return 4 }
+    if { f4(move (true, false, true)) } != 42 { return 5 }
+    if { f5(move B5.Two(A5.Q, A5.P(1))) } != 42 { return 6 }
+    if { f6(move B6.One(A6.P(7))) } != 42 { return 7 }
+    if { f7(move B7.One(A7.P(7))) } != 42 { return 8 }
+    if { f8(move .Some(true)) } != 42 { return 9 }
+    if { f9(move .Some(7)) } != 42 { return 10 }
+    if { f10(move (.Some(false), 1u8)) } != 42 { return 11 }
+    if { f11(move T11.N(.L(1), .L(2))) } != 42 { return 12 }
+    if { f12(move .Some(.Some("a"))) } != 42 { return 13 }
+    if { f13(move P13.A(K13.V23, false)) } != 42 { return 14 }
+    if { f14(move S14 { a: true, o: .None }) } != 42 { return 15 }
+    if { f15(move .Some(S15 { a: true, o: .None })) } != 42 { return 16 }
+    if { f16(move .Some(-1)) } != 42 { return 17 }
+    if { f17(.Some((X17.P, false))) } != 42 { return 18 }
+    if { f18(move Option.None) } != 42 { return 19 }
+    if { f19(move Option.None) } != 42 { return 20 }
+    if { f20(move B20.Z) } != 42 { return 21 }
+    42
+}

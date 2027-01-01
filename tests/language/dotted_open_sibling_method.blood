@@ -1,0 +1,15 @@
+namespace html
+pub struct Css { n: u64 }
+pub struct Css.Value { priv n: u64 }
+pub struct Buf { n: u64 }
+pub struct Buf.Mark { priv n: u64 }
+fn Buf.Mark.conv(m: Buf.Mark) -> Css.Value { let Buf.Mark { n } = m
+ Css.Value { n } }
+pub fn go() -> u64 { let b = Buf.Mark { n: 40 }
+ b.n += 2
+ let v = b.conv()
+ let Css.Value { n } = v
+ n }
+namespace html
+namespace demo
+fn main() -> u8 { html.go().to_u8() }

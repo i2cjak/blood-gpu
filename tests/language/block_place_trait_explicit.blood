@@ -1,0 +1,8 @@
+struct P { x: u64 }
+trait X { fn set(mut a: Self) -> () }
+impl X for P { fn set(mut a: P) -> () { a.x = 42 } }
+pub fn main() -> u8 {
+    let n = P { x: 7 };
+    X.set(mut { n });
+    n.x.to_u8()
+}

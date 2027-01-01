@@ -1,0 +1,8 @@
+linear struct Tok { id: u64 }
+fn drop_tok(move t: Tok) -> u64 { let Tok { id } = move t; id }
+enum E { A { x: Tok, y: Tok }, B }
+pub fn main() -> u8 {
+ let opt: E = .A { x: Tok { id: 1 }, y: Tok { id: 1 } }
+ match move opt { .A { x: v, .. } => { let _ = drop_tok(move v) }, .B => {} }
+ 42
+}

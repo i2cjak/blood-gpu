@@ -1,0 +1,4 @@
+// A derived BitFlags has no impl to find, so its operations cannot be called as methods.
+@derive(Copy, std.BitFlags)
+enum B { X, Y }
+pub fn main() -> u8 { B.Y.to_mask().to_u8() }

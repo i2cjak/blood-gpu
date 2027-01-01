@@ -1,0 +1,8 @@
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let p = app.P { n: 1, m: 2 }
+    std.sys.Stdio.write_out("${p}\n")?
+    0 }
+namespace app
+pub trait Show { fn show(x: Self, mut s: str); }
+@derive(Show)
+pub struct P { pub n: u64, pub m: u64 }

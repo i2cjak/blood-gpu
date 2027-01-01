@@ -1,0 +1,2 @@
+enum E { A {}, B { x: u8 } }
+fn main() -> u8 { match E.A {} { .A {} => 42, .B { x } => x } }

@@ -1,0 +1,13 @@
+@derive(Copy)
+struct R { x: u64 }
+struct S { v: R }
+fn first(a: R, z: u64) -> u64 { a.x + z }
+trait Read { fn read(a: Self, z: u64) -> u64 }
+impl Read for R { fn read(a: R, z: u64) -> u64 { a.x + z }
+}
+fn main() -> u8 {
+ let s = S { v: R { x: 42 } }
+ let c = s.v.x == 42
+ (if c { s.v } else { R { x: 42 } }).read({ s.v.x = 0
+ 0u64 }).to_u8()
+}

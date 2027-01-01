@@ -1,0 +1,3 @@
+// A @derive of a name that nothing declares.
+@derive(Foo) struct B { c: u64 }
+pub fn main() -> u8 { 7 }

@@ -1,0 +1,5 @@
+@overflow(wrap,)
+fn add(x: u8) -> u8 { x + 1 }
+@overflow((trap))
+fn half(x: u8) -> u8 { x / 2 }
+pub fn main() -> u8 { half(84) + add(255) }

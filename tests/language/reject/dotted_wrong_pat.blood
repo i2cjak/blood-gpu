@@ -1,0 +1,3 @@
+enum B.Key { A(u8), B }
+enum M.Key { A(u8), B }
+pub fn main() -> u8 { let k: M.Key = .A(42); match k { B.Key.A(x) => x, M.Key.B => 1 } }

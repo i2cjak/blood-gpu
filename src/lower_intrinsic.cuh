@@ -5,6 +5,111 @@
 #include "lower_simd.cuh"
 #include "mem_ops.cuh"
 #include "x86_atomic.cuh"
+// How fork_u8_slice_ptr d may answer in the operation of std that asks for it: 1 with a packed copy, where the bytes
+// are finished and only read, or 2 with our words, or 0 for no. See packedInput for the other raw pointers.
+D __noinline__ int bytesThrough(Lower&l,Decl&d){
+ int name=l.self->name;
+ if(d.space!=StdSpace||!l.eq(d.name,"fork_u8_slice_ptr"))return 0;
+ // sys/process/linux_chdir.blood:570 makes the strings for chdir and execve before the call, also after an error.
+ // Line 402 reads the four bytes of an errno into a [u8; 4] and puts them together. Read into our words, they are
+ // the errno in the first one, and the others stay 0.
+ return l.eq(name,"linux_fork_exec_prepared")?1:l.eq(name,"fork_read_child_errno")?2:0;}
+// Before each block of the C heap of std stand two words: a mark made from its address, and its length.
+// realloc needs the length, and stops at a block without the mark, which came from elsewhere.
+constexpr U BlockMark=0x6b636f6c42204331ull;
+constexpr int BlockHead=16,BlockSize=-1,BlockTo=-2,BlockSteps=11;
+__device__ const Op blockSteps[]={
+ // A new block, aligned to 16. The two pieces lie one after the other.
+ {Load,BlockSize},{MemOp,MemAlloc},{Push,0,BlockHead+8},{MemOp,MemAlloc},{Drop},
+ {Push,0,BlockHead+15},{'+',U64},{Push,0,U(-16ll)},{'&',U64},{Store,BlockTo},{Load,BlockTo},
+ // Its head.
+ {Push,0,16},{'-',U64},{Push},{Load,BlockTo},{Push,0,BlockMark},{'^',U64},{MemOp,MemStoreU64},{Drop},
+ {Load,BlockTo},{Push,0,8},{'-',U64},{Push},{Load,BlockSize},{MemOp,MemStoreU64},{Drop}};
+// Makes a block of the bytes in local `size` and puts it into local `to`, or only writes the head of
+// the block that is in `to`.
+D __noinline__ void cBlock(Lower&l,int size,int to,bool head=false){
+ for(int j=head?BlockSteps-1:0;j<int(sizeof blockSteps/sizeof*blockSteps);j++){
+ const Op&o=blockSteps[j];l.emit(o.op,o.a==BlockSize?size:o.a==BlockTo?to:o.a,o.val);}}
+// The audited destination calls copy a complete byte span to a word slice.
+// Leave its descriptor on the stack for the enclosing memcpy/memmove.
+// Other raw pointers must never see a descriptor as a byte address.
+template<class L> D __noinline__ bool sliceDestination(L&l,Decl&d,bool inner){
+ int site=l.callSite,name=l.self->name;
+ if(site<2)return false;
+ int at=inner?site-2:site;
+ if(!l.same(site,d.name)||l.k(at+1)!='('||l.k(at+3)!='('||l.k(at+5)!=')'||l.k(at+6)!=',')return false;
+ if(d.space==StdRuntimeSpace&&l.self->space==StdRuntimeSpace&&l.eq(at+2,"rt_slice_ptr")){
+   if(l.eq(name,"raw_read_into"))return l.eq(at,"rt_memmove")&&l.eq(at+4,"buf");
+   if(l.eq(name,"cgroup_read_all_with_cap"))return l.eq(at,"rt_memcpy")&&l.eq(at+4,"out");
+ }
+ return d.space==StdSpace&&l.self->space==StdSpace&&
+    (l.eq(name,"winp_append_pinned_bytes")||l.eq(name,"winp_append_pinned"))&&
+    l.eq(at,"winp_rt_memcpy")&&l.eq(at+2,"winp_slice_u8_ptr")&&l.eq(at+4,"tmp");
+}
+
+template<class L> D __noinline__ void copyToWords(L&l){
+ // [slice, dst offset, source, src offset, count]. Check the whole-slice
+ // assumption before using the same unpacker as mutable extern arguments.
+ int old=l.live,count=l.bind(-1,U64),ptr=l.bind(-1,U64);
+ l.emit(Store,count);l.emit('+',U64);l.emit(Store,ptr);
+ l.emit(Push);l.emit(Eq,U64);l.emit(Check);
+ l.emit(Dup);l.emit(BufOp,BufLen);l.emit(Load,count);l.emit(Eq,U64);l.emit(Check);
+ l.emit(Load,ptr);l.emit(RtOp,RtBytesBack);l.live=old;
+}
+
+constexpr U StdOsSpace=spaceOf("std.os");
+// A packed copy is valid only for a completed input whose consumer reads
+// within the frame. In particular ktls_recv and terminal reads need writes.
+// rt/term_exit/api.blood:107 copies registration bytes. The three step /
+// property calls use te_cleanup_step_for: off is copied at 453/458, on at
+// 469/480 and 532/537. The write at 499 finishes synchronously (206).
+// win_exit.blood:423 copies undo data before publication, 359 copies the
+// request before the worker starts. tests/raw_sources.py pins these bodies.
+template<class L> D __noinline__ bool packedInput(L&l,Decl&d){
+ int name=l.self->name;
+ if(d.space==StdRuntimeSpace&&l.eq(d.name,"rt_slice_ptr")){
+   // The two host calls only test for null. The Windows worker gets its
+   // own request buffer (twx_fill_wreq_buf), populated before spawning.
+   if(l.self->space==StdOsSpace)return l.eq(name,"term_win_exit_write_bounded")||
+     l.eq(name,"term_write_once")||l.eq(name,"term_read_once")||
+     l.eq(name,"term_exit_step_for")||l.eq(name,"term_exit_set_prop_for");
+   if(l.self->space!=StdRuntimeSpace)return false;
+   // twx_set_undo_publish copies the bytes into the inactive snapshot.
+   return l.eq(name,"term_win_exit_set_undo")||l.eq(name,"slice_eq_u8")||l.eq(name,"ffi_cstr_arena_bytes")||
+     l.eq(name,"rt_win_wtf8_token_str")||l.eq(name,"term_exit_write_owned_once")||
+     l.eq(name,"term_exit_write_bounded")||l.eq(name,"term_exit_step")||l.eq(name,"term_exit_register")||
+     (l.eq(name,"cgroup_read_all_with_cap")&&l.eq(l.callSite+2,"cpath"));
+ }
+ if(d.space==StdOsSpace&&l.eq(d.name,"net_slice_ptr"))
+   return (l.self->space==StdSpace&&l.eq(name,"send_vectored2_flags"))||
+          (l.self->space==StdOsSpace&&l.eq(name,"ktls_send_record"));
+ return d.space==StdSpace&&l.self->space==StdSpace&&l.eq(d.name,"winp_slice_u8_ptr")&&l.eq(name,"win_pipe_write_all");
+}
+
+// Cells of std.sync that hold one backend word with the value, or the address of its record. All their
+// readers and writers go through these intrinsics, and each has eight bytes of its own:
+// - ChanWait, ChanAddrs, ChanQueue, ChanCell and Mutex are at least that large in Blood too.
+// - A ring slot (sync/channel.blood, Channel.new) keeps its item at offset 8 or later and its stride is a
+//   multiple of 16, so the word fits for every T, also one without a size.
+// IoSlot allocates size_of<T> for the item of its waiter, which can be less. So its operations stay refused,
+// and with them every waiter node that the functions below could meet.
+enum {NoCell,MovedCell,CopiedCell};
+D bool syncType(Lower&l,int ty,const char*name){
+ int decl=l.nominal(ty);return decl>=0&&l.d[decl].space==StdSyncSpace&&l.eq(l.d[decl].name,name);}
+D __noinline__ int syncCell(Lower&l,int ty,int owner,int member){
+ if(param(ty))return !member&&(l.eq(owner,"ring_try_send_fast")||l.eq(owner,"ring_try_send_contended")||
+   l.eq(owner,"ring_try_recv_fast")||l.eq(owner,"ring_try_recv_contended")||l.eq(owner,"ring_demote_some_locked")||
+   l.eq(owner,"chan_try_send_locked")||l.eq(owner,"chan_wait_register")||l.eq(owner,"chan_wait_take"))?MovedCell:NoCell;
+ if(syncType(l,ty,"Mutex"))return l.eq(owner,"shared_take_mutex_slow")||(member&&l.eq(owner,"Shared"))?MovedCell:NoCell;
+ if(l.eq(owner,"IoSlot"))return NoCell;
+ if(syncType(l,ty,"ChanWait")||syncType(l,ty,"ChanAddrs"))return CopiedCell;
+ if(syncType(l,ty,"ChanQueue"))return MovedCell;
+ return syncType(l,ty,"ChanCell")&&(!member||l.eq(owner,"Channel"))?MovedCell:NoCell;}
+// SharedWrap is a record of one field, and the cell is that field. A record starts one word before it.
+D bool wrappedCell(Lower&l,int ty){
+ if(!syncType(l,ty,"SharedWrap")||l.types.kind(ty)!=Instance)return false;
+ int inner=l.types.a(l.types.b(ty));
+ return syncType(l,inner,"ChanCell")||syncType(l,inner,"Mutex");}
 // Arguments are already on the operand stack. Unsupported names must produce
 // diagnostics: intrinsic declarations have no callable body.
 template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound,int x,int bufferKind){
@@ -13,15 +118,46 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
  if(lowerSimd(l,d,x))return;
  int n=d.count,*p=d.types.near,a=n?p[0]:0,b=n>1?p[1]:0,r=d.ret;
  auto&t=l.types;
- // std.cell keeps the address of a Cell to itself, so what lies there is always a whole word.
- if(l.home==StdCellSpace&&l.keeps()&&!d.needs&&!d.fallible&&!d.muts){
-   if(l.eq(x,"atomic_addr")&&n==1&&r==U64){l.emit(FieldAddr,0);return;}
+ // Mutex.with and try_with (sync/mutex.blood) take va from mutex_parts_addrs.
+ // The two Shared methods get it from mutex_addrs_id. Both are the address of
+ // MutexSlot.value, a dedicated backend word even for u8. Do not extend this to
+ // arbitrary std.sync addresses, see syncCell.
+ int owner=l.self->name,m=l.self->member;
+ bool slot=l.keeps()&&l.home==StdSyncSpace&&d.space==StdRuntimeSpace&&m&&bound&&bound[0]==Param&&
+   ((l.eq(owner,"Mutex")&&(l.eq(m,"with")||l.eq(m,"try_with")))||
+    (l.eq(owner,"Shared")&&(l.eq(m,"with_mutex")||l.eq(m,"try_with_mutex"))));
+ // Shared<T> stores a moved word at ptr + off. shared_alloc_box reserves
+ // the whole slot. Do not apply this to packed arrays or raw addresses.
+ if(l.keeps()&&l.home==StdSyncSpace&&a==U64&&!d.needs&&!d.fallible&&!d.muts){
+   if(d.space==StdRuntimeSpace&&bound&&bound[0]==Param&&m&&l.eq(owner,"Shared")&&
+      (l.eq(m,"new")||l.eq(m,"try_unwrap")||l.eq(m,"release")||l.eq(m,"release_with")))slot=true;
+   // SharedSliceHdr already contains the borrowed data address and length.
+   if(d.space==StdRuntimeSpace&&n==1&&r==Param&&bound&&t.isSlice(bound[0])&&l.eq(x,"cell_load_at")&&
+      l.eq(owner,"shared_borrow_slice"))return;
+   // The private view is a one-field record around the stored word.
+   if(d.space==StdSyncSpace&&n==1&&l.eq(d.name,"shared_view_at")&&l.eq(x,"cell_load_at")&&
+      m&&l.eq(owner,"Shared")&&l.eq(m,"with")){
+     l.emit(LoadInd);l.emit(Pack,1);return;}
+   int cell=!bound?0:d.space==StdRuntimeSpace?syncCell(l,bound[0],owner,m):0;
+   if(cell&&n==1&&l.eq(x,"cell_load_at")){
+     l.emit(LoadInd);if(cell==CopiedCell)l.separate(bound[0],x);return;}
+   if(cell==CopiedCell)l.separate(bound[0],x); // the caller may go on changing its own
+   if(cell)slot=true;
+   if(d.space==StdSyncSpace&&n==1&&bound&&l.eq(d.name,"shared_view_at")&&l.eq(x,"cell_load_at")&&wrappedCell(l,bound[0])){
+     l.emit(Push,0,8);l.emit('-',U64);return;}
+ }
+ // std.cell keeps the address of a Cell to itself, so it also owns a whole word.
+ if((slot||(l.home==StdCellSpace&&l.keeps()))&&!d.needs&&!d.fallible&&!d.muts){
+   if(!slot&&l.eq(x,"atomic_addr")&&n==1&&r==U64){l.emit(FieldAddr,0);return;}
    if(l.eq(x,"cell_store_at")&&n==2&&a==U64&&r==Unit){
      // Only a mut parameter may take memory out of a call, says region.cuh. This is another way.
      int old=l.live,word=l.bind(-1,U64);
      l.emit(Store,word);l.emit(Load,word);l.emit(StoreInd);
      l.emit(Load,word);l.emit(MemOp,MemKeep);l.live=old;return;}
-   if(l.eq(x,"cell_load_at")&&n==1&&a==U64){l.emit(LoadInd);l.separate(bound?t.subst(r,bound):r,x);return;}
+   if(l.eq(x,"cell_load_at")&&n==1&&a==U64){
+     // A lock takes the value out and moves it back in a defer. There is no
+     // other reader until then. Cell.get instead returns an independent copy.
+     l.emit(LoadInd);if(!slot||l.whole(Param))l.separate(bound?t.subst(r,bound):r,x);return;}
  }
  if(l.eq(x,"str_push")&&n==2&&a==Str&&b==Str&&r==Unit&&d.muts==1&&!d.needs&&!d.fallible&&!d.moves){
    int old=l.live,rx=l.bind(-1,Str),ra=l.bind(-1,U64);
@@ -35,6 +171,33 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
    if(elem!=Bool&&!number(elem)){l.fail(5,x);return;}
    for(int j=0;j<d.bounds;j++)l.emit(Drop);
    l.emit(ByteOp,ByteZero,0);return;
+ }
+ // Hardware SHA-512 / SHA-1 block compression: validate state length and return false so callers
+ // take their pure-Blood fallback untouched (same contract as upstream BIR VM / no-HW targets).
+ if((l.eq(x,"try_crypto_sha512_blocks")||l.eq(x,"try_crypto_sha1_blocks"))&&n==2&&
+    t.isSlice(a)&&t.a(a)==(l.eq(x,"try_crypto_sha512_blocks")?U64:U32)&&
+    t.isSlice(b)&&t.a(b)==Byte&&r==Bool&&d.muts==1&&!d.needs&&!d.fallible&&!d.moves){
+   l.emit(Drop);l.emit(LoadInd);l.emit(Push,0,l.eq(x,"try_crypto_sha512_blocks")?7:4);
+   l.emit(ViewAddr);l.emit(Drop);l.emit(Push,0,0);return;
+ }
+ if(l.eq(x,"crypto_sha256_blocks")&&n==2&&t.isSlice(a)&&t.a(a)==U32&&
+    t.isSlice(b)&&t.a(b)==Byte&&r==Unit&&d.muts==1&&!d.needs&&!d.fallible&&!d.moves){
+   l.emit(MemOp,MemSha256Blocks);return;
+ }
+ if(l.eq(x,"try_crypto_ghash_blocks")&&n==3&&t.isSlice(a)&&t.a(a)==Byte&&
+    t.isSlice(b)&&t.a(b)==Byte&&t.isSlice(p[2])&&t.a(p[2])==Byte&&
+    r==Bool&&d.muts==1&&!d.needs&&!d.fallible&&!d.moves){
+   l.emit(Drop);l.emit(Push,0,15);l.emit(ViewAddr);l.emit(Drop);
+   l.emit(LoadInd);l.emit(Push,0,15);l.emit(ViewAddr);l.emit(Drop);l.emit(Push,0,0);return;
+ }
+ if(l.eq(x,"try_crypto_aes_ctr_xor")&&n==4&&t.isSlice(a)&&t.a(a)==Byte&&
+    t.isSlice(b)&&t.a(b)==Byte&&t.isSlice(p[2])&&t.a(p[2])==Byte&&t.isSlice(p[3])&&t.a(p[3])==Byte&&
+    r==Bool&&d.muts==1&&!d.needs&&!d.fallible&&!d.moves){
+   l.emit(MemOp,MemAesCtrCheck);return;
+ }
+ if(l.eq(x,"crc32_ieee_update")&&n==2&&a==U32&&t.isSlice(b)&&t.a(b)==Byte&&
+    r==U32&&!d.muts&&!d.needs&&!d.fallible&&!d.moves){
+   l.emit(MemOp,MemCrc32Ieee);return;
  }
  // Only plain values: in a generic body the size of T is not known, and a pointer stored at a raw
  // address would not keep its record alive.
@@ -52,9 +215,12 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
    l.emit(Drop);l.emit(BufOp,BufFilled);return;
  }
  // rt/io.blood:36 borrows raw bytes for one write to a descriptor and never writes through the
- // slice, so a copy in words says the same. The spare room of a string is always empty here, see
+ // slice, so a copy in words says the same. ReadMap exposes read-only data. The spare room of a string is always empty here, see
  // runtimeBody. Other uses of rt_slice_from_parts may write.
- if(l.eq(x,"rt_slice_from_parts")&&l.keeps()&&(l.eq(d.name,"diag_slice")||l.eq(d.name,"str_spare_pin_slice"))&&d.space==StdRuntimeSpace&&n==3&&b==U64&&p[2]==U64&&
+ if(l.eq(x,"rt_slice_from_parts")&&l.keeps()&&n==3&&b==U64&&p[2]==U64&&
+    ((d.space==StdRuntimeSpace&&(l.eq(d.name,"diag_slice")||l.eq(d.name,"str_spare_pin_slice")))||
+     (d.space==StdSpace&&l.eq(d.name,"mmtbl_pub_slice")&&l.self->file==d.file&&l.self->member&&
+      l.eq(l.self->name,"ReadMap")&&l.eq(l.self->member,"view_of")))&&
     t.isSlice(r)&&t.a(r)==Byte&&!d.needs&&!d.fallible&&!d.muts&&!d.moves){
    int old=l.live,len=l.bind(-1,U64),at=l.bind(-1,U64);
    l.emit(Store,len);l.emit(Store,at);l.emit(Drop);
@@ -81,8 +247,14 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
    if((l.eq(x,"size_of")||l.eq(x,"align_of"))&&r==U64&&d.generics==1&&bound&&bound[0]){
      emitLayout(l,bound[0],l.callSite,l.eq(x,"size_of")?LayoutSize:LayoutAlign);return;
    }
+   if((l.eq(x,"type_id_lo")||l.eq(x,"type_id_hi"))&&r==U64&&d.generics==1&&bound&&bound[0]){
+     emitTypeId(l,bound[0],x,l.eq(x,"type_id_hi")?1:0);return;
+   }
    l.fail(5,x);return;
  }
+ // tasks.blood finds a pinned hub or wait node again by the address of its first word. A record starts one word before it.
+ if(l.eq(x,"cell_load_at")&&n==1&&a==U64&&l.keeps()&&d.space==StdTasksSpace&&!d.generics&&l.nominal(r)>=0&&
+   (l.eq(d.name,"cancel_hub_slot_view_at")||l.eq(d.name,"cancel_wait_node_view_at"))){l.emit(Push,0,8);l.emit('-',U64);return;}
  if(l.eq(x,"cell_load_at")&&n==1&&a==U64){
    int elem=bound?t.subst(r,bound):r;
    if(elem!=Bool&&!number(elem)){l.fail(5,x);return;}
@@ -108,6 +280,8 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
      int ty=bound?t.subst(a,bound):a;
      // ref/blood/std/os/fd/cpath.blood reads a finished C path through these and never writes it, so
      // a packed copy says the same. It stays until the caller returns, see regionOf.
+     if(l.keeps()&&d.space==StdRuntimeSpace&&l.eq(d.name,"crypto_vec_addr")&&
+        vecElement(l,ty)==Byte){l.emit(Field,0);return;}
      if(l.keeps()&&d.space==StdSpace){
        // The header of a Vec is that of its buffer here: address, length and capacity.
        if(l.eq(d.name,"vec_hdr_addr")||l.eq(d.name,"bytes_vec_addr")){l.emit(Field,0);return;}
@@ -117,6 +291,14 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
          l.emit(Dup);l.emit(BufOp,BufLen);l.emit(BufOp,BufIntoStr);l.emit(Push,0,8);l.emit('+',U64);
          if(bytes){l.emit(Pack,1);l.emit(Push,0,8);l.emit('+',U64);} // the first word of the header is the address
          return;}}
+     // ref/blood/std/sys/process/linux_chdir.blood:232 writes the four bytes of an errno to a pipe from here.
+     if(l.keeps()&&d.space==StdSpace&&l.eq(d.name,"fork_errno_buf_addr")&&l.nominal(ty)>=0&&l.d[l.nominal(ty)].count==4){
+       int old=l.live,from=l.bind(-1,ty);l.emit(Store,from);
+       l.emit(Push,0,8);l.emit(MemOp,MemAlloc);l.emit(Dup);l.emit(Push);
+       for(int j=3;j>=0;j--){
+         if(j<3){l.emit(Push,0,256);l.emit('*',U64);l.emit(Load,from);l.emit(Field,j);l.emit('+',U64);}
+         else{l.emit(Load,from);l.emit(Field,j);}}
+       l.emit(MemOp,MemStoreU64);l.emit(Drop);l.live=old;return;}
      bool ok=false;
      if(t.kind(ty)==ArrayOf){
        int el=t.a(ty);
@@ -127,8 +309,15 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
          Decl&e=l.d[decl];
          if(t.kind(ty)==Instance&&l.eq(e.name,"Atomic")&&e.count==1){
            int inner=t.a(t.b(ty));
-           ok=(inner==Bool||integer(inner)||t.kind(inner)==Param);
+           ok=(inner==Bool||integer(inner)||(param(inner)&&l.keeps()&&e.space==StdSyncSpace));
+         }else if(l.keeps()&&d.space==StdSyncSpace&&l.eq(d.name,"mutex_slot_addr")&&
+                  e.space==StdSyncSpace&&l.eq(e.name,"MutexSlot")&&e.count==1&&e.types[0]==Param){
+           ok=true;
+         }else if(l.keeps()&&d.space==StdSyncSpace&&l.eq(d.name,"chan_park_node_addr")){
+           // Unwinding reads the first four fields by their offsets, all u64. The rest has addresses of its own.
+           ok=e.count>4;for(int j=0;j<4&&ok;j++)ok=e.types[j]==U64;
          }else if(e.count==1&&l.keeps()&&t.isSlice(e.types[0])){ok=true; // for rt_slice_mut_at
+         }else if(l.keeps()&&d.space==StdTasksSpace&&(l.eq(d.name,"cancel_hub_slot_addr")||l.eq(d.name,"cancel_wait_node_addr"))){ok=true;
          }else if(!e.generics&&e.count==1){
            int f0=e.types[0];
            ok=(f0==Bool||number(f0));
@@ -175,13 +364,15 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
      Function&h=*l.h;int q=t.a(r);bool triple=t.kind(r)==TupleOf;
      for(int j=0;j<3;j++){triple&=t.kind(q)==Cons&&t.a(q)==U64;q=t.b(q);}
      bool written=h.no>2&&h.ir[h.no-1].op==Pack&&h.ir[h.no-1].a==2&&h.ir[h.no-2].op==FramePtr&&h.ir[h.no-3].op==CodeAddr;
-     if(!triple||q||n!=1||t.kind(a)!=FnOf||t.b(a)!=Unit||d.muts||d.moves||d.needs||d.fallible){l.fail(4,x);return;}
+     if(!triple||q||n!=1||!t.isFn(a)||t.b(a)!=Unit||d.muts||d.moves||d.needs||d.fallible){l.fail(4,x);return;}
      if(!written){l.fail(5,x);return;}
      int old=l.live,job=l.bind(-1,a);l.emit(Store,job);l.emit(Load,job);l.emit(Field,0);
      if(l.captures){l.emit(Load,job);l.emit(Push,0,24);}else{l.emit(Push);l.emit(Push);}
      l.emit(Pack,3);l.live=old;return;
    }
-   if(l.eq(x,"rt_alloc")){mem=MemAlloc;arity=1;result=U64;}
+   if(l.eq(x,"rt_alloc")){
+     if(l.keeps()&&n==1&&a==U64&&r==U64){int size=l.bind(-1,U64),to=l.bind(-1,U64);l.emit(Store,size);cBlock(l,size,to);l.emit(Load,to);return;}
+     mem=MemAlloc;arity=1;result=U64;}
    else if(l.eq(x,"rt_free")){mem=MemFree;arity=1;}
    else if(l.eq(x,"rt_load_u8")){mem=MemLoadU8;arity=2;result=Byte;}
    else if(l.eq(x,"rt_load_u64")){mem=MemLoadU64;arity=2;result=U64;}
@@ -204,6 +395,11 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
    else if(l.eq(x,"rt_state_set")&&n==2&&a==Byte&&b==U64&&r==Unit){l.emit(MemOp,MemStateSet);return;}
    else if(l.eq(x,"rt_slice_ptr")&&n==1&&t.isSlice(a)&&r==U64){
      int elem=bound?t.subst(t.a(a),bound):t.a(a);
+     if(elem==Byte&&l.keeps()){
+       if(sliceDestination(l,d,true))return;
+       if(packedInput(l,d)){
+         l.emit(Dup);l.emit(BufOp,BufLen);l.emit(BufOp,BufIntoStr);l.emit(Push,0,8);l.emit('+',U64);return;}
+     }
      // ref/blood/std/os.blood:476,493 finish writing a zero-padded key
      // before this call. Only getenv reads it, within the same frame.
      // Other byte slices may be written through the pointer or alias.
@@ -214,7 +410,13 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
        l.emit(Dup);l.emit(BufOp,BufLen);l.emit(BufOp,BufIntoStr);
        l.emit(Push,0,8);l.emit('+',U64);return;
      }
-     if(elem==U64||elem==I64||elem==F64){l.emit(MemOp,MemBufDataPtr);return;}
+     if(elem==Byte&&l.keeps()&&d.file==l.self->file){if(int how=bytesThrough(l,d)){
+       if(how==1){l.emit(Dup);l.emit(BufOp,BufLen);l.emit(BufOp,BufIntoStr);l.emit(Push,0,8);l.emit('+',U64);}
+       else l.emit(MemOp,MemBufDataPtr);
+       return;}}
+     // sort_unstable calls sort_unstable_u64_kind for u64, i64 and f64 only, see sl_u64_radix_kind.
+     if(elem==U64||elem==I64||elem==F64||
+        (param(elem)&&l.keeps()&&d.space==StdSpace&&l.self->space==StdSpace&&d.file==l.self->file&&l.eq(l.self->name,"sort_unstable_u64_kind"))){l.emit(MemOp,MemBufDataPtr);return;}
      l.fail(5,x);return;
    }
    else if(l.eq(x,"rt_trap")&&n==2&&a==Byte&&b==U64&&r==Unit){l.emit(MemOp,MemTrap);return;}
@@ -222,6 +424,7 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
    bool valid=n==arity&&result==r&&p[n-1]==last;
    for(int j=0;j<n-1;j++)valid&=p[j]==U64;
    if(!valid){l.fail(4,x);return;}
+   if((mem==MemCopy||mem==MemMove)&&l.keeps()&&sliceDestination(l,d,false)){copyToWords(l);return;}
    l.emit(MemOp,mem);return;
  }
  if(t.isSlice(a)){

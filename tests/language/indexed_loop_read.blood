@@ -1,0 +1,6 @@
+fn main() -> u8 {
+ let pairs = [(1u64, 2u64); 1024]
+ let total: u64 = 0
+ for e in pairs { total += e.0 + e.1 }
+ if total == 3072 { 42 } else { 0 }
+}

@@ -1,0 +1,4 @@
+// GAP: Blood refuses a derived Clone ("remove Clone; non-linear types implement Clone automatically"); blood-gpu ignores it
+@derive(std.Clone)
+struct P { n: u64 }
+fn main() -> u8 { let p = P { n: 42 }; let q = p.clone(); q.n.to_u8() }

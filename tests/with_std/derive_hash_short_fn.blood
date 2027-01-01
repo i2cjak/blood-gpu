@@ -1,0 +1,12 @@
+// A derived std.Hash over 2 levels in a short function. derive_hash_long_fn.blood is the same in a long one.
+@derive(std.Hash) struct Cell { x: u64 }
+@derive(std.Hash) struct Pair { a: Cell, b: Cell }
+
+fn digest(p: Pair) -> u64 {
+    std.Hash.hash(p)
+}
+
+pub fn main() -> u8 {
+    let p = Pair { a: Cell { x: 1u64 }, b: Cell { x: 2u64 } }
+    if digest(p) != 0u64 { 42u8 } else { 1u8 }
+}

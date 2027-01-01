@@ -1,0 +1,4 @@
+struct U { text: str }
+fn main() -> u8 { let u = U { text: "abc" }
+ let t = u.text.to_owned()
+ t.len.to_u8() }

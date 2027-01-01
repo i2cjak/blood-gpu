@@ -1,0 +1,69 @@
+struct SameLayoutA { raw: u64 }
+@derive(Copy)
+struct SameLayoutB { raw: u64 }
+
+fn hop1<X: ?Discard, Y: ?Discard>() -> bool { std.mem.same_type<X, Y>() }
+fn hop2<T: ?Discard>() -> bool { hop1<T, u64>() }
+fn hop3<T: ?Discard>() -> bool { hop2<T>() }
+fn hop2_vec<T: ?Discard>() -> bool { hop1<T, Vec<u64>>() }
+
+fn main() -> u8 {
+    // 1. Scalar identity
+    if !std.mem.same_type<u64, u64>() { return 1u8; }
+    if std.mem.same_type<u64, i64>() { return 2u8; }
+    if std.mem.same_type<u8, bool>() { return 3u8; }
+    if !std.mem.same_type<(), ()>() { return 4u8; }
+
+    // 2. Distinct nominal structs of equal layout, and refined vs underlying
+    if !std.mem.same_type<SameLayoutA, SameLayoutA>() { return 5u8; }
+    if std.mem.same_type<SameLayoutA, SameLayoutB>() { return 6u8; }
+    if std.mem.same_type<std.NonZeroU64, u64>() { return 7u8; }
+    if !std.mem.same_type<std.NonZeroU64, std.NonZeroU64>() { return 8u8; }
+
+    // 3. Generic instances, arrays, slices, tuples
+    if !std.mem.same_type<Vec<u64>, Vec<u64>>() { return 9u8; }
+    if std.mem.same_type<Vec<u64>, Vec<i64>>() { return 10u8; }
+    if !std.mem.same_type<[u8; 4], [u8; 4]>() { return 11u8; }
+    if std.mem.same_type<[u8; 4], [u8; 8]>() { return 12u8; }
+    if !std.mem.same_type<[u8], [u8]>() { return 13u8; }
+    if std.mem.same_type<[u8], [u16]>() { return 14u8; }
+    if !std.mem.same_type<(u64, u8), (u64, u8)>() { return 15u8; }
+    if std.mem.same_type<(u64, u8), (u8, u64)>() { return 16u8; }
+
+    // 4. Forwarded through 1 and 2 generic hops
+    if !hop1<SameLayoutA, SameLayoutA>() || hop1<SameLayoutA, SameLayoutB>() { return 17u8; }
+    if !hop1<Vec<u64>, Vec<u64>>() || hop1<Vec<u64>, Vec<i64>>() { return 18u8; }
+    if !hop2<u64>() || hop2<i64>() || hop2<SameLayoutA>() { return 19u8; }
+    if !hop2_vec<Vec<u64>>() || hop2_vec<Vec<i64>>() { return 20u8; }
+    if !hop3<u64>() || hop3<i64>() { return 21u8; }
+
+    // 5. std.slice.cmp (3-hop chain: slice.cmp -> sl_is_eq_int -> same_type -> mem_type_id_lo)
+    let u8a: [u8; 3] = [1u8, 2u8, 3u8];
+    let u8b: [u8; 3] = [1u8, 2u8, 4u8];
+    if !(std.slice.cmp(u8a, u8a) is Ordering.Equal) { return 22u8; }
+    if !(std.slice.cmp(u8a, u8b) is Ordering.Less) { return 23u8; }
+    if !(std.slice.cmp(u8b, u8a) is Ordering.Greater) { return 24u8; }
+
+    // 6. Nested array collision pairs (regression for weak hash)
+    if std.mem.same_type<[[u8; 1]; 1], [[u8; 4112]; 2]>() { return 25u8; }
+    if std.mem.same_type<[[u8; 2]; 1], [[u8; 4115]; 2]>() { return 26u8; }
+    if std.mem.same_type<[[u8; 1]; 1], [[u8; 4111]; 2]>() { return 27u8; }
+
+    // 7. Function parameter cell kinds (Cons vs ConsMut vs ConsMove) and return types
+    if std.mem.same_type<fn([u8]) -> u8, fn(mut [u8]) -> u8>() { return 28u8; }
+    if std.mem.same_type<fn(Vec<u8>) -> u8, fn(move Vec<u8>) -> u8>() { return 29u8; }
+    if std.mem.same_type<fn([u8], mut [u8]) -> u8, fn(mut [u8], [u8]) -> u8>() { return 30u8; }
+    if std.mem.same_type<fn(u8) -> u8, fn(u16) -> u8>() { return 31u8; }
+    if std.mem.same_type<fn(u8) -> u8, fn(u8) -> u16>() { return 32u8; }
+    if !std.mem.same_type<fn(mut [u8]) -> u8, fn(mut [u8]) -> u8>() { return 33u8; }
+
+    // 8. Nested tuple structure
+    if std.mem.same_type<(u8, (u8, u8)), ((u8, u8), u8)>() { return 34u8; }
+    if std.mem.same_type<(u8, u8, u8), (u8, (u8, u8))>() { return 35u8; }
+
+    // 9. Independent lo and hi halves (direct and through generic hops)
+    if !std.mem.same_type<Vec<u64>, Vec<u64>>() { return 36u8; }
+    if std.mem.same_type<Vec<u64>, Vec<SameLayoutA>>() { return 37u8; }
+
+    42u8
+}

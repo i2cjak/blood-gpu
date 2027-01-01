@@ -1,0 +1,168 @@
+// Structs nested deeper than the comparison once took, compared in functions long enough for it. The difference is in the innermost.
+@derive(Copy, Eq, Ord)
+struct S0 { a: u64, b: f64 }
+@derive(Copy, Eq, Ord)
+struct S1 { a: S0, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S2 { a: S1, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S3 { a: S2, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S4 { a: S3, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S5 { a: S4, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S6 { a: S5, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S7 { a: S6, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S8 { a: S7, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S9 { a: S8, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S10 { a: S9, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S11 { a: S10, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S12 { a: S11, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S13 { a: S12, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S14 { a: S13, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S15 { a: S14, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S16 { a: S15, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S17 { a: S16, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S18 { a: S17, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S19 { a: S18, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S20 { a: S19, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S21 { a: S20, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S22 { a: S21, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S23 { a: S22, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S24 { a: S23, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S25 { a: S24, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S26 { a: S25, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S27 { a: S26, b: u64 }
+@derive(Copy, Eq, Ord)
+struct S28 { a: S27, b: u64 }
+@overflow(wrap)
+fn less(x: S28, y: S28) -> bool {
+ let n = 0u64
+ n += 1 * n + 1 * (n - 1 * n)
+ n += 2 * n + 2 * (n - 2 * n)
+ n += 3 * n + 3 * (n - 3 * n)
+ n += 4 * n + 4 * (n - 4 * n)
+ n += 5 * n + 5 * (n - 5 * n)
+ n += 6 * n + 6 * (n - 6 * n)
+ n += 7 * n + 7 * (n - 7 * n)
+ n += 8 * n + 8 * (n - 8 * n)
+ n += 9 * n + 9 * (n - 9 * n)
+ n += 10 * n + 10 * (n - 10 * n)
+ n += 11 * n + 11 * (n - 11 * n)
+ n += 12 * n + 12 * (n - 12 * n)
+ n += 13 * n + 13 * (n - 13 * n)
+ n += 14 * n + 14 * (n - 14 * n)
+ n += 15 * n + 15 * (n - 15 * n)
+ n += 16 * n + 16 * (n - 16 * n)
+ n += 17 * n + 17 * (n - 17 * n)
+ n += 18 * n + 18 * (n - 18 * n)
+ n += 19 * n + 19 * (n - 19 * n)
+ n += 20 * n + 20 * (n - 20 * n)
+ n += 21 * n + 21 * (n - 21 * n)
+ n += 22 * n + 22 * (n - 22 * n)
+ n += 23 * n + 23 * (n - 23 * n)
+ n += 24 * n + 24 * (n - 24 * n)
+ n += 25 * n + 25 * (n - 25 * n)
+ n += 26 * n + 26 * (n - 26 * n)
+ n += 27 * n + 27 * (n - 27 * n)
+ n += 28 * n + 28 * (n - 28 * n)
+ n += 29 * n + 29 * (n - 29 * n)
+ n += 30 * n + 30 * (n - 30 * n)
+ x < y && n < 1000 }
+@overflow(wrap)
+fn least(x: S28, y: S28) -> bool {
+ let n = 0u64
+ n += 1 * n + 1 * (n - 1 * n)
+ n += 2 * n + 2 * (n - 2 * n)
+ n += 3 * n + 3 * (n - 3 * n)
+ n += 4 * n + 4 * (n - 4 * n)
+ n += 5 * n + 5 * (n - 5 * n)
+ n += 6 * n + 6 * (n - 6 * n)
+ n += 7 * n + 7 * (n - 7 * n)
+ n += 8 * n + 8 * (n - 8 * n)
+ n += 9 * n + 9 * (n - 9 * n)
+ n += 10 * n + 10 * (n - 10 * n)
+ n += 11 * n + 11 * (n - 11 * n)
+ n += 12 * n + 12 * (n - 12 * n)
+ n += 13 * n + 13 * (n - 13 * n)
+ n += 14 * n + 14 * (n - 14 * n)
+ n += 15 * n + 15 * (n - 15 * n)
+ n += 16 * n + 16 * (n - 16 * n)
+ n += 17 * n + 17 * (n - 17 * n)
+ n += 18 * n + 18 * (n - 18 * n)
+ n += 19 * n + 19 * (n - 19 * n)
+ n += 20 * n + 20 * (n - 20 * n)
+ n += 21 * n + 21 * (n - 21 * n)
+ n += 22 * n + 22 * (n - 22 * n)
+ n += 23 * n + 23 * (n - 23 * n)
+ n += 24 * n + 24 * (n - 24 * n)
+ n += 25 * n + 25 * (n - 25 * n)
+ n += 26 * n + 26 * (n - 26 * n)
+ n += 27 * n + 27 * (n - 27 * n)
+ n += 28 * n + 28 * (n - 28 * n)
+ n += 29 * n + 29 * (n - 29 * n)
+ n += 30 * n + 30 * (n - 30 * n)
+ x >= y && n < 1000 }
+fn deep(v: u64, w: f64) -> S28 {
+ let s0 = S0 { a: v, b: w }
+ let s1 = S1 { a: s0, b: 1 }
+ let s2 = S2 { a: s1, b: 2 }
+ let s3 = S3 { a: s2, b: 3 }
+ let s4 = S4 { a: s3, b: 4 }
+ let s5 = S5 { a: s4, b: 5 }
+ let s6 = S6 { a: s5, b: 6 }
+ let s7 = S7 { a: s6, b: 7 }
+ let s8 = S8 { a: s7, b: 8 }
+ let s9 = S9 { a: s8, b: 9 }
+ let s10 = S10 { a: s9, b: 10 }
+ let s11 = S11 { a: s10, b: 11 }
+ let s12 = S12 { a: s11, b: 12 }
+ let s13 = S13 { a: s12, b: 13 }
+ let s14 = S14 { a: s13, b: 14 }
+ let s15 = S15 { a: s14, b: 15 }
+ let s16 = S16 { a: s15, b: 16 }
+ let s17 = S17 { a: s16, b: 17 }
+ let s18 = S18 { a: s17, b: 18 }
+ let s19 = S19 { a: s18, b: 19 }
+ let s20 = S20 { a: s19, b: 20 }
+ let s21 = S21 { a: s20, b: 21 }
+ let s22 = S22 { a: s21, b: 22 }
+ let s23 = S23 { a: s22, b: 23 }
+ let s24 = S24 { a: s23, b: 24 }
+ let s25 = S25 { a: s24, b: 25 }
+ let s26 = S26 { a: s25, b: 26 }
+ let s27 = S27 { a: s26, b: 27 }
+ let s28 = S28 { a: s27, b: 28 }
+ s28 }
+fn main() -> u8 {
+ let nan = 0.0 / 0.0
+ let s = 0u8
+ if less(deep(1, 2.0), deep(1, 3.0)) { s += 1 }
+ if less(deep(1, 3.0), deep(1, 2.0)) { s += 2 }
+ if less(deep(1, 3.0), deep(2, 2.0)) { s += 4 }
+ if less(deep(1, nan), deep(2, 2.0)) { s += 8 }
+ if least(deep(1, nan), deep(0, 2.0)) { s += 16 }
+ if least(deep(1, 2.0), deep(1, 2.0)) { s += 32 }
+ s }

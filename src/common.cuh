@@ -30,6 +30,13 @@ enum Part{Everyone,Others,Main};
 // that before one of own, whichever is found first. The number lies above the byte in Report.pos.
 enum Stage{Alone,Parsing,Resolving,Owning};
 constexpr int StageShift=29; // a library and a request have up to 128 MiB each
+// What a request contains, as bits of Report.features. Every bit is named here, so that two never share one.
+enum ReportFeature:int{
+ FeatureLaws=1, // a rule with a call or an equality: helper certificates are needed
+ FeatureLayouts=4, // a generic function: finishLayouts settles which layout words it needs
+ LocalCloneTarget=8, // a type of the request can need a generated clone
+ HasEnums=1024, // the request declares an enum
+ HasLinearType=2048}; // the request declares a linear type
 // CUDA is little-endian. Reduce (stage,byte,code) as one aligned unsigned key.
 // grid identifies the first failed kernel launch. Only its workers may continue.
 struct alignas(8) Report{
@@ -45,8 +52,11 @@ struct alignas(8) Report{
  // Request a full pass for special strings or delimiter nesting beyond 127 levels.
  int special=0;
  bool started=false,quiet=false; // started: main has a core, see headStart; quiet: test body
+ unsigned short typesFull=0; // only a complete unsuccessful request-table probe sets this
  int main=0; // the tokens of main
- int needClone=0; // generated recursive/shared clone functions requested
+ int needClone=0; // generated recursive/shared clone functions requested and not built yet, see buildClones
+ // Code for this program would be thrown away: it has an error, or calls clone functions that are still to be built.
+ D bool idle()const{return (error|needClone)!=0;} // both reads at once
  // The byte an error is at.
  int where()const{return pos&((1<<StageShift)-1);}
  D static U launch(){U id;asm("mov.u64 %0, %%gridid;":"=l"(id));return id+1;}
@@ -60,6 +70,7 @@ struct alignas(8) Report{
  atomicCAS(&dst->grid,0ull,launch());
  atomicMin(reinterpret_cast<U*>(&dst->error),(U(byte)<<32)|unsigned(code));}
 };
+static_assert(sizeof(Report)==72);
 constexpr int Special=100; // stops a plain frontend run on such a source
 // heads[j] is the token of the j-th declaration keyword, in source order. Operations
 // nested in a service or layer are stored complemented.
@@ -72,13 +83,15 @@ struct Source{
  // at `from` and its items at `base`. All positions count from the start of what is kept. Only the
  // frontend sees s and t moved to the request, and n as its length.
  int base=0,from=0,bytes=0;
+ // Whether an earlier launch has failed.
+ D bool halted(){
+ U failed=cuda::atomic_ref<U,cuda::thread_scope_device>(r->grid).load(cuda::memory_order_relaxed);
+ return failed&&failed!=Report::launch();}
  // A private stop flag keeps other declarations running even if scheduled later.
  // Copy immutable metadata only. Cursor and Lower copies share the private report.
  D bool worker(Report&local,bool copyEntry=true,int stage=Alone){
  if(stage){if(r->error&&r->pos>>StageShift<stage)return false;}
- else{
- U failed=cuda::atomic_ref<U,cuda::thread_scope_device>(r->grid).load(cuda::memory_order_relaxed);
- if(failed&&failed!=Report::launch())return false;}
+ else if(halted())return false;
  local.error=0;local.pos=stage<<StageShift;local.nt=r->nt;local.nf=r->nf;local.entry=copyEntry?r->entry:-1;
  local.shared=r;local.own=nullptr;r=&local;return true;}
  // Whether lane i, which counts from base, has a function in this launch. When that is only main,
@@ -99,9 +112,18 @@ struct Source{
  return !p[a.len];}
  // One bit for the spelling of token name.
  D U mark(int name){Token v=t[name];return 1ull<<((s[v.pos]*5+s[v.pos+v.len-1]*3+v.len)&63);}
+ // The n bytes of text from `at`, 1 to 8 of them, the first one lowest. Reads whole aligned words, and
+ // only such that hold one of these bytes, so never outside the allocation. One load per byte would
+ // wait for each of them.
+ D U text(int at,int n)const{
+ U from=reinterpret_cast<U>(s+at);auto*w=reinterpret_cast<const U*>(from&~7ull);
+ int skip=int(from&7)*8;U v=w[0]>>skip;
+ if(skip+8*n>64)v|=w[1]<<(64-skip); // then skip is not 0
+ return n<8?v&((1ull<<8*n)-1):v;}
  D bool same(int i,int j){
  if(!k(i)||!k(j)||t[i].len!=t[j].len)return false;
- for(int z=0;z<t[i].len;z++)if(s[t[i].pos+z]!=s[t[j].pos+z])return false;
+ int a=t[i].pos,b=t[j].pos;
+ for(int left=t[i].len;left>0;left-=8,a+=8,b+=8){int n=min(left,8);if(text(a,n)!=text(b,n))return false;}
  return true;}
 };
 void frontend(Source,bool special);

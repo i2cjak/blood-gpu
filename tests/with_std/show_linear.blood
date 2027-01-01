@@ -1,0 +1,14 @@
+// Showing a linear value does not use it up.
+linear struct L { n: u64 }
+fn L.done(move t: L) { let L { n: _ } = move t }
+impl std.Show for L { fn show(x: Self, mut s: str) { s.push("L${x.n}") } }
+fn text() -> str {
+    let l = L { n: 1 }
+    let s = "${l}$l"
+    l.done()
+    s
+}
+fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("${text()}\n")?
+    0
+}

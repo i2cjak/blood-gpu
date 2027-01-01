@@ -1,0 +1,8 @@
+namespace html
+pub struct A { n: u64 }
+pub struct A.B { n: u64 }
+pub struct A.B.C { priv text: str }
+fn dim(move u: str) -> A.B.C { A.B.C { text: move u } }
+pub fn go() -> u64 { dim("abcd").text.len() }
+namespace demo
+fn main() -> u8 { html.go().to_u8() + 38 }

@@ -1,0 +1,6 @@
+pub fn main() -> u8 {
+    let v = std.simd.u8x16.splat(1u8)
+    let m = (v == v)
+    let nm = ~m
+    nm.bitmask().to_u8()
+}

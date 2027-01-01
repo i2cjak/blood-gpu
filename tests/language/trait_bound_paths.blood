@@ -1,0 +1,6 @@
+trait Value { fn value(x: Self) -> u8 }
+struct Thing { x: u8 }
+impl Value for Thing { fn value(x: Self) -> u8 { x.x } }
+fn first<T: std.Copy>(x: T) -> T { x }
+fn second<T: Copy>(x: T) -> T { x }
+pub fn main() -> u8 { first(second(Thing { x: 42 }.value())) }

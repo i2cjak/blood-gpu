@@ -1,0 +1,2 @@
+fn f() { let recur: u64 = 1 }
+pub fn main() -> u8 { 7 }

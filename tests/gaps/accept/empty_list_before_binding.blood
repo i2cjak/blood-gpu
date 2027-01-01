@@ -1,0 +1,8 @@
+// GAP: `if o is .Some(x) && x > 50 { [] } else { .. }`: the condition binds a name, so the empty list comes first
+fn mk(n: u8) -> Vec<u8> { [n] }
+fn main() -> u8 {
+    let o: Option<u8> = .Some(42)
+    let v = if o is .None { [] } else { mk(7) }
+    let w = if o is .Some(x) && x > 50 { [] } else { mk(35) }
+    v[0] + w[0]
+}

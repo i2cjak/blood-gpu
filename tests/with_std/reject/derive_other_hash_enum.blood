@@ -1,0 +1,4 @@
+pub trait other.Hash { fn hash(x: Self) -> u64; }
+@derive(other.Hash)
+enum P { A, B { n: u64 } }
+fn main() -> u8 { let p: P = .B { n: 5 }; if p.hash() == p.hash() { 42 } else { 1 } }

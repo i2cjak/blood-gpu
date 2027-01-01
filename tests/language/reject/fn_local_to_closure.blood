@@ -1,0 +1,6 @@
+fn id(x: u8) -> u8 { x }
+fn apply_clo(f: u8 -> u8, x: u8) -> u8 { f(x) }
+pub fn main() -> u8 {
+  let f: fn(u8) -> u8 = id
+  apply_clo(f, 1)
+}

@@ -1,0 +1,10 @@
+enum Addr { Regex { re: Option<u64> }, Last, Line { n: u64 } }
+enum Spec { One { addr: Addr }, Range { a: u64 }, Any }
+pub fn main() -> u8 {
+    let s = Spec.One { addr: Addr.Regex { re: .Some(42u64) } }
+    match s {
+        .One { addr: .Regex { re: .Some(r) } } => r.to_u8(),
+        .One { addr: .Regex { .. } | .Last } => 1u8,
+        .One { addr: .Line { .. } } | .Range { .. } | .Any => 2u8,
+    }
+}

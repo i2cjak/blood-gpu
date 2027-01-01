@@ -1,0 +1,86 @@
+pub fn main() -> u8 {
+    // 1. Direct SIMD bitwise NOT (~) on 16B and 32B integer vectors
+    let v16 = std.simd.u8x16.splat(0x5au8)
+    let nv16 = ~v16
+    if nv16.lane(0u64) != 0xa5u8 { return 1u8 }
+    if nv16.lane(15u64) != 0xa5u8 { return 2u8 }
+
+    let v32 = std.simd.u8x32.splat(0x0fu8)
+    let nv32 = ~v32
+    if nv32.lane(0u64) != 0xf0u8 { return 3u8 }
+    if nv32.lane(31u64) != 0xf0u8 { return 4u8 }
+
+    let vu32 = std.simd.u32x4.splat(0x12345678u32)
+    let nvu32 = ~vu32
+    if nvu32.lane(0u64) != 0xedcba987u32 { return 5u8 }
+    if nvu32.lane(3u64) != 0xedcba987u32 { return 6u8 }
+
+    // 2. Direct .reduce_add() and .popcount() methods on simd<T, N>
+    let vi16 = std.simd.i16x16.splat(3i16)
+    if vi16.reduce_add() != 48i16 { return 11u8 }
+    let pc = std.simd.u8x16.splat(0x55u8).popcount()
+    if pc.lane(0u64) != 4u8 || pc.lane(15u64) != 4u8 { return 12u8 }
+
+    // 3. std.text.eq_ignore_ascii_case (16B and >=64B paths using ~boolx16/boolx32.select_u8)
+    let a20 = "Hello_World_12345678"
+    let b20 = "hELLO_wORLD_12345678"
+    let c20 = "hELLO_wORLD_12345679"
+    if !std.text.eq_ignore_ascii_case(a20, b20) { return 13u8 }
+    if std.text.eq_ignore_ascii_case(a20, c20) { return 14u8 }
+
+    let a72 = "TheQuickBrownFoxJumpsOverTheLazyDog_0123456789_ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    let b72 = "tHEqUICKbROWNfOXjUMPSoVERtHElAZYdOG_0123456789_abcdefghijklmnopqrstuvwxyz"
+    let c72 = "tHEqUICKbROWNfOXjUMPSoVERtHElAZYdOG_0123456789_abcdefghijklmnopqrstuvwxy!"
+    if !std.text.eq_ignore_ascii_case(a72, b72) { return 15u8 }
+    if std.text.eq_ignore_ascii_case(a72, c72) { return 16u8 }
+
+    // 4. std.bytes.count_byte on >= 512B buffer (hits widen_u8x32 + sum.reduce_add())
+    let buf: [u8; 640] = [0u8; 640]
+    let i: u64 = 0u64
+    let expected: u64 = 0u64
+    while i < 640u64 {
+        if (i % 7u64) == 0u64 {
+            buf[i] = 10u8
+            expected += 1u64
+        } else {
+            buf[i] = 65u8
+        }
+        i += 1u64
+    }
+    let got = std.bytes.count_byte(buf[0u64..640u64], 10u8)
+    if got != expected { return 17u8 }
+
+    // 5. std.crypto.sha512 on empty, "abc", and 256-byte multi-block input
+    //    (exercises try_crypto_sha512_blocks -> false -> sha512_compress_soft + volatile_zero_slice)
+    let empty: [u8; 0] = []
+    let h0 = std.crypto.sha512(empty[0u64..0u64])
+    // FIPS 180-4 SHA-512("") = cf83e1357eefb8bd ... 927da3e
+    if h0[0] != 0xcfu8 || h0[1] != 0x83u8 || h0[2] != 0xe1u8 || h0[63] != 0x3eu8 { return 18u8 }
+
+    let abc: [u8; 3] = [97u8, 98u8, 99u8]
+    let h1 = std.crypto.sha512(abc[0u64..3u64])
+    // FIPS 180-4 SHA-512("abc") = ddaf35a193617aba ... 4ca49f
+    if h1[0] != 0xddu8 || h1[1] != 0xafu8 || h1[2] != 0x35u8 || h1[63] != 0x9fu8 { return 19u8 }
+
+    let big: [u8; 256] = [0u8; 256]
+    let k: u64 = 0u64
+    while k < 256u64 {
+        big[k] = (k & 255u64).to_u8()
+        k += 1u64
+    }
+    let h2 = std.crypto.sha512(big[0u64..256u64])
+    if h2[0] != 0x1eu8 || h2[1] != 0x7bu8 || h2[32] != 0xa0u8 || h2[63] != 0x6du8 { return 20u8 }
+
+    let h3 = std.crypto.sha384(big[0u64..256u64])
+    if h3[0] != 0xffu8 || h3[1] != 0xdau8 || h3[24] != 0xbeu8 || h3[47] != 0xc5u8 { return 21u8 }
+
+    // 6. std.crypto.sha1 on "abc" and 256-byte multi-block input
+    //    (exercises try_crypto_sha1_blocks -> false -> sha1_compress_soft)
+    let s_abc = std.crypto.sha1(abc[0u64..3u64])
+    if s_abc[0] != 0xa9u8 || s_abc[1] != 0x99u8 || s_abc[19] != 0x9du8 { return 22u8 }
+
+    let s1 = std.crypto.sha1(big[0u64..256u64])
+    if s1[0] != 0x49u8 || s1[1] != 0x16u8 || s1[10] != 0x8cu8 || s1[19] != 0xc8u8 { return 23u8 }
+
+    42u8
+}

@@ -1,0 +1,48 @@
+// Exercises dot-callable SIMD methods on boolx{4,8,16,32,64} and u8x{16,32,64},
+// printing one labeled value per method and type. (boolx2.to_array is tracked
+// separately in gaps/accept/simd_dot_bool2_to_array.blood under simd_bool2.)
+
+fn say(s: str) needs { std.sys.Stdio } {
+    let _ = try { std.sys.Stdio.write_out("${s}\n")? } catch { _ => {} }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    // boolx4, boolx8, boolx16, boolx32, boolx64: to_array + select_u8
+    let m4 = std.simd.u32x4.from_array([1u32, 5, 1, 5]) < std.simd.u32x4.splat(2u32)
+    let m8 = std.simd.u32x8.splat(1u32) < std.simd.u32x8.splat(2u32)
+    let m16 = std.simd.u8x16.from_array([1u8, 9, 1, 9, 1, 9, 1, 9, 1, 9, 1, 9, 1, 9, 1, 9]) < std.simd.u8x16.splat(5u8)
+    let m32 = std.simd.u8x32.splat(5u8) < std.simd.u8x32.splat(10u8)
+    let m64 = std.simd.u8x64.splat(5u8) < std.simd.u8x64.splat(10u8)
+    say("b4=${m4.to_array()[0]},${m4.to_array()[1]} b8=${m8.to_array()[7]}")
+    say("b16=${m16.to_array()[0]},${m16.to_array()[1]} b32=${m32.to_array()[31]} b64=${m64.to_array()[63]}")
+    say("sel16=${m16.select_u8(7u8, 2u8).lane(0u64)},${m16.select_u8(7u8, 2u8).lane(1u64)}")
+    say("sel32=${m32.select_u8(3u8, 1u8).reduce_add()} sel64=${m64.select_u8(2u8, 1u8).reduce_add()}")
+
+    // u8x16: alignr, compress, in_range, to_ascii_lower, popcount, sat_add/sub, wrapping_add/sub, min/max, reduce_add, store, store_slice, to_array
+    let a = std.simd.u8x16.from_array([65u8, 90, 97, 122, 0, 255, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100])
+    let b = std.simd.u8x16.splat(200u8)
+    say("u8x16_alignr=${a.alignr(b, 3u32).lane(0u64)},${a.alignr(b, 3u32).lane(15u64)}")
+    let rng = a.in_range(65u8, 90u8)
+    say("u8x16_in_range=${rng.bitmask()}")
+    say("u8x16_lower=${a.to_ascii_lower().lane(0u64)},${a.to_ascii_lower().lane(1u64)},${a.to_ascii_lower().lane(2u64)}")
+    say("u8x16_popcount=${a.popcount().lane(4u64)},${a.popcount().lane(5u64)}")
+    say("u8x16_sat=${a.sat_add(b).lane(5u64)},${a.sat_sub(b).lane(4u64)}")
+    say("u8x16_wrap=${a.wrapping_add(b).lane(5u64)},${a.wrapping_sub(b).lane(4u64)}")
+    say("u8x16_minmax=${a.min(b).lane(5u64)},${a.max(b).lane(5u64)}")
+    say("u8x16_radd=${a.reduce_add()}")
+    let dst: [u8; 16] = [0u8; 16]
+    a.store(mut dst, 0u64)
+    let dsts: [u8; 16] = [0u8; 16]
+    a.store_slice(mut dsts, 0u64)
+    say("u8x16_store=${dst[0]},${dst[5]} slice=${dsts[0]},${dsts[15]} arr=${a.to_array()[1]}")
+
+    // u8x32 and u8x64
+    let u32_a = std.simd.u8x32.splat(250u8)
+    let u32_b = std.simd.u8x32.splat(20u8)
+    say("u8x32_sat=${u32_a.sat_add(u32_b).lane(0u64)} wrap=${u32_a.wrapping_add(u32_b).lane(0u64)} radd=${u32_b.reduce_add()}")
+    let u64_a = std.simd.u8x64.splat(3u8)
+    let tmp_a = std.simd.u8x16.splat(1u8)
+    let tmp_b = std.simd.u8x16.splat(2u8)
+    say("u8x64_radd=${u64_a.reduce_add()} pop=${u64_a.popcount().lane(0u64)} tmp=${(tmp_a + tmp_b).reduce_add()}")
+    0u8
+}

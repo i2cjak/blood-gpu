@@ -1,0 +1,10 @@
+struct R { x: Vec<Vec<u64>> }
+struct S { v: R }
+fn choose(mut s: S, c: bool) -> R { if c { s.v } else { R { x: [[7, 1], [8, 9]] } } }
+fn main() -> u8 {
+ let s = S { v: R { x: [[42, 1], [8, 9]] } }
+ let c = s.v.x[0][0] == 42
+ let v = choose(mut s, c)
+ s.v.x.push([1u64])
+ v.x.len().to_u8()
+}

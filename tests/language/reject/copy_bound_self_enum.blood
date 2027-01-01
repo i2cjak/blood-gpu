@@ -1,0 +1,5 @@
+@derive(Copy)
+enum L<T> { End, More { x: T, next: L<T> } }
+fn f<T: std.Copy>(x: T) -> u64 { 7 }
+pub fn main() -> u8 { let r: L<u64> = .End
+ f(r).to_u8() }

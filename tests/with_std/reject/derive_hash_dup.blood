@@ -1,0 +1,11 @@
+@derive(std.Hash)
+struct Dup { x: u64 }
+
+impl std.Hash for Dup {
+    fn hash(v: Self) -> u64 { v.x }
+}
+
+pub fn main() -> u8 {
+    let _ = std.Hash.hash(Dup { x: 1u64 });
+    0u8
+}

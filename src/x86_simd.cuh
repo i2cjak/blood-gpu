@@ -156,14 +156,16 @@ template<class W> D __noinline__ int emitSimd(W w,int kind,U meta){
  case SimdLtU8:{
   w.ins(0x5f5e);                 // pop rdi (b), pop rsi (a)
   if(!flt&&eb==1&&(nbytes==16||nbytes==32)){
-   w.byte(0xb8);w.word(0x80808080u);
-   w.ins(0x660f6ed0);w.ins(0x660f70d200);
+   if(!sign){
+    w.byte(0xb8);w.word(0x80808080u);
+    w.ins(0x660f6ed0);w.ins(0x660f70d200);
+   }
    w.ins(0xf30f6f06);w.ins(0xf30f6f0f);
-   w.ins(0x660fefc2);w.ins(0x660fefca);
+   if(!sign){w.ins(0x660fefc2);w.ins(0x660fefca);}
    w.ins(0x660f64c8);w.ins(0x660fd7c1);
    if(nbytes==32){
     w.ins(0xf30f6f4610);w.ins(0xf30f6f4f10);
-    w.ins(0x660fefc2);w.ins(0x660fefca);
+    if(!sign){w.ins(0x660fefc2);w.ins(0x660fefca);}
     w.ins(0x660f64c8);w.ins(0x660fd7d1);
     w.ins(0xc1e210);w.ins(0x09d0);
    }

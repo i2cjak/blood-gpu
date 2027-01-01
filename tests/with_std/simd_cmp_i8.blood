@@ -1,0 +1,41 @@
+fn w16() -> u8 {
+    let a: [i8; 16] = [127i8, -1i8, 1i8, 0i8, 20i8, -126i8, 64i8, 1i8, 63i8, 64i8, 20i8, 64i8, -126i8, -126i8, 0i8, 64i8]
+    let b: [i8; 16] = [63i8, -126i8, 64i8, -20i8, -127i8, 20i8, 20i8, 1i8, 0i8, -126i8, 127i8, 127i8, -127i8, -127i8, 0i8, 1i8]
+    let x = std.simd.i8x16.from_array(a)
+    let y = std.simd.i8x16.from_array(b)
+    if (x < y).bitmask() != 3108u32 { return 1 }
+    if (x > y).bitmask() != 45915u32 { return 2 }
+    if (x <= y).bitmask() != 19620u32 { return 3 }
+    if (x >= y).bitmask() != 62427u32 { return 4 }
+    if (x == y).bitmask() != 16512u32 { return 5 }
+    0 }
+fn w32() -> u8 {
+    let a: [i8; 32] = [1i8, -127i8, -1i8, -1i8, 64i8, -127i8, -126i8, -1i8, 63i8, 20i8, -126i8, 64i8, -1i8, -1i8, 127i8, 1i8, 0i8, 0i8, 127i8, 64i8, -126i8, -1i8, 0i8, -20i8, 63i8, 127i8, 63i8, 0i8, 63i8, 1i8, -127i8, -1i8]
+    let b: [i8; 32] = [-127i8, 64i8, 64i8, 64i8, -127i8, -127i8, -1i8, -1i8, 0i8, 127i8, 64i8, 63i8, -1i8, 1i8, 0i8, -127i8, 1i8, -127i8, 20i8, 1i8, 127i8, 20i8, -126i8, 64i8, 63i8, 0i8, -1i8, 64i8, 63i8, 127i8, -1i8, 0i8]
+    let x = std.simd.i8x32.from_array(a)
+    let y = std.simd.i8x32.from_array(b)
+    if (x < y).bitmask() != 3903923790u32 { return 1 }
+    if (x > y).bitmask() != 105826577u32 { return 2 }
+    if (x <= y).bitmask() != 4189140718u32 { return 3 }
+    if (x >= y).bitmask() != 391043505u32 { return 4 }
+    if (x == y).bitmask() != 285216928u32 { return 5 }
+    0 }
+fn w64() -> u8 {
+    let a: [i8; 64] = [1i8, 0i8, 1i8, -127i8, 20i8, -126i8, 63i8, -127i8, -1i8, -127i8, -1i8, -126i8, 0i8, -127i8, -127i8, -20i8, -20i8, 20i8, 64i8, 127i8, 127i8, 1i8, -1i8, 127i8, -1i8, -127i8, 1i8, -127i8, -1i8, -126i8, -127i8, -127i8, 63i8, -126i8, -1i8, 63i8, -127i8, -127i8, 1i8, 0i8, -20i8, -126i8, 1i8, -20i8, 1i8, 127i8, 64i8, 127i8, 127i8, -20i8, 0i8, 20i8, 127i8, 1i8, 20i8, -127i8, -1i8, -20i8, 64i8, -1i8, -126i8, 20i8, -126i8, -20i8]
+    let b: [i8; 64] = [0i8, -127i8, 63i8, -1i8, 1i8, -20i8, 127i8, 0i8, 63i8, -1i8, 127i8, 63i8, -126i8, 64i8, 0i8, 0i8, -20i8, 127i8, -1i8, 1i8, 127i8, -126i8, 20i8, 1i8, 63i8, -127i8, -1i8, 1i8, -127i8, 1i8, 63i8, 64i8, 127i8, 127i8, -126i8, 64i8, -126i8, -20i8, -127i8, 63i8, 0i8, 20i8, -127i8, -1i8, 0i8, -127i8, -127i8, -126i8, 63i8, 127i8, -126i8, -20i8, 0i8, 64i8, 127i8, 63i8, 0i8, 0i8, 63i8, -1i8, 64i8, 63i8, -127i8, 127i8]
+    let x = std.simd.i8x64.from_array(a)
+    let y = std.simd.i8x64.from_array(b)
+    if (x < y).bitmask() != 12961935579225976812u64 { return 1 }
+    if (x > y).bitmask() != 4908347742145482771u64 { return 2 }
+    if (x <= y).bitmask() != 13538396331564068844u64 { return 3 }
+    if (x >= y).bitmask() != 5484808494483574803u64 { return 4 }
+    if (x == y).bitmask() != 576460752338092032u64 { return 5 }
+    0 }
+fn main() -> u8 {
+    let r0 = w16()
+    if r0 != 0 { return r0 + 10 }
+    let r1 = w32()
+    if r1 != 0 { return r1 + 20 }
+    let r2 = w64()
+    if r2 != 0 { return r2 + 30 }
+    42 }

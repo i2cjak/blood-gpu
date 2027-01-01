@@ -1,4 +1,4 @@
-// GAP: @target(os: "macos") extern service op is refused outside std even when uncalled; affects pkg/walk/darwin_bulk.blood
+// An unused macOS operation needs no Linux symbol.
 extern service MacOnly {
     @target(os: "macos")
     fn nonexistent_mac_sym(x: i32) -> i32 = "nonexistent_mac_sym"

@@ -1,0 +1,11 @@
+// GAP: The Linux arm returns before the operation.
+extern service MacOnly {
+    @target(os: "macos")
+    fn unavailable(x: i32) -> i32 = "nonexistent_mac_sym"
+}
+
+pub fn main() -> u8 {
+    if std.os.target_os() != 1u8 { return 42u8 }
+    let _ = provide { MacOnly } { MacOnly.unavailable(0i32) }
+    42u8
+}

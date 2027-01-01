@@ -5,6 +5,40 @@ D __noinline__ bool Lower::targetIntrinsic(int x,int ret){
  if(linux?ret==Bool:eq(x,"target_os")?ret==Byte:eq(x,"target_os_enum")&&nominal(ret)>=0){emit(Push,0,linux);return true;} // Os.Linux is 0
  if(eq(x,"now_ns")&&ret==U64){emit(RtOp,RtClockMonoNs);return true;}
  return false;}
+constexpr U TargetOsSpace=spaceOf("std.os");
+// An application guard is considered only after lowering has resolved Call.c.
+// Any false conjunct proves the then arm dead. Unknown operands stay live.
+D __noinline__ bool Lower::targetDead(){
+ if(r->error)return false;
+ auto comparison=[&](int i){
+ Node&v=node(i);int op=v.op;
+ if(op!=Eq&&op!=Ne&&op!='<'&&op!='>'&&op!=Le&&op!=Ge)return -1;
+ Node&a=node(v.a);Node&b=node(v.b);
+ if(a.op!=Call||a.a||a.c<=0||a.c>base||b.op!=Literal)return -1;
+ Decl&callee=d[a.c-1];
+ if(callee.space!=TargetOsSpace||callee.tag!=Fn||!callee.intrinsic||callee.ret!=Byte||
+    !eq(callee.intrinsic,"target_os"))return -1;
+ bool zero=eq(b.pos,"0u8");
+ if(!zero&&!eq(b.pos,"1u8")&&!eq(b.pos,"2u8")&&!eq(b.pos,"3u8"))return -1;
+ return int(op==Le||((op==Eq||op==Ge)&&zero)||((op==Ne||op=='<')&&!zero));};
+ // Only at a foreign call, walk the already emitted operations. An open
+ // Zero with a condition encloses the then arm (or while body). An open
+ // Jump with a condition encloses the else arm. Patching ends that scope.
+ for(int i=h->no-1;i>=0;i--){
+ Op u=h->ir[i];
+ // A forward edge is open until patch writes a positive destination.
+ // The empty patch chain for a loop is -1. Plain branches start at 0.
+ bool open=u.a==0||(u.op==Zero&&u.a==-1);
+ if(!open||!u.val||(u.op!=Zero&&u.op!=Jump))continue;
+ int j=int(u.val),result=1;
+ while(node(j).op==And){
+ int rhs=comparison(node(j).b);
+ if(!rhs){result=0;break;}
+ if(rhs<0)result=-1;
+ j=node(j).a;}
+ if(result){int lhs=comparison(j);if(lhs!=1)result=lhs;}
+ if(result==(u.op==Jump))return true;}
+ return false;}
 // Whether a condition in the library holds on Linux: 1 or 0, or -1 when it asks something else.
 // The other branch may need what only another system has, and is left out. A program's own
 // branches are all checked.

@@ -259,7 +259,6 @@ Programs in `tests/gaps/` that Blood and `blood-gpu` judge differently. `verify.
 | `app_or_pattern_is_payload` | accepts | rejects | or-pattern with struct payload bindings in `is` expression; blocks blood-sd |
 | `app_provide_dotted_service` | accepts | rejects | dotted service path on the left of `=` in provide { a.S = a.L }; blocks bhash, bwc, bfzf, bdiff, bsort |
 | `app_struct_defaults_short_caller` | accepts | rejects | expanding struct field defaults into a short caller exhausts the caller's parsed node arena; blocks bpm |
-| `app_target_macos_extern_unused` | accepts | rejects | @target(os: "macos") extern service op is refused outside std even when uncalled; affects pkg/walk/darwin_bulk.blood |
 | `break_element` | accepts | rejects | break takes an element of a list out of the loop, which Blood allows |
 | `break_element_loop` | accepts | rejects | break takes a text field of an indexed element out of the loop |
 | `clone_generic_branching` | accepts | rejects | a branching chain of generic structs holding buf<T> is unrolled inline and hits the arena limit |
@@ -284,6 +283,7 @@ Programs in `tests/gaps/` that Blood and `blood-gpu` judge differently. `verify.
 | `refined_implied` | accepts | rejects | a value of a type whose rule is stricter is not taken for the wider one |
 | `refined_known_local` | accepts | rejects | a check in the surrounding code proves the rule of a refined type, in a form we do not follow |
 | `slice_from_moved_array` | accepts | rejects | a slice cannot take over an array that is moved into it |
+| `target_unused_package_symbol` | accepts | rejects | bdu, bpm, bbat and bterm bind C symbols supplied by their own packages. |
 | `trait_default_field` | accepts | rejects | Blood checks a default body for each impl, so this one may read a field; here Self is abstract |
 | `tuple_doubled` | accepts | rejects | a tuple that doubles six times, 64 words, goes beyond the room for the code of the function; five times fits |
 | `value_4096_words` | accepts | rejects | a value of 4096 words passed directly; upstream takes it, our lowering has no room for its words |

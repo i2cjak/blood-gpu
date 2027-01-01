@@ -1,0 +1,41 @@
+fn w4() -> u8 {
+    let a: [u32; 4] = [0u32, 1u32, 0u32, 4294967295u32]
+    let b: [u32; 4] = [1u32, 2147483647u32, 4294967295u32, 4294967295u32]
+    let x = std.simd.u32x4.from_array(a)
+    let y = std.simd.u32x4.from_array(b)
+    if (x < y).bitmask() != 7u32 { return 1 }
+    if (x > y).bitmask() != 0u32 { return 2 }
+    if (x <= y).bitmask() != 15u32 { return 3 }
+    if (x >= y).bitmask() != 8u32 { return 4 }
+    if (x == y).bitmask() != 8u32 { return 5 }
+    0 }
+fn w8() -> u8 {
+    let a: [u32; 8] = [0u32, 2147483648u32, 1u32, 4294967295u32, 1u32, 2147483648u32, 0u32, 4294967295u32]
+    let b: [u32; 8] = [4294967295u32, 1u32, 4294967295u32, 0u32, 2147483647u32, 2147483648u32, 0u32, 0u32]
+    let x = std.simd.u32x8.from_array(a)
+    let y = std.simd.u32x8.from_array(b)
+    if (x < y).bitmask() != 21u32 { return 1 }
+    if (x > y).bitmask() != 138u32 { return 2 }
+    if (x <= y).bitmask() != 117u32 { return 3 }
+    if (x >= y).bitmask() != 234u32 { return 4 }
+    if (x == y).bitmask() != 96u32 { return 5 }
+    0 }
+fn w16() -> u8 {
+    let a: [u32; 16] = [0u32, 1u32, 0u32, 4294967295u32, 1u32, 0u32, 4294967295u32, 1u32, 4294967295u32, 2147483647u32, 0u32, 4294967295u32, 1u32, 0u32, 0u32, 1u32]
+    let b: [u32; 16] = [4294967295u32, 2147483648u32, 2147483648u32, 2147483648u32, 2147483648u32, 2147483648u32, 0u32, 0u32, 2147483647u32, 0u32, 2147483647u32, 1u32, 2147483647u32, 4294967295u32, 1u32, 2147483647u32]
+    let x = std.simd.u32x16.from_array(a)
+    let y = std.simd.u32x16.from_array(b)
+    if (x < y).bitmask() != 62519u32 { return 1 }
+    if (x > y).bitmask() != 3016u32 { return 2 }
+    if (x <= y).bitmask() != 62519u32 { return 3 }
+    if (x >= y).bitmask() != 3016u32 { return 4 }
+    if (x == y).bitmask() != 0u32 { return 5 }
+    0 }
+fn main() -> u8 {
+    let r0 = w4()
+    if r0 != 0 { return r0 + 10 }
+    let r1 = w8()
+    if r1 != 0 { return r1 + 20 }
+    let r2 = w16()
+    if r2 != 0 { return r2 + 30 }
+    42 }

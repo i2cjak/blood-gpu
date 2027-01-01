@@ -1,4 +1,4 @@
-// GAP: @target(os: "macos") extern service op called only under `if std.os.target_os() == 1u8` is accepted by Blood on Linux but refused outside std here
+// Linux cannot enter this arm, but the call still needs a well-typed provider.
 extern service MacOnly {
     @target(os: "macos")
     fn nonexistent_mac_sym(x: i32) -> i32 = "nonexistent_mac_sym"

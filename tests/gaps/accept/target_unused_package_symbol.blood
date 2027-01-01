@@ -1,0 +1,7 @@
+// bdu, bpm, bbat and bterm bind C symbols supplied by their own packages.
+// Blood needs no definition for an unused operation. We lower every binding.
+@target(os: "linux", os: "macos")
+extern service C {
+    fn pid() -> i32 = "missing_target_pid"
+}
+pub fn main() -> u8 { 42u8 }

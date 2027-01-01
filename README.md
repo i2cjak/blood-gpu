@@ -81,18 +81,19 @@ Results for the current revision against Blood 0.0.26. They count the test progr
 
 | Suite | Agreement |
 |---|---:|
-| Programs and rejections, `--dev` and `--release` (`verify.py --llvm`) | 645 of 645 |
+| Programs and rejections, `--dev` and `--release` (`verify.py --llvm`) | 646 of 646 |
 | Language fixtures (`tests/run_frontend.py`) | 97 of 97 |
-| Programs using the upstream standard library (`tests/with_std.py`) | 196 of 196 |
+| Programs using the upstream standard library (`tests/with_std.py`) | 212 of 212 |
 
 These suites check known disagreements too, and expect them to stay as recorded. They are in [tests/gaps](tests/gaps) and [tests/with_std/gaps](tests/with_std/gaps), each with its reason. Expression nesting is limited to about 40 levels and input to 128 MiB.
 
 ### Known problems
 
 - **Wrong result in valid programs: a field's default that shares a name with a local.** With `const n: u8 = 42` and `struct S { a: u8 = n }`, writing `S {}` where a local or a parameter is also called `n` takes the default from that local. Blood takes the constant. If the local has another type, or the default calls a function of that name, the program is refused instead. Defaults of function parameters were right in the case tried.
-- **Wrong result in valid programs: comparing vectors of signed bytes.** `<`, `>`, `<=` and `>=` on `std.simd.i8x16` and `i8x32` compare the bytes as unsigned, so -128 counts as larger than 20. `==`, `i8x64` and the other integer types tried are right.
 - **Wrong result in valid programs: assigning through a block.** `{ n } = 2` and `{ { n } } = 2` leave `n` unchanged, and so does passing `mut { n }` to a function that changes it. Blood changes `n`. `(n) = 2`, `{ p }.x = 2` and `{ a }[0] = 5` are right.
 - **Wrong result in valid programs: a loop over a list that writes to the list and then returns.** In `for e in s.v { s.v[0].0 = 9; return e.0.to_u8() }` the result is 9. Blood returns the value the element had before the write. With `break` instead of `return` the program is refused, and Blood accepts it.
+- **Wrong result in valid programs: shifting integer vectors by the lane width or more.** Blood stops with `shift_out_of_bounds`, or under `@overflow(wrap)` shifts by the count modulo the lane width. Here the count is taken modulo 64, so lanes of 8, 16 and 32 bits give a different value in both cases. Smaller counts are right.
+- **Wrong result in valid programs: a value chosen by `if`, `match`, `??` or a block.** In `g(if c { p } else { q }, w(mut p))`, where `p` and `q` are structs or tuples, `g` sees `p` as `w` left it. Blood passes the value `p` had before. The same happens when `g` returns a view of its argument and `p` is changed after the call. It also happens without a call: after `let v = if c { s.v } else { R { x: [7] } }`, where `R` holds a list, a write to `s.v.x[0]` changes `v`. Use `s.v.clone()` in the branch to be safe.
 - **Wrong result: overflow in vectors of integers.** `+`, `-` and `*` on `std.simd` integer vectors wrap around. Blood stops with `integer_overflow` unless the function is marked `@overflow(wrap)`.
 - **Wrong result: alternatives of a pattern that name different variables.** In `match e { .A { x, .. } | .B { z: y, .. } => x, _ => 1u8 }` the arm reads `x` also when `e` is a `.B`, where `x` was never set. The same happens with `.A(x) | .C` and with `is`. Blood refuses these programs. Alternatives that name the same variables, in any order, work.
 - **Wrong result: a read-only slice inside a `mut` argument.** A struct or tuple that holds a slice the caller only lent for reading can be passed as `mut` to a function that writes through that slice. The write changes the caller's data. Blood refuses the call.
@@ -103,6 +104,7 @@ These suites check known disagreements too, and expect them to stay as recorded.
 - **Refused: more than about 4,000 different types** in one source. The error is "arena or nesting limit" at byte 0.
 - **Stops with an error: `for i in lo..=255` with a `u8`,** and the same for the highest value of every integer type. The program stops with an integer overflow, where Blood finishes the loop.
 - **Very slow compiles.** Passes other than the ownership check repeat work for very large nested types: a type doubled 12 times and used 100 times in one function took about 0.4 s, and each further doubling multiplies that. A small program can hold the GPU for a very long time. Don't compile untrusted code.
+- **Some invalid programs are accepted.** Of 303 accepted programs out of 3,000 made by randomly changing tokens of the tests (`tests/fuzz.py`), Blood refuses 5: a stray token after a trait's name, a missing `fn` in a trait, an unknown attribute, and a missing comma in an attribute's arguments. The other 298 give the same result in both.
 
 ## Tests
 

@@ -15,7 +15,7 @@ constexpr int MaxNeeds=8,MaxOps=64;
 enum {Fn,Struct,Enum,Service,Layer,Sig,Group,Trait,Impl,Test,Const,Refined}; // Trait and Impl: traits.cuh
 // Everywhere: marked @prelude, so found without its namespace. LikeC: @repr(C), and not a union.
 // Bare: @repr(transparent).
-enum {Pub=1,Priv=2,Linear=4,Copied=8,DeriveEq=16,DeriveOrd=32,DeriveShow=64,Everywhere=128,InlineHint=256,LikeC=512,Bare=1024,Wraps=2048,NeedClone=4096,HasCloneFn=8192,CustomLayout=1<<24}; // Decl.flags
+enum {Pub=1,Priv=2,Linear=4,Copied=8,DeriveEq=16,DeriveOrd=32,DeriveShow=64,Everywhere=128,InlineHint=256,LikeC=512,Bare=1024,Wraps=2048,NeedClone=4096,HasCloneFn=8192,OtherTarget=1<<22,CustomLayout=1<<24}; // Decl.flags
 // Match the same dotted namespace state as Names::extend. Keep this constant
 // so recognition never needs to rescan a namespace.
 constexpr U spaceOf(const char*name){
@@ -406,8 +406,9 @@ D __noinline__ bool parted(Job&g,int j,int first){
  else return false;}
  return false;}
 // Whether this service of the part being compiled is declared `extern service`.
-D bool isExtern(Job&g,int service){
- int j=g.heads[service]-1;return g.eq(j,"extern")||(g.eq(j,"shareable")&&g.eq(j-1,"extern"));}
+D bool externAt(Job&g,int j){
+ return g.eq(j,"extern")||(g.eq(j,"shareable")&&g.eq(j-1,"extern"));}
+D bool isExtern(Job&g,int service){return externAt(g,g.heads[service]-1);}
 // Where the attributes before the keyword at j start.
 D __noinline__ int attributesFrom(Job&g,int j){
  for(;;){
@@ -415,8 +416,37 @@ D __noinline__ int attributesFrom(Job&g,int j){
  while(at>1&&g.k(at)=='.')at-=2;
  if(at<0||g.k(at)!='@')return j;
  j=at;}}
+// One @target lists alternatives. The service and operation masks meet in signatures.
+D int targetSystems(Job&g,int at,int previous){
+ int p=at+2,mask=0;
+ if(!previous&&g.k(p)=='('){
+ int end=g.t[p].mate;
+ for(p++;p<end;){
+ if(end-p<5||!g.eq(p,"os")||(g.k(p+1)!=':'&&g.k(p+1)!='=')||
+    g.k(p+2)!='"'||g.k(p+3)!=Text||g.k(p+4)!='"')break;
+ int bit=g.eq(p+3,"linux")?1:g.eq(p+3,"macos")?2:g.eq(p+3,"windows")?4:g.eq(p+3,"wasm")?8:0;
+ if(!bit)break;
+ mask|=bit;p+=5;
+ if(p<end){if(g.k(p)==',')p++;else if(!g.line(p))break;}}
+ if(mask&&p==end)return mask;}
+ g.fail(5,at);return 0;}
+// Only application extern operations need this. Read both lists from immutable
+// tokens, since the service and its operations have separate workers.
+D __noinline__ void externTarget(Job&g,Decl&d){
+ int mask=15;
+ for(int level=0;level<2;level++){
+ int j=level?g.heads[d.owner]:d.name-1;
+ while(g.eq(j-1,W("pub"))||g.eq(j-1,W("priv"))||g.eq(j-1,"extern")||g.eq(j-1,"shareable"))j--;
+ int systems=0;
+ for(int a=attributesFrom(g,j);a<j;a++){
+ if(g.k(a)=='(')a=g.t[a].mate;
+ else if(g.k(a)=='@'&&g.eq(a+1,"target")&&g.k(a+2)!='.')systems=targetSystems(g,a,systems);}
+ if(systems)mask&=systems;}
+ if(!mask)g.fail(5,d.name);
+ else if(!(mask&1))d.flags|=OtherTarget;}
 // Reads visibility, linear and attributes backwards from a declaration keyword.
-D int modifiers(Job&g,int j){
+D int modifiers(Job&g,int j,int ops){
+ int keyword=j;
  int flags=0;bool listed=false,marked=false;
  for(j--;j>=0;){
  int bit=g.eq(j,W("pub"))?Pub:g.eq(j,W("priv"))?Priv:g.eq(j,W("linear"))?Linear:0;
@@ -427,6 +457,7 @@ D int modifiers(Job&g,int j){
  int at=m-2;while(at>1&&g.k(at)=='.')at-=2;
  if(g.k(at)!='@')break;
  marked=true;
+ if(g.base&&at==m-2&&g.eq(m-1,"target")&&g.eq(keyword,W("service"))&&(!ops||!externAt(g,keyword-1)))g.fail(5,at);
  if(g.eq(m-1,W("derive"))){
  // One list of paths, with a comma or a new line between two of them.
  bool next=true;if(m>=j-1||listed)g.fail(m>=j-1?3:7,m-1);
@@ -511,7 +542,7 @@ D __forceinline__ void item(Job&g,int i,Head&d){
  case W("test"):case W("prop"):d.tag=Test;break;case W("const"):d.tag=Const;break;case W("type"):d.tag=Refined;break;
  default:d.tag=Layer;}
  c.p=first+1;
- d.flags=nested?0:modifiers(g,first);c.owner=&d;
+ d.flags=nested?0:modifiers(g,first,d.ops);c.owner=&d;
  if(nested){
  int j=i-1;while(j>=g.base&&g.heads[j]<0&&i-j<=MaxOps)j--;
  if(j<g.base||g.heads[j]<0){g.fail(8,first);return;}
@@ -521,7 +552,9 @@ D __forceinline__ void item(Job&g,int i,Head&d){
  if(impl&&g.k(head+1)=='<'){int back=c.p;c.p=head+1;d.generics=c.generics();c.p=back;}
  // Only the service or trait says who may call its operations.
  if(d.tag!=Sig&&g.eq(first-1,W("priv"))){g.fail(3,first-1);return;}
- if(int at=attributesFrom(g,first)-1;at<first-1&&(g.eq(at,W("pub"))||g.eq(at,W("priv")))){g.fail(3,at);return;} // attributes come first
+ int keyword=first-(g.eq(first-1,W("pub"))||g.eq(first-1,W("priv")));
+ int start=attributesFrom(g,keyword);
+ if(start<keyword&&(g.eq(start-1,W("pub"))||g.eq(start-1,W("priv")))){g.fail(3,start-1);return;}
  d.owner=j;d.slot=i-j-1;}
  if(d.tag==Test){
  d.flags|=TestName;d.name=c.expect('"');
@@ -772,6 +805,7 @@ KERNEL void signatures(Job g){
  d.fallible=d.fails!=0;
  if(d.muts&1&&(d.owner>=0||d.member)&&takesNumber(g,d))atomicOr(&g.r->shared->writers,g.mark(d.name));
  if(d.tag==Sig&&g.d[d.owner].tag==Service){
+ if(g.base&&d.intrinsic)externTarget(g,d);
  if(isExtern(g,d.owner)!=(d.intrinsic!=0))g.fail(3,c.p);
  if(d.intrinsic){if(d.intrinsic!=d.name)c.expect('=');c.p=d.end;}}
  if(d.tag==Fn){if(c.p!=(d.rules?d.rules:d.body))g.fail(3,c.p);c.p=d.end;}

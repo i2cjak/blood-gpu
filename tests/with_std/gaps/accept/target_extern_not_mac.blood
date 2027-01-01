@@ -1,0 +1,10 @@
+// GAP: Negation hides the platform comparison.
+extern service MacOnly {
+    @target(os: "macos")
+    fn unavailable(x: i32) -> i32 = "nonexistent_mac_sym"
+}
+
+pub fn main() -> u8 {
+    if !(std.os.target_os() == 0u8) { let _ = provide { MacOnly } { MacOnly.unavailable(0i32) } } else { let _ = 0u8 }
+    42u8
+}

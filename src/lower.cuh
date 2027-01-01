@@ -905,6 +905,7 @@ struct Lower:Job{
  D int supplied(int impl,int sig,int x);
  D bool targetIntrinsic(int x,int ret);
  D int targeted(int j);
+ D bool targetDead();
  D void external();
  D void runJob(int x);
  D __noinline__ int sizeC(int ty,int&align,int level=0);
@@ -1328,7 +1329,9 @@ D __forceinline__ int Lower::visit(Node&v,int want,int own){
  case If:{
  if(keeps())if(int q=targeted(a);q>=0){owning=own;return lower(q?b:c,want);}
  int names=live;
- lower(a,Bool);int z=emit(Zero,0,a);pending--;owning=own;int ty=lower(b,want);int end=emit(Jump);patch(z);pending--;
+ lower(a,Bool);int z=emit(Zero,0,a);pending--;owning=own;
+ // Both unpatched edges carry the condition for targetDead().
+ int ty=lower(b,want);int end=emit(Jump,0,a);patch(z);pending--;
  live=names;owning=own;
  int other=lower(c,ty==Bottom||want==Bottom?want:ty);patch(end);
  if(want==Bottom)return ty==Bottom&&other==Bottom?Bottom:Unit;
@@ -1634,6 +1637,7 @@ D __noinline__ int Lower::invoke(int dest,int x,int a,int service,int receiver,i
  n+=target.bounds+target.needs;
  if(target.layouts)n+=layoutArguments(*this,dest,bound,x);
  if(service>=0){
+ if((target.flags&OtherTarget)&&!targetDead())fail(5,x);
  authority(service,x);int direct=-1,end=-1;
  // An extern service that no layer provides has 0 for a provider.
  if(target.intrinsic){emit(Dup);direct=emit(Zero);}

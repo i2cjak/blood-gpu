@@ -1,0 +1,133 @@
+// Tests signed and unsigned SIMD integer comparisons (<, >, <=, >=, min, max, clamp),
+// neighbour ops (sat_add, sat_sub, >>, widen_u8, reduce_add/min/max, unary neg) with
+// top-bit-set / MIN / MAX values, and std.json.stop_at on non-ASCII UTF-8 bytes.
+
+fn say(s: str) needs { std.sys.Stdio } {
+    let _ = try { std.sys.Stdio.write_out("${s}\n")? } catch { _ => {} }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    // i8x16: <, >, <=, >=, min, max, clamp, sat_add, sat_sub, >>, reduce_add, neg
+    let a8 = std.simd.i8x16.from_array([std.i8.MIN, std.i8.MAX, -1i8, 0, -20, 20, -127, 126, -64, 64, -1, 1, 0, -128, 127, 5])
+    let b8 = std.simd.i8x16.from_array([0i8, -1i8, 0, -1, 20, -20, 126, -127, 64, -64, -1, 1, 0, 127, -128, -5])
+    say("i8x16_lt=${(a8 < b8).bitmask()}")
+    say("i8x16_gt=${(a8 > b8).bitmask()}")
+    say("i8x16_le=${(a8 <= b8).bitmask()}")
+    say("i8x16_ge=${(a8 >= b8).bitmask()}")
+    let mn8 = std.simd.i8x16.min(a8, b8)
+    let mx8 = std.simd.i8x16.max(a8, b8)
+    let cl8 = std.simd.i8x16.clamp(a8, -20i8, 20i8)
+    say("i8x16_min=${mn8.lane(0u64)},${mn8.lane(1u64)},${mn8.lane(13u64)},${mn8.lane(14u64)}")
+    say("i8x16_max=${mx8.lane(0u64)},${mx8.lane(1u64)},${mx8.lane(13u64)},${mx8.lane(14u64)}")
+    say("i8x16_clamp=${cl8.lane(0u64)},${cl8.lane(1u64)},${cl8.lane(2u64)},${cl8.lane(3u64)}")
+    say("i8x16_sat_add=${std.simd.i8x16.sat_add(a8, std.simd.i8x16.splat(-10i8)).lane(0u64)},${std.simd.i8x16.sat_add(a8, std.simd.i8x16.splat(10i8)).lane(1u64)}")
+    say("i8x16_sat_sub=${std.simd.i8x16.sat_sub(a8, std.simd.i8x16.splat(10i8)).lane(0u64)},${std.simd.i8x16.sat_sub(a8, std.simd.i8x16.splat(-10i8)).lane(1u64)}")
+    say("i8x16_shr=${(a8 >> std.simd.i8x16.splat(1i8)).lane(0u64)},${(a8 >> std.simd.i8x16.splat(1i8)).lane(2u64)},${(a8 >> std.simd.i8x16.splat(2i8)).lane(4u64)}")
+    say("i8x16_radd=${std.simd.i8x16.reduce_add(a8)}")
+    let neg8 = std.simd.i8x16.from_array([-127i8, 127, -1, 0, -20, 20, -64, 64, -1, 1, 0, -5, 5, -100, 100, 1])
+    say("i8x16_neg=${(-neg8).lane(0u64)},${(-neg8).lane(1u64)},${(-neg8).lane(2u64)},${(-neg8).lane(4u64)}")
+
+    // i8x32: <, >, <=, >=, min, max, clamp, sat_add, sat_sub, >>, reduce_add/min/max, neg
+    let a8_32 = std.simd.i8x32.from_array([
+        std.i8.MIN, std.i8.MAX, -1i8, 0, -20, 20, -127, 126, -64, 64, -1, 1, 0, -128, 127, 5,
+        127, -128, 0, -1, 20, -20, 126, -127, 64, -64, 1, -1, 0, 5, -5, -100
+    ])
+    let b8_32 = std.simd.i8x32.from_array([
+        0i8, -1i8, 0, -1, 20, -20, 126, -127, 64, -64, -1, 1, 0, 127, -128, -5,
+        -128, 127, -1, 0, -20, 20, -127, 126, -64, 64, -1, 1, 0, -5, 5, 100
+    ])
+    say("i8x32_lt=${(a8_32 < b8_32).bitmask()}")
+    say("i8x32_gt=${(a8_32 > b8_32).bitmask()}")
+    say("i8x32_le=${(a8_32 <= b8_32).bitmask()}")
+    say("i8x32_ge=${(a8_32 >= b8_32).bitmask()}")
+    say("i8x32_min=${std.simd.i8x32.min(a8_32, b8_32).lane(0u64)},${std.simd.i8x32.min(a8_32, b8_32).lane(16u64)}")
+    say("i8x32_max=${std.simd.i8x32.max(a8_32, b8_32).lane(0u64)},${std.simd.i8x32.max(a8_32, b8_32).lane(16u64)}")
+    say("i8x32_clamp=${std.simd.i8x32.clamp(a8_32, -20i8, 20i8).lane(0u64)},${std.simd.i8x32.clamp(a8_32, -20i8, 20i8).lane(17u64)},${std.simd.i8x32.clamp(a8_32, -20i8, 20i8).lane(31u64)}")
+    say("i8x32_sat=${std.simd.i8x32.sat_add(a8_32, std.simd.i8x32.splat(-50i8)).lane(31u64)},${std.simd.i8x32.sat_sub(a8_32, std.simd.i8x32.splat(50i8)).lane(31u64)}")
+    say("i8x32_shr=${(a8_32 >> std.simd.i8x32.splat(1i8)).lane(0u64)},${(a8_32 >> std.simd.i8x32.splat(1i8)).lane(31u64)}")
+    say("i8x32_red=${std.simd.i8x32.reduce_add(a8_32)},${std.simd.i8x32.reduce_min(a8_32)},${std.simd.i8x32.reduce_max(a8_32)}")
+    let neg8_32 = std.simd.i8x32.splat(-100i8)
+    say("i8x32_neg=${(-neg8_32).lane(0u64)},${(-neg8_32).lane(31u64)}")
+
+    // i8x64: <, >, <=, >=, min, max, clamp, sat_add, sat_sub, >>, reduce_add/min/max, neg
+    let a8_64 = std.simd.i8x64.splat(-100i8)
+    let b8_64 = std.simd.i8x64.splat(20i8)
+    say("i8x64_cmp=${(a8_64 < b8_64).bitmask()},${(a8_64 > b8_64).bitmask()},${(a8_64 <= b8_64).bitmask()},${(a8_64 >= b8_64).bitmask()}")
+    say("i8x64_mmc=${std.simd.i8x64.min(a8_64, b8_64).lane(0u64)},${std.simd.i8x64.max(a8_64, b8_64).lane(0u64)},${std.simd.i8x64.clamp(a8_64, -20i8, 20i8).lane(0u64)}")
+    say("i8x64_sat=${std.simd.i8x64.sat_add(a8_64, std.simd.i8x64.splat(-50i8)).lane(0u64)},${std.simd.i8x64.sat_sub(b8_64, std.simd.i8x64.splat(-120i8)).lane(0u64)}")
+    say("i8x64_shr_neg=${(a8_64 >> std.simd.i8x64.splat(1i8)).lane(0u64)},${(-a8_64).lane(0u64)}")
+    say("i8x64_red=${std.simd.i8x64.reduce_add(a8_64)},${std.simd.i8x64.reduce_min(a8_64)},${std.simd.i8x64.reduce_max(a8_64)}")
+
+    // u8x16, u8x32, u8x64 + widen_u8 with top bit set
+    let u8a = std.simd.u8x16.from_array([0u8, 127, 128, 255, 1, 200, 50, 250, 0, 255, 128, 127, 10, 240, 128, 128])
+    let u8b = std.simd.u8x16.from_array([128u8, 128, 127, 0, 255, 50, 200, 250, 0, 255, 128, 128, 240, 10, 0, 255])
+    say("u8x16_cmp=${(u8a < u8b).bitmask()},${(u8a > u8b).bitmask()},${(u8a <= u8b).bitmask()},${(u8a >= u8b).bitmask()}")
+    say("u8x16_mm=${std.simd.u8x16.min(u8a, u8b).lane(2u64)},${std.simd.u8x16.max(u8a, u8b).lane(2u64)}")
+    say("u8x16_shr=${(u8a >> std.simd.u8x16.splat(1u8)).lane(2u64)},${(u8a >> std.simd.u8x16.splat(1u8)).lane(3u64)}")
+    say("u8x16_widen=${std.simd.i16x16.widen_u8(u8a).lane(2u64)},${std.simd.i16x16.widen_u8(u8a).lane(3u64)}")
+    let u8_32a = std.simd.u8x32.splat(128u8)
+    let u8_32b = std.simd.u8x32.splat(127u8)
+    say("u8x32_cmp=${(u8_32a < u8_32b).bitmask()},${(u8_32a > u8_32b).bitmask()},${std.simd.u8x32.min(u8_32a, u8_32b).lane(0u64)},${std.simd.u8x32.max(u8_32a, u8_32b).lane(0u64)}")
+    let u8_64a = std.simd.u8x64.splat(255u8)
+    let u8_64b = std.simd.u8x64.splat(1u8)
+    say("u8x64_cmp=${(u8_64a < u8_64b).bitmask()},${(u8_64a > u8_64b).bitmask()},${std.simd.u8x64.min(u8_64a, u8_64b).lane(0u64)},${std.simd.u8x64.max(u8_64a, u8_64b).lane(0u64)}")
+
+    // i16x8, i16x16, u16x16
+    let i16a = std.simd.i16x8.from_array([std.i16.MIN, std.i16.MAX, -1i16, 0, -500, 500, -1, 1])
+    let i16b = std.simd.i16x8.from_array([0i16, -1i16, 0, -1, 500, -500, -1, 1])
+    say("i16x8_cmp=${(i16a < i16b).bitmask()},${(i16a > i16b).bitmask()},${(i16a <= i16b).bitmask()},${(i16a >= i16b).bitmask()}")
+    say("i16x8_mm=${std.simd.i16x8.min(i16a, i16b).lane(0u64)},${std.simd.i16x8.max(i16a, i16b).lane(0u64)}")
+    say("i16x8_shr=${(i16a >> std.simd.i16x8.splat(1i16)).lane(0u64)},${(i16a >> std.simd.i16x8.splat(1i16)).lane(2u64)}")
+    let i16_16a = std.simd.i16x16.splat(std.i16.MIN)
+    let i16_16b = std.simd.i16x16.splat(1i16)
+    say("i16x16_cmp=${(i16_16a < i16_16b).bitmask()},${std.simd.i16x16.min(i16_16a, i16_16b).lane(0u64)},${std.simd.i16x16.max(i16_16a, i16_16b).lane(0u64)}")
+    let u16_16a = std.simd.u16x16.splat(0x8000u16)
+    let u16_16b = std.simd.u16x16.splat(0x7fffu16)
+    say("u16x16_cmp=${(u16_16a < u16_16b).bitmask()},${(u16_16a > u16_16b).bitmask()},${(u16_16a <= u16_16b).bitmask()},${(u16_16a >= u16_16b).bitmask()}")
+    say("u16x16_sat=${std.simd.u16x16.sat_add(u16_16a, u16_16a).lane(0u64)},${std.simd.u16x16.sat_sub(u16_16b, u16_16a).lane(0u64)}")
+
+    // i32x4, i32x8, i32x16
+    let i32a = std.simd.i32x4.from_array([std.i32.MIN, std.i32.MAX, -1i32, 0])
+    let i32b = std.simd.i32x4.from_array([0i32, -1i32, 0, -1])
+    say("i32x4_cmp=${(i32a < i32b).bitmask()},${(i32a > i32b).bitmask()},${(i32a <= i32b).bitmask()},${(i32a >= i32b).bitmask()}")
+    say("i32x4_mmc=${std.simd.i32x4.min(i32a, i32b).lane(0u64)},${std.simd.i32x4.max(i32a, i32b).lane(0u64)},${std.simd.i32x4.clamp(i32a, -10i32, 10i32).lane(0u64)}")
+    let i32_8a = std.simd.i32x8.splat(std.i32.MIN)
+    let i32_8b = std.simd.i32x8.splat(1i32)
+    say("i32x8_mmc=${(i32_8a < i32_8b).bitmask()},${std.simd.i32x8.clamp(i32_8a, -10i32, 10i32).lane(0u64)}")
+    let i32_16a = std.simd.i32x16.splat(std.i32.MIN)
+    let i32_16b = std.simd.i32x16.splat(1i32)
+    say("i32x16_mmc=${(i32_16a < i32_16b).bitmask()},${std.simd.i32x16.clamp(i32_16a, -10i32, 10i32).lane(0u64)}")
+
+    // u32x4, u32x8, u32x16
+    let u32a = std.simd.u32x4.from_array([0x8000_0000u32, 0x7fff_ffffu32, 0u32, std.u32.MAX])
+    let u32b = std.simd.u32x4.from_array([0x7fff_ffffu32, 0x8000_0000u32, std.u32.MAX, 0u32])
+    say("u32x4_cmp=${(u32a < u32b).bitmask()},${(u32a > u32b).bitmask()},${(u32a <= u32b).bitmask()},${(u32a >= u32b).bitmask()}")
+    let u32_8a = std.simd.u32x8.splat(0x8000_0000u32)
+    let u32_8b = std.simd.u32x8.splat(1u32)
+    say("u32x8_mmc=${(u32_8a < u32_8b).bitmask()},${std.simd.u32x8.clamp(u32_8a, 10u32, 100u32).lane(0u64)}")
+    let u32_16a = std.simd.u32x16.splat(0x8000_0000u32)
+    let u32_16b = std.simd.u32x16.splat(1u32)
+    say("u32x16_mm=${(u32_16a < u32_16b).bitmask()},${std.simd.u32x16.min(u32_16a, u32_16b).lane(0u64)},${std.simd.u32x16.max(u32_16a, u32_16b).lane(0u64)}")
+
+    // u64x2, u64x4, u64x8
+    let u64a = std.simd.u64x2.from_array([0x8000_0000_0000_0000u64, 0x7fff_ffff_ffff_ffffu64])
+    let u64b = std.simd.u64x2.from_array([0x7fff_ffff_ffff_ffffu64, 0x8000_0000_0000_0000u64])
+    say("u64x2_cmp=${(u64a < u64b).bitmask()},${(u64a > u64b).bitmask()},${(u64a <= u64b).bitmask()},${(u64a >= u64b).bitmask()}")
+    say("u64x2_mm=${std.simd.u64x2.min(u64a, u64b).lane(0u64)},${std.simd.u64x2.max(u64a, u64b).lane(0u64)}")
+    let u64_4a = std.simd.u64x4.splat(0x8000_0000_0000_0000u64)
+    let u64_4b = std.simd.u64x4.splat(1u64)
+    say("u64x4_mm=${(u64_4a < u64_4b).bitmask()},${std.simd.u64x4.min(u64_4a, u64_4b).lane(0u64)}")
+    let u64_8a = std.simd.u64x8.splat(0x8000_0000_0000_0000u64)
+    let u64_8b = std.simd.u64x8.splat(1u64)
+    say("u64x8_mm=${(u64_8a < u64_8b).bitmask()},${std.simd.u64x8.min(u64_8a, u64_8b).lane(0u64)}")
+
+    // std.json.stop_at: uses simd<i8, 16> < splat(32i8) to detect non-ASCII UTF-8 bytes
+    let j16: [u8; 16] = [97u8, 98, 99, 100, 101, 0xc3, 0xa9, 102, 103, 104, 105, 106, 107, 108, 109, 110]
+    let j48: [u8; 48] = [
+        97u8, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112,
+        97u8, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112,
+        97u8, 98, 99, 0x80, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112
+    ]
+    say("json_stop_at=${std.json.stop_at(j16, 0u64)},${std.json.stop_at(j48, 0u64)}")
+    0u8
+}

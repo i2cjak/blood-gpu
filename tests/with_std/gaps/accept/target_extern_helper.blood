@@ -1,0 +1,10 @@
+// GAP: A helper is checked independently even when only a macOS arm calls it.
+extern service MacOnly {
+    @target(os: "macos")
+    fn unavailable(x: i32) -> i32 = "nonexistent_mac_sym"
+}
+fn helper() -> u8 needs { MacOnly } { let _ = MacOnly.unavailable(0i32); 42u8 }
+pub fn main() -> u8 {
+    provide { MacOnly } { if std.os.target_os() == 1u8 { let _ = helper() } }
+    42u8
+}

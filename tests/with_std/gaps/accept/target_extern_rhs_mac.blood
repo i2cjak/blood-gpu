@@ -1,0 +1,10 @@
+// GAP: Short-circuit evaluation excludes the RHS, outside either if arm.
+extern service MacOnly {
+    @target(os: "macos")
+    fn unavailable(x: i32) -> i32 = "nonexistent_mac_sym"
+}
+
+pub fn main() -> u8 {
+    provide { MacOnly } { if std.os.target_os() == 1u8 && MacOnly.unavailable(0i32) == 0 { let _ = 0u8 } }
+    42u8
+}

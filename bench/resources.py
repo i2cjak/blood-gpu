@@ -252,6 +252,7 @@ HELPERS = {
         "_ZN5Lower6recordER4Node": (376, 224),
         "_ZN5Lower7appliedEiii": (136, 60),
         "_ZN5Lower8targetedEi": (32, 32),
+        "_ZN5Lower10targetDeadEv": (64, 60),
         "_ZN5Lower8externalEv": (0, 60),
         "_ZN5Lower10byteStringEii": (48, 44),
         "_ZN5Lower7cStringEi": (80, 76),

@@ -139,6 +139,8 @@ D __noinline__ bool elsewhere(Lower&l){
 D __noinline__ void Lower::external(){
  constexpr int Scalar=1,Bytes=2,Record=3;
  int x=self->intrinsic,n=0,memory[MaxFields],kind[MaxFields];
+ // Never dispatch a non-Linux operation by its C symbol, even for a known syscall.
+ if(self->flags&OtherTarget){emit(Push);emit(Push);emit(MemOp,MemTrap);return;}
  if(k(x)==Text&&eq(x,"getenv")){
  // EnvRawSys returns the original process bytes. Decoding and validation
  // belong to std.ffi.CStr.to_str, not the lookup.

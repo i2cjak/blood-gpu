@@ -1,0 +1,10 @@
+// bdu, bpm, bbat and bterm bind C symbols supplied by their own packages.
+// Blood drops this call on Linux before linking. We lower every binding.
+extern service C {
+    @target(os: "linux", os: "macos")
+    fn pid() -> i32 = "missing_target_pid"
+}
+pub fn main() -> u8 {
+    if std.os.target_os() == 1u8 { let _ = provide { C } { C.pid() } }
+    42u8
+}

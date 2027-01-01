@@ -1,0 +1,7 @@
+struct V { a: Vec<u64>, n: u64 }
+fn g(mut a: Vec<u64>) { a.push(3) }
+fn f(mut h: V) { g(mut h.a) }
+pub fn main() -> u8 { let h = V { a: [42], n: 1 }
+ let w = h.a[..]
+ f(mut h)
+ w[0].to_u8() }

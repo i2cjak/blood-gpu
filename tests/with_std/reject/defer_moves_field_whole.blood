@@ -1,0 +1,9 @@
+fn eat(move v: Vec<u8>) -> u8 { v[0] }
+fn see(v: Vec<u8>) -> u8 { v[0] }
+struct Bad { n: u8 }
+struct R { a: Vec<u8>, b: Vec<u8> }
+fn main() -> u8 { let r = R { a: [42], b: [42] }
+ { defer { let _ = eat(move r.a) }
+ () }
+ let s = move r
+ s.b[0] }

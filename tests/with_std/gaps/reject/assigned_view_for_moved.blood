@@ -1,0 +1,6 @@
+@derive(Copy)
+struct L { a: view str, k: u8 }
+pub fn main() -> u8 { let p: Vec<str> = ["ab".clone(), "cd".clone()]
+ let out: Option<L> = .None
+ for s in move p { out = .Some(L { a: s, k: 42 }) }
+ match out { .Some(m) => m.a.len().to_u8(), .None => 1 } }

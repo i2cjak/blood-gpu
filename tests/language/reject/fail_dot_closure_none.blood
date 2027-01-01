@@ -1,0 +1,6 @@
+enum Err { A, B { n: u8 }, C(u8) }
+struct Oth { n: u8 }
+fn ap<T>(f: |u8| -> T fails E) -> T fails E { f(1)? }
+fn f() -> u8 { try { ap({ x => if x == 1 { fail .C(42) }
+ x })? } catch { Err.C(x) => x, _ => 1 } }
+fn main() -> u8 { f() }

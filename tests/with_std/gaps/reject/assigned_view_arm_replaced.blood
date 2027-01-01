@@ -1,0 +1,7 @@
+@derive(Copy)
+struct L { a: view str, k: u8 }
+pub fn main() -> u8 { let p: Option<str> = .Some("ab".clone())
+ let out: Option<L> = .None
+ match p { .Some(s) => { out = .Some(L { a: s, k: 42 }) }, .None => {} }
+ p = .None
+ match out { .Some(m) => m.a.len().to_u8() + 40, .None => 1 } }

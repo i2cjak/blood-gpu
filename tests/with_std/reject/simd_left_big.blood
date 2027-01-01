@@ -1,0 +1,4 @@
+pub fn main() -> u8 {
+    let r = 300 / std.simd.u8x16.splat(2)
+    if r.lane(0) == 2 { 42 } else { 1 }
+}

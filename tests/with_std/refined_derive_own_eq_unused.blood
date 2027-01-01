@@ -1,0 +1,7 @@
+type NZ = u64 where self != 0
+fn nz(v: u64) -> NZ { if v >= 1 { v } else { 7 } }
+impl std.Eq for NZ { fn eq(a: NZ, b: NZ) -> bool { a % 5 == b % 5 } }
+@derive(Eq) struct S { raw: NZ, k: u8 }
+pub fn main() -> u8 { let a = S { raw: nz(5), k: 1 }
+ let b = S { raw: nz(10), k: 1 }
+ if a == b { 1 } else { 42 } }

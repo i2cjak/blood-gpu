@@ -1,0 +1,4 @@
+// A keyword is not a value of an attribute.
+namespace cli
+struct Options { @cli.Arg(short: move, help: "a") a: u64 }
+pub fn main() -> u8 { 42 }

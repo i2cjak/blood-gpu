@@ -1,0 +1,10 @@
+struct N { raw: u64 }
+struct A { items: Vec<N> }
+struct D { arrays: Vec<A>, n: u64 }
+fn g(mut d: D, id: N) -> u64 { d.n += id.raw
+ d.n }
+fn k(mut d: D) -> u64 { let t: u64 = 0
+ for i in 0..2 { t += g(mut d, d.arrays[0].items[i]) }
+ t }
+pub fn main() -> u8 { let d = D { arrays: [A { items: [N { raw: 10 }, N { raw: 22 }] }], n: 0 }
+ k(mut d).to_u8() }

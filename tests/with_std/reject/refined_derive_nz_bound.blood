@@ -1,0 +1,4 @@
+type NZ = u64 where self != 0
+fn nz(v: u64) -> NZ { if v >= 1 { v } else { 7 } }
+fn same<T: std.Eq>(a: T, b: T) -> bool { a == b }
+pub fn main() -> u8 { if same(nz(5), nz(5)) { 42 } else { 1 } }

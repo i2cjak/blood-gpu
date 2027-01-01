@@ -1,0 +1,7 @@
+service C { fn get() -> u64 }
+fn size(move s: str) -> u64 { s.len() }
+fn dup(s: str) -> str { s.clone() }
+layer L(k: str): C { let a: str = dup(k)
+ let b: u64 = size(move a)
+ fn get() -> u64 { b } }
+pub fn main() -> u8 { provide { L("abc") } { C.get().to_u8() } }

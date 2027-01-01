@@ -1,0 +1,12 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = move f
+ n }
+struct E { k: u8 }
+fn q(mut s: Vec<u8>) -> u8 fails { E } { if s.len() == 0 { fail E { k: 1 } }
+ s[0] }
+struct O { dir: Fd, k: u8 }
+fn p(move l: O) -> u8 fails { E } { let O { dir, k } = move l
+ let o: Vec<u8> = [k]
+ let n = q(mut o)?
+ n + close(move dir) }
+pub fn main() -> u8 { try { p(O { dir: Fd { n: 41 }, k: 1 })? } catch { _ => 3 } }

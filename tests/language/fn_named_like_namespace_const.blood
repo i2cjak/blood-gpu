@@ -1,0 +1,11 @@
+namespace ansi
+pub const END: u8 = 42
+pub enum K { A, B }
+
+namespace terminal
+pub fn ansi(n: u8) -> u8 { n * 2 }
+pub fn run() -> u8 { let k: ansi.K = ansi.K.B
+    if k is .B { ansi.END + ansi(0) } else { 1 } }
+
+namespace app
+pub fn main() -> u8 { terminal.run() }

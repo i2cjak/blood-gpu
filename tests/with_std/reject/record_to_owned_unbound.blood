@@ -1,0 +1,3 @@
+struct R { n: u8 }
+fn f<T>(x: view T) -> T { x.to_owned() }
+fn main() -> u8 { f(R { n: 42 }).n }

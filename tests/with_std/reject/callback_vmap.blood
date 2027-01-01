@@ -1,0 +1,5 @@
+struct R { x: Vec<u64> }
+fn vmap(a: [R]) -> u64 { a.map(|r: R| -> [u64] { r.x[..] })[0][0] }
+fn main() -> u8 { let r = R { x: [42, 1] }
+ let v: Vec<u64> = [42, 1]
+ vmap([R { x: [42] }]).to_u8() }

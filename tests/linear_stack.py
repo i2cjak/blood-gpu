@@ -32,8 +32,8 @@ def prepare(folder):
         ("struct Owner:Job{", "__device__ unsigned peakStack[4];\nstruct Owner:Job{"),
         ("lowStack()||far(level,open)", "lowStack(0)||far(level,open)"),
         ("r->error||lowStack()", "r->error||lowStack(1)"),
-        ("D bool lowStack(){", """D bool lowStack(int which){
- atomicMax(peakStack+which,stackTop-unsigned(stackAt()));"""),
+        ("D bool lowStack(){", """D bool lowStack(int which=-1){
+ if(which>=0)atomicMax(peakStack+which,stackTop-unsigned(stackAt()));"""),
         ("<=StackBytes-StackReserve)return false;", """<=StackBytes-StackReserve-peakStack[3])return false;
  atomicExch(peakStack+2,1u);"""),
     ])
@@ -122,15 +122,16 @@ def check(args, folder):
     # payload reserve. Force a crossing between adjacent generic depths.
     small = source(25, 39, 70, 38)
     deep = source(25, 39, 70, 39)
-    over = source(26, 39, 70, 39)
+    limit = source(30, 39, 70, 39)
+    over = source(31, 39, 70, 39)
     recovery = "pub fn main() -> u8 { 7 }"
     # Both field orders must survive a broad dependency graph, even beyond
     # the former recursive cutoff. A short cycle also has to terminate.
     reverse = re.sub(r"N\((D\d+), E0\)", r"N(E0, \1)", deep)
     cycle = deep.replace("D1, E0", "D0, E0", 1)
-    probes = [small, deep, over, recovery, reverse, cycle, source(25, 39, 500, 39)]
+    probes = [small, deep, limit, over, recovery, reverse, cycle, source(25, 39, 500, 39)]
     baseline = run(args.baseline, folder, probes)
-    if baseline[:2] != ["ok", "ok"] or baseline[2] == "ok" or any(r != "ok" for r in baseline[3:]):
+    if baseline[:3] != ["ok"] * 3 or baseline[3] == "ok" or any(r != "ok" for r in baseline[4:]):
         raise ValueError(f"baseline boundary changed: {baseline}")
     actual = run(args.gpu, folder, probes)
     if actual != baseline:
@@ -153,7 +154,7 @@ def check(args, folder):
     extra = size - reserve - lower[1]
     if extra <= 0:
         raise ValueError(f"no room for extra reserve: {extra}")
-    print(f"normal limit, 25 accepted, 26 refused on both builds. Peak {upper[1]} B below entry")
+    print(f"normal limit, 30 accepted, 31 refused on both builds. Peak {upper[1]} B below entry")
     normal = size - args.entry - max(max(p[1:3]) for p in peaks)
     print(f"normal reserve, smallest sampled free stack {normal} B including {args.entry} B entry frame")
     smallest = size

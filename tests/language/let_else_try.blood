@@ -1,0 +1,6 @@
+struct Bad { n: u64 }
+fn rd(n: u64) -> u64 fails { Bad } { if n == 0 { fail Bad { n: 1 } }
+ n }
+fn f(n: u64) -> Option<u64> { let .Some(raw) = (try { .Some(rd(n)?) } catch { Bad { .. } => .None }) else { return .None }
+ .Some(raw) }
+pub fn main() -> u8 { if f(42) is .Some(x) && f(0) is .None { x.to_u8() } else { 1 } }

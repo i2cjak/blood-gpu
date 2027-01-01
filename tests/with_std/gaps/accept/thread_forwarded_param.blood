@@ -1,0 +1,9 @@
+// A forwarded callback lacks a local proof that it captures nothing.
+fn sp(f: (move u64) -> u64) -> u64 needs { std.sys.Threads } {
+ let h = match std.sys.Thread.spawn(21u64, f) { .Ok(t) => t, .Err(_) => return 1 }
+ std.sys.Thread.join(move h)
+}
+fn run() -> u64 needs { std.sys.Threads } {
+ sp({ move v => v * 2 })
+}
+fn main() -> u8 needs { std.sys.Threads } { run().to_u8() }

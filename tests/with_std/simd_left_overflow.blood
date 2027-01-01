@@ -1,0 +1,2 @@
+// A number minus a vector traps when one lane does not fit.
+pub fn main() -> u8 { (3u8.black_box() - std.simd.u8x16.splat(4)).lane(0) }

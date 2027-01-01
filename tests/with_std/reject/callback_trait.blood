@@ -1,0 +1,7 @@
+struct R { x: Vec<u64> }
+trait Show { fn show(r: Self) -> [u64] }
+impl Show for R { fn show(r: R) -> [u64] { r.x[..] } }
+fn half<U>(a: R, f: fn(R) -> U) -> U { f(a) }
+fn main() -> u8 { let r = R { x: [42, 1] }
+ let v: Vec<u64> = [42, 1]
+ half(r, Show.show)[0].to_u8() }

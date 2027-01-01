@@ -1,0 +1,10 @@
+struct Nil { }
+fn main() -> u8 {
+    let a = std.hot.box_new<Nil>(Nil { })
+    let b = std.hot.box_new<u64>(40)
+    let n = std.hot.box_take<Nil>(a)
+    std.hot.box_put<Nil>(a, move n)
+    let v = std.hot.box_take<u64>(b)
+    std.hot.box_put<u64>(b, v)
+    (v + 2).to_u8()
+}

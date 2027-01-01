@@ -1,0 +1,21 @@
+service C { fn get() -> u64
+ fn b(n: u64) -> u64 fails { Bad } }
+struct Bad { n: u64 }
+fn say(s: str) needs { std.sys.Stdio } { std.sys.Stdio.eprintln(s) }
+fn start(n: u64) -> u64 needs { C } fails { Bad } { C.b(n)? + 1 }
+fn stop(n: u64) needs { C, std.sys.Stdio } { say("stop $n ${C.get()}") }
+layer K(k: u64): C needs { std.sys.Stdio } { defer say("K")
+ fn get() -> u64 { k }
+ fn b(n: u64) -> u64 fails { Bad } { if n > 9 { fail Bad { n } }; n * 2 } }
+layer L(n: u64): C needs { C, std.sys.Stdio } fails { Bad } { let a: u64 = start(n)?
+ defer stop(a)
+ errdefer say("undone")
+ fn get() -> u64 { a + C.get() }
+ .. }
+fn run(n: u64, m: u64) -> u64 needs { std.sys.Stdio } fails { Bad } { provide { K(3), L(n) } { C.get() + C.b(m)? } }
+pub fn main() -> u8 needs { std.sys.Stdio } {
+ let a = run(4, 5) catch { Bad { n } => n }
+ let b = run(4, 11) catch { Bad { n } => n }
+ let c = run(10, 1) catch { Bad { n } => n }
+ say("$a $b $c")
+ (a + b + c - 1).to_u8() }

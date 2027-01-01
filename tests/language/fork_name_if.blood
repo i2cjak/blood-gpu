@@ -1,0 +1,2 @@
+fn f(fork: bool) -> u8 { if fork { 42 } else { 1 } }
+pub fn main() -> u8 { f(true) }

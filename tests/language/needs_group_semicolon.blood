@@ -1,0 +1,7 @@
+// A semicolon may end a group, and then the next declaration needs no line of its own.
+service A { fn a() -> u8 }
+service B { fn b() -> u8 }
+layer A.L: A { fn a() -> u8 { 40 } }
+layer B.L: B { fn b() -> u8 { 2 } }
+layer A.All = { A.L, B.L }; bundle Two = { A.L, B.L }; fn f() -> u8 needs { A.All } { A.a() + B.b() }
+fn main() -> u8 { provide { Two } { f() } }

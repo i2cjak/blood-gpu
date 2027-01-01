@@ -1,0 +1,4 @@
+struct R { n: u8 }
+fn R.to_owned(x: R) -> u8 { x.n + 1 }
+fn f(x: R) -> u8 { x.to_owned() }
+fn main() -> u8 { f(R { n: 41 }) }

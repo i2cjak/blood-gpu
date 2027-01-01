@@ -1,0 +1,5 @@
+pub fn main() -> u8 {
+    provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } {
+        scope { let tok = std.tasks.scope_token(); tok.cancel(); let t = fork { tok.wait(); 42u8 }; t.join_ok() }
+    }
+}

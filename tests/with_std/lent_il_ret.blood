@@ -1,0 +1,6 @@
+@inline
+fn on<R>(body: || -> R) -> R { body() }
+pub fn main() -> u8 { let v: Vec<u64> = [42]
+ let w = on(|| { let z = v
+ z })
+ w[0].to_u8() }

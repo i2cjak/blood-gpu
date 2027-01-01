@@ -1,0 +1,6 @@
+service C { fn get() -> u64
+ fn two() -> u64 { C.get() * 2 } }
+layer K: C { fn get() -> u64 { 4 } }
+layer L: C needs { C } { fn get() -> u64 { 10 }
+ .. }
+pub fn main() -> u8 { provide { K } { provide { L } { C.two() } }.to_u8() }

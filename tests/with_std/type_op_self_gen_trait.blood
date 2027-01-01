@@ -1,0 +1,5 @@
+trait P<X> { fn a(x: X) -> Self
+ fn b(x: X) -> Self { Self.a(x) } }
+struct N { v: u8 }
+impl P<u8> for N { fn a(x: u8) -> N { N { v: x } } }
+pub fn main() -> u8 { N.b(42).v }

@@ -1,0 +1,4 @@
+fn f(p: [Option<u32>]) -> u32 { let e = 1u32
+ loop (u: u32 = p[0] ?? e) { if u > 5 { break u }
+ continue (u + 4) } }
+pub fn main() -> u8 { if f([.None]) == 9 { 42 } else { 1 } }

@@ -1,0 +1,7 @@
+fn eat(move v: Vec<u8>) -> u8 { v[0] }
+struct Bad { n: u8 }
+fn main() -> u8 { let v: Vec<u8> = [42]
+ let i = 0u8
+ while i < 2 { defer { let _ = eat(move v) }
+ i += 1 }
+ i }

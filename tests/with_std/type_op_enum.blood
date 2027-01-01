@@ -1,0 +1,7 @@
+trait R { fn mk(v: u8) -> Self
+ fn k(s: Self) -> u8
+ fn dbl(s: Self) -> u8 { Self.k(s) * 2 } }
+enum N { A(u8), B }
+impl R for N { fn mk(v: u8) -> N { N.A(v) }
+ fn k(s: N) -> u8 { match s { .A(x) => x, .B => 1 } } }
+pub fn main() -> u8 { N.k(N.mk(42)) }

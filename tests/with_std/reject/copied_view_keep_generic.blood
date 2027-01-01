@@ -1,0 +1,5 @@
+@derive(Copy)
+struct L<T> { a: view str, k: T }
+fn keep(move l: L<u8>) -> u8 { l.k }
+fn w(name: L<u8>) -> u8 { keep(name) }
+pub fn main() -> u8 { w(L { a: "x", k: 42 }) }

@@ -1,0 +1,19 @@
+fn show(s: str) needs { std.sys.Stdio } { std.sys.Stdio.eprintln(s) }
+fn fill(n: u64, k: u64) -> Vec<u8> {
+    let v = Vec.new<u8>()
+    for i in 0..n { v.push(((i * k + 11 * (i / 7) + k) % 256).to_u8()) }
+    v
+}
+fn run() needs { std.sys.Stdio } {
+    for n in [0u64, 1, 15, 16, 17, 31, 32, 33, 63, 64, 65, 100, 127, 128, 129, 255, 256, 257, 1023, 1024, 1025, 4096, 5000, 17000] {
+        let d = fill(n, 37)
+        let out = std.hash.blake3_keyed([7u8; 32], d.view_of())
+        let s: u64 = 0
+        for i in 0..out.len() { s = (s * 31 + out[i].to_u64()) % 1000000007 }
+        show("${n} ${s}")
+    }
+}
+fn main() -> u8 needs { std.sys.Stdio } {
+    run()
+    42
+}

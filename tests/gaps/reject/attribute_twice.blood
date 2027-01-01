@@ -1,0 +1,4 @@
+// GAP: the same attribute twice on one field. Blood: duplicate_definition
+trait Show { fn show(x: Self) -> u8 }
+struct A { @Show(a) @Show(b) n: u8 }
+pub fn main() -> u8 { 42 }

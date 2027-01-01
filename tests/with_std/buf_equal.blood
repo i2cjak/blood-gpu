@@ -1,0 +1,13 @@
+// == and != on two buffers go through the impl of Eq in std, also inside a record that derives Eq.
+@derive(std.Eq) struct Named { name: str, data: buf<u32> }
+fn filled(n: u32) -> buf<u32> { let b: buf<u32> = std.buf.new(); for i in 0..n { b.push(i) }; b }
+pub fn main() -> u8 {
+    if !(filled(3) == filled(3)) { return 1 }
+    if filled(3) == filled(4) { return 2 }
+    if filled(3) != filled(3) || !(filled(0) != filled(1)) { return 3 }
+    let a = Named { name: "a", data: filled(2) }
+    let b = Named { name: "a", data: filled(2) }
+    let c = Named { name: "a", data: filled(5) }
+    if a != b || a == c { return 4 }
+    42
+}

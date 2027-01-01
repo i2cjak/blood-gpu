@@ -1,0 +1,84 @@
+// A closure given to an @inline function that calls it at one place may move what
+// it captured. The value is then gone for the caller, unless the closure fills it again.
+@inline
+fn lock<R>(a: u64, body: |u64| -> R) -> R { body(a) }
+@inline
+fn when(a: u64, body: |u64| -> u64) -> u64 { if a > 2 { body(a) } else { 0 } }
+@inline
+fn late(a: u64, body: |u64| -> u64) -> u64 {
+    defer { let _ = body(a) }
+    a
+}
+@inline
+fn after(a: u64, body: |u64| -> u64) -> u64 {
+    let i: u64 = 0
+    while i < a { i = i + 1 }
+    if i > 9 { i = 9 }
+    body(i)
+}
+struct Pair { s: str, n: u64 }
+enum Sent { Full { item: str }, Done }
+linear struct Held { n: u64 }
+fn shut(move h: Held) -> u64 {
+    let Held { n } = move h
+    n
+}
+fn eat(move s: str) -> u64 { s.len() }
+
+fn simple(a: u64, move val: str) -> u64 { lock<u64>(a, { q => eat(move val) + q }) }
+fn sometimes(a: u64, move val: str) -> u64 { lock<u64>(a, { q => if q > 2 { eat(move val) } else { 7 } }) }
+fn handed(a: u64, move val: str) -> Sent { lock<Sent>(a, { q => if q > 2 { .Full { item: val } } else { .Done } }) }
+fn list(a: u64, move val: str, mut out: Vec<str>) -> u64 {
+    lock<u64>(a, { q =>
+        if q > 2 { out.push(move val) } else { out.push("none") }
+        q
+    })
+}
+fn field(a: u64) -> u64 {
+    let p = Pair { s: "${a}ab", n: a }
+    lock<u64>(a, { q => eat(move p.s) }) + p.n
+}
+fn nested(a: u64, move val: str) -> u64 { lock<u64>(a, { q => lock<u64>(q, { r => eat(move val) + r }) }) }
+fn refilled(a: u64, move val: str) -> u64 {
+    let n = lock<u64>(a, { q =>
+        let k = eat(move val)
+        val = "xyz"
+        k
+    })
+    n * 10 + eat(move val)
+}
+fn early(a: u64, move val: str) -> u64 {
+    lock<u64>(a, { q =>
+        if q > 2 { return eat(move val) }
+        5
+    })
+}
+fn closed(a: u64) -> u64 {
+    let h = Held { n: a }
+    lock<u64>(a, { q => shut(move h) + q })
+}
+
+fn same(at: u8, got: str, want: str) -> u8 { if got == want { 0 } else { at } }
+
+fn main() -> u8 {
+    let bad = same(1, "${simple(3, "ab")} ${sometimes(3, "abcd")} ${sometimes(1, "abcd")}", "5 4 7")
+    for a in 2..4 {
+        let text = match handed(a, "item${a}") {
+            .Full { item } => "full ${item}",
+            .Done => "done",
+        }
+        bad = bad + same(2, text, if a == 3 { "full item3" } else { "done" })
+    }
+    let out: Vec<str> = []
+    let n = list(3, "kept${3u64}", mut out) * 10 + list(1, "gone", mut out)
+    bad = bad + same(4, "${n} ${out.len()} ${out[0]} ${out[1]}", "31 2 kept3 none")
+    bad = bad + same(8, "${field(3)} ${nested(4, "abc")} ${refilled(3, "ab")} ${closed(4)}", "6 7 23 8")
+    bad = bad + same(16, "${early(3, "abcdef")} ${early(1, "abcdef")}", "6 5")
+    let s = "value${1u64}"
+    let t = "other${1u64}"
+    let u = "last${1u64}"
+    let m = when(3, { q => eat(move s) })
+    let k = late(3, { q => eat(move t) })
+    bad = bad + same(32, "${m} ${k} ${after(3, { q => eat(move u) + q })}", "6 3 8")
+    if bad == 0 { 42 } else { bad }
+}

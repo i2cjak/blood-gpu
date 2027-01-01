@@ -1,0 +1,6 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = move f
+ n }
+enum E { A(view Fd), B(Fd), C }
+fn g(e: E) -> u8 { match e { .A(f) => f.n, .B(f) => f.n, .C => 42 } }
+pub fn main() -> u8 { g(.C) }

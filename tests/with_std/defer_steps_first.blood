@@ -1,0 +1,10 @@
+struct F { c: u8 }
+struct G { s: str }
+fn f(x: u8) -> () needs { std.sys.Stdio } fails { F } { std.sys.Stdio.eprintln("$x")
+if x == 9 { fail F { c: x } } }
+fn g(x: u8) -> () fails { G } { if x == 9 { fail G { s: "nine" } } }
+fn one() -> u8 needs { std.sys.Stdio } fails { F } { defer { f(9)?
+f(4)? }
+f(2)?
+1 }
+fn main() -> u8 needs { std.sys.Stdio } { try { one()? } catch { F { c } => c + 33 } }

@@ -1,0 +1,14 @@
+struct Bad { n: u64 }
+struct Worse { n: u64 }
+service C { fn get() -> u64 }
+struct Pool { n: u64 }
+fn Pool.open(n: u64) -> Pool fails { Bad } { if n == 0 { fail Bad { n: 7 } }; Pool { n } }
+fn my.db.open(n: u64) -> u64 fails { Bad } { if n == 0 { fail Bad { n: 7 } }; n }
+fn pick<T: std.Copy, U: std.Copy>(a: T, b: U) -> T fails { Bad } { fail Bad { n: 9 } }
+fn shut(p: u64) -> () fails { Bad } { fail Bad { n: p } }
+layer L(k: u64): C fails { Bad } { let p: Pool = Pool.open(
+  k,
+ )?
+ fn get() -> u64 { p.n } }
+fn run(k: u64) -> u64 { try { provide { L(k) } { C.get() } } catch { Bad { n } => n } }
+fn main() -> u8 { (run(0) * 10 + run(3)).to_u8() }

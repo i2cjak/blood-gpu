@@ -1,0 +1,4 @@
+service C { fn get() -> u64 }
+fn some(n: u64) -> Option<u64> { .Some(n) }
+layer L: C { let a: u64 = some(3)?; fn get() -> u64 { a } }
+fn main() -> u8 { provide { L } { C.get() }.to_u8() }

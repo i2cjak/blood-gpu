@@ -6,7 +6,8 @@
 // registered as a hidden local of the scope that holds it. Leaving scopes means calling the
 // registered actions from the innermost outwards, so an exit costs one operation per action.
 enum {Deferred=-4,        // Local.name. ty=first operation of the action, ref=the flags below
- OnError=1,MayFail=2};    // an errdefer. An action whose own error is in the local before it
+ OnError=1,MayFail=2,     // an errdefer. An action whose own error is in the local before it
+ OnFine=4};               // only without an error, see Lower::closing
 static_assert(Deferred>=-Before);
 static_assert(Deferred!=Showing);
 // Where an error goes inside the current function: to a catch clause, or out of an action.
@@ -26,7 +27,7 @@ D __noinline__ void Lower::unwind(int floor,bool error){
  int top=live;
  for(int j=top-1;j>=floor&&!r->error;j--){
  int id=scope[j];Local v=h->locals[id];
- if(v.name!=Deferred||(v.ref&OnError&&!error))continue;
+ if(v.name!=Deferred||(v.ref&(error?OnFine:OnError)))continue;
  emit(CallLocal,v.ty);
  if(error||!(v.ref&MayFail))continue;
  emit(Load,id-1);int fine=emit(Zero);
@@ -51,19 +52,42 @@ D __noinline__ int Lower::defer(Node v){
  emit(Push);emit(Store,slot);
  handler=&here;loop=nullptr;acting=true;pending=0;
  lower(v.a);emit(Drop);
- patchChain(here.exits);emit(RetLocal);patch(skip);
+ patchChain(here.exits);
+ // unwind() looks for the error in the local just before the action. Lowering it made others since slot.
+ if(here.row&&h->nl>slot+1){int last=hidden(U64);emit(Load,slot);emit(Store,last);}
+ emit(RetLocal);patch(skip);
  handler=here.outer;loop=outer;acting=nested;pending=top;
- if(here.row&&v.b)fail(9,v.pos); // an errdefer cannot fail
+ if(here.row&&(v.b||nested))fail(9,v.pos); // an errdefer cannot fail, nor what an action defers
  // The failure leaves later, from wherever this scope ends.
  for(int q=here.row;q;q=types.b(q))admit(types.a(q),v.pos);
  int id=bind(Deferred,code,(v.b?OnError:0)|(here.row?MayFail:0));h->locals[id].weight=Pinned;
  emit(Push);return Unit;}
+// Registers the cleanups of layer l, whose constructor left its result in local made, as actions of this scope.
+// An errdefer needs to know how the scope ends, so there is then an action for either way. The one for an
+// error lies above the other: what fails on the way out runs only actions below itself.
+D __noinline__ void Lower::closing(int l,int made,int x){
+ Decl&v=d[l];int kinds=v.cleans,row=kinds&1?stepErrors(l,true):0;
+ for(int q=row;q;q=types.b(q))admit(types.a(q),x);
+ for(int error=0;error<2&&!r->error;error++){
+ if(error?!(kinds&2):!(kinds&1))continue;
+ int slot=bind(-1,U64),skip=emit(Jump),code=h->no,own=v.count+v.needs;
+ emit(Push);emit(Store,slot);
+ for(int j=0;j<own;j++)emit(Push);
+ if(own+v.slot){
+ emit(Load,made);if(v.arity>1)emit(Field,0);
+ emit(Field,d[v.params[0]].ops);}
+ else emit(Push,0,1);
+ emit(Push,0,error);emit(Invoke,l,own+2);
+ if(v.fallible){emit(PushError);if(error)emit(Drop);else emit(Store,slot);}
+ emit(Drop);emit(RetLocal);patch(skip);
+ int id=bind(Deferred,code,error?OnError:(row?MayFail:0)|(kinds&2?OnFine:0));h->locals[id].weight=Pinned;}}
 // Lowers an operand of ?, ??, try or catch. errors is its row when it is a fallible call,
 // whose error is then in local err. Otherwise the operand is an ordinary value.
 D __noinline__ int Lower::attempt(int j,int want,int own,int&errors,int&err){
- bool direct=node(j).op==Call||node(j).op==CallOf;
+ bool brief=node(j).op==Variant&&!node(j).c&&node(j).b==1; // .f(..), a call when the expected type declares f
+ bool direct=node(j).op==Call||node(j).op==CallOf||brief;
  accept=direct;expected=want;raised=0;owning=own;
- int ty=lower(j,0);
+ int ty=lower(j,brief?want:0);
  errors=direct?raised:0;raised=0;accept=false;err=-1;
  if(errors){err=bind(-1,U64);emit(Store,err);}
  return ty;}
@@ -127,9 +151,11 @@ D __noinline__ void Lower::wrap(int ty,int x){
  int err=bind(-1,U64);emit(Store,err);raise(err);}
 D __noinline__ int Lower::failure(Node v){
  int ty=0,base=pending;
- if(node(v.a).op==Variant){
- // `.Name` belongs to the only error type of the signature that has it.
- for(int q=thunk?thunk->errors:self->fails;q;q=types.b(q)){
+ if(node(v.a).op==Variant&&!node(v.a).c){
+ // `.Name` belongs to the only error type of the signature that has it. A closure whose errors are not written passes
+ // them on to the function around it.
+ Thunk*at=thunk;while(at&&at->inferErrors)at=at->outer;
+ for(int q=at?at->errors:self->fails;q;q=types.b(q)){
  int decl=nominal(types.a(q));if(decl<0||d[decl].tag!=Enum)continue;
  for(int j=0;j<d[decl].count;j++)if(same(d[decl].fields[j],node(v.a).pos)){if(ty)fail(4,v.pos);ty=types.a(q);}}
  if(!ty){fail(9,v.pos);return Bottom;}}
@@ -154,8 +180,9 @@ D __noinline__ int Lower::fallback(Node v,int want,int own){
  patch(end);return ty;}
 D __noinline__ int Lower::attemptBlock(Node v,int want,int own){
  int old=live,base=pending,x=v.pos,slot=bind(-1,U64),errors,err;
+ bool some=!v.c&&types.kind(want)==OptionOf; // such a try drops the error, whichever it is
  Handler here{-1,base,live,slot,0,handler};handler=&here;
- int inner=v.c?want:types.kind(want)==ResultOf?types.a(want):0,ty;
+ int inner=v.c?want:some||types.kind(want)==ResultOf?types.a(want):0,ty;
  if(node(v.a).op==Call||node(v.a).op==CallOf){
  ty=attempt(v.a,inner,own,errors,err);
  if(errors)forward(errors,err,x);}
@@ -163,6 +190,11 @@ D __noinline__ int Lower::attemptBlock(Node v,int want,int own){
  handler=here.outer;live=old+1;
  if(!v.c){
  int value=bind(-1,U64);emit(Store,value);
+ if(some){
+ emit(Push,0,1);emit(Load,value);emit(Pack,2);int end=emit(Jump);
+ if(!here.row)fail(9,x); // nothing in it fails
+ patchChain(here.exits);emit(Push);emit(Pack,1);patch(end);
+ live=old;return types.make(OptionOf,ty==Bottom&&inner?inner:ty);}
  emit(Push);emit(Load,value);emit(Pack,2);int end=emit(Jump);
  if(!here.row||types.b(here.row)){fail(9,x);return Bottom;} // exactly one error type
  patchChain(here.exits);emit(Push,0,1);emit(Load,slot);emit(Field,1);emit(Pack,2);patch(end);

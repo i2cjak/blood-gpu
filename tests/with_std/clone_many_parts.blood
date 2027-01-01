@@ -1,0 +1,107 @@
+struct P0 { a: Vec<u8>, n: u64 }
+struct P1 { a: Vec<u16>, n: u64 }
+struct P2 { a: Vec<u32>, n: u64 }
+struct P3 { a: Vec<u64>, n: u64 }
+struct P4 { a: Vec<u8>, n: u64 }
+struct P5 { a: Vec<u16>, n: u64 }
+struct P6 { a: Vec<u32>, n: u64 }
+struct P7 { a: Vec<u64>, n: u64 }
+struct P8 { a: Vec<u8>, n: u64 }
+struct P9 { a: Vec<u16>, n: u64 }
+struct P10 { a: Vec<u32>, n: u64 }
+struct P11 { a: Vec<u64>, n: u64 }
+struct P12 { a: Vec<u8>, n: u64 }
+struct P13 { a: Vec<u16>, n: u64 }
+struct P14 { a: Vec<u32>, n: u64 }
+struct P15 { a: Vec<u64>, n: u64 }
+struct P16 { a: Vec<u8>, n: u64 }
+struct P17 { a: Vec<u16>, n: u64 }
+struct P18 { a: Vec<u32>, n: u64 }
+struct P19 { a: Vec<u64>, n: u64 }
+struct P20 { a: Vec<u8>, n: u64 }
+struct P21 { a: Vec<u16>, n: u64 }
+struct P22 { a: Vec<u32>, n: u64 }
+struct P23 { a: Vec<u64>, n: u64 }
+struct P24 { a: Vec<u8>, n: u64 }
+struct P25 { a: Vec<u16>, n: u64 }
+struct P26 { a: Vec<u32>, n: u64 }
+struct P27 { a: Vec<u64>, n: u64 }
+struct P28 { a: Vec<u8>, n: u64 }
+struct P29 { a: Vec<u16>, n: u64 }
+struct P30 { a: Vec<u32>, n: u64 }
+struct P31 { a: Vec<u64>, n: u64 }
+struct P32 { a: Vec<u8>, n: u64 }
+struct P33 { a: Vec<u16>, n: u64 }
+struct P34 { a: Vec<u32>, n: u64 }
+struct P35 { a: Vec<u64>, n: u64 }
+struct P36 { a: Vec<u8>, n: u64 }
+struct P37 { a: Vec<u16>, n: u64 }
+struct P38 { a: Vec<u32>, n: u64 }
+struct P39 { a: Vec<u64>, n: u64 }
+struct P40 { a: Vec<u8>, n: u64 }
+struct P41 { a: Vec<u16>, n: u64 }
+struct P42 { a: Vec<u32>, n: u64 }
+struct P43 { a: Vec<u64>, n: u64 }
+struct P44 { a: Vec<u8>, n: u64 }
+struct P45 { a: Vec<u16>, n: u64 }
+struct P46 { a: Vec<u32>, n: u64 }
+struct P47 { a: Vec<u64>, n: u64 }
+struct P48 { a: Vec<u8>, n: u64 }
+struct P49 { a: Vec<u16>, n: u64 }
+struct P50 { a: Vec<u32>, n: u64 }
+struct P51 { a: Vec<u64>, n: u64 }
+struct P52 { a: Vec<u8>, n: u64 }
+struct P53 { a: Vec<u16>, n: u64 }
+struct P54 { a: Vec<u32>, n: u64 }
+struct P55 { a: Vec<u64>, n: u64 }
+struct P56 { a: Vec<u8>, n: u64 }
+struct P57 { a: Vec<u16>, n: u64 }
+struct P58 { a: Vec<u32>, n: u64 }
+struct P59 { a: Vec<u64>, n: u64 }
+struct P60 { a: Vec<u8>, n: u64 }
+struct P61 { a: Vec<u16>, n: u64 }
+struct P62 { a: Vec<u32>, n: u64 }
+struct P63 { a: Vec<u64>, n: u64 }
+struct P64 { a: Vec<u8>, n: u64 }
+struct P65 { a: Vec<u16>, n: u64 }
+struct P66 { a: Vec<u32>, n: u64 }
+struct P67 { a: Vec<u64>, n: u64 }
+struct P68 { a: Vec<u8>, n: u64 }
+struct P69 { a: Vec<u16>, n: u64 }
+struct P70 { a: Vec<u32>, n: u64 }
+struct P71 { a: Vec<u64>, n: u64 }
+struct P72 { a: Vec<u8>, n: u64 }
+struct P73 { a: Vec<u16>, n: u64 }
+struct P74 { a: Vec<u32>, n: u64 }
+struct P75 { a: Vec<u64>, n: u64 }
+struct P76 { a: Vec<u8>, n: u64 }
+struct P77 { a: Vec<u16>, n: u64 }
+struct P78 { a: Vec<u32>, n: u64 }
+struct P79 { a: Vec<u64>, n: u64 }
+struct P80 { a: Vec<u8>, n: u64 }
+struct P81 { a: Vec<u16>, n: u64 }
+struct P82 { a: Vec<u32>, n: u64 }
+struct P83 { a: Vec<u64>, n: u64 }
+struct P84 { a: Vec<u8>, n: u64 }
+struct P85 { a: Vec<u16>, n: u64 }
+struct P86 { a: Vec<u32>, n: u64 }
+struct P87 { a: Vec<u64>, n: u64 }
+struct P88 { a: Vec<u8>, n: u64 }
+struct P89 { a: Vec<u16>, n: u64 }
+struct G0 { f0: P0, f1: P1, f2: P2, f3: P3, f4: P4, f5: P5, f6: P6, f7: P7, f8: P8, f9: P9, f10: P10, f11: P11, f12: P12, f13: P13, f14: P14, f15: P15, f16: P16, f17: P17, f18: P18, f19: P19, f20: P20, f21: P21, f22: P22, f23: P23, f24: P24, f25: P25, f26: P26, f27: P27, f28: P28, f29: P29 }
+struct G1 { f30: P30, f31: P31, f32: P32, f33: P33, f34: P34, f35: P35, f36: P36, f37: P37, f38: P38, f39: P39, f40: P40, f41: P41, f42: P42, f43: P43, f44: P44, f45: P45, f46: P46, f47: P47, f48: P48, f49: P49, f50: P50, f51: P51, f52: P52, f53: P53, f54: P54, f55: P55, f56: P56, f57: P57, f58: P58, f59: P59 }
+struct G2 { f60: P60, f61: P61, f62: P62, f63: P63, f64: P64, f65: P65, f66: P66, f67: P67, f68: P68, f69: P69, f70: P70, f71: P71, f72: P72, f73: P73, f74: P74, f75: P75, f76: P76, f77: P77, f78: P78, f79: P79, f80: P80, f81: P81, f82: P82, f83: P83, f84: P84, f85: P85, f86: P86, f87: P87, f88: P88, f89: P89 }
+struct All { a: G0, b: Vec<G1>, c: Option<G2>, name: str }
+fn g0() -> G0 { G0 { f0: P0 { a: [0], n: 0 }, f1: P1 { a: [1], n: 1 }, f2: P2 { a: [2], n: 2 }, f3: P3 { a: [3], n: 3 }, f4: P4 { a: [4], n: 4 }, f5: P5 { a: [5], n: 5 }, f6: P6 { a: [6], n: 6 }, f7: P7 { a: [7], n: 7 }, f8: P8 { a: [8], n: 8 }, f9: P9 { a: [9], n: 9 }, f10: P10 { a: [10], n: 10 }, f11: P11 { a: [11], n: 11 }, f12: P12 { a: [12], n: 12 }, f13: P13 { a: [13], n: 13 }, f14: P14 { a: [14], n: 14 }, f15: P15 { a: [15], n: 15 }, f16: P16 { a: [16], n: 16 }, f17: P17 { a: [17], n: 17 }, f18: P18 { a: [18], n: 18 }, f19: P19 { a: [19], n: 19 }, f20: P20 { a: [20], n: 20 }, f21: P21 { a: [21], n: 21 }, f22: P22 { a: [22], n: 22 }, f23: P23 { a: [23], n: 23 }, f24: P24 { a: [24], n: 24 }, f25: P25 { a: [25], n: 25 }, f26: P26 { a: [26], n: 26 }, f27: P27 { a: [27], n: 27 }, f28: P28 { a: [28], n: 28 }, f29: P29 { a: [29], n: 29 } } }
+fn g1() -> G1 { G1 { f30: P30 { a: [30], n: 30 }, f31: P31 { a: [31], n: 31 }, f32: P32 { a: [32], n: 32 }, f33: P33 { a: [33], n: 33 }, f34: P34 { a: [34], n: 34 }, f35: P35 { a: [35], n: 35 }, f36: P36 { a: [36], n: 36 }, f37: P37 { a: [37], n: 37 }, f38: P38 { a: [38], n: 38 }, f39: P39 { a: [39], n: 39 }, f40: P40 { a: [40], n: 40 }, f41: P41 { a: [41], n: 41 }, f42: P42 { a: [42], n: 42 }, f43: P43 { a: [43], n: 43 }, f44: P44 { a: [44], n: 44 }, f45: P45 { a: [45], n: 45 }, f46: P46 { a: [46], n: 46 }, f47: P47 { a: [47], n: 47 }, f48: P48 { a: [48], n: 48 }, f49: P49 { a: [49], n: 49 }, f50: P50 { a: [50], n: 50 }, f51: P51 { a: [51], n: 51 }, f52: P52 { a: [52], n: 52 }, f53: P53 { a: [53], n: 53 }, f54: P54 { a: [54], n: 54 }, f55: P55 { a: [55], n: 55 }, f56: P56 { a: [56], n: 56 }, f57: P57 { a: [57], n: 57 }, f58: P58 { a: [58], n: 58 }, f59: P59 { a: [59], n: 59 } } }
+fn g2() -> G2 { G2 { f60: P60 { a: [60], n: 60 }, f61: P61 { a: [61], n: 61 }, f62: P62 { a: [62], n: 62 }, f63: P63 { a: [63], n: 63 }, f64: P64 { a: [64], n: 64 }, f65: P65 { a: [65], n: 65 }, f66: P66 { a: [66], n: 66 }, f67: P67 { a: [67], n: 67 }, f68: P68 { a: [68], n: 68 }, f69: P69 { a: [69], n: 69 }, f70: P70 { a: [70], n: 70 }, f71: P71 { a: [71], n: 71 }, f72: P72 { a: [72], n: 72 }, f73: P73 { a: [73], n: 73 }, f74: P74 { a: [74], n: 74 }, f75: P75 { a: [75], n: 75 }, f76: P76 { a: [76], n: 76 }, f77: P77 { a: [77], n: 77 }, f78: P78 { a: [78], n: 78 }, f79: P79 { a: [79], n: 79 }, f80: P80 { a: [80], n: 80 }, f81: P81 { a: [81], n: 81 }, f82: P82 { a: [82], n: 82 }, f83: P83 { a: [83], n: 83 }, f84: P84 { a: [84], n: 84 }, f85: P85 { a: [85], n: 85 }, f86: P86 { a: [86], n: 86 }, f87: P87 { a: [87], n: 87 }, f88: P88 { a: [88], n: 88 }, f89: P89 { a: [89], n: 89 } } }
+fn main() -> u8 {
+    let x = All { a: g0(), b: [g1()], c: .Some(g2()), name: "n" }
+    let y = x.clone()
+    y.a.f3.a.push(9)
+    y.b[0].f31.a.push(9)
+    let z = y.clone()
+    z.a.f3.a.push(10)
+    z.b[0].f31.a.push(10)
+    if z.a.f3.a.len() == 3 && z.b[0].f31.a.len() == 3 && x.a.f3.a.len() == 1 && y.a.f3.a.len() == 2 && x.b[0].f31.a.len() == 1 && y.b[0].f31.a.len() == 2 && y.a.f29.n == 29 { 42 } else { 1 }
+}

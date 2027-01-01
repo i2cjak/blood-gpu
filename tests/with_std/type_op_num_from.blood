@@ -1,0 +1,4 @@
+pub fn main() -> u8 { let at = 0u64
+ let b: [u8] = "42"
+ let n = try { std.json.Number.from_json(b, mut at)? } catch { _ => return 1 }
+ at.to_u8() + 40 }

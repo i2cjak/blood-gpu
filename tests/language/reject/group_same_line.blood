@@ -1,0 +1,6 @@
+// Without a semicolon the next declaration needs a line of its own.
+service A { fn a() -> u8 }
+service B { fn b() -> u8 }
+layer A.L: A { fn a() -> u8 { 40 } }
+layer B.L: B { fn b() -> u8 { 2 } }
+layer A.All = { A.L, B.L } fn main() -> u8 { provide { A.All } { A.a() + B.b() } }

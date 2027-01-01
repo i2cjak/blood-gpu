@@ -1,0 +1,2 @@
+fn take(x: u32) -> u8 { x.to_u8() }
+pub fn main() -> u8 { take(std.simd.u32x4.splat(1)) }

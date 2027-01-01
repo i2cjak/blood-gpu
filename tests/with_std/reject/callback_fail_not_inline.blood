@@ -1,0 +1,24 @@
+struct Bad { code: i32 }
+struct Other { code: i32 }
+fn run(n: i32, step: |i32| -> i32) -> i32 fails { Bad } {
+    if n == 99 { fail Bad { code: 1 } }
+    step(n) + 1
+}
+fn odd(n: i32) -> i32 fails { Bad } {
+    if n == 3 { fail Bad { code: 30 } }
+    n * 2
+}
+fn outer(n: i32) -> i32 fails { Bad } {
+    run(n, |x: i32| -> i32 {
+        if x == 5 { fail Bad { code: 50 } }
+        odd(x)?
+    })?
+}
+fn show(n: i32) -> i32 { try { outer(n)? } catch { Bad { code } => code } }
+pub fn main() -> u8 {
+    if show(1) != 3 { return 1 }
+    if show(3) != 30 { return 2 }
+    if show(5) != 50 { return 3 }
+    if show(99) != 1 { return 4 }
+    42
+}

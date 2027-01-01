@@ -1,0 +1,7 @@
+fn with<R>(body: () -> R) -> R { body() }
+fn run(body: () -> ()) { body() }
+fn eat(move v: Vec<u64>) -> u64 { v[0] }
+pub fn main() -> u8 { let v: Vec<u64> = [42]
+ let w: Vec<Vec<u64>> = []
+ run(|| { w.push(move v) })
+ w[0][0].to_u8() }

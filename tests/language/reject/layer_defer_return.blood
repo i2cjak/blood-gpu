@@ -1,0 +1,8 @@
+service C { fn get() -> u64 }
+struct Bad { n: u64 }
+fn shut(n: u64) { let _ = n }
+fn two(n: u64) -> u64 { n * 2 }
+fn may(n: u64) -> u64 fails { Bad } { if n == 0 { fail Bad { n } }; n }
+layer L(k: u64): C { defer { return }
+ fn get() -> u64 { 3 } }
+pub fn main() -> u8 { let r: u64 = provide { L(1) } { C.get() }; r.to_u8() }

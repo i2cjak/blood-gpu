@@ -1,0 +1,4 @@
+struct G { a: u64 = 1
+ b= u64 = 42 }
+fn main() -> u8 { let g = G { a: 42 }
+ g.a.to_u8() }

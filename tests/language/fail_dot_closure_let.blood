@@ -1,0 +1,8 @@
+enum Err { A, B { n: u8 }, C(u8) }
+struct Oth { n: u8 }
+fn ap<T>(f: |u8| -> T fails E) -> T fails E { f(1)? }
+fn f() -> u8 fails { Err } { let y = ap({ x => if x == 2 { fail .A }
+ let .Some(z) = Option.Some(x) else { fail .A }
+ z + 41 })?
+ y }
+fn main() -> u8 { try { f()? } catch { Err.B { n } => n, Err.A => 1, Err.C(x) => x } }

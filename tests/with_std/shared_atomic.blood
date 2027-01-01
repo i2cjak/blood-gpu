@@ -1,0 +1,193 @@
+// Counters in a Shared box (Shared<Atomic<T>>), of every width: several handles, one value.
+fn of_u8() -> u64 {
+    let s = std.sync.Shared.new_atomic<u8>(250u8)
+    let t = s.share()
+    let good: u64 = 0
+    if s.with(|c| c.load(.Acquire)) == 250u8 { good = good + 1 }
+    t.with(|c| c.store(3u8, .Release))
+    if s.with(|c| c.load(.Acquire)) == 3u8 { good = good + 1 }
+    if t.with(|c| c.swap(250u8, .AcqRel)) == 3u8 { good = good + 1 }
+    let (old, won) = s.with(|c| c.compare_exchange(250u8, 3u8, .AcqRel, .Acquire))
+    if won && old == 250u8 { good = good + 1 }
+    t.release_atomic()
+    match move s.try_unwrap_atomic() {
+        .Ok(v) => if v == 3u8 { good = good + 1 },
+        .Err(h) => h.release_atomic(),
+    }
+    good
+}
+fn of_i8() -> u64 {
+    let s = std.sync.Shared.new_atomic<i8>(-5i8)
+    let t = s.share()
+    let good: u64 = 0
+    if s.with(|c| c.load(.Acquire)) == -5i8 { good = good + 1 }
+    t.with(|c| c.store(7i8, .Release))
+    if s.with(|c| c.load(.Acquire)) == 7i8 { good = good + 1 }
+    if t.with(|c| c.swap(-5i8, .AcqRel)) == 7i8 { good = good + 1 }
+    let (old, won) = s.with(|c| c.compare_exchange(-5i8, 7i8, .AcqRel, .Acquire))
+    if won && old == -5i8 { good = good + 1 }
+    t.release_atomic()
+    match move s.try_unwrap_atomic() {
+        .Ok(v) => if v == 7i8 { good = good + 1 },
+        .Err(h) => h.release_atomic(),
+    }
+    good
+}
+fn of_u16() -> u64 {
+    let s = std.sync.Shared.new_atomic<u16>(65000u16)
+    let t = s.share()
+    let good: u64 = 0
+    if s.with(|c| c.load(.Acquire)) == 65000u16 { good = good + 1 }
+    t.with(|c| c.store(1u16, .Release))
+    if s.with(|c| c.load(.Acquire)) == 1u16 { good = good + 1 }
+    if t.with(|c| c.swap(65000u16, .AcqRel)) == 1u16 { good = good + 1 }
+    let (old, won) = s.with(|c| c.compare_exchange(65000u16, 1u16, .AcqRel, .Acquire))
+    if won && old == 65000u16 { good = good + 1 }
+    t.release_atomic()
+    match move s.try_unwrap_atomic() {
+        .Ok(v) => if v == 1u16 { good = good + 1 },
+        .Err(h) => h.release_atomic(),
+    }
+    good
+}
+fn of_i16() -> u64 {
+    let s = std.sync.Shared.new_atomic<i16>(-300i16)
+    let t = s.share()
+    let good: u64 = 0
+    if s.with(|c| c.load(.Acquire)) == -300i16 { good = good + 1 }
+    t.with(|c| c.store(9i16, .Release))
+    if s.with(|c| c.load(.Acquire)) == 9i16 { good = good + 1 }
+    if t.with(|c| c.swap(-300i16, .AcqRel)) == 9i16 { good = good + 1 }
+    let (old, won) = s.with(|c| c.compare_exchange(-300i16, 9i16, .AcqRel, .Acquire))
+    if won && old == -300i16 { good = good + 1 }
+    t.release_atomic()
+    match move s.try_unwrap_atomic() {
+        .Ok(v) => if v == 9i16 { good = good + 1 },
+        .Err(h) => h.release_atomic(),
+    }
+    good
+}
+fn of_u32() -> u64 {
+    let s = std.sync.Shared.new_atomic<u32>(4000000000u32)
+    let t = s.share()
+    let good: u64 = 0
+    if s.with(|c| c.load(.Acquire)) == 4000000000u32 { good = good + 1 }
+    t.with(|c| c.store(2u32, .Release))
+    if s.with(|c| c.load(.Acquire)) == 2u32 { good = good + 1 }
+    if t.with(|c| c.swap(4000000000u32, .AcqRel)) == 2u32 { good = good + 1 }
+    let (old, won) = s.with(|c| c.compare_exchange(4000000000u32, 2u32, .AcqRel, .Acquire))
+    if won && old == 4000000000u32 { good = good + 1 }
+    t.release_atomic()
+    match move s.try_unwrap_atomic() {
+        .Ok(v) => if v == 2u32 { good = good + 1 },
+        .Err(h) => h.release_atomic(),
+    }
+    good
+}
+fn of_i32() -> u64 {
+    let s = std.sync.Shared.new_atomic<i32>(-70000i32)
+    let t = s.share()
+    let good: u64 = 0
+    if s.with(|c| c.load(.Acquire)) == -70000i32 { good = good + 1 }
+    t.with(|c| c.store(5i32, .Release))
+    if s.with(|c| c.load(.Acquire)) == 5i32 { good = good + 1 }
+    if t.with(|c| c.swap(-70000i32, .AcqRel)) == 5i32 { good = good + 1 }
+    let (old, won) = s.with(|c| c.compare_exchange(-70000i32, 5i32, .AcqRel, .Acquire))
+    if won && old == -70000i32 { good = good + 1 }
+    t.release_atomic()
+    match move s.try_unwrap_atomic() {
+        .Ok(v) => if v == 5i32 { good = good + 1 },
+        .Err(h) => h.release_atomic(),
+    }
+    good
+}
+fn of_u64() -> u64 {
+    let s = std.sync.Shared.new_atomic<u64>(9223372036854775809u64)
+    let t = s.share()
+    let good: u64 = 0
+    if s.with(|c| c.load(.Acquire)) == 9223372036854775809u64 { good = good + 1 }
+    t.with(|c| c.store(8u64, .Release))
+    if s.with(|c| c.load(.Acquire)) == 8u64 { good = good + 1 }
+    if t.with(|c| c.swap(9223372036854775809u64, .AcqRel)) == 8u64 { good = good + 1 }
+    let (old, won) = s.with(|c| c.compare_exchange(9223372036854775809u64, 8u64, .AcqRel, .Acquire))
+    if won && old == 9223372036854775809u64 { good = good + 1 }
+    t.release_atomic()
+    match move s.try_unwrap_atomic() {
+        .Ok(v) => if v == 8u64 { good = good + 1 },
+        .Err(h) => h.release_atomic(),
+    }
+    good
+}
+fn of_i64() -> u64 {
+    let s = std.sync.Shared.new_atomic<i64>(-1i64)
+    let t = s.share()
+    let good: u64 = 0
+    if s.with(|c| c.load(.Acquire)) == -1i64 { good = good + 1 }
+    t.with(|c| c.store(6i64, .Release))
+    if s.with(|c| c.load(.Acquire)) == 6i64 { good = good + 1 }
+    if t.with(|c| c.swap(-1i64, .AcqRel)) == 6i64 { good = good + 1 }
+    let (old, won) = s.with(|c| c.compare_exchange(-1i64, 6i64, .AcqRel, .Acquire))
+    if won && old == -1i64 { good = good + 1 }
+    t.release_atomic()
+    match move s.try_unwrap_atomic() {
+        .Ok(v) => if v == 6i64 { good = good + 1 },
+        .Err(h) => h.release_atomic(),
+    }
+    good
+}
+fn of_bool() -> u64 {
+    let s = std.sync.Shared.new_atomic<bool>(true)
+    let t = s.share()
+    let good: u64 = 0
+    if s.with(|c| c.load(.Acquire)) == true { good = good + 1 }
+    t.with(|c| c.store(false, .Release))
+    if s.with(|c| c.load(.Acquire)) == false { good = good + 1 }
+    if t.with(|c| c.swap(true, .AcqRel)) == false { good = good + 1 }
+    let (old, won) = s.with(|c| c.compare_exchange(true, false, .AcqRel, .Acquire))
+    if won && old == true { good = good + 1 }
+    t.release_atomic()
+    match move s.try_unwrap_atomic() {
+        .Ok(v) => if v == false { good = good + 1 },
+        .Err(h) => h.release_atomic(),
+    }
+    good
+}
+fn many() -> u64 {
+    let s = std.sync.Shared.new_atomic<u64>(0u64)
+    for i in 0u64..1000u64 {
+        let t = s.share()
+        let _ = t.with(|c| c.fetch_add(i, .Relaxed))
+        t.release_atomic()
+    }
+    let sum = s.with(|c| c.load(.Relaxed))
+    match move s.share().try_unwrap_atomic() {
+        .Ok(_) => { sum = 0 },
+        .Err(h) => h.release_atomic(),
+    }
+    s.release_atomic()
+    sum
+}
+// The boxes outlive the call that made them, in a record and in a list.
+struct Session { life: std.sync.Shared<std.sync.Atomic<u64>>, gate: std.sync.Shared<std.sync.Atomic<u64>> }
+fn open(tag: u64) -> Session {
+    Session { life: std.sync.Shared.new_atomic<u64>(tag), gate: std.sync.Shared.new_atomic<u64>(tag + 1) }
+}
+fn sessions() -> u64 {
+    let all: Vec<Session> = Vec.new<Session>()
+    for i in 0u64..50u64 { all.push(move open(i * 2)) }
+    let sum: u64 = 0
+    for x in move all {
+        let Session { life, gate } = move x
+        let _ = gate.with(|c| c.fetch_add(1u64, .AcqRel))
+        sum = sum + life.with(|c| c.load(.Acquire)) + gate.with(|c| c.load(.Acquire))
+        life.release_atomic()
+        gate.release_atomic()
+    }
+    sum
+}
+fn main() -> u8 {
+    let good = of_u8() + of_i8() + of_u16() + of_i16() + of_u32() + of_i32() + of_u64() + of_i64() + of_bool()
+    if many() == 499500u64 { good = good + 1 }
+    if sessions() == 5000u64 { good = good + 1 }
+    good.to_u8()
+}

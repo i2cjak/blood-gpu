@@ -1,0 +1,6 @@
+type NZ = u64 where self != 0
+fn nz(v: u64) -> NZ { if v >= 1 { v } else { 7 } }
+impl std.Show for NZ { fn show(x: NZ, mut s: str) { s.push("nz") } }
+@derive(Show) struct S { a: NZ }
+pub fn main() -> u8 { let x = S { a: nz(1) }
+ if "${x}" == "S { a: 1 }" { 42 } else { 1 } }

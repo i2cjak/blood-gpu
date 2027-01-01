@@ -1,0 +1,20 @@
+// Vec and buf compare through a method of what another method returns. The size of an item, which std.slice.eq
+// asks for, has to reach it through the impl.
+@derive(std.Eq) struct P { a: Vec<u64>, b: Vec<str>, c: Vec<Vec<u8>> }
+fn same<T: std.Eq>(a: T, b: T) -> bool { a == b }
+fn order<T: std.Ord>(a: T, b: T) -> std.Ordering { a.cmp(b) }
+fn alike<T: std.Eq>(a: buf<T>, b: buf<T>) -> bool { std.Eq.eq(a, b) }
+fn bytes(s: [u8]) -> buf<u8> { let b: buf<u8> = std.buf.new(); for x in s { b.push(x) }; b }
+pub fn main() -> u8 {
+    let p = P { a: [1, 2], b: ["x"], c: [[1u8], []] }
+    let q = P { a: [1, 2], b: ["x"], c: [[1u8], []] }
+    let r = P { a: [1, 2], b: ["x"], c: [[2u8], []] }
+    if !same(p, q) { return 1 }
+    if same(p, r) { return 2 }
+    if !same<Vec<u64>>([1, 2], [1, 2]) || same<Vec<u8>>([1], [1, 2]) { return 3 }
+    if !same<Vec<u8>>([7], [7]) || same<Vec<u8>>([7], [8]) { return 4 }
+    if !(order<Vec<u32>>([1, 2, 3], [1, 3]) is .Less) || !(order<Vec<str>>(["b"], ["a", "c"]) is .Greater) { return 5 }
+    if !(order<Vec<u8>>([5, 6], [5, 6]) is .Equal) { return 6 }
+    if !alike(bytes([1, 2, 3]), bytes([1, 2, 3])) || alike(bytes([1, 2, 3]), bytes([1, 2, 4])) { return 7 }
+    42
+}

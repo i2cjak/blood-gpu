@@ -1,0 +1,8 @@
+struct Bad { n: u8 }
+fn bad() -> u8 fails { Bad } { fail Bad { n: 42u8 } }
+fn run() -> u8 needs { std.tasks.Tasks } {
+    scope { let tok = std.tasks.scope_token(); let t = fork { 42u8 }; t.cancel(); if tok.is_cancelled() { 42u8 } else { 1u8 } }
+}
+pub fn main() -> u8 {
+    provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { run() }
+}

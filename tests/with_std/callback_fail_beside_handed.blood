@@ -1,0 +1,21 @@
+// Only a closure that may fail has to be called and nothing else. The one beside it may be handed on.
+struct Bad { code: i32 }
+@inline
+fn run(n: i32, step: |i32| -> i32) -> i32 { step(n) + 1 }
+@inline
+fn hand(n: i32, step: |i32| -> i32) -> i32 { pass(n, step) }
+fn pass(n: i32, f: |i32| -> i32) -> i32 { f(n) }
+fn odd(n: i32) -> i32 fails { Bad } {
+    if n == 3 { fail Bad { code: 30 } }
+    n * 2
+}
+fn outer(n: i32) -> i32 fails { Bad } {
+    let a = hand(n, |x: i32| -> i32 { x + 5 })
+    let b = run(n, |x: i32| -> i32 { odd(x)? })
+    a + b + hand(n, |x: i32| -> i32 { try { odd(x)? } catch { Bad { code } => code } })
+}
+pub fn main() -> u8 {
+    let a = try { outer(3)? } catch { Bad { code } => code }
+    let b = try { outer(4)? } catch { Bad { code } => code }
+    if a == 30 && b == 26 { 42 } else { 1 }
+}

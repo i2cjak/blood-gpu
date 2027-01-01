@@ -1,0 +1,7 @@
+linear struct H { n: u64 }
+fn H.drop(move h: H) -> u64 { let H { n } = move h
+ n }
+fn g(move o: Option<H>) -> u64 { let .Some(h) = o else { return 1 }
+ h.drop() }
+pub fn main() -> u8 { let o: Option<H> = .Some(H { n: 42 })
+ g(move o).to_u8() }

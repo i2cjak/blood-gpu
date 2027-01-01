@@ -1,0 +1,25 @@
+// Semaphore, WaitFlag, Latch and Barrier on one thread: nothing here has to wait.
+fn main() -> u8 {
+    let good: u8 = 0
+    let sem = std.sync.Semaphore.new(2u64)
+    if sem.try_acquire(2u64) { good = good + 1 }
+    if !sem.try_acquire_one() { good = good + 1 }
+    sem.release(2u64)
+    sem.acquire(1u64)
+    if sem.available_permits() == 1u64 { good = good + 1 }
+    sem.release(1u64)
+    if sem.with_permit(1u64, || sem.available_permits()) == 1u64 { good = good + 1 }
+    let flag = std.sync.WaitFlag.new()
+    if !flag.is_set() { good = good + 1 }
+    flag.notify_all()
+    if flag.is_set() && flag.wait_timeout(0u64) { good = good + 1 }
+    flag.close()
+    let latch = std.sync.Latch.new(2u64)
+    if !latch.try_wait() { good = good + 1 }
+    latch.count_down()
+    latch.arrive_and_wait()
+    if latch.try_wait() && latch.count() == 0u64 { good = good + 1 }
+    let bar = std.sync.Barrier.new(1u64)
+    if bar.wait() && bar.wait() { good = good + 1 }
+    good
+}

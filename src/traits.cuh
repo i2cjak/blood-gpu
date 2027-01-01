@@ -11,8 +11,11 @@ D int boundType(Types&types,int trait,int ty,int params=0){
 // word is a function that copies a T. An unknown T cannot tell a number from a record.
 D int copierType(Types&types,int ty){return boundType(types,CloneTrait,ty,Unit);}
 // Impls are found by trait and target, their operations by target and name. Only the outer
-// constructor of the target counts: one trait has one impl for all Vec<T>.
-D int outer(Types&types,int ty){int k=types.kind(ty);return k==Instance?types.a(ty):k?-k:ty;}
+// constructor of the target counts: one trait has one impl for all Vec<T>, and one for all tuples of two.
+D int outer(Types&types,int ty){
+ int k=types.kind(ty);if(k==Instance)return types.a(ty);if(!k)return ty;
+ int n=0;if(k==TupleOf)for(int q=types.a(ty);q;q=types.b(q))n+=16;
+ return -k-n;}
 D unsigned implHash(int base,unsigned what){
  unsigned h=(unsigned(base)*2654435761u^what)*2246822519u;return h^(h>>15);}
 D void implant(Job&g,unsigned h,int i){
@@ -24,7 +27,7 @@ D __noinline__ int implOf(Job&g,int trait,int ty){
  int j=g.names.at(level,p);if(j<0)break;
  if(g.d[j].tag==Impl&&g.d[j].home==trait&&outer(g.types,g.d[j].types[0])==base&&(best<0||j<best))best=j;}
  return best;}
-constexpr int DefaultOf=-1000; // in place of the target of an impl, whose outer types end far above
+constexpr int DefaultOf=-(1<<30); // in place of the target of an impl, whose outer types end far above
 // The trait operation that name means on a value of type ty, as its Sig: one that an impl for ty
 // defines, or one with a default body of a trait that has an impl for ty. -1 without one, and -2 if
 // several traits offer the name.

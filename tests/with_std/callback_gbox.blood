@@ -1,0 +1,7 @@
+struct R { x: Vec<u64> }
+struct B<U> { s: [u64], u: U }
+fn box(a: R) -> B<u64> { B<u64> { s: a.x[..], u: 1 } }
+fn gbox<U>(a: R, f: fn(R) -> B<U>) -> B<U> { f(a) }
+fn main() -> u8 { let r = R { x: [42, 1] }
+ let v: Vec<u64> = [42, 1]
+ gbox(r, box).s[0].to_u8() }

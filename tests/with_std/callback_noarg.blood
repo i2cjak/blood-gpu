@@ -1,0 +1,5 @@
+struct R { x: Vec<u64> }
+fn clos0<U>(f: () -> U) -> U { f() }
+fn main() -> u8 { let r = R { x: [42, 1] }
+ let v: Vec<u64> = [42, 1]
+ clos0(|| -> [u64] { v[..] })[0].to_u8() }

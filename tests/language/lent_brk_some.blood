@@ -1,0 +1,3 @@
+fn f(s: str, n: u64) -> Option<view str> from { s } { loop (at: u64 = 0) { if at > n { break Option<view str>.Some(s[at..3]) }
+ continue(at + 1) } }
+pub fn main() -> u8 { match f("abcd", 1) { .Some(x) => x.len().to_u8(), .None => 0 } }

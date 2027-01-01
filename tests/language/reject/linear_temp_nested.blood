@@ -1,0 +1,6 @@
+linear struct L { n: u64 }
+fn mk() -> L { L { n: 1 } }
+struct W { x: L }
+struct U { w: W }
+fn see_nested(a: U) -> u64 { a.w.x.n }
+fn main() -> u8 { let k:u64 = see_nested(U { w: W { x: mk() } }); k.to_u8() }

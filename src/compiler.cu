@@ -4,6 +4,8 @@
 #include "lower.cuh"
 #include "lower_service.cuh"
 #include "lower_fail.cuh"
+#include "lower_scope.cuh"
+#include "lower_fork.cuh"
 #include "lower_trait.cuh"
 #include "own.cuh"
 #include "totality.cuh"
@@ -20,7 +22,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 using std::string;
-static const char* errors[]={"ok","unterminated literal or invalid byte","unbalanced delimiter","syntax","type mismatch","unsupported item or item limit","invalid or missing main","duplicate item","arena or nesting limit","service or failure mismatch","unknown name","use of a moved value","cannot move out of a read parameter","value changed while a view of it is live","borrowed view escapes","argument aliases a place the call changes","mut parameter left moved-out at exit","linear value not consumed","internal error: inconsistent machine code offsets","totality violation"};
+static const char* errors[]={"ok","unterminated literal or invalid byte","unbalanced delimiter","syntax","type mismatch","unsupported item or item limit","invalid or missing main","duplicate item","arena or nesting limit","service or failure mismatch","unknown name","use of a moved value","cannot move out of a read parameter","value changed while a view of it is live","borrowed view escapes","argument aliases a place the call changes","mut parameter left moved-out at exit","linear value not consumed","internal error: inconsistent machine code offsets","totality violation","scope requires a std.tasks.Tasks provider in a supported context","fork requires a supported task worker","worker requires exactly one compute() -> u64"};
 // Page-locked, so transfers skip the driver's bounce buffer.
 struct Staging{
  char*data=nullptr;size_t cap=0;
@@ -67,7 +69,7 @@ KERNEL void headStart(const volatile bool*started){U t=nanoseconds();while(!*sta
 // Brings the first n bytes of source.data, which hold the files in starts, up to allocated IR, and
 // if `measured` up to the length of their code. `checking` stops after the ownership check. Function bodies go to `bodies`. Leaves the number
 // of items in count. False with an error in r.
-bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured,bool checking,U growth,int minimum){
+bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured,bool checking,U growth,int minimum,bool together){
  static Buffer input,tokens,members,report,decl,func,output,heads,table;
  // The text of a request starts at a multiple of 8, so words of it can be read at once.
  int P=kept.bytes,T=kept.tokens,I=kept.items;
@@ -92,10 +94,16 @@ bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured,bool che
  bool exact=n>4<<20;
  // Special strings or deep nesting need the full pass. Reuse the previous string mode.
  static bool special=false;
+ // A large library is likely to contain a raw, byte or block string.
+ // Start with the full lexer to avoid scanning the entire library twice.
+ if(!I&&exact)special=true;
  count=1;
  for(;;){
  frontend(part,special);
  if(exact){
+ // The frontend runs in a separate CUDA module. Ask for the first compiler
+ // kernel while it runs, before waiting for the item count below.
+ if(!I){cudaFuncAttributes attr;GPU(cudaFuncGetAttributes(&attr,items));}
  GPU(cudaMemcpy(&r,text.r,sizeof r,cudaMemcpyDeviceToHost));
  if(!r.error)text.cap=cap=std::max(1,r.nf-I);}
  if(!exact||!r.error){
@@ -124,7 +132,7 @@ bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured,bool che
  // One head and one seed per declaration, at most one edge per type
  // name in the source. No retained declaration is changed by an app.
  static Buffer payloads;
- int2*graph=(r.features&HasEnums)&&(kept.linear||(r.features&HasLinearType))?
+ int2*graph=(r.features&HasPayloadTypes)&&(kept.linear||(r.features&HasLinearType))?
      payloads.get<int2>(2*count+r.nt-g.from):nullptr;
  profile.mark("allot");
  signatures<<<blocks,lanes>>>(g);
@@ -152,7 +160,7 @@ bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured,bool che
  // The one lane that reads it comes with idle ones that fill the registers of a whole core. Other
  // blocks there would push its stack out of the cache.
  constexpr int Crowd=1024,Long=128;
- const bool beside=r.main>=Long&&!checking;const int most=beside?Others:Everyone;
+ const bool beside=r.main>=Long&&!checking&&!together;const int most=beside?Others:Everyone;
  static cudaStream_t side=nullptr;static cudaEvent_t ready,open,parsed,done;
  if(beside){
  if(!side){
@@ -200,7 +208,7 @@ bool analyse(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured,bool che
 // before the normal final report download, including the side stream.
 static bool retryArena(const Job&g,Report&r,U&growth){
  if(!(r.special&GrowBody))return false;
- bool shortStage=r.pos==LastParse||r.pos==LastResolve;
+ bool shortStage=r.pos==LastParse||r.pos==LastResolve||r.pos==LastOwn;
  if(r.error&&!shortStage&&!r.typesFull)return false;
  RequestReport rep;
  GPU(cudaMemcpy(&rep,static_cast<RequestReport*>(g.r),sizeof rep,cudaMemcpyDeviceToHost));
@@ -208,23 +216,27 @@ static bool retryArena(const Job&g,Report&r,U&growth){
  // A kept item already carries its own failure. Unrelated items survive.
  if(shortStage)r.pos=rep.firstShort;
  return false;}
- if(getenv("BLOOD_ARENA_LOG"))fprintf(stderr,"retry %s: %llu additional bytes, first at %d\n",r.pos==LastParse?"parse":"lowering",rep.growth,rep.firstShort-g.bytes);
+ if(getenv("BLOOD_ARENA_LOG"))fprintf(stderr,"retry %s: %llu additional bytes, first at %d\n",r.pos==LastParse?"parse":r.pos==LastOwn?"owning":"lowering",rep.growth,rep.firstShort-g.bytes);
  growth+=rep.growth;return true;}
 // Both capacity signals arrive in the normal final report. Retain body
 // shifts across table growth and the enlarged table across body retries.
 // A library has a fixed table. Only application slots can grow, once.
 template<class Finish>
 static bool runRequest(int n,Job&g,int&count,Buffer&bodies,Report&r,bool measured,bool checking,Finish finish){
- U growth=0;int minimum=MinTypeSlots;
+ U growth=0;int minimum=MinTypeSlots;bool together=false;
  for(;;){
- if(!analyse(n,g,count,bodies,r,measured,checking,growth,minimum))return false;
+ if(!analyse(n,g,count,bodies,r,measured,checking,growth,minimum,together))return false;
  finish();
  bool table=r.typesFull&&g.base&&minimum==MinTypeSlots&&g.types.mask+1<int(MaxSource/16);
  if(r.typesFull&&!table)return true;
  bool arena=retryArena(g,r,growth);
  // A deferred body expansion already changed its per-item shifts. Never
  // replay those shifts without charging their full allocation.
- if(!arena&&(!table||(r.special&GrowBody)))return true;
+ if(!arena&&(r.special&GrowBody))return true;
+ // Once with main after the functions it calls, see ownBody().
+ bool again=r.error&&r.features&Doubtful&&!together;
+ if(!arena&&!table&&!again)return true;
+ together|=again;
  if(table)minimum=std::min(4*(g.types.mask+1),int(MaxSource/16));}}
 // Synthesizes shared/recursive clone functions into each requested Struct/Enum's g.f[decl] slot, beside the defaults of its fields.
 // Launched only when Report.needClone > 0 (zero launches and zero memory on ordinary programs).
@@ -263,6 +275,7 @@ KERNEL void emitClones(Job g,char*base,int stride,int maxSlots,int*cursor){
  l.enter(i);
  int paramId=l.bind(-1,Named+i);
  l.emit(Load,paramId);
+ l.emittingClone=true;
  cloneDeep(l,Named+i,d.name,0);
  l.emit(Ret);
  if(localReport.error)own.no=0;
@@ -373,9 +386,11 @@ int compile(const std::vector<string>&args){
  buildClones(g,count,cloneScratch,r.needClone);
  GPU(cudaMemcpy(&r,g.r,sizeof(r),cudaMemcpyDeviceToHost));
  profile.mark("clones");}
- if(!r.error)publishUsed(g,count,r.nt-kept.tokens+1,checking);
+ ReachList list{};
+ if(!r.error)list=publishUsed(g,count,r.nt-kept.tokens+1,checking);
  GPU(cudaGetLastError());
- GPU(cudaMemcpy(&r,g.r,sizeof(r),cudaMemcpyDeviceToHost));}
+ GPU(cudaMemcpy(&r,g.r,sizeof(r),cudaMemcpyDeviceToHost));
+ if(!r.error&&(r.features&ReachedWorker))publishWorker(g,list,r,checking);}
  else{
  if(!checking){
  layout<<<1,256>>>(g);

@@ -1,0 +1,10 @@
+fn close_all(move fds: Vec<std.os.Fd>) needs { std.sys.Fs } {
+    for fd in move fds {
+        let _ = fd
+    }
+}
+pub fn main() -> u8 needs { std.sys.Fs } {
+    let fds: Vec<std.os.Fd> = []
+    close_all(move fds)
+    42
+}

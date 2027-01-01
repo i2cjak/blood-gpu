@@ -20,15 +20,22 @@ D void recordRoom(Job&g,const Decl&d,Shape&z){
  if(j>=d.end||g.k(j)!='a')return;
  while(j+2<d.end&&g.k(j+1)=='.'&&g.k(j+2)=='a')j+=2;
  if(j+1>=d.end||g.k(j+1)!='{'||!g.upper(j))return;
- if(!binding){z.nodes+=64;return;}
+ if(!binding){
+ constexpr int defaults=64;
+ z.nodes+=defaults;
+ // An empty literal can expand entirely from defaults (including nested
+ // records). ownBody needs two pc words per added node for ctx and role.
+ if(j+2<d.end&&g.k(j+2)=='}')z.ops+=2*defaults;
+ return;}
  int end=g.t[j+1].mate;
  if(end>j+1&&end+2<d.end&&g.k(end+1)=='='&&g.eq(end+2,W("move")))z.ops+=192;}
 D Shape shape(Job&g,const Decl&d,const int*text){
  // An item of the library that failed may lack its end.
  if(g.keeps()&&d.failure)return {0,0,0};
  int tokens=d.end-d.begin;
- // Without a body there can still be defaults, of parameters or of an enum's payload, whose nodes checkDefaults keeps.
- if(!d.code()&&d.tag!=Test)return {d.tag==Enum||((d.tag==Fn||d.tag==Sig)&&(d.owner<0||g.d[d.owner].tag==Trait))?2*tokens+4:0,0,0};
+ // Without a body there can still be defaults, of parameters, fields or an enum's payload, whose nodes
+ // checkDefaults and fieldNodes keep.
+ if(!d.code()&&d.tag!=Test)return {d.tag==Enum||d.tag==Struct||((d.tag==Fn||d.tag==Sig)&&(d.owner<0||g.d[d.owner].tag==Trait))?2*tokens+4:0,0,0};
  int bytes=text?text[d.end]-text[d.begin]:g.t[d.end-1].pos-g.t[d.begin].pos;
  // A call of C copies its arguments there and back, which its short declaration does not show.
  if(d.tag==Sig&&d.intrinsic)return {4,16*tokens+3*bytes+64,2*tokens+16};

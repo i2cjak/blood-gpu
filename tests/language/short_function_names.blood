@@ -1,0 +1,14 @@
+enum Sizing { Fit, Fixed(u16), Fill }
+fn Sizing.fixed(cells: u16) -> Sizing { .Fixed(cells) }
+struct Insets { left: u8 = 0u8, right: u8 = 0u8 }
+fn Insets.x(h: u8) -> Insets { Insets { left: h, right: h } }
+struct Box { width: Sizing = .Fit, height: Sizing = .Fit, gap: u8 = 0u8, pad: Insets = Insets {}, on: bool = false }
+struct V { n: u64, k: u64 }
+fn w(s: Sizing) -> u64 { match s { .Fit => 1, .Fixed(c) => c.to_u64(), .Fill => 3, } }
+fn sum(b: Box) -> u64 { w(b.width) * 100 + w(b.height) * 10 + b.gap.to_u64() + b.pad.right.to_u64() }
+@inline
+fn V.col(mut v: V, s: Sizing, body: (mut V) -> ()) { v.n += w(s)
+ body(mut v) }
+pub fn main() -> u8 { let v = V { n: 0, k: 0 }
+ v.col(.fixed(7)) { v => v.k += 5 }
+ if v.n == 7 && v.k == 5 { 42 } else { 1 } }

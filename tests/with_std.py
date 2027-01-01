@@ -41,12 +41,16 @@ def wanted(folder, f):
             if not built.returncode:
                 return f"Blood --{mode} unexpectedly accepts it"
         return "REJECT"
-    if rel == "gaps/accept":
+    if rel in ("gaps/accept", "deadlock"):
         V.package(folder, {f.name: f.read_bytes()})
         for mode in ("dev", "release"):
             built = V.run(V.oracle(db=f"store_{mode}", mode=mode), folder, False)
             if built.returncode:
                 return f"Blood --{mode} refuses accept gap: {built.stderr.decode(errors='replace')[:200]}"
+        # Blood would wait indefinitely. Build both modes but only execute
+        # the target, with the ten-second timeout in V.observe.
+        if rel == "deadlock":
+            return 101, b"", b"blood trap: deadlock\n"
         return "ACCEPT"
     want = re.search(r"^// want (\d+)", f.read_text(), re.M)
     if want:
@@ -69,6 +73,7 @@ def main():
     files = (sorted(here.glob("*.blood")) + sorted((here / "reject").glob("*.blood")) +
              sorted((here / "gaps").glob("*.blood")) + sorted((here / "gaps/accept").glob("*.blood")) +
              sorted((here / "gaps/reject").glob("*.blood")) + sorted((here / "refused").glob("*.blood")))
+    files += sorted((here / "deadlock").glob("*.blood"))
     bad = 0
     with tempfile.TemporaryDirectory(dir=V.BUILD) as tmp, ThreadPoolExecutor(4) as pool:
         folders = [Path(tmp, str(i)) for i in range(len(files))]
@@ -83,8 +88,9 @@ def main():
             sys.exit(f"the server answered {len(codes)} of {len(files)} requests: {server.stderr[:400]}")
         for f, folder, code, want in zip(files, folders, codes, wants):
             want = want.result()
-            got = observe(folder / "gpu") if code == "0" else f"refused with {code}"
             rel = f.parent.relative_to(here).as_posix()
+            run = V.observe if rel == "deadlock" else observe
+            got = run(folder / "gpu") if code == "0" else f"refused with {code}"
             refused = rel == "refused"
             gap = refused or rel.startswith("gaps")
             if rel == "reject":

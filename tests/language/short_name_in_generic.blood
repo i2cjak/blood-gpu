@@ -1,0 +1,16 @@
+enum Sizing { Fit, Fixed(u16), Fill }
+fn Sizing.fixed(cells: u16) -> Sizing { .Fixed(cells) }
+struct Insets { left: u8 = 0u8, right: u8 = 0u8 }
+fn Insets.x(h: u8) -> Insets { Insets { left: h, right: h } }
+struct Box { width: Sizing = .Fit, height: Sizing = .Fit, gap: u8 = 0u8, pad: Insets = Insets {}, on: bool = false }
+struct V { n: u64, k: u64 }
+fn w(s: Sizing) -> u64 { match s { .Fit => 1, .Fixed(c) => c.to_u64(), .Fill => 3, } }
+fn sum(b: Box) -> u64 { w(b.width) * 100 + w(b.height) * 10 + b.gap.to_u64() + b.pad.right.to_u64() }
+struct View<M> { n: u64, k: u64, m: Option<M> }
+@inline
+fn View.row<M>(mut v: View<M>, key: str, b: Box = Box {}, body: (mut View<M>) -> ()) { v.n += sum(b)
+ body(mut v) }
+fn go<M>(mut v: View<M>) { v.row("a", width: .Fill, height: .fixed(1), pad: .x(4)) { v => v.k += 5 } }
+pub fn main() -> u8 { let v: View<u64> = View { n: 0, k: 0, m: .None }
+ go(mut v)
+ if v.n == 314 && v.k == 5 { 42 } else { 1 } }

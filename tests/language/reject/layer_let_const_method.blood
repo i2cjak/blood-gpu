@@ -1,0 +1,15 @@
+service C { fn get() -> u64 }
+struct P { n: u64, m: u64 = 3 }
+const K: u64 = 5
+const KP: P = P { n: 5 }
+fn two(n: u64) -> u64 { n * 2 }
+fn P.make(n: u64) -> P { P { n } }
+fn P.val(p: P) -> u64 { p.n }
+fn P.plus(p: P, k: u64) -> u64 { p.n + k }
+fn u64.dbl(n: u64) -> u64 { n * 2 }
+fn size(v: Vec<u64>) -> u64 { v.len() }
+pub const app.sub.Z: u64 = 6
+pub fn app.sub.three(n: u64) -> u64 { n * 3 }
+layer L: C { let a: u64 = K.dbl()
+ fn get() -> u64 { a } }
+pub fn main() -> u8 { provide { L } { C.get() }.to_u8() }

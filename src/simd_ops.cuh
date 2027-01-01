@@ -42,7 +42,7 @@ enum {
  SimdNeg = 29,      // (v: vec, dst: ptr) -> vec (IEEE sign-bit flip for f16/f32/f64, int neg, checked under SimdChecked)
  SimdFma = 30,      // (a: vec, b: vec, c: vec, dst: ptr) -> vec (f16 exact single-rounding FMA via f64)
  SimdNot = 31,      // (v: vec, dst: ptr) -> vec (bitwise NOT)
- SimdRem = 32,      // (a: vec, b: vec, dst: ptr) -> vec (per-lane int remainder, traps as SimdDiv)
+ SimdRem = 32,      // (a: vec, b: vec, dst: ptr) -> vec (per-lane remainder: int traps as SimdDiv, FP is that of fmod)
 };
 
 D constexpr U simdMeta(int nbytes,int elemBytes=1,bool sign=false,bool flt=false){

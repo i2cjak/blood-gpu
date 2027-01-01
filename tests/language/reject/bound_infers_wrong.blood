@@ -1,0 +1,5 @@
+trait Sizer<T, V> { fn load(s: Self, x: T) -> V }
+@derive(Copy) struct A {}
+impl Sizer<u32, u64> for A { fn load(_s: Self, x: u32) -> u64 { x.to_u64() } }
+fn total<T: Copy, V: Copy, S: Sizer<T, V>>(s: S, x: T) -> u64 { let v = Sizer.load(s, x); let w = v; if true { 1 } else { 2 } }
+fn main() -> u8 { total(A {}, true).to_u8() }

@@ -1,0 +1,8 @@
+// GAP: a closure given to an @inline function changes another field than the one a view shows
+struct H { a: Vec<u64>, n: u64 }
+@inline
+fn run(mut h: H, c: |mut H| -> ()) { c(mut h) }
+pub fn main() -> u8 { let h = H { a: [42], n: 0 }
+ let w = h.a[..]
+ run(mut h, |mut q| { q.n = 3 })
+ w[0].to_u8() }

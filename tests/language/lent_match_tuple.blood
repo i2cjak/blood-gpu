@@ -1,0 +1,3 @@
+fn f(r: [u8], k: Option<u64>) -> u64 { let (p, l) = match k { .None => (r[0..0], r), .Some(x) => if x == 0 { (r[0..1], r[1..r.len]) } else { (r[0..x], r[x..r.len]) } }
+ p.len * 10 + l.len }
+pub fn main() -> u8 { f([1, 2, 3], .Some(2)).to_u8() }

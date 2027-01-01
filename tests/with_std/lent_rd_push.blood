@@ -1,0 +1,6 @@
+struct E { n: u64, k: u64 }
+struct S { es: Vec<E>, base: u64 }
+fn f(s: S, mut e: Vec<E>) { e.push(E { n: s.base, k: 1 }) }
+pub fn main() -> u8 { let s = S { es: [E { n: 1, k: 1 }], base: 42 }
+ f(s, mut s.es)
+ s.es[1].n.to_u8() }

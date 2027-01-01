@@ -1,0 +1,12 @@
+service Counter { fn add(n: u64) -> u64 }
+struct Config { from: u64, label: str }
+struct State { sum: u64, label: str }
+fn made(move c: Config) -> std.sync.Mutex<State> { std.sync.Mutex.new(State { sum: c.from, label: c.label }) }
+fn level(c: Config) -> u64 { c.from + 1 }
+layer Memory(move config: Config): Counter {
+    let base: u64 = level(config)
+    let state: std.sync.Mutex<State> = made(move config)
+    fn add(n: u64) -> u64 { std.sync.Mutex.with<State, u64>(state, |mut s: State| -> u64 { s.sum += n; s.sum + s.label.len() }) + base }
+}
+fn run() -> u64 needs { Counter } { let _ = Counter.add(1); Counter.add(2) }
+fn main() -> u8 { provide { Memory(Config { from: 18, label: "ab" }) } { run().to_u8() } }

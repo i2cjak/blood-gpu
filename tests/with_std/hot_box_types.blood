@@ -1,0 +1,8 @@
+struct S { a: u64, b: str }
+struct T { a: u64, b: str }
+fn main() -> u8 {
+    let r = std.hot.box_new<S>(S { a: 40, b: "xy" })
+    let wrong = std.hot.try_box_take<T>(r)
+    let s = std.hot.box_take<S>(r)
+    if wrong is .None { (s.a + s.b.len()).to_u8() } else { 1 }
+}

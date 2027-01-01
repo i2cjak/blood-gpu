@@ -135,7 +135,7 @@ def copies(std):
 
 
 def long_decimal(n, width=64):
-    # Force literal() to round at depth n, before unwinding the if expressions.
+    # Force lowerData() to round at depth n, before unwinding the if expressions.
     # Both prefixes require wideBits and both discard nonzero digits.
     literal, bits = (("1.00000000000000011103", "0x3ff0000000000001") if width == 64
                      else ("1.000000059604644775390625000001", "0x3f800001"))

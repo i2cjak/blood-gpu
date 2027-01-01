@@ -1,0 +1,9 @@
+linear struct K { n: u64 }
+fn end(move k: K) -> u64 { let K { n } = k
+ n }
+@inline
+fn on(mut w: u64, body: |mut u64| -> ()) { body(mut w) }
+fn note(move m: K) -> u64 { let w: u64 = 0
+ on(mut w, |mut k: u64| { k = end(move m) })
+ w }
+pub fn main() -> u8 { note(K { n: 42 }).to_u8() }

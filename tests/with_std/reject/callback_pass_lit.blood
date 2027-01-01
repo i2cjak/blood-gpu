@@ -1,0 +1,7 @@
+struct R { x: Vec<u64> }
+fn all(a: R) -> [u64] { a.x[..] }
+fn half<U>(a: R, f: fn(R) -> U) -> U { f(a) }
+fn pass_lit(a: R, f: fn(R) -> [u64]) -> u64 { half(a, |b: R| -> u64 { f(b)[0] }) }
+fn main() -> u8 { let r = R { x: [42, 1] }
+ let v: Vec<u64> = [42, 1]
+ pass_lit(r, all).to_u8() }

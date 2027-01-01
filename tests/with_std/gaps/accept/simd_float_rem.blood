@@ -1,5 +1,0 @@
-// GAP: % on float vectors is refused
-fn main() -> u8 {
-    let r = std.simd.f32x4.splat(86.5f32) % std.simd.f32x4.splat(44.5f32)
-    if r.lane(3) == 42.0f32 { 42 } else { 7 }
-}

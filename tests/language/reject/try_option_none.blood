@@ -1,0 +1,2 @@
+fn two(n: u64) -> u64 { n * 2 }
+fn main() -> u8 { let r: Option<u64> = try two(4); if r is .Some(v) { v.to_u8() } else { 1 } }

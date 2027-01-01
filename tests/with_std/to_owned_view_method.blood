@@ -1,0 +1,8 @@
+struct R { v: u8 }
+fn R.to_owned(r: R) -> R { R { v: 42 } }
+fn pick(xs: [R]) -> view R from { xs } { xs[0] }
+pub fn main() -> u8 {
+    let xs: std.Vec<R> = [R { v: 41 }]
+    let a: view R = pick(xs)
+    a.to_owned().v
+}

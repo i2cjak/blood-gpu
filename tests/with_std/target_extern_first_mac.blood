@@ -1,0 +1,10 @@
+// The OS tag is the right operand of the comparison.
+extern service MacOnly {
+    @target(os: "macos")
+    fn unavailable(x: i32) -> i32 = "nonexistent_mac_sym"
+}
+
+pub fn main() -> u8 {
+    if 1u8 == std.os.target_os() { let _ = provide { MacOnly } { MacOnly.unavailable(0i32) } } else { let _ = 0u8 }
+    42u8
+}

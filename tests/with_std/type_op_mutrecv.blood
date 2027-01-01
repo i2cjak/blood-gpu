@@ -1,0 +1,6 @@
+trait Z { fn up(mut s: Self) }
+struct N { v: u8 }
+impl Z for N { fn up(mut s: N) { s.v = 42 } }
+pub fn main() -> u8 { let n = N { v: 1 }
+ N.up(mut n)
+ n.v }

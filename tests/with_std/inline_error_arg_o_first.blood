@@ -1,0 +1,9 @@
+struct Bad { }
+fn eat(move s: str) -> u64 { s.len() }
+fn look(s: str) -> u64 { s.len() }
+struct Box { s: str }
+@inline
+fn run<R>(move s: str, body: |u64| -> R fails E) -> R fails E { body(1)? }
+fn f(move v: str) -> u64 { try { run<u64>(move v, { q => if q > 0 { fail Bad { } }
+ q }) } catch { Bad { } => v.len() } }
+fn main() -> u8 { (f("a") * 42).to_u8() }

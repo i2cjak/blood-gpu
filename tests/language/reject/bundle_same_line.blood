@@ -1,0 +1,6 @@
+// The same for bundle.
+service A { fn a() -> u8 }
+service B { fn b() -> u8 }
+layer A.L: A { fn a() -> u8 { 40 } }
+layer B.L: B { fn b() -> u8 { 2 } }
+bundle All = { A.L, B.L } fn main() -> u8 { provide { All } { A.a() + B.b() } }

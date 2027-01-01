@@ -1,0 +1,7 @@
+@derive(Copy)
+struct L { a: [u8], k: u8 }
+fn f() -> L { let s: Vec<u8> = [21, 2]
+ let l = L { a: s, k: 1 }
+ let m = l
+ m }
+pub fn main() -> u8 { f().k }

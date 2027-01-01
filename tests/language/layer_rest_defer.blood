@@ -1,0 +1,9 @@
+service C { fn get() -> u64
+ fn b() -> u64 }
+fn say(s: str) needs { std.sys.Stdio } { std.sys.Stdio.eprintln(s) }
+layer K: C { fn get() -> u64 { 5 }
+ fn b() -> u64 { 12 } }
+layer L(move s: str): C needs { C, std.sys.Stdio } { defer say(s)
+ fn get() -> u64 { s.len() }
+ .. }
+pub fn main() -> u8 needs { std.sys.Stdio } { provide { K } { provide { L("abc") } { (C.get() * 10 + C.b()).to_u8() } } }

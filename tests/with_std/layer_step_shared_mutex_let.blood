@@ -1,0 +1,10 @@
+service C { fn count() -> u64
+ fn add(n: u64) -> u64 }
+layer L: C {
+ let held: std.sync.Shared<std.sync.Mutex<u64>> = std.sync.Shared.new_mutex<u64>(5)
+ fn count() -> u64 { held.strong_count() }
+ fn add(n: u64) -> u64 { n }
+}
+fn main() -> u8 { let n: u64 = 0
+ for i in 0..3 { n += provide { L } { C.count() + C.add(i) } }
+ n.to_u8() + 36 }

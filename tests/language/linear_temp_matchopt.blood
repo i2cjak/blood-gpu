@@ -1,0 +1,5 @@
+linear struct L { n: u64 }
+fn mk() -> L { L { n: 1 } }
+fn eat(move x: L) -> u64 { let L { n } = move x; n }
+fn make_opt() -> Option<L> { .Some(mk()) }
+fn main() -> u8 { let k: u64 = match make_opt() { .Some(v) => eat(move v), .None => 0 }; k.to_u8() }

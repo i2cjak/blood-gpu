@@ -1,0 +1,14 @@
+linear struct Tok { n: u64 }
+fn finish(move t: Tok) -> u64 { let Tok { n } = move t; n }
+fn drain(move ts: Vec<Tok>) -> u64 {
+    let total = 0u64
+    for t in move ts {
+        total = total + finish(move t)
+        if total == 20 { break }
+    }
+    total
+}
+pub fn main() -> u8 {
+    let ts: Vec<Tok> = [Tok { n: 20 }, Tok { n: 22 }]
+    drain(move ts).to_u8()
+}

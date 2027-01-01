@@ -1,0 +1,10 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = move f
+ n }
+struct L { dirs: view Vec<Fd>, k: u8 }
+fn p(move l: L) -> u8 { let L { dirs, k } = move l
+ dirs[0].n + k }
+pub fn main() -> u8 { let v: Vec<Fd> = [Fd { n: 42 }]
+ let n = p(L { dirs: v, k: 0 })
+ for f in move v { close(move f) }
+ n }

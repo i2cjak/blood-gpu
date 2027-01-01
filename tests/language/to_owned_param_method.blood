@@ -1,0 +1,6 @@
+struct R { v: u8 }
+fn R.to_owned(r: R) -> R { R { v: 42 } }
+fn f(r: view R) -> u8 { r.to_owned().v }
+fn g(r: R) -> u8 { r.to_owned().v }
+pub fn main() -> u8 { let r = R { v: 41 }
+    f(r) * 2 + g(r) }

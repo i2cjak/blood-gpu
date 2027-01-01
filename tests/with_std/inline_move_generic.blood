@@ -1,0 +1,8 @@
+fn keep<T: ?Discard>(mut v: Vec<T>, move x: T) { v.push(move x) }
+@inline
+fn lock<R: ?Discard>(a: u64, body: |u64| -> R) -> R { body(a) }
+fn go<T: ?Discard>(a: u64, mut v: Vec<T>, move x: T) -> Option<T> { lock<Option<T>>(a, { q => if q > 2 { keep<T>(mut v, move x)
+ .None } else { .Some(move x) } }) }
+fn main() -> u8 { let v: Vec<str> = []
+ let r = go<str>(3, mut v, "a")
+ if r is .None { (v.len() * 42).to_u8() } else { 1 } }

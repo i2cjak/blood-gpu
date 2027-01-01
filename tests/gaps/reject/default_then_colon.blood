@@ -1,4 +1,0 @@
-// GAP: a default ends at a comma, a line end or }; Blood refuses the colon after it, here it is skipped
-struct S { a: u8 = 42:}
-fn main() -> u8 { let s = S {}
- s.a }

@@ -1,0 +1,5 @@
+@derive(Copy)
+struct L { a: [u8], k: u8 }
+fn keep(move l: L) -> u8 { l.k }
+fn w(name: L) -> u8 { keep(name) }
+pub fn main() -> u8 { w(L { a: [1u8], k: 42 }) }

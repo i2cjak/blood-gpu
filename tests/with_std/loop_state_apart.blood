@@ -1,0 +1,6 @@
+fn g(n: u64) -> Option<str> { if n > 5 { .None } else { .Some("ab") } }
+fn f(e: str) -> u64 { loop (n: u64 = 0, u: str = g(9) ?? "abcd", v: Vec<u64> = (if n_() { Vec.new() } else { Vec.new() })) { if v.len() == 2 { break u.len * 10 + v.len() }
+ v.push(n)
+ continue(n + 1, u, v) } }
+fn n_() -> bool { true }
+pub fn main() -> u8 { f("abcd").to_u8() }

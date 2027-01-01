@@ -116,7 +116,7 @@ def library_start(gpu, folder):
                   capture_output=True, env=env, check=True, timeout=120)
     summary = log.read_text().splitlines()[-1]
     print(summary)
-    assert summary.endswith(" unusable") and int(summary.split()[-2]) <= 908, summary
+    assert summary.endswith(" unusable") and int(summary.split()[-2]) <= 575, summary
     assert not any(line.startswith("retry ") for line in load.stderr.splitlines()), load.stderr
 
 

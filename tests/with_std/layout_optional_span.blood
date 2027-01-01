@@ -1,0 +1,13 @@
+// pkg/md/inline.blood, used in ref_book_bytes.
+enum Origin { Source, Paragraph, Document }
+struct Span { start: u64, end: u64 }
+struct Target {
+    origin: Origin, dest: Span, title: Option<Span>,
+    safe: bool, url_safe: bool = false,
+}
+fn main() -> u8 {
+    if std.mem.size_of<Span>() != 16 || std.mem.size_of<Option<Span>>() != 24 { return 1 }
+    if std.mem.align_of<Option<Span>>() != 8 { return 2 }
+    if std.mem.size_of<Target>() != 48 || std.mem.align_of<Target>() != 8 { return 3 }
+    42
+}

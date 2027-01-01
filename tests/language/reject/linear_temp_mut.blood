@@ -1,0 +1,4 @@
+linear struct L { n: u64 }
+fn mk() -> L { L { n: 1 } }
+fn change(mut a: L) -> u64 { a.n }
+fn main() -> u8 { let k: u64 = change(mut mk()); k.to_u8() }

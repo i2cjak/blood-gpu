@@ -1,0 +1,8 @@
+namespace details
+pub fn describe<T>(x: T) -> u8 {
+    if std.mem.same_type<T, u32>() { std.mem.size_of<T>().to_u8() } else { 1 }
+}
+
+namespace app
+fn call<T>(x: T) -> u8 { details.describe(x) }
+pub fn main() -> u8 { call(1u32) * 10 + call(1u64) * 2 }

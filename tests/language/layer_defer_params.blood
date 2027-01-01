@@ -1,0 +1,18 @@
+linear struct Fd { n: u64 }
+struct Gone { n: u64 }
+struct Bad { n: u64 }
+service Out { fn put(n: u64) }
+service C { fn get() -> u64 }
+fn say(s: str) needs { std.sys.Stdio } { std.sys.Stdio.eprintln(s) }
+fn open(n: u64) -> Fd needs { std.sys.Stdio } fails { Gone } { say("open $n"); if n > 5 { fail Gone { n } }; Fd { n } }
+fn make(n: u64) -> Fd needs { std.sys.Stdio } { say("make $n"); Fd { n } }
+fn size(f: Fd) -> u64 { f.n }
+fn close(move f: Fd) needs { std.sys.Stdio } { let Fd { n } = f; say("close $n") }
+fn note(n: u64) needs { std.sys.Stdio } { say("note $n") }
+fn lose(n: u64) needs { std.sys.Stdio } fails { Bad } { say("lose $n"); if n > 3 { fail Bad { n } } }
+layer L(move s: str, n: u64): C needs { std.sys.Stdio } {
+    defer say(s)
+    defer note(n)
+    fn get() -> u64 { n + s.len() }
+}
+fn main() -> u8 needs { std.sys.Stdio } { provide { L("abc", 39) } { C.get() }.to_u8() }

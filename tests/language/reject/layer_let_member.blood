@@ -1,0 +1,6 @@
+service C { fn get() -> u64 }
+struct K { n: u64 }
+fn same(n: u64) -> u64 { n }
+layer L(k: K): C { let a: u64 = same(k.n)
+ fn get() -> u64 { a } }
+pub fn main() -> u8 { provide { L(K { n: 42 }) } { C.get().to_u8() } }

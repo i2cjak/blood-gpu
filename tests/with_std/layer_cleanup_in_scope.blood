@@ -1,0 +1,16 @@
+struct Bad { n: u64 }
+service C { fn get() -> u64 }
+fn say(s: str) needs { std.sys.Stdio } { std.sys.Stdio.eprintln(s) }
+fn note(n: u64) needs { std.sys.Stdio } { say("close $n") }
+layer L(n: u64): C needs { std.sys.Stdio } { defer note(n)
+ fn get() -> u64 { n } }
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    provide { L(20), std.tasks.Tasks.Deterministic } {
+        scope {
+            defer say("scope ends")
+            let a = provide { L(1) } { C.get() }
+            say("between")
+            (a + C.get() * 2 + 1).to_u8()
+        }
+    }
+}

@@ -1,0 +1,7 @@
+type NZ = u64 where self != 0
+fn nz(v: u64) -> NZ { if v >= 1 { v } else { 7 } }
+@derive(Eq, Hash) struct R { raw: u64, t: u8 }
+@derive(Eq, Hash) struct S { raw: NZ, t: u8 }
+pub fn main() -> u8 { let a = S { raw: nz(5), t: 1 }
+ let b = S { raw: nz(6), t: 1 }
+ if std.Hash.hash(a) == std.Hash.hash(R { raw: 5, t: 1 }) { 42 } else { 1 } }

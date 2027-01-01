@@ -1,0 +1,14 @@
+// CATEGORY: patterns
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { dest: Dest, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn g(mut s: Sink) { let .Open { fd } = s.dest else { return }
+    s.used = look(fd) }
+fn close(move s: Sink) -> u8 {
+    let u = s.used
+    match move s.dest { .Open { fd } => { let Fd { n } = move fd
+            u + n - n }, .Stdout | .Pending { .. } => u } }
+pub fn main() -> u8 { let s = Sink { dest: .Open { fd: Fd { n: 42 } }, used: 0 }
+    g(mut s)
+    close(move s) }

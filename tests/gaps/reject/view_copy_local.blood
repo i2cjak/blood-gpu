@@ -1,0 +1,11 @@
+// GAP: returning a view of a local Copy record escapes its lifetime.
+@derive(Copy)
+struct R { row: u8 }
+fn peek(r: view R) -> Option<view R> { .Some(r) }
+fn leak(fallback: view R) -> view R {
+    let r = R { row: 42 }
+    let .Some(v) = peek(r) else { return fallback }
+    v
+}
+fn main() -> u8 { let other = R { row: 1 }
+    leak(other).row }

@@ -1,4 +1,0 @@
-// GAP: a keyword is not a value of an attribute; here the arguments of an unused attribute are not read
-namespace cli
-struct Options { @cli.Arg(short: move, help: "a") a: u64 }
-pub fn main() -> u8 { 42 }

@@ -1,0 +1,8 @@
+linear struct H { n: u64 }
+fn shut(move h: H) -> u64 { let H { n } = move h
+ n }
+@inline
+fn lock(a: u64, body: |u64| -> u64) -> u64 { body(a) }
+fn send(a: u64, move s: str) -> u64 { let h = H { n: 1 }
+ lock(a, { q => if q > 2 { shut(move h) } else { 1 } }) }
+fn main() -> u8 { (send(3, "a") * 42).to_u8() }

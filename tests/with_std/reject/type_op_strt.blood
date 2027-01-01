@@ -1,0 +1,6 @@
+trait R { fn mk(v: u8) -> Self
+ fn k(s: Self) -> u8
+ fn dbl(s: Self) -> u8 { Self.k(s) * 2 } }
+impl R for str { fn mk(v: u8) -> str { "a" }
+ fn k(s: str) -> u8 { 42 } }
+pub fn main() -> u8 { str.k("x") }

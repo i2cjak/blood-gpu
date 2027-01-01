@@ -13,7 +13,9 @@ enum AbiOp {
  RetLocal,      // balanced cleanup body -> resume at call site
  Uncaught,      // error type name string -> stderr and exit(1)
  Fill=790,     // word -> array record of a copies of it
- Check          // bool -> nothing. Traps when false. a: 0 assert, 1 requires, 2 ensures
+ Forward=792,  // entry of an operation that `..` hands on, never reached from above. Its last argument, the provider,
+               // becomes field val>>32 of the state in field a of that, and operation (unsigned)val of it goes on
+ Check=791      // bool -> nothing. Traps when false. a: 0 assert, 1 requires, 2 ensures
 };
 constexpr int Base=0x400000,Heap=0x10000000,HeapBytes=64<<20,InitStub=832,Header=1024;
 constexpr int RtBss=Heap-4096; // zeroed page of the runtime: state slots, thread block, root block

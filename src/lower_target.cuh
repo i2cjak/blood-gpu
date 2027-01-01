@@ -8,12 +8,15 @@ D __noinline__ bool Lower::targetIntrinsic(int x,int ret){
 constexpr U TargetOsSpace=spaceOf("std.os");
 // An application guard is considered only after lowering has resolved Call.c.
 // Any false conjunct proves the then arm dead. Unknown operands stay live.
-D __noinline__ bool Lower::targetDead(){
+D __noinline__ bool Lower::targetDead(int x){
  if(r->error)return false;
  auto comparison=[&](int i){
+ bool negate=false;
+ while(node(i).op==Not){negate=!negate;i=node(i).a;}
  Node&v=node(i);int op=v.op;
  if(op!=Is&&op!=Eq&&op!=Ne&&op!='<'&&op!='>'&&op!=Le&&op!=Ge)return -1;
- Node&a=node(v.a);Node&b=node(v.b);
+ bool reverse=(op==Eq||op==Ne)&&node(v.a).op==Literal;
+ Node&a=node(reverse?v.b:v.a);Node&b=node(reverse?v.a:v.b);
  if(a.op!=Call||a.a||a.c<=0||a.c>base)return -1;
  Decl&callee=d[a.c-1];
  if(callee.space!=TargetOsSpace||callee.tag!=Fn||!callee.intrinsic)return -1;
@@ -27,13 +30,14 @@ D __noinline__ bool Lower::targetDead(){
  Decl&os=d[id];
  if(os.tag!=Enum||os.space!=TargetOsSpace||!eq(os.name,"Os")||
     !os.count||os.arity||!eq(os.fields[0],"Linux"))return -1;
- return int(same(os.fields[0],b.pos)!=(op==Ne));}
+ return int((same(os.fields[0],b.pos)!=(op==Ne))!=negate);}
  if(b.op!=Literal||callee.ret!=Byte||!eq(callee.intrinsic,"target_os"))return -1;
- bool zero=eq(b.pos,"0u8");
- if(!zero&&!eq(b.pos,"1u8")&&!eq(b.pos,"2u8")&&!eq(b.pos,"3u8"))return -1;
- return int(op==Le||((op==Eq||op==Ge)&&zero)||((op==Ne||op=='<')&&!zero));};
+ bool zero=eq(b.pos,"0u8")||eq(b.pos,"0");
+ if(!zero&&!eq(b.pos,"1u8")&&!eq(b.pos,"2u8")&&!eq(b.pos,"3u8")&&
+    !eq(b.pos,"1")&&!eq(b.pos,"2")&&!eq(b.pos,"3"))return -1;
+ return int((op==Le||((op==Eq||op==Ge)&&zero)||((op==Ne||op=='<')&&!zero))!=negate);};
  // Only at a foreign call, walk the already emitted operations. An open
- // Zero with a condition encloses the then arm (or while body). An open
+ // Zero with a condition encloses a then arm, while body or && RHS. An open
  // Jump with a condition encloses the else arm. Patching ends that scope.
  for(int i=h->no-1;i>=0;i--){
  Op u=h->ir[i];
@@ -49,6 +53,20 @@ D __noinline__ bool Lower::targetDead(){
  j=node(j).a;}
  if(result){int lhs=comparison(j);if(lhs!=1)result=lhs;}
  if(result==(u.op==Jump))return true;}
+ // A completed if can also exclude the rest of *its own* block.
+ // Parser nodes are in postorder: an earlier sibling ends before the
+ // call and its enclosing block ends after it. A return inside a nested
+ // condition, loop or closure cannot justify a call outside that block.
+ int call=1;
+ while(call<=h->nn&&(node(call).op!=Call||node(call).pos!=x))call++;
+ for(int i=call+1;i<=h->nn;i++){
+ if(node(i).op!=Block)continue;
+ for(int z=node(i).a;z&&z<call;z=node(z).next){
+ Node&guard=node(z);
+ if(guard.op!=If||!guard.ty)continue;
+ int active=comparison(guard.a);if(active<0)continue;
+ Node&arm=node(active?guard.b:guard.c);
+ if(arm.op==Block&&arm.a&&node(arm.a).op==Return)return true;}}
  return false;}
 // Whether a pattern for std.os.Os takes Linux: 1 or 0, or -1 for a pattern of another form.
 D __noinline__ int namesLinux(Lower&l,int pattern){
@@ -81,6 +99,9 @@ D __noinline__ int Lower::targeted(int j){
     (eq(self->name,"ScratchU32")||eq(self->name,"ScratchU64"))&&
     a.pos>=4&&eq(a.pos,"steps")&&k(a.pos-1)=='.'&&eq(a.pos-2,"perf")&&
     k(a.pos-3)=='.'&&eq(a.pos-4,"std")&&node(v.b).op==Literal&&eq(node(v.b).pos,"0"))return 0;
+ // rt/cstr.blood:534. A page of its own for each C string is given back by a guard in the arena, which has
+ // no end here. So take the way std takes when it gets no pages: the string lies in the arena.
+ if(v.op==Ne&&a.op==Var&&self->space==StdRuntimeSpace&&eq(self->name,"ffi_cstr_arena_raw")&&eq(a.pos,"cbase"))return 0;
  if(a.op!=Call||a.a||k(a.pos-1)!='.'||!eq(a.pos-2,"os"))return -1;
  if(v.op==Call)return eq(a.pos,"linux")?1:eq(a.pos,"windows")||eq(a.pos,"macos")?0:-1;
  // std.os.target_os() is the numeric form of std.os.target(). Keep
@@ -126,41 +147,105 @@ D __noinline__ bool Lower::settled(int j){
  Node&v=node(j);onlyBranch(*this,j,q?v.b:v.c,q?v.a:v.b);return true;}
  int arm=linuxArm(*this,node(j).a,node(j).b);if(!arm)return false;
  onlyBranch(*this,j,node(arm).a,node(arm).b);return true;}
+// std/tasks.blood map and iteration helpers, width one. The item or index and the closure's
+// environment are passed to the same CallSlot used by a source callback.
+// Do not reset the heap at the back edge: results may own nested buffers.
+#include "lower_tasks.cuh"
+D __noinline__ void mapTasks(Lower&l,bool workers,bool collect){
+ auto count=[&]{l.putLoad(0);if(!workers)l.put(BufOp,BufLen);};
+ // The width-one par_map loop runs with a fresh dynamic cancellation scope.
+ TaskRuntime rt{l};int parent=-1,child=-1;
+ if(!workers){
+   parent=l.hidden(U64);child=l.hidden(U64);
+   rt.context();l.put(Store,parent);rt.enter(parent);l.put(Store,child);rt.install(child);}
+ int out=collect?l.hidden(U64):-1,index=l.hidden(U64);
+ if(collect){
+ l.put(BufOp,BufNew);l.put(Store,out);
+ // Reserve exactly n words before entering the callback, as Vec.with_capacity(n).
+ l.putLoad(out);l.put(Push);count();l.put(BufOp,BufGrow);l.put(Drop);}
+ l.put(Push);l.put(Store,index);
+ int top=l.put(Load,index);count();l.put('<',U64);
+ int end=l.put(Zero);
+ if(collect)l.put(Load,out);
+ if(!workers)l.putLoad(0);l.put(Load,index);if(!workers)l.put(BufOp,BufGet);
+ l.putLoad(1);l.put(CallSlot,2,0);if(collect)l.put(BufOp,BufPush);l.put(Drop);
+ l.put(Load,index);l.put(Push,0,1);l.put('+',U64);l.put(Store,index);
+ l.put(Jump,top);l.patch(end);
+ if(!workers){rt.install(parent);l.putLoad(child);l.put(Field,0);rt.cancel();}
+ if(collect){l.put(Load,out);l.put(Pack,1);}else l.put(Push);}
+// As width one in std/tasks.blood: the chunks one after the other. The callback gets the address of a
+// local with its part of the list, like any mut argument.
+D __noinline__ void mapChunks(Lower&l,Decl&d){
+ TaskRuntime rt{l};
+ l.putLoad(1);l.put(Check,1);
+ int parent=l.hidden(U64),child=l.hidden(U64),from=l.hidden(U64),to=l.hidden(U64),index=l.hidden(U64),part=l.hidden(d.types[0]);
+ rt.context();l.put(Store,parent);rt.enter(parent);l.put(Store,child);rt.install(child);
+ rt.number(0);l.put(Store,from);rt.number(0);l.put(Store,index);
+ int top=l.put(Load,from);l.putLoad(0);l.put(BufOp,BufLen);l.put('<',U64);int end=l.put(Zero);
+ // The last part may be shorter, and from+chunk_len may not fit.
+ l.putLoad(0);l.put(BufOp,BufLen);l.put(Store,to);
+ l.putLoad(to);l.putLoad(from);l.put('-',U64);l.putLoad(1);l.put('>',U64);int last=l.put(Zero);
+ l.putLoad(from);l.putLoad(1);l.put('+',U64);l.put(Store,to);l.patch(last);
+ l.putLoad(0);l.putLoad(from);l.putLoad(to);l.put(BufOp,BufSlice);l.put(Store,part);
+ l.putLoad(index);l.address(part);l.putLoad(2);l.put(CallSlot,3,0);l.put(Drop);
+ l.putLoad(to);l.put(Store,from);l.putLoad(index);rt.number(1);l.put('+',U64);l.put(Store,index);
+ l.put(Jump,top);l.patch(end);
+ rt.install(parent);l.putLoad(child);l.put(Field,0);rt.cancel();l.put(Push);}
 // These library helpers allocate using Blood's native string and arena layouts.
 // Use our own length-prefixed strings and region allocator instead.
 // A mark of 1 says that function f is done.
 D __noinline__ void runtimeBody(Lower&l,Decl&d,int f){
  auto done=[&]{l.leave();if(l.opened&&!l.r->error)l.close();l.h->mark=1;l.f[f]=*l.h;};
+ if(taskMap(l,d)){
+   if(d.count==3){mapChunks(l,d);done();return;}
+   if(d.ret==Unit&&d.types[0]==U64){parallelForTasks(l);done();return;}
+   if(d.ret!=Unit&&vecElement(l,d.ret)!=l.types.b(d.types[1])){l.fail(5,d.name);return;}
+   mapTasks(l,d.types[0]==U64,d.ret!=Unit);done();return;}
+ if(taskNative(l,d)){TaskRuntime{l}.body(d);done();return;}
  // Shared boxes hold one backend word after the aligned count, including
  // a zero-sized payload. Keep the normal allocator, counter and free paths.
  if(d.tag==Fn&&d.space==StdSyncSpace&&!d.member&&d.count==2&&d.types[0]==U64&&
     d.types[1]==U64&&l.eq(d.name,"shared_alloc_box")){
-   l.load(1);l.emit(Push,0,8);l.emit('<',U64);int full=l.emit(Zero);
-   l.emit(Push,0,8);l.emit(Store,1);l.patch(full);}
+   l.putLoad(1);l.put(Push,0,8);l.put('<',U64);int full=l.put(Zero);
+   l.put(Push,0,8);l.put(Store,1);l.patch(full);}
+ // rt/buf.blood:177. A payload of no bytes still takes a word here, see storedCell().
+ if(d.tag==Fn&&d.space==StdRuntimeSpace&&d.count==2&&!d.needs&&!d.generics&&l.eq(d.name,"cell_alloc_aligned")){
+   l.putLoad(0);l.putLoad(1);l.put(Eq,U64);int some=l.put(Zero);
+   l.putLoad(0);l.put(Push,0,8);l.put('+',U64);l.put(Store,0);l.patch(some);}
  // ref/blood/std/rt/str.blood:635,675,702. Our strings have no spare room: a push makes a new one.
  // So room asked for ahead is not kept, as in Blood for a string of up to 23 bytes.
  if(d.tag==Fn&&d.space==StdRuntimeSpace&&!d.needs&&!d.fails&&!d.generics&&d.count){
    bool clear=l.eq(d.name,"str_clear")&&d.muts==1&&d.count==1&&d.types[0]==Str;
-   if(clear)l.emit(Load,0);
+   if(clear)l.put(Load,0);
    if(clear||(l.eq(d.name,"str_with_capacity")&&d.count==2&&d.ret==Str)){
-     l.emit(Push);l.emit(Push);l.emit(Push);l.emit(MemOp,MemStrFromParts);
-     if(clear){l.emit(StoreInd,Str);l.emit(Push);}
+     l.put(Push);l.put(Push);l.put(Push);l.put(MemOp,MemStrFromParts);
+     if(clear){l.put(StoreInd,Str);l.put(Push);}
      done();return;}
-   if(l.eq(d.name,"str_reserve")&&d.muts==1&&d.count==3&&d.types[0]==Str){l.emit(Push);done();return;}
+   if(l.eq(d.name,"str_reserve")&&d.muts==1&&d.count==3&&d.types[0]==Str){l.put(Push);done();return;}
    // str.blood:783,831,915. With no spare room std writes to a buffer and pushes that.
    if(l.eq(d.name,"str_spare_begin")&&d.muts==1&&d.count==3&&l.nominal(d.ret)>=0&&l.d[l.nominal(d.ret)].count==2){
-     l.emit(Push);l.emit(Push);l.emit(Pack,2);done();return;}
+     l.put(Push);l.put(Push);l.put(Pack,2);done();return;}
    if(l.eq(d.name,"str_spare_commit")&&d.muts==1&&d.count==4&&d.types[2]==U64){
-     l.load(2);int none=l.emit(Zero);l.emit(Push,0,4);l.emit(Push);l.emit(MemOp,MemTrap);l.emit(Drop);l.patch(none);l.emit(Push);done();return;} // 4 is TRAP_BOUNDS_CHECK
+     l.putLoad(2);int none=l.put(Zero);l.put(Push,0,4);l.put(Push);l.put(MemOp,MemTrap);l.put(Drop);l.patch(none);l.put(Push);done();return;} // 4 is TRAP_BOUNDS_CHECK
    if(l.eq(d.name,"str_into_buf")&&d.muts==1&&d.count==1&&l.types.kind(d.ret)==OptionOf){
-     l.emit(Push);l.emit(Pack,1);done();return;}
+     l.put(Push);l.put(Pack,1);done();return;}
  }
  if(d.tag!=Fn||l.node(l.h->root).op==Contract||d.member||d.owner>=0||d.generics||d.fails||d.muts||d.moves||d.io||d.intrinsic)return;
+ // rt/arena.blood:67, for what std keeps by address in an arena: C strings and the cgroup reader. Ours has neither
+ // the base nor the room that it reads, so it would always stop. A block that stays takes its place.
+ if(d.space==StdRuntimeSpace&&!d.needs&&d.count==5&&d.types[0]==U64&&d.types[1]==U64&&d.types[2]==U64&&d.types[3]==Bool&&
+    d.ret==U64&&l.eq(d.name,"arena_alloc")){
+   int to=l.bind(-1,U64);l.put(Push);l.put(Store,to);
+   l.putLoad(2);int release=l.put(Zero); // alignment 0 gives back what was taken since
+   l.putLoad(2);l.put(Push,0,17);l.put('<',U64);int wide=l.put(Zero);
+   cBlock(l,1,to);int end=l.put(Jump);
+   l.patch(wide);l.put(Push,0,7);l.put(Push);l.put(MemOp,MemTrap);l.put(Drop); // 7 is TRAP_ARENA_OUT_OF_MEMORY
+   l.patch(end);l.patch(release);l.put(Load,to);done();return;}
  // ref/blood/std/rt/str.blood:605. The third argument is the allocation site.
  if(d.space==StdRuntimeSpace&&l.eq(d.name,"str_copy_bytes")&&d.count==3&&!d.needs&&
     d.types[0]==U64&&d.types[1]==U64&&d.types[2]==U64&&d.ret==Str){
    // MemStrFromParts copies all n bytes, including embedded NULs.
-   l.load(0);l.load(1);l.emit(Push);l.emit(MemOp,MemStrFromParts);done();return;
+   l.putLoad(0);l.putLoad(1);l.put(Push);l.put(MemOp,MemStrFromParts);done();return;
  }
  // The allocation profile records what the library's own rt_alloc hands out, and that is ours. So
  // each way into it (ref/blood/std/rt/buf.blood:3780-5330) answers as with the profile off.
@@ -168,24 +253,26 @@ D __noinline__ void runtimeBody(Lower&l,Decl&d,int f){
    const char*z=l.s+l.t[d.name].pos,*w="rt_prof_";int j=0;
    while(j<8&&j<l.t[d.name].len&&z[j]==w[j])j++;
    if(j==8||l.eq(d.name,"prof_mark_incomplete")||l.eq(d.name,"blood_rt_profile_exit")||l.eq(d.name,"profile_process_exit")){
-     if(d.ret==Unit||d.ret==Bool||d.ret==U64){l.emit(Push);done();return;}
-     if(l.eq(d.name,"rt_prof_init_env_with")){l.emit(Push);l.emit(Push);l.emit(Pack,2);done();return;}}
+     if(d.ret==Unit||d.ret==Bool||d.ret==U64){l.put(Push);done();return;}
+     if(l.eq(d.name,"rt_prof_init_env_with")){l.put(Push);l.put(Push);l.put(Pack,2);done();return;}}
  }
  // Before a call that may block, a thread of the pool lets another one run. There is no pool: whatever
  // starts one asks for pthread_create, which we refuse. So these answer as outside of a pool.
  if(d.space==StdRuntimeSpace&&!d.needs){
    if(l.eq(d.name,"enter_blocking")&&l.nominal(d.ret)>=0&&l.d[l.nominal(d.ret)].count==3){
-     l.emit(Push);l.emit(Push);l.emit(Push);l.emit(Pack,3);done();return;} // block_token_none()
+     l.put(Push);l.put(Push);l.put(Push);l.put(Pack,3);done();return;} // block_token_none()
    if((l.eq(d.name,"exit_blocking")||l.eq(d.name,"pool_block_hint"))&&d.ret==Unit||
-      l.eq(d.name,"pool_host_wait_slice_ns")&&d.ret==U64){l.emit(Push);done();return;}
+      l.eq(d.name,"pool_host_wait_slice_ns")&&d.ret==U64){l.put(Push);done();return;}
  }
  // ref/blood/std/rt/buf.blood:92,103, the malloc and free of the runtime. A block starts at a
  // multiple of 16, after its length, see cBlock(). A full heap traps here, where Blood returns 0 to a
  // caller that then traps. The guarded vault of BLOOD_RT_GUARD=1 does not exist.
  if(d.space==StdRuntimeSpace&&d.count==1&&!d.needs&&d.types[0]==U64){
+   // sync/shared.blood:85. The payload of a box is one word here, whatever the alignment of its type.
+   if(l.eq(d.name,"shared_off_for")&&d.ret==U64){l.put(Push,0,8);done();return;}
    if(l.eq(d.name,"rt_alloc")&&d.ret==U64){
-     int to=l.bind(-1,U64);cBlock(l,0,to);l.emit(Load,to);done();return;}
-   if(l.eq(d.name,"rt_free")&&d.ret==Unit){l.load(0);l.emit(MemOp,MemFree);done();return;}
+     int to=l.bind(-1,U64);cBlock(l,0,to);l.put(Load,to);done();return;}
+   if(l.eq(d.name,"rt_free")&&d.ret==Unit){l.putLoad(0);l.put(MemOp,MemFree);done();return;}
  }
  // ref/blood/std/os.blood:460. Only priv std.env_key_ptr needs this representation.
  if(d.space!=StdSpace||!l.eq(d.name,"env_key_ptr")||d.count!=1||d.needs!=1||
@@ -196,11 +283,11 @@ D __noinline__ void runtimeBody(Lower&l,Decl&d,int f){
     l.handleWord(l.types.a(d.ret))!=0||l.d[key].types[0]!=U64)return;
  // The key is private to getenv_posix_{str,bytes}. Its owning Option
  // keeps the C string in the caller's region through the lookup.
- int at=l.bind(-1,U64);l.emit(Push);l.emit(Store,at);
- int next=l.emit(Load,at);l.load(0);l.emit(Length);l.emit('<',U64);
- int valid=l.emit(Zero);
- l.load(0);l.emit(Load,at);l.emit(RtOp,RtStrByte);int invalid=l.emit(Zero);
- l.emit(Load,at);l.emit(Push,0,1);l.emit('+',U64);l.emit(Store,at);l.emit(Jump,next);
- l.patch(valid);l.emit(Push,0,1);l.load(0);l.emit(RtOp,RtStrToCstr);
- l.emit(Pack,1);l.emit(Pack,2);int end=l.emit(Jump);
- l.patch(invalid);l.emit(Push);l.emit(Pack,1);l.patch(end);done();return;}
+ int at=l.bind(-1,U64);l.put(Push);l.put(Store,at);
+ int next=l.put(Load,at);l.putLoad(0);l.put(Length);l.put('<',U64);
+ int valid=l.put(Zero);
+ l.putLoad(0);l.put(Load,at);l.put(RtOp,RtStrByte);int invalid=l.put(Zero);
+ l.put(Load,at);l.put(Push,0,1);l.put('+',U64);l.put(Store,at);l.put(Jump,next);
+ l.patch(valid);l.put(Push,0,1);l.putLoad(0);l.put(RtOp,RtStrToCstr);
+ l.put(Pack,1);l.put(Pack,2);int end=l.put(Jump);
+ l.patch(invalid);l.put(Push);l.put(Pack,1);l.patch(end);done();return;}

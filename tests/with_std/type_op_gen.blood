@@ -1,0 +1,7 @@
+trait R { fn mk(v: u8) -> Self
+ fn k(s: Self) -> u8
+ fn dbl(s: Self) -> u8 { Self.k(s) * 2 } }
+struct W<X> { v: u8, x: X }
+impl R for W<u8> { fn mk(v: u8) -> W<u8> { W { v, x: 1u8 } }
+ fn k(s: W<u8>) -> u8 { s.v } }
+pub fn main() -> u8 { W<u8>.k(W<u8>.mk(42)) }

@@ -71,6 +71,25 @@ def run(blobs):
                 assert fds()==f and maps()<=m+1,(case[:2],'something is left')
                 assert a==b,(path and path[:60],case[:2],case[3][:9],case[4],a,b);count+=1
         assert oct(os.stat(d+'/err').st_mode)==oct(0o100640)
+        # execvpe: also a script without a first line #!, which the shell then runs.
+        for f in(libc.execvpe,):f.restype=C.c_int
+        def replaced(how,path,argv,envp):
+            r,w=os.pipe();file,args,env=C.c_char_p(path.encode()),strings(argv),strings(envp)
+            pid=os.fork()
+            if not pid:
+                os.dup2(w,1);C.set_errno(0)
+                code=mine['execvpe'](file,args,env) if how else (libc.execvpe(file,args,env),C.get_errno())[1]
+                os.write(w,b'error %d'%code);os._exit(9)
+            os.close(w);out=b''
+            while x:=os.read(r,65536):out+=x
+            os.close(r);return out,os.waitpid(pid,0)[1]
+        for path in(None,'','/none',d+'/a:'+d+'/b','/none:'+d+'/a:/bin',d+'/b:',d+'/a',':'+d+'/b','/bin/true:'+d+'/b','x'*5000+':'+d+'/b:/bin'):
+            if path is None:os.environ.pop('PATH',None)
+            else:os.environ['PATH']=path
+            for name in('true','echo','','missing','/missing/x','/tmp','n'*255,'n'*256,'a/b','tool','plain',d+'/a/tool',d+'/b/plain'):
+                for argv in([],['x'],['x','y z','','w']):
+                    if not argv and name in('true','echo'):continue
+                    a,b=(replaced(how,name,argv,['A=1','PATH=/none']) for how in(0,1));assert a==b,(path and path[:60],name[:60],argv,a,b);count+=1
     # Signals: the old value, the flags and mask in the kernel, and that a handler returns.
     hits=[];handler=C.CFUNCTYPE(None,C.c_int)(hits.append);address=C.cast(handler,C.c_void_p).value
     def state(n):

@@ -1,0 +1,8 @@
+// The dedicated worker packet currently supports only u64 input and output.
+
+fn run() -> u64 needs { std.sys.Threads } {
+ let k = 2u64
+ let h = match std.sys.Thread.spawn((21u64, k), { move p => p.0 * p.1 }) { .Ok(t) => t, .Err(_) => return 1 }
+ std.sys.Thread.join(move h)
+}
+fn main() -> u8 needs { std.sys.Threads } { run().to_u8() }

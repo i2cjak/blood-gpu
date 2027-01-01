@@ -1,0 +1,6 @@
+fn on<T>(mut w: T, body: |mut T| -> ()) { body(mut w)
+ body(mut w) }
+fn note(mut w: Vec<str>, move m: str) { on(mut w, |mut k: Vec<str>| { k.push(move m) }) }
+pub fn main() -> u8 { let w: Vec<str> = []
+ note(mut w, "abc")
+ w[1].len().to_u8() }

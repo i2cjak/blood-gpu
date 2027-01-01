@@ -1,0 +1,14 @@
+// GAP: .Some(r) is treated as moving a read parameter even with a view payload.
+struct R { row: u8, active: bool }
+fn peek(r: view R) -> Option<view R> { .Some(r) }
+fn active() -> bool {
+    let r = R { row: 42, active: true }
+    let .Some(v) = peek(r) else { return false }
+    v.active
+}
+fn main() -> u8 {
+    let r = R { row: 42, active: active() }
+    let .Some(v) = peek(r) else { return 1 }
+    if !v.active { return 2 }
+    v.row
+}

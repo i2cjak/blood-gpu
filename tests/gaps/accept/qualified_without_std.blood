@@ -1,0 +1,8 @@
+// Fuzz seed 7, cases 263 and 314. Both qualified names need --std here.
+extern service Os { fn pid() -> i32 = "getpid" }
+pub fn main() -> u8 {
+    provide { std.Unsafe } {
+        let v = std.simd.i32x4.from_array([1i32, 2i32, 3i32, 4i32])
+        if (v == v).bitmask() == 15u32 { 42u8 } else { 1u8 }
+    }
+}

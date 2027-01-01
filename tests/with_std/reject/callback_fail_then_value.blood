@@ -1,0 +1,19 @@
+// A generic @inline function hands its callback on, so an error of the closure could not leave it. A value to follow comes after it.
+struct Bad { code: i32 }
+@inline
+fn run<T: std.Copy>(n: T, step: |T| -> T) -> T { pass<T>(n, step) }
+fn pass<T: std.Copy>(n: T, f: |T| -> T) -> T { f(n) }
+fn odd(n: i32) -> i32 fails { Bad } {
+    if n == 3 { fail Bad { code: 30 } }
+    n * 2
+}
+fn outer(n: i32) -> i32 fails { Bad } {
+    let r = run(n, |x: i32| -> i32 { odd(x)? })
+    let v: Vec<i32> = [r, 1]
+    let w = move v
+    w[0]
+}
+pub fn main() -> u8 {
+    let a = try { outer(3)? } catch { Bad { code } => code }
+    if a == 30 { 42 } else { 1 }
+}

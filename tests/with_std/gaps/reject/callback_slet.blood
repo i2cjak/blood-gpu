@@ -1,0 +1,7 @@
+// GAP: a function that returns part of a str as an owned str is called through a local function value
+struct R { x: Vec<u64> }
+fn first(a: str) -> str { a[0..1] }
+fn main() -> u8 { let r = R { x: [42, 1] }
+ let v: Vec<u64> = [42, 1]
+ let g: fn(str) -> str = first
+ g("ab").len.to_u8() }

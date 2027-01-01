@@ -1,0 +1,5 @@
+linear struct L { n: u64 }
+fn mk() -> L { L { n: 1 } }
+fn eat(move x: L) -> u64 { let L { n } = move x; n }
+fn L.close(move a: L) -> u64 { eat(move a) }
+fn main() -> u8 { let k: u64 = mk().close(); k.to_u8() }

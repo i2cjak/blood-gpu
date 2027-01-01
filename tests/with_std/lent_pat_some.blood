@@ -1,0 +1,7 @@
+struct S { c: Option<Vec<u64>>, n: u64 }
+fn g(mut s: S, c: Vec<u64>) { s.n = c[0] }
+fn k(mut s: S) -> u64 { let .Some(c) = s.c else { return 1 }
+ g(mut s, c)
+ s.n + c[1] }
+pub fn main() -> u8 { let s = S { c: .Some([40, 2]), n: 1 }
+ k(mut s).to_u8() }

@@ -1,0 +1,6 @@
+service C { fn get() -> u64 }
+struct Bad { n: u64 }
+fn say(s: str) needs { std.sys.Stdio } { std.sys.Stdio.eprintln(s) }
+layer L: C needs { std.sys.Stdio } { errdefer say("undone"); fn get() -> u64 { 21 } }
+fn run(bad: bool) -> u64 needs { std.sys.Stdio } fails { Bad } { provide { L } { if bad { fail Bad { n: C.get() } }; C.get() } }
+fn main() -> u8 needs { std.sys.Stdio } { let a = run(false) catch { Bad { n } => 0 }; say("--"); let b = run(true) catch { Bad { n } => n }; (a + b).to_u8() }

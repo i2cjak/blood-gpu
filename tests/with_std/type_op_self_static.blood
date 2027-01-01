@@ -1,0 +1,5 @@
+trait R { fn id() -> u8
+ fn two() -> u8 { Self.id() * 2 } }
+struct N {}
+impl R for N { fn id() -> u8 { 21 } }
+pub fn main() -> u8 { N.two() }

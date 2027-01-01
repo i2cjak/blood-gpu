@@ -119,6 +119,7 @@ def package(folder: Path, sources: dict[str, bytes]) -> list[Path]:
     # Blood wants the C functions of an extern service listed in the package.
     text = b"\n".join(sources.values()).decode(errors="replace")
     names = sorted(set(re.findall(r'\bfn \w+\([^\n{"]*(?:\{[^}\n]*\} *)?= *"(\w+)"', text))) if "extern service" in text else []
+    names += sorted(set(re.findall(r'@c_symbol\("(\w+)"\)', text)) - set(names))
     names += ["@indirect"] if "@indirect" in text else []
     ffi = f", ffi: Ffi {{ symbols: {json.dumps(names)} }}" if names else ""
     (folder / "package.blood").write_text(f'Package {{ name: "demo"{ffi} }}\n')

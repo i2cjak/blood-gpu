@@ -1,0 +1,4 @@
+struct Low { at: u64 }
+struct High { at: u64 }
+fn free(n: u64) -> u64 fails { Low, High } { if n < 3 { fail Low { at: n } }; if n > 9 { fail High { at: n } }; n }
+fn main() -> u8 { let r = try free(5); if r is .Ok(v) { v.to_u8() } else { 1 } }

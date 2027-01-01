@@ -1,0 +1,14 @@
+fn q(mut b: std.meta.Builder, target: std.meta.Def, name: str) -> std.meta.Expr {
+    quote { std.Option.Some { value: $target.$name {} } }
+}
+fn main() -> u8 {
+ let target = std.meta.Def { id: 7 }
+ let b = std.meta.builder(std.meta.Schema { target, trait_def: target, defs: [], types: [], implemented: [], uses: [] })
+ let x = q(mut b, target, "Green")
+ if b.exprs.len() != 2 || x.id != 1 { return 1 }
+ let .EnumInit { ty, variant, fields, .. } = b.exprs[x.id] else { return 2 }
+ if ty.id != 7734937836434371375u64 || variant != "Some" || fields.len() != 1 { return 3 }
+ if fields[0].name != "value" || fields[0].value.id != 0 { return 4 }
+ let .EnumInit { ty: inner, variant: tag, fields: args, .. } = b.exprs[0] else { return 5 }
+ if inner.id == 7 && tag == "Green" && args.len() == 0 { 42 } else { 6 }
+}

@@ -1,0 +1,3 @@
+fn f(t: str) -> str { let d: str = t[1..t.len()]
+ if t.len() == 2 { "-".concat(d) } else { d } }
+pub fn main() -> u8 { f("abcd").len().to_u8() }

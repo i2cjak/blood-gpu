@@ -1,0 +1,9 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = move f
+ n }
+struct L { dir: view Fd, k: u8, v: Vec<u8> }
+pub fn main() -> u8 { let f = Fd { n: 42 }
+ let l = L { dir: f, k: 1, v: [1] }
+ let L { dir, k, v } = move l
+ let c = close(move f)
+ dir.n + k + v[0] + c }

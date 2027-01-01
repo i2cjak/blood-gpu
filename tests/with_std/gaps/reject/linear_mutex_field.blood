@@ -1,0 +1,7 @@
+// GAP: a struct that holds a Mutex is linear in Blood, so it may not be dropped at the end of its scope
+priv struct L { m: std.sync.Mutex<Vec<str>> }
+fn note(l: L, move msg: str) { let _ = l.m.with(|mut lo: Vec<str>| -> i32 { lo.push(msg)
+ 0 }) }
+pub fn main() -> u8 { let l = L { m: std.sync.Mutex.new<Vec<str>>([]) }
+ note(l, "abc")
+ std.sync.Mutex.with<Vec<str>, u64>(l.m, |mut s: Vec<str>| { s[0].len() }).to_u8() }

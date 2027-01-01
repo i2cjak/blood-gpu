@@ -25,34 +25,44 @@ D __noinline__ bool clonable(Lower&l,int ty){
  if(n==32)return false;
  seen[n++]=part;}}
  return true;}
-// 0 = not clonable, 1 = plain (no buf), 2 = deep (contains buf/Vec).
-D __noinline__ int clonableKind(Lower&l,int ty){
- int seen[64],n=0;bool hasBuf=false;
- seen[n++]=l.under(ty);
- for(int j=0;j<n;j++){
+enum CloneWalk{Classify,AnyBuf,MarkParts};
+constexpr int CloneParts=256; // structs, enums, tuples and results one type may hold, at any depth
+D bool requestCloneFn(Lower&l,int decl);
+// Goes through the types inside ty once each. Scalars, options, arrays, bufs and vectors take no place.
+// Classify: 0 = not clonable, 1 = plain (no buf), 2 = deep (contains buf/Vec).
+// AnyBuf: the same for a type known to be clonable, so the first buf ends it.
+// MarkParts: requests a clone function for every non-generic struct and enum in clonable ty that holds a buf.
+template<CloneWalk Walk> D __noinline__ int cloneWalk(Lower&l,int ty){
+ int seen[CloneParts],n=0;bool hasBuf=false;
+ auto add=[&](int part){
+ for(;;){
+ part=l.under(part);int k=l.types.kind(part);
+ if(k==BufOf)hasBuf=true;
+ else if(int elem=vecElement(l,part)){hasBuf=true;part=elem;continue;}
+ else if(k!=ArrayOf&&k!=OptionOf)break;
+ part=l.types.a(part);}
+ if(integer(part)||floating(part)||part==Bool||part==Unit||part==Str||l.types.kind(part)==SimdOf)return true;
+ // Only the emitter sees the final marks. A requested non-generic record
+ // or enum has already passed classification and contains a buffer.
+ if constexpr(Walk==Classify)if(l.emittingClone&&unsigned(part-Named)<unsigned(l.r->nf)&&
+    (l.d[part-Named].flags&(HasCloneFn|NeedClone))){hasBuf=true;return true;}
+ for(int z=0;z<n;z++)if(seen[z]==part)return true;
+ if(n==CloneParts)return false;
+ seen[n++]=part;return true;};
+ if(!add(ty))return 0;
+ for(int j=0;j<n&&!(Walk==AnyBuf&&hasBuf);j++){
  int q=seen[j],k=l.types.kind(q),args[MaxFields]={};
- if(integer(q)||floating(q)||q==Bool||q==Unit||q==Str||k==SimdOf)continue;
- int parts=0,list=0,decl=-1;
- if(k==BufOf){hasBuf=true;parts=1;}
- else if(k==ArrayOf||k==OptionOf)parts=1;
- else if(k==ResultOf)parts=2;
- else if(k==TupleOf){list=l.types.a(q);for(int z=list;z>0;z=l.types.b(z))parts++;}
- else{
+ if(k==ResultOf){if(!add(l.types.a(q))||!add(l.types.b(q)))return 0;continue;}
+ if(k==TupleOf){for(int z=l.types.a(q);z>0;z=l.types.b(z))if(!add(l.types.a(z)))return 0;continue;}
  if(k&&k!=Instance)return 0;
- decl=l.nominal(q,args);
+ int decl=l.nominal(q,args);
  if(decl<0||(l.d[decl].tag!=Struct&&l.d[decl].tag!=Enum)||(l.d[decl].flags&Linear))return 0;
- parts=l.d[decl].tag==Struct?l.d[decl].count:l.d[decl].arity;}
- for(int p=0;p<parts;p++){
- int part;
- if(decl>=0)part=l.types.subst(l.d[decl].tag==Struct?l.d[decl].types[p]:l.d[decl].params[p],args);
- else if(list){part=l.types.a(list);list=l.types.b(list);}
- else part=p?l.types.b(q):l.types.a(q);
- part=l.under(part);
- int z=0;while(z<n&&seen[z]!=part)z++;
- if(z<n)continue;
- if(n==64)return 0;
- seen[n++]=part;}}
+ Decl&d=l.d[decl];
+ if constexpr(Walk==MarkParts)if(q!=ty&&!d.generics&&cloneWalk<AnyBuf>(l,q)>=2)requestCloneFn(l,decl);
+ int parts=d.tag==Struct?d.count:d.arity;
+ for(int p=0;p<parts;p++)if(!add(l.types.subst(d.tag==Struct?d.types[p]:d.params[p],args)))return 0;}
  return hasBuf?2:1;}
+D int clonableKind(Lower&l,int ty){return cloneWalk<Classify>(l,ty);}
 // Marks a non-generic Struct/Enum to receive a generated clone function in its g.f[decl] slot.
 D bool requestCloneFn(Lower&l,int decl){
  if(l.d[decl].flags&(HasCloneFn|NeedClone))return true;
@@ -61,30 +71,7 @@ D bool requestCloneFn(Lower&l,int decl){
  if(!(old&NeedClone)){Report*dst=l.r->shared?l.r->shared:l.r;atomicAdd(&dst->needClone,1);}
  return true;}
 // Marks all non-generic Struct/Enum descendants containing buf/Vec so emitClones can run in one pass.
-D __noinline__ void markCloneClosure(Lower&l,int rootDecl){
- int seen[64],n=0;seen[n++]=l.under(Named+rootDecl);
- for(int j=0;j<n;j++){
- int q=seen[j],k=l.types.kind(q),args[MaxFields]={};
- if(integer(q)||floating(q)||q==Bool||q==Unit||q==Str||k==SimdOf)continue;
- int parts=0,list=0,decl=-1;
- if(k==BufOf||k==ArrayOf||k==OptionOf)parts=1;
- else if(k==ResultOf)parts=2;
- else if(k==TupleOf){list=l.types.a(q);for(int z=list;z>0;z=l.types.b(z))parts++;}
- else{
- if(k&&k!=Instance)continue;
- decl=l.nominal(q,args);
- if(decl<0||(l.d[decl].tag!=Struct&&l.d[decl].tag!=Enum)||(l.d[decl].flags&Linear))continue;
- if(j>0&&!l.d[decl].generics&&clonableKind(l,Named+decl)>=2)requestCloneFn(l,decl);
- parts=l.d[decl].tag==Struct?l.d[decl].count:l.d[decl].arity;}
- for(int p=0;p<parts;p++){
- int part;
- if(decl>=0)part=l.types.subst(l.d[decl].tag==Struct?l.d[decl].types[p]:l.d[decl].params[p],args);
- else if(list){part=l.types.a(list);list=l.types.b(list);}
- else part=p?l.types.b(q):l.types.a(q);
- part=l.under(part);
- int z=0;while(z<n&&seen[z]!=part)z++;
- if(z<n||n==64)continue;
- seen[n++]=part;}}}
+D void markCloneClosure(Lower&l,int rootDecl){cloneWalk<MarkParts>(l,Named+rootDecl);}
 // Deep-clones a value containing buf<T>/Vec<T> on top of the operand stack.
 D __noinline__ void cloneDeep(Lower&l,int ty,int x,int depth){
  if(l.r->error)return;
@@ -235,7 +222,7 @@ D __noinline__ bool cloned(Lower&l,int ty,int x){
  if(l.types.kind(ty)==BufOf&&cloneVec(l,l.types.a(ty),x,true))return true;
  if(int elem=vecElement(l,ty);elem&&cloneVec(l,elem,x))return true;
  if(clonable(l,ty)){l.owned(ty,1);return true;} // holds no vector, at any depth
- if(clonableKind(l,ty)<2)return false;
+ int kind=clonableKind(l,ty);if(kind<2){if(kind)l.owned(ty,1);return kind;} // plain, but of many types
  if(decl>=0&&!l.d[decl].generics&&(l.d[decl].tag==Struct||l.d[decl].tag==Enum)){
  if(!requestCloneFn(l,decl))return false;
  l.emit(Invoke,decl,1);return true;}

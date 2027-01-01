@@ -1,0 +1,4 @@
+pub fn main() -> u8 { provide { std.tasks.PoolTasks } {
+    let xs: Vec<u64> = [1, 2]
+    std.tasks.par_for_chunks_mut<u64>(mut xs.view_of_mut(), 0, |_i: u64, mut part: [u64]| -> () { part[0] = 9 })
+    42 } }

@@ -1,0 +1,8 @@
+struct R { x: Vec<u64> }
+struct W { s: [u64], k: u64 }
+fn wplain(a: R, f: fn(R) -> W) -> W { f(a) }
+fn mk() -> R { R { x: [42, 1] } }
+fn main() -> u8 { let r = R { x: [42, 1] }
+ let v: Vec<u64> = [42, 1]
+ wplain(r, |a: R| -> W { let k = mk()
+ W { s: k.x[..], k: 1 } }).s[0].to_u8() }

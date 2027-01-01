@@ -1,0 +1,17 @@
+linear struct Fd { n: u8 }
+fn close(move fd: Fd) { let Fd { .. } = move fd }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { buf: Vec<u8>, dest: Dest, used: u8 }
+struct Two { a: Dest, b: Dest }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn sink() -> Sink { Sink { buf: [], dest: mk(), used: 1 } }
+fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
+enum E { Io }
+fn flush(mut s: Sink) fails { E } { if s.used == 9 { fail E.Io } }
+fn f(move sink: Sink) fails { E } { let flushed = try flush(mut sink)
+ let dest: Dest = move sink.dest
+ let r: Option<u8> = match dest { .Open { fd } => { close(move fd)
+ .None }, .Stdout | .Pending { .. } => .None }
+ flushed? }
+pub fn main() -> u8 { try { f(move sink())? } catch { _ => return 1 }
+ 42 }

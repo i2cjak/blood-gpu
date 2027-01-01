@@ -1,0 +1,8 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = f; n }
+fn eat(move v: Vec<u8>) -> u8 { v[0] }
+struct Bad { n: u8 }
+@inline
+fn pick(o: Option<u8>, f: || -> u8) -> u8 { o ?? f() }
+fn main() -> u8 { let fd = Fd { n: 42 }
+ pick(.Some(1u8), || close(move fd)) }

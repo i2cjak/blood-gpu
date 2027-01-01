@@ -75,28 +75,28 @@ What to know before quoting these:
 
 The test programs cover structs, enums, generics, traits, closures, pattern matching, integers and floats, services and layers, typed failures, `defer`, contracts, namespaces and SIMD. Arithmetic overflow, division by zero and out-of-bounds access trap as they do in Blood.
 
-Real Blood code mostly doesn't compile yet. When last measured, a few hundred changes ago, of the 3,708 `.blood` files in the upstream repository, tried one at a time, one builds: `hello.blood`. Another 3,521 are libraries or tests with no `main`, so they stop at that error and say little either way. None of the 28 upstream example and app packages compiles: Blood accepts all of them, and here one, a library without a `main`, passes `--check`. [docs/parity.md](docs/parity.md) lists what each one hits first, and `tools/packages.py` repeats the measurement.
+Real Blood code mostly doesn't compile yet. When last measured, a few hundred changes ago, of the 3,708 `.blood` files in the upstream repository, tried one at a time, one builds: `hello.blood`. Another 3,521 are libraries or tests with no `main`, so they stop at that error and say little either way. Of the 28 upstream example and app packages, two now compile: the `sed` clone `bsed` and the `sort` clone `bsort`. Both agreed with Blood in every command we tried, 58 for `bsed` and 54 for `bsort`. They use more memory: up to 26 MB and 107 MB, where Blood needs 4 and 7. Another package, a library without a `main`, passes `--check`. The other 25 are refused here, and Blood accepts all of them. [docs/parity.md](docs/parity.md) lists what each one hits first, and `tools/packages.py` repeats the measurement.
 
 Results for the current revision against Blood 0.0.26. They count the test programs in this repository, not the language, so they don't mean parity with Blood:
 
 | Suite | Agreement |
 |---|---:|
-| Programs and rejections, `--dev` and `--release` (`verify.py --llvm`) | 1,160 of 1,160 |
-| Language fixtures (`tests/run_frontend.py`) | 97 of 97 |
-| Programs using the upstream standard library (`tests/with_std.py`) | 678 of 678 |
+| Programs and rejections, `--dev` and `--release` (`verify.py --llvm`) | 1,430 of 1,430 |
+| Language fixtures (`tests/run_frontend.py`) | 100 of 100 |
+| Programs using the upstream standard library (`tests/with_std.py`) | 1,517 of 1,517 |
 
 These suites check known disagreements too, and expect them to stay as recorded. They are in [tests/gaps](tests/gaps) and [tests/with_std/gaps](tests/with_std/gaps), each with its reason. Expression nesting is limited to about 40 levels and input to 128 MiB.
 
 ### Known problems
 
-- **Wrong result in a valid program: a field of a value chosen by `if`.** In `g(mut s, (if c { s } else { t }).v)`, where `v` holds a list, `g` can read through its second argument what it has just written to `s`. Blood passes the value from before the write. Passing the chosen value itself, without `.v`, is right. Use `.clone()` in the branch to be safe.
 - **Wrong result in a valid program: changing a list taken from a constant.** After `let v = LIST`, `v.push(1)` or `v[0] = 1` changes the constant `LIST` too. The same happens with a list in a field, item, tuple or `Option` of a constant. Blood gives `v` a list of its own. Until this is fixed, take a list constant with `LIST.clone()`.
 - **A program can run out of memory while it builds a long text.** `out.push(piece)` on a `str` copies the whole text each time, and the copies stay in memory until the function returns or longer. 40,000 pushes of 16 bytes need 12 GB here and 11 MB in Blood; at 16 GB the program stops with `heap_exhaustion`. Collect the pieces in a `Vec<str>` and join them with `std.text.join`, or use a `Vec<u8>`; the join needs 15 MB for the same text.
 - **Programs that keep running can use up their memory.** Little of the heap is given back while a program runs. A test build of the process viewer `bpm`, refreshing twice a second, grew to 4.7 GB in 14 seconds, where Blood stays at 5 MB. At 16 GB a program stops with `heap_exhaustion`.
+- **Wrong result: a view that comes back from a function.** With `fn same(d: [u8]) -> [u8] { d }`, the caller can write `let v = same(d)`, then change or clear the list `d`, and still read `v`, which now shows the changed data. It can also return `v` from the function that owns `d`. The same happens when the view comes back inside a struct, tuple or `Option`. Blood refuses these programs; without the call, the change is refused here too. Programs that Blood accepts are not affected.
+- **Refused although valid: a slice of a field chosen by `if`.** In `g(mut s, (if c { s } else { t }).v)`, where `g` takes `[u64]` and `v` is a list, Blood passes the value from before the call changes `s`. The call is refused here. It works when `g` takes the list itself, or with `.clone()` in the branch.
 - **Wrong result: a read-only slice inside a `mut` argument.** A struct or tuple that holds a slice the caller only lent for reading can be passed as `mut` to a function that writes through that slice. The write changes the caller's data. Blood refuses the call.
-- **Wrong result: a method's `mut` receiver and its own field.** In a call like `h.go(h.block)`, where `go` takes its receiver as `mut`, the method can write through the receiver and then read the changed value through the other argument. Blood refuses the call; the check here does not look at the receiver.
 - **Very slow compiles.** Passes other than the ownership check repeat work for very large nested types: a type doubled 12 times and used 100 times in one function took about 0.4 s, and each further doubling multiplies that. A small program can hold the GPU for a very long time. Don't compile untrusted code.
-- **Some invalid programs are accepted.** Of 321 accepted programs out of 3,000 made by randomly changing tokens of the tests (`tests/fuzz.py`), Blood refuses 3: a stray dot after a type parameter, a missing comma after a field's default, and a colon where a field's name should be. Another 317 give the same result in both. The last one is stopped by Blood's `@budget` step limit, which is accepted here but not counted. [tests/gaps/reject](tests/gaps/reject) lists more programs of this kind.
+- **Some invalid programs are accepted.** [tests/gaps/reject](tests/gaps/reject) and [tests/with_std/gaps/reject](tests/with_std/gaps/reject) list most of the known ones. In the last run of `tests/fuzz.py`, 3,000 programs made by randomly changing tokens of the tests, 322 were accepted here and Blood accepted all of them. 320 gave the same result in both. One is stopped by Blood's `@budget` step limit, which is accepted here but not counted. One never ends: Blood kept running until our time limit, and here it ran out of memory, as described above.
 
 ## Tests
 

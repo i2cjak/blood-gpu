@@ -44,7 +44,7 @@ def main():
     parser.add_argument("base")
     parser.add_argument("gpu")
     args = parser.parse_args()
-    top = 48
+    top, lower = 48, []
     with tempfile.TemporaryDirectory(dir="build") as tmp:
         root = Path(tmp).resolve()
         cases = []
@@ -64,7 +64,9 @@ def main():
                     assert 0 < limit < top, (std, kind, limit)
                     limits.append(limit)
                 print("std" if std else "no std", kind, *limits, flush=True)
-                assert limits[1] >= limits[0], (std, kind, limits)
+                if limits[1] < limits[0]:
+                    lower.append(("std" if std else "no std", kind, *limits))
+    assert not lower, lower  # after all rows, so that one does not hide the others
 
 
 if __name__ == "__main__":

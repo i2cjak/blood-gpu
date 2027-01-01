@@ -1,0 +1,29 @@
+// % on float vectors is that of the scalars, lane by lane. A NaN is compared as such, since its sign may differ.
+fn same32(a: f32, b: f32) -> bool { a.to_bits() == b.to_bits() || (a != a && b != b) }
+fn same64(a: f64, b: f64) -> bool { a.to_bits() == b.to_bits() || (a != a && b != b) }
+fn f32s() -> bool {
+    let zero: f32 = 0.0f32.black_box()
+    let inf: f32 = 1.0f32 / zero
+    let a = std.simd.f32x8.from_array([5.5f32, -5.5f32, 1.0f32, 7.0f32, inf, 3.0f32, -4.0f32, 1.0e38f32])
+    let b = std.simd.f32x8.from_array([2.0f32, 2.0f32, zero, -0.5f32, 2.0f32, -inf, 2.0f32, 3.0e-38f32])
+    let r = a % b
+    for j in 0u64..8u64 { if !same32(r.lane(j), a.lane(j).black_box() % b.lane(j).black_box()) { return false } }
+    r.lane(1) == -1.5f32 && (a % 2.0f32).lane(0) == 1.5f32
+}
+fn f64s() -> bool {
+    let a = std.simd.f64x4.from_array([86.5, -1.0e300, 0.3, -0.0])
+    let b = std.simd.f64x4.from_array([44.5, 7.0, 0.1, 5.0])
+    let r = a % b
+    for j in 0u64..4u64 { if !same64(r.lane(j), a.lane(j).black_box() % b.lane(j).black_box()) { return false } }
+    r.lane(0) == 42.0 && (std.simd.f64x2.splat(9.0) % std.simd.f64x2.splat(4.0)).lane(1) == 1.0
+}
+fn f16s() -> bool {
+    let r = std.simd.f16x8.splat(5.5f32.to_f16()) % std.simd.f16x8.splat(-2.0f32.to_f16())
+    r.lane(0).to_f32() == 1.5f32 && r.lane(7).to_f32() == 1.5f32
+}
+pub fn main() -> u8 {
+    if !f32s() { return 1 }
+    if !f64s() { return 2 }
+    if !f16s() { return 3 }
+    42
+}

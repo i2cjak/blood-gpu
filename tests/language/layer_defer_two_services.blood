@@ -1,0 +1,23 @@
+service C { fn get() -> u64 }
+service D { fn twice() -> u64 }
+service N { fn note(n: u64) }
+struct Bad { n: u64 }
+fn say(s: str) needs { std.sys.Stdio } { std.sys.Stdio.eprintln(s) }
+layer P: N needs { std.sys.Stdio } { fn note(n: u64) { say("note $n") } }
+fn open(n: u64) -> u64 needs { N } fails { Bad } { N.note(n); if n == 0 { fail Bad { n: 7 } }; n + 1 }
+fn close(a: u64, b: u64) needs { N } { N.note(a * 100 + b) }
+layer L(k: u64): C, D needs { N } fails { Bad } {
+    let a: u64 = open(k)?
+    defer close(a, k)
+    fn get() -> u64 { a }
+    let b: u64 = open(a)?
+    fn twice() -> u64 { b * 2 }
+    errdefer close(b, 9)
+}
+fn run(k: u64) -> u64 needs { N } fails { Bad } { provide { L(k) } { C.get() + D.twice() } }
+fn main() -> u8 needs { std.sys.Stdio } { provide { P } {
+    let a = run(3) catch { Bad { n } => n }
+    let f = try { provide { D = L(5) } { D.twice() } } catch { Bad { n } => n }
+    let b = try { provide { L(0) } { C.get() } } catch { Bad { n } => n }
+    (a + f + b + 7).to_u8()
+} }

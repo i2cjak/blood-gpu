@@ -1,0 +1,40 @@
+// Where a closure given to an @inline function fails, and arguments beside it that only copy what it moves.
+struct Bad { }
+linear struct H { n: u64 }
+fn shut(move h: H) -> u64 { let H { n } = move h
+ n }
+@inline
+fn lock<R>(a: u64, body: |u64| -> R fails E) -> R fails E { body(a)? }
+@inline
+fn first<R>(body: |u64| -> R fails E, move s: str) -> R fails E { let r = body(s.len())?
+ r }
+@inline
+fn hold(a: u64, v: str, body: |u64| -> u64) -> u64 { body(a) + v.len() }
+@inline
+fn eaten<R>(body: |u64| -> R fails E, move s: str) -> R fails E { let n = eat(move s)
+ body(n)? }
+fn eat(move s: str) -> u64 { s.len() }
+fn esc_ok(move v: str) -> u64 { try { lock<u64>(3, { q => if q > 2 { fail Bad { } }
+ eat(move v) }) } catch { Bad { } => 1 } }
+fn esc_ok_read(move v: str) -> u64 { try { lock<u64>(3, { q => if q > 2 { fail Bad { } }
+ q }) } catch { Bad { } => v.len() } }
+fn esc_later(move v: str) -> u64 { try { first<u64>({ q => if q > 0 { fail Bad { } }
+ q }, move v) } catch { Bad { } => v.len() } }
+fn esc_linear_held(move v: str) -> u64 { let h = H { n: 1 }
+ let k = try { lock<u64>(3, { q => if q > 2 { fail Bad { } }
+ q }) } catch { Bad { } => 0 }
+ k + shut(move h) }
+fn esc_linear_ways(move v: str) -> u64 { try { let h = H { n: 1 }
+ let k = lock<u64>(3, { q => if q > 2 { let z = shut(move h)
+ fail Bad { } }
+ q })
+ k + shut(move h) } catch { Bad { } => 1 } }
+fn esc_caught_in(move v: str) -> u64 { let n = lock<u64>(3, { q => try { let k = eat("b")
+ if q > 2 { fail Bad { } }
+ k } catch { Bad { } => 0 } })
+ n + v.len() }
+fn al_clone(move v: str) -> u64 { hold(1, v.clone(), { q => eat(move v) }) - 1 }
+fn al_interp(move v: str) -> u64 { hold(1, "${v}", { q => eat(move v) }) - 1 }
+fn al_repeat(move v: str) -> u64 { hold(1, v.repeat(1), { q => eat(move v) }) - 1 }
+fn main() -> u8 { let n = esc_ok("a") + esc_ok_read("a") + esc_later("a") + esc_linear_held("a") + esc_linear_ways("a") + esc_caught_in("a") + al_clone("a") + al_interp("a") + al_repeat("a")
+ if n == 9 { 42 } else { n.to_u8() } }

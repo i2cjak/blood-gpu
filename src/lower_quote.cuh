@@ -56,6 +56,46 @@ D void quotePushStrToken(Lower&l,int tok){
 
 D __noinline__ int quoteWalk(Lower&l,int bLocal,int exprTy,int defTy,int j,int depth);
 
+// Blood 0.0.26 host QuoteDef for the prelude std.Option lineage.
+constexpr U QuoteOptionId=7734937836434371375ull;
+
+// Braced enum constructions use the ExprNode builder directly. The labels
+// describe generated syntax, so only the spliced handles and names are typed here.
+D bool quoteEnumRecord(Lower&l,Node v){
+ if(v.op==Variant)return v.b==2&&v.c;
+ if(v.op!=QuoteRecord)return false;
+ Node cal=l.node(v.a);
+ return (cal.op==SpliceField||cal.op==Member)&&l.node(cal.a).op==Splice;}
+
+D __noinline__ int quoteEnumRecordExpr(Lower&l,int bLocal,int exprTy,int defTy,Node v,int depth){
+ int x=v.pos,fields=v.op==Variant?v.a:v.b;
+ int en=quoteFindMeta(l,"ExprNode"),tag=quoteEnumTag(l,en,"EnumInit"),fi=quoteFindMeta(l,"FieldInit");
+ if(tag<0||l.d[en].width(tag)!=4||fi<0||l.d[fi].count!=2){l.fail(5,x);return Bottom;}
+ int base=l.pending;
+ l.address(bLocal);l.emit(Push,0,tag);l.pending+=2;
+ if(v.op==Variant){
+  if(l.head(v.c)!=OptionItem){l.fail(5,x);return Bottom;}
+  l.emit(Push,0,QuoteOptionId);l.emit(Pack,1);
+ }else l.lower(l.node(l.node(v.a).a).a,defTy);
+ l.emit(BufOp,BufNew);l.emit(Pack,1); // Vec<Ty>
+ l.pending=base+4;
+ if(v.op==Variant)quotePushStrToken(l,x);
+ else if(l.node(v.a).op==Member)quotePushStrToken(l,l.node(v.a).pos);
+ else l.lower(l.node(v.a).b,Str);
+ int buf=l.hidden(l.types.make(BufOf,Named+fi));
+ l.emit(BufOp,BufNew);l.emit(Store,buf);
+ for(int z=fields;z&&!l.r->error;z=l.node(z).next){
+  Node f=l.node(z);
+  if(f.op!=Member){l.fail(5,f.pos);return Bottom;}
+  l.emit(Load,buf);quotePushStrToken(l,f.pos);
+  l.pending=base+7;
+  quoteWalk(l,bLocal,exprTy,defTy,f.a,depth+1);
+  l.emit(Pack,2); // FieldInit { name, value }
+  l.emit(BufOp,BufPush);l.emit(Drop);}
+ l.emit(Load,buf);l.emit(Pack,1);l.emit(Pack,5);
+ l.pending=base;
+ return quoteCall(l,bLocal,"push_expr",1,x);}
+
 // Emit a Vec<CallArg> from an argument list (either a single `..$args` splice or explicit args).
 D __noinline__ bool quoteCallArgs(Lower&l,int bLocal,int exprTy,int defTy,int listHead,int x,int depth){
  if(listHead&&!l.node(listHead).next&&l.node(listHead).op==SpliceList){
@@ -79,6 +119,37 @@ D __noinline__ bool quoteCallArgs(Lower&l,int bLocal,int exprTy,int defTy,int li
  l.emit(Load,bufId);l.emit(Pack,1);
  l.live=old;
  return !l.r->error;}
+
+D int quoteSite(Lower&l,int bLocal,int exprTy,int x){
+ int eid=l.hidden(exprTy);l.emit(Store,eid);
+ l.address(bLocal);l.emit(Load,eid);l.emit(Bytes,0,0);
+ return quoteCall(l,bLocal,"quote_site",2,x);}
+
+// Append a wildcard fallback to an arm splice. MatchArm contains only
+// arena handles and a bool, so cloning its buffer preserves the input.
+D __noinline__ int quoteMatch(Lower&l,int bLocal,int exprTy,int defTy,Node v,int depth){
+ if(!v.b||l.node(v.b).op!=SpliceList){l.fail(5,v.pos);return Bottom;}
+ Node splice=l.node(v.b);
+ int base=l.pending;
+ l.address(bLocal);l.pending++;
+ quoteWalk(l,bLocal,exprTy,defTy,v.a,depth+1);
+ l.pending=base+2;
+ int ty=l.lower(splice.a),arm=quoteFindMeta(l,"MatchArm");
+ if(arm<0||vecElement(l,ty)!=Named+arm){l.fail(4,splice.pos);return Bottom;}
+ if(splice.next){
+  Node tail=l.node(splice.next);
+  if(tail.op!=Arm||tail.next||tail.c||l.node(tail.b).op!=PatWild){l.fail(5,tail.pos);return Bottom;}
+  l.emit(Field,0);l.emit(BufOp,BufClone);l.emit(Dup);
+  l.address(bLocal);
+  l.address(bLocal);quoteCall(l,bLocal,"wild_pat",0,tail.pos);
+  l.pending=base+6;
+  quoteWalk(l,bLocal,exprTy,defTy,tail.a,depth+1);
+  if(l.r->error)return Bottom;
+  if(!quoteEnumRecord(l,l.node(tail.a)))quoteSite(l,bLocal,exprTy,tail.pos);
+  quoteCall(l,bLocal,"arm",2,tail.pos);
+  l.emit(BufOp,BufPush);l.emit(Drop);l.emit(Pack,1);}
+ l.pending=base;
+ return quoteCall(l,bLocal,"match_expr",2,v.pos);}
 
 D __noinline__ int quoteWalk(Lower&l,int bLocal,int exprTy,int defTy,int j,int depth){
  if(l.r->error)return Bottom;
@@ -142,6 +213,9 @@ D __noinline__ int quoteWalk(Lower&l,int bLocal,int exprTy,int defTy,int j,int d
  case Member:
  case SpliceField:{
   Node base=l.node(v.a);
+  if(op==Member&&l.eq(x,"None")&&l.head(v.a)==OptionItem){
+   l.address(bLocal);l.emit(Push,0,QuoteOptionId);l.emit(Pack,1);quotePushStrToken(l,x);
+   return quoteCall(l,bLocal,"enum_unit",2,x);}
   if(base.op==Splice){
    int savedNo=l.h->no;
    int bt=l.lower(base.a);
@@ -181,7 +255,10 @@ D __noinline__ int quoteWalk(Lower&l,int bLocal,int exprTy,int defTy,int j,int d
    if(!quoteCallArgs(l,bLocal,exprTy,defTy,v.a,x,depth))return Bottom;
    return quoteCall(l,bLocal,"trait_call",3,x);}
   l.fail(5,x);return Bottom;}
+ case Variant:
  case QuoteRecord:{
+  if(quoteEnumRecord(l,v))return quoteEnumRecordExpr(l,bLocal,exprTy,defTy,v,depth);
+  if(op==Variant){l.fail(5,x);return Bottom;}
   if(l.node(v.a).op==Splice&&v.b&&!l.node(v.b).next&&l.node(v.b).op==SpliceList){
    l.address(bLocal);
    int bt=l.lower(l.node(v.a).a);
@@ -189,13 +266,7 @@ D __noinline__ int quoteWalk(Lower&l,int bLocal,int exprTy,int defTy,int j,int d
    l.lower(l.node(v.b).a);
    return quoteCall(l,bLocal,"quote_record",2,x);}
   l.fail(5,x);return Bottom;}
- case Match:{
-  if(v.b&&!l.node(v.b).next&&l.node(v.b).op==SpliceList){
-   l.address(bLocal);
-   quoteWalk(l,bLocal,exprTy,defTy,v.a,depth+1);
-   l.lower(l.node(v.b).a);
-   return quoteCall(l,bLocal,"match_expr",2,x);}
-  l.fail(5,x);return Bottom;}
+ case Match:return quoteMatch(l,bLocal,exprTy,defTy,v,depth);
  case If:{
   l.address(bLocal);
   quoteWalk(l,bLocal,exprTy,defTy,v.a,depth+1);
@@ -224,10 +295,9 @@ D __noinline__ int quoteExpr(Lower&l,Node v){
  int exprTy=Named+exprDecl,defTy=Named+defDecl;
  int inner=quoteWalk(l,bLocal,exprTy,defTy,v.a,0);
  if(l.r->error)return Bottom;
+ // The record builder already returns the root expression handle.
+ Node root=l.node(v.a);
+ if(root.op==Block&&root.a&&!l.node(root.a).next&&quoteEnumRecord(l,l.node(root.a)))return inner;
  // Wrap in quote_site(mut b, inner, "") when present, matching upstream Blood.
- if(quoteFindMeta(l,"quote_site")>=0){
-  int old=l.live,eid=l.bind(-1,exprTy);l.emit(Store,eid);
-  l.address(bLocal);l.emit(Load,eid);l.emit(Bytes,0,0);
-  l.live=old;
-  return quoteCall(l,bLocal,"quote_site",2,v.pos);}
+ if(quoteFindMeta(l,"quote_site")>=0)return quoteSite(l,bLocal,exprTy,v.pos);
  return inner;}

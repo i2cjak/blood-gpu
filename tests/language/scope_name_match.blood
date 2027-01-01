@@ -1,0 +1,7 @@
+@derive(Copy)
+enum S { None, All }
+fn f(scope: S) -> u8 { match scope {
+    .All => 42
+    .None => 1
+} }
+pub fn main() -> u8 { f(S.All) }

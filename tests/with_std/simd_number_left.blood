@@ -1,0 +1,41 @@
+// A number or bool on the left of a vector goes into every lane, for every operator. The left side runs first.
+fn left(mut n: u64) -> i32 { n = n * 10 + 1
+    84 }
+fn right(mut n: u64) -> simd<i32, 4> { n = n * 10 + 2
+    std.simd.i32x4.from_array([2i32, 4i32, -7i32, 85i32]) }
+fn ints(n: i32) -> bool {
+    let v = std.simd.i32x4.from_array([2i32, 4i32, -7i32, 85i32])
+    let d = 84 / v
+    let m = n % v
+    d.lane(0) == 42 && d.lane(2) == -12 && d.lane(3) == 0 && m.lane(3) == 84 && m.lane(0) == 0
+        && (86 - v).lane(1) == 82 && (-1 - v).lane(2) == 6 && (40 + v).lane(0) == 42 && ((n + 1) * v).lane(2) == -595
+        && ((20 + 1) * v).lane(0) == 42 && (v * (20 + 1)).lane(0) == 42 && (v / (1 + 1)).lane(3) == 42
+        && (3 & v).lane(0) == 2 && (43 ^ v).lane(3) == 126 && (40 | v).lane(0) == 42
+}
+fn shifts(n: u32) -> bool {
+    let r = n << std.simd.u32x4.from_array([0u32, 5u32, 31u32, 1u32])
+    r.lane(1) == 32 && r.lane(2) == 2147483648 && (1 << std.simd.u32x4.splat(3)).lane(2) == 8 && (256 >> std.simd.u32x4.splat(3)).lane(0) == 32
+}
+fn compares() -> bool {
+    let v = std.simd.u32x4.from_array([1u32, 3u32, 4000000000u32, 5u32])
+    (3 < v).bitmask() == 12 && (3 <= v).bitmask() == 14 && (3 > v).bitmask() == 1 && (3 >= v).bitmask() == 3 && (3 == v).bitmask() == 2 && (3 != v).bitmask() == 13
+}
+fn floats(x: f32) -> bool {
+    let v = std.simd.f32x4.from_array([2.0f32, 4.0f32, 0.5f32, 84.0f32])
+    (84.0f32 / v).lane(0) == 42.0f32 && (x - v).lane(2) == 0.5f32 && (86.5f32 % v).lane(3) == 2.5f32 && (x < v).bitmask() == 11
+}
+fn masks(t: bool) -> bool {
+    let m = std.simd.i32x4.from_array([1i32, 2i32, 1i32, 2i32]) == 2
+    (true & m).bitmask() == 10 && (t ^ m).bitmask() == 5 && (false | m).bitmask() == 10 && (m & false).bitmask() == 0 && (m | t).bitmask() == 15
+}
+pub fn main() -> u8 {
+    let n: u64 = 0
+    let r = left(mut n) / right(mut n)
+    if n != 12 || r.lane(1) != 21 { return 1 }
+    if !ints(84i32.black_box()) { return 2 }
+    if !shifts(1u32.black_box()) { return 3 }
+    if !compares() { return 4 }
+    if !floats(1.0f32.black_box()) { return 5 }
+    if !masks(true.black_box()) { return 6 }
+    42
+}

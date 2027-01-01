@@ -1,0 +1,4 @@
+@derive(Eq, Copy) struct S { priv raw: std.NonZeroU64 }
+fn eq(a: S, b: S) -> bool { a == b }
+pub fn main() -> u8 { let a = std.NonZeroU64.new(5)
+ if a is .Some(x) && eq(S { raw: x }, S { raw: x }) { 42 } else { 1 } }

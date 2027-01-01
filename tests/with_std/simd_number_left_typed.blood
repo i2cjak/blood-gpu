@@ -1,0 +1,17 @@
+// A number with a type on the left of a vector: the vector may be a name, a call, or an operation of its own.
+struct Two { v: simd<i32, 4>, n: i32 }
+fn twice(v: simd<i32, 4>) -> simd<i32, 4> { v + v }
+pub fn main() -> u8 {
+    let n: i32 = 84i32.black_box()
+    let v = std.simd.i32x4.from_array([2i32, 4i32, -7i32, 85i32])
+    let two = Two { v: v, n: n }
+    if (n % v).lane(3) != 84 { return 1 }
+    if (n * twice(v)).lane(0) != 336 { return 2 }
+    if (n - (v + v)).lane(1) != 76 { return 3 }
+    if (n + -v).lane(2) != 91 { return 4 }
+    if (two.n / two.v).lane(0) != 42 { return 5 }
+    if (n & ~v).lane(0) != 84 { return 6 }
+    if (n < v).bitmask() != 8 { return 7 }
+    if (n * std.simd.i32x4.splat(2)).lane(3) != 168 { return 8 }
+    (n / v).lane(0).to_u8()
+}

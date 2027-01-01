@@ -1,0 +1,22 @@
+service C { fn get() -> u64 }
+struct P { n: u64, m: u64 = 3 }
+enum E { A, B(u64) }
+struct G<T> { v: T }
+const K: u64 = 5
+const KP: P = P { n: 5 }
+const LIST: [u64; 2] = [1, 2]
+fn two(n: u64) -> u64 { n * 2 }
+fn pn(p: P) -> u64 { p.n }
+fn on(p: Option<u64>) -> u64 { p ?? 7 }
+fn vn(p: [u64]) -> u64 { p.len() }
+fn tn(p: (u64, u64)) -> u64 { p.0 }
+fn sn(s: str) -> u64 { s.len() }
+fn en(e: E) -> u64 { match e { .A => 1, .B(n) => n } }
+fn fl(f: f64) -> u64 { if f > 1.0 { 1 } else { 2 } }
+fn il(f: i64) -> u64 { if f > 1 { 1 } else { 2 } }
+fn P.make(n: u64) -> P { P { n } }
+fn P.new() -> P { P { n: 9 } }
+fn same<T: std.Copy>(t: T) -> T { t }
+layer L: C { let a: u64 = KP.n
+ fn get() -> u64 { a } }
+pub fn main() -> u8 { provide { L } { C.get() }.to_u8() }

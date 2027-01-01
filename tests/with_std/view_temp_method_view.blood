@@ -1,0 +1,9 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = move f
+ n }
+struct S { k: u8 }
+fn S.g(s: S, o: Option<view Fd>) -> u8 { match o { .Some(f) => f.n + s.k, .None => 1 } }
+pub fn main() -> u8 { let f = Fd { n: 42 }
+ let n = S { k: 0 }.g(.Some(f))
+ let c = close(move f)
+ if c == 42 { n } else { 2 } }

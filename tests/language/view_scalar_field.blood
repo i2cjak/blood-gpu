@@ -1,0 +1,13 @@
+struct R { text: str, row: u8, active: bool }
+fn peek(r: view R) -> view R { r }
+fn active() -> bool {
+    let r = R { text: "s", row: 42, active: true }
+    let v: view R = peek(r)
+    v.active
+}
+fn main() -> u8 {
+    let r = R { text: "s", row: 42, active: active() }
+    let v: view R = peek(r)
+    if !v.active { return 2 }
+    v.row
+}

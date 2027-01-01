@@ -1,0 +1,4 @@
+pub fn main() -> u8 { provide { std.tasks.PoolTasks } {
+    let xs: [u64; 3] = [1, 2, 3]
+    std.tasks.par_for_chunks_mut<u64>(mut xs, std.u64.MAX, |i: u64, mut part: [u64]| -> () { part[2] = part.len + i + part[0] })
+    (xs[2] * 10 + xs[1]).to_u8() } }

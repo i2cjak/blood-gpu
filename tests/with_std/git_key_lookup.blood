@@ -1,0 +1,16 @@
+@derive(Eq, Copy)
+enum Format { Auto, Short, Long }
+@derive(Eq, Copy)
+struct Id { fmt: Format, data: [u8; 32] }
+impl std.Ord for Id {
+    fn cmp(a: Self, b: Self) -> std.Ordering { std.Ord.cmp(a.data[0], b.data[0]) }
+    fn unordered(_v: Self) -> bool { false }
+}
+fn main() -> u8 {
+    let key = Id { fmt: .Short, data: [1u8; 32] }
+    let seen: std.BTreeSet<Id> = std.BTreeSet.new()
+    if !seen.insert(key) || !seen.contains(key) { return 1 }
+    let flags: std.BTreeMap<Id, u8> = std.BTreeMap.new()
+    flags.insert(key, 42u8)
+    flags.get_cloned(key) ?? 0u8
+}

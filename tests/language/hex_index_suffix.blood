@@ -1,0 +1,6 @@
+struct T { e: [u32; 256] }
+fn f(t: T) -> u32 { let z = t.e[0xf0u8]
+ z }
+pub fn main() -> u8 { let t = T { e: [1u32; 256] }
+ t.e[240] = 42
+ f(t).to_u8() }

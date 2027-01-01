@@ -1,0 +1,8 @@
+struct Bad { n: u8 }
+fn bad() -> u8 fails { Bad } { fail Bad { n: 42u8 } }
+fn run() -> u8 needs { std.tasks.Tasks } {
+    scope { let t = fork { bad()? }; match t.join() { .Ok { value } => value, .Err { error } => error.n } }
+}
+pub fn main() -> u8 {
+    provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { run() }
+}

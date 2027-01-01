@@ -1,0 +1,7 @@
+@derive(Copy)
+struct L { a: view str, k: u8 }
+fn g(l: L) -> L { let m = l
+ m }
+pub fn main() -> u8 { let s: str = "ab".clone()
+ let m = g(L { a: s, k: 40 })
+ m.k + m.a.len().to_u8() }

@@ -1,0 +1,7 @@
+// GAP: a slice given to a `move` parameter through a function value comes back as a view
+struct R { x: Vec<u64> }
+fn mpick(move a: [u64]) -> [u64] { a }
+fn mapply<T, U>(move a: T, f: fn(move T) -> U) -> U { f(move a) }
+fn main() -> u8 { let r = R { x: [42, 1] }
+ let v: Vec<u64> = [42, 1]
+ mapply(v[..], mpick)[0].to_u8() }

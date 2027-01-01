@@ -1,0 +1,4 @@
+struct P { n: u64 }
+fn P.dbl(p: P) -> P { P { n: p.n * 2 } }
+fn g(p: P) -> u64 { p.n }
+pub fn main() -> u8 { g(.dbl(P { n: 21 })).to_u8() }

@@ -1,0 +1,11 @@
+struct Record { items: Vec<u8> }
+fn fetch(r: Record) -> Option<view Record> from { r } { .Some(r) }
+fn main() -> u8 {
+    let original = Record { items: [41] }
+    if fetch(original) is .Some(rec) {
+        let saved = rec.to_owned()
+        saved.items.push(9)
+        return original.items[0] + original.items.len().to_u8()
+    }
+    0
+}

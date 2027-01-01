@@ -1,0 +1,4 @@
+fn run<R>(body: || -> R) -> R { body() }
+pub fn main() -> u8 { let n: u64 = 0
+ run(|| { n = 42 })
+ n.to_u8() }

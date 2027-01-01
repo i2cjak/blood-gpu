@@ -39,6 +39,18 @@ template<class W> D __forceinline__ void atomicCmpxchgRcxR8(W&w,int width){
  else w.ins(0xf04c0fb101);
 }
 
+// std.sync takes an Atomic apart without knowing its width, so the word of a cell must be its value.
+// Writing a narrow signed cell can leave the sign above it wrong. Put it right, and retry if another
+// thread wrote in between. The cell itself never changes here. Clobbers rax and r8.
+template<class W> D __forceinline__ void atomicSettle(W&w,int width,bool sign){
+ if(!sign||width==8)return;
+ int loop=w.n;
+ w.ins(0x488b01);                          // mov rax, [rcx]
+ w.ins(width==1?0x4c0fbec0:width==2?0x4c0fbfc0:0x4c63c0); // movsx r8, al/ax/eax
+ w.ins(0x4c39c0);w.ins(0x7407);            // cmp rax, r8; je done
+ atomicCmpxchgRcxR8(w,8);w.byte(0x75);w.byte(loop-w.n-1); // jne loop
+}
+
 template<class W> D int emitAtomic(W w,int sub,U meta){
  int width=(int)(meta&15);
  bool sign=(meta>>4)&1;
@@ -57,6 +69,7 @@ template<class W> D int emitAtomic(W w,int sub,U meta){
   else if(width==2)w.ins(0x668711);
   else if(width==4)w.ins(0x8711);
   else w.ins(0x488711);
+  if(!rawAt)atomicSettle(w,width,sign);
   if(sub==AtomicStore){w.ins(0x6a00);}
   else{w.ins(0x4889d0);atomicExtend(w,width,sign);w.byte(0x50);}
   break;
@@ -69,6 +82,7 @@ template<class W> D int emitAtomic(W w,int sub,U meta){
   else if(width==2)w.ins(0x66f00fc111);
   else if(width==4)w.ins(0xf00fc111);
   else w.ins(0xf0480fc111);
+  if(!rawAt)atomicSettle(w,width,sign);
   w.ins(0x4889d0);atomicExtend(w,width,sign);w.byte(0x50);
   break;
  case AtomicFetchAnd:
@@ -82,6 +96,7 @@ template<class W> D int emitAtomic(W w,int sub,U meta){
   atomicCmpxchgRcxR8(w,width);
   w.byte(0x75);w.byte(loop-w.n-1);         // jne loop
   atomicExtend(w,width,sign);w.byte(0x50);
+  if(!rawAt)atomicSettle(w,width,sign);
   break;}
  case AtomicCas:
   w.ins(0x58584158);w.ins(0x5859);         // pop fail, ok, r8(des), rax(exp), rcx(target)
@@ -89,6 +104,7 @@ template<class W> D int emitAtomic(W w,int sub,U meta){
   atomicCmpxchgRcxR8(w,width);
   w.ins(0x0f94c20fb6d2);                   // sete dl; movzx edx, dl (won)
   atomicExtend(w,width,sign);              // rax = prev
+  if(!rawAt&&sign&&width<8){w.byte(0x50);atomicSettle(w,width,sign);w.byte(0x58);}
   w.ins(0x4c89f94983c718);w.bump();        // rcx=r15; r15+=24; bump()
   w.ins(0x48c70102000000);                 // mov qword [rcx], 2
   w.ins(0x4889410848895110);               // mov [rcx+8],rax; mov [rcx+16],rdx

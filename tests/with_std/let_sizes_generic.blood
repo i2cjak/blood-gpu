@@ -1,0 +1,42 @@
+// A generic function passes the size of an item on for a local too, whose type only its value tells.
+fn copy<T: std.Eq>(a: Vec<T>, b: Vec<T>) -> bool {
+    let x = a
+    let y = x
+    y == b
+}
+fn order<T: std.Ord>(a: Vec<T>, b: Vec<T>) -> bool {
+    let x = a
+    x < b
+}
+struct Pair<T> { one: Vec<T>, two: Vec<T> }
+fn field<T: std.Eq>(p: Pair<T>) -> bool {
+    let x = p.one
+    std.Eq.eq(x, p.two)
+}
+// The second x is another list, and the first one is still what y holds.
+fn shadow<T: std.Eq, U: std.Eq>(a: Vec<T>, b: Vec<U>, c: Vec<T>) -> bool {
+    let x = a
+    let y = x
+    let x = b
+    y == c && x == b
+}
+// Each name hides the one its own value reads, and a method call stands between.
+fn again<T: std.Eq + std.Clone>(a: Vec<T>, b: Vec<T>) -> bool {
+    let a = a
+    let a = a.clone()
+    let a = a
+    let c: Vec<T> = a
+    let d = c
+    d == b
+}
+pub fn main() -> u8 {
+    let p: Vec<u32> = [1, 2, 3]
+    let q: Vec<u32> = [1, 2, 4]
+    let w: Vec<u64> = [7, 8]
+    if !copy(p, p) || copy(p, q) { return 1 }
+    if !order(p, q) || order(q, p) { return 2 }
+    if field(Pair<u32> { one: p.clone(), two: q.clone() }) { return 3 }
+    if !shadow(p, w, p) || shadow(p, w, q) { return 4 }
+    if !again(p, p) || again(p, q) { return 5 }
+    42
+}

@@ -1,0 +1,4 @@
+const A: [u8; 8] = { let out = [63; 8]
+ for i in 0..4 { out[i] = 7 }
+ out }
+pub fn main() -> u8 { if A[0] == 7 && A[7] == 63 { 42 } else { 1 } }

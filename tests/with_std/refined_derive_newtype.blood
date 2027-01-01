@@ -1,0 +1,12 @@
+type NZ = u64 where self != 0
+fn nz(v: u64) -> NZ { if v >= 1 { v } else { 7 } }
+@derive(Eq, Ord, Hash, Show, Copy) struct S { priv a: NZ }
+@derive(Eq, Ord, Show) struct W { s: S, o: Option<S> }
+pub fn main() -> u8 {
+ let x = S { a: nz(1) }
+ let y = S { a: nz(2) }
+ if x == y || !(x < y) || std.Hash.hash(x) == std.Hash.hash(y) { return 1 }
+ let w = W { s: x, o: .Some(y) }
+ let v = W { s: x, o: .None }
+ if w == v || "${w}" != "W { s: S { a: 1 }, o: Option.Some { value: S { a: 2 } } }" { return 2 }
+ 42 }

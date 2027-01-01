@@ -1,0 +1,5 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = move f
+ n }
+fn g(f: Fd) -> u8 { f.n }
+pub fn main() -> u8 { g(Fd { n: 42 }) }

@@ -1,0 +1,10 @@
+trait R { fn rd(b: [u8], mut at: u64) -> Self fails { E }
+ fn k(s: Self) -> u64 }
+struct E {}
+struct a.N { v: u64 }
+impl R for a.N { fn rd(b: [u8], mut at: u64) -> a.N fails { E } { at = 1
+ a.N { v: 42 } }
+ fn k(s: a.N) -> u64 { s.v } }
+pub fn main() -> u8 { let at = 0u64
+ let n = try { a.N.rd("x", mut at)? } catch { E {} => return 1 }
+ n.v.to_u8() }

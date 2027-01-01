@@ -1,0 +1,15 @@
+// std/vec.blood forwards all three operations to a slice of its items.
+fn equal<T: std.Eq>(a: Vec<T>, b: Vec<T>) -> bool { a.view_of().eq(b.view_of()) }
+fn order<T: std.Ord>(a: Vec<T>, b: Vec<T>) -> std.Ordering { a.view_of().cmp(b.view_of()) }
+fn digest<T: std.Hash>(a: Vec<T>) -> u64 { a.view_of().hash() }
+fn via_method<T: std.Hash>(a: Vec<T>) -> u64 { a.hash() }
+fn via_trait<T: std.Hash>(a: Vec<T>) -> u64 { std.Hash.hash(a) }
+fn main() -> u8 {
+    let a: Vec<u32> = [1, 2, 3]
+    let b: Vec<u32> = [1, 2, 4]
+    if !equal(a, a) || equal(a, b) || a.eq(b) { return 1 }
+    if !(order(a, b) is .Less) || !(b.cmp(a) is .Greater) { return 2 }
+    let h = digest(a)
+    if via_method(a) != h || via_trait(a) != h || h == digest(b) { return 3 }
+    42
+}

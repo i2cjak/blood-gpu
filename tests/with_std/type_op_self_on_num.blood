@@ -1,0 +1,4 @@
+trait R { fn id(s: Self) -> u8
+ fn two(s: Self) -> u8 { Self.id(s) * 2 } }
+impl R for u8 { fn id(s: u8) -> u8 { s } }
+pub fn main() -> u8 { 21u8.two() }

@@ -1,0 +1,3 @@
+linear struct L { n: u64 }
+fn mk() -> L { L { n: 1 } }
+fn main() -> u8 { let k: u64 = match mk() { L { n } => n }; k.to_u8() }

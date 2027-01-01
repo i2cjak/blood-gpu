@@ -1,0 +1,11 @@
+fn twice(s: str) -> u64 needs { std.mem.Arena } fails { std.Malformed } {
+    let c = std.ffi.CStr.from_str(s)?
+    let d = std.ffi.CStr.from_str("${s}${s}")?
+    c.len() * 100 + d.len()
+}
+pub fn main() -> u8 {
+    let n: u64 = 0
+    for i in 0..300 { n += provide { std.mem.Arena } { twice("abc${i % 10}") catch { _ => 0 } } }
+    let big = provide { std.mem.Arena } { twice("x".repeat(40000)) catch { _ => 0 } }
+    if n == 300 * 408 && big == 4080000 { 42 } else { 1 }
+}

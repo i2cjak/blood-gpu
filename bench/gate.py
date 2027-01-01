@@ -87,6 +87,8 @@ def correctness(candidate):
             print("\n".join("     " + x for x in detail), flush=True)
             failed.append(label)
 
+    placed = sp.run([sys.executable, "tests/placement.py", candidate], cwd=ROOT, stdout=sp.PIPE, stderr=sp.STDOUT, text=True)
+    report("busiest helpers side by side", placed.returncode, placed.stdout.splitlines()[-8:])
     path = BUILD / "fuzz/features-1.jsonl"
     path.unlink(missing_ok=True)
     # gpu.sh lets three checks share the card, so the fourth waits for the first to end.
@@ -321,7 +323,8 @@ def feature_cost(candidate, rounds):
     rows, bad, refused = [], [], []
     med = statistics.median
     # One server for each side: a server remembers which lexer its last program needed.
-    servers = Server(candidate), Server(candidate)
+    servers = [Server(candidate), Server(candidate)]
+    order = [0, 1]
     with tempfile.TemporaryDirectory(dir=BUILD) as work:
         folder = Path(work)
         files = V.package(folder, B.generate_rich(32, 32))
@@ -334,7 +337,7 @@ def feature_cost(candidate, rounds):
                 bad.append(f"one {name}: {info}")
                 print(f"FAIL {bad[-1]}", flush=True)
                 servers[1].close()
-                servers = servers[0], Server(candidate)
+                servers[1] = Server(candidate)
                 continue
             if ms is None:
                 refused.append(name)
@@ -352,8 +355,16 @@ def feature_cost(candidate, rounds):
                     bad.append(f"refusing one {name} takes {refusal:.2f} ms, a whole rich-1024 compile {whole:.2f} ms")
                     print(f"FAIL {bad[-1]}", flush=True)
                 continue
-            device, stages, target, i = ([], []), {}, rounds, 0
+            device, stages, target, i = ([], []), {}, rounds, LAUNCH + 3
             while len(device[1]) < target:
+                # As in measure(): one launch is a few percent faster than the next, and so may be the one that starts first.
+                if i == LAUNCH + 3:
+                    i = 0
+                    for server in servers:
+                        server.close()
+                    order.reverse()
+                    for side in order:
+                        servers[side] = Server(candidate)
                 for side in ([1, 0] if i % 2 else [0, 1]):
                     ms, info = servers[side].compile(folder / f"side{side}", inputs[side])
                     if ms is None:
@@ -364,7 +375,7 @@ def feature_cost(candidate, rounds):
                             stages.setdefault(stage, ([], []))[side].append(value)
                 i += 1
                 if len(device[1]) == target:
-                    cost, delta = slowdown(device[1], device[0]), med(device[1]) - med(device[0])
+                    cost, delta = slowdown(device[1], device[0], LAUNCH), med(device[1]) - med(device[0])
                     if target < MOST_ROUNDS and unsettled(cost, LIMITS["feature_slack"], delta, LIMITS["feature_ms"]):
                         target = min(MOST_ROUNDS, target * 2)
             # A stage that only this construct needs has no times on the plain side.

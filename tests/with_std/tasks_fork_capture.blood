@@ -1,0 +1,16 @@
+fn collect(offset: u8) -> u8 needs { std.tasks.Tasks } {
+    let input: Vec<u8> = [11u8, 27u8]
+    scope {
+        let rest: std.tasks.Task<Vec<u8>, std.tasks.NoError> = fork {
+            let output: Vec<u8> = [input[1] + offset]
+            output
+        }
+        let first = input[0]
+        let tail = std.tasks.Task.join_ok<Vec<u8>>(move rest)
+        first + tail[0]
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.tasks.Tasks = std.tasks.PoolTasks } { collect(4u8) }
+}

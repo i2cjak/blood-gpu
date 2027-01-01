@@ -1,0 +1,48 @@
+// The kernel reads the bytes of a queued send only after the call that queued them.
+fn noise(n: u64) -> u64 {
+    let sum: u64 = 0
+    for i in 0..n {
+        let v: Vec<u64> = [i, 0x5555555555555555u64, i + 1]
+        sum += v[0] & 1
+    }
+    sum
+}
+
+fn sends(listener: std.os.Fd) -> u64 needs { std.sys.Net } fails { std.sys.IoError } {
+    let opened: Option<std.sys.Uring> = match std.sys.Net.native_fd(listener) { .Some { value: nat } => std.sys.Uring.open(nat), .None => Option.None }
+    let ring: std.sys.Uring = match move opened { .Some { value: u } => u, .None => return 1000 }
+    defer { std.sys.Uring.close(move ring) }
+    let port = std.sys.Net.local_port(listener)?
+    let client = std.sys.Net.connect(std.sys.SocketAddr.localhost(port), Option.None)?
+    defer { std.sys.Net.close(move client) ?? () }
+    let server = std.sys.Net.accept(listener)?
+    defer { std.sys.Net.close(move server) ?? () }
+    let native = match std.sys.Net.native_fd(server) { .Some { value } => value, .None => return 1001 }
+    for round in 0..3 {
+        let tx = std.bytes.Bytes.new()
+        for i in 0..200 { tx.push_byte(((i * 7 + round) & 255).to_u8()) }
+        match ring.push_send(native, move tx, 5, 40 + round) {
+            .Queued { .. } => (),
+            .Full { .. } => return 1002,
+            .Empty { .. } => return 1003,
+        }
+        if noise(500) != 250 { return 1004 }
+        let _ = ring.submit_and_wait(1)
+        let done = ring.pop_cqe()
+        ring.commit_cq()
+        if !done.ok || done.user_data != 40 + round || done.res != 195 { return 1005 }
+        let got = std.bytes.Bytes.new()
+        while got.len() < 195 { let _ = std.sys.Net.recv_upto(client, mut got, 195 - got.len())? }
+        for i in 0..195 { if got.view_of()[i] != (((i + 5) * 7 + round) & 255).to_u8() { return i } }
+    }
+    2000
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Net.Live } {
+        let listener = std.sys.Net.listen(std.sys.SocketAddr.localhost(0), std.sys.ListenOptions { backlog: 8 }) catch { _ => return 1 }
+        defer { std.sys.Net.close(move listener) ?? () }
+        let code = sends(listener) catch { _ => return 2 }
+        if code == 2000 { 42 } else { (code % 40).to_u8() + 3 }
+    }
+}

@@ -1,0 +1,3 @@
+pub fn main() -> u8 { let scope = 41u8
+    let y = scope + 1
+    if y > scope { y } else { 0 } }

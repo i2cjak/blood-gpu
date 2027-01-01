@@ -1,0 +1,7 @@
+enum Err { A, B { n: u8 }, C(u8) }
+struct Oth { n: u8 }
+enum Two { A }
+fn f(x: u8) -> u8 fails { Err, Two } { if x == 1 { fail Two.A }
+ fail Err.A }
+fn main() -> u8 { let a = try { f(1)? } catch { Two.A => 40, _ => 1 }
+ a + 2 }

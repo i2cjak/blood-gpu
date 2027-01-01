@@ -1,0 +1,7 @@
+struct R { x: Vec<u64> }
+fn cplain(a: R, f: (R) -> [u64]) -> [u64] { f(a) }
+fn mk() -> R { R { x: [42, 1] } }
+fn main() -> u8 { let r = R { x: [42, 1] }
+ let v: Vec<u64> = [42, 1]
+ cplain(r, |a: R| -> [u64] { let k = mk()
+ k.x[..] })[0].to_u8() }

@@ -1,0 +1,5 @@
+@inline(never)
+fn on(body: || -> ()) { body() }
+pub fn main() -> u8 { let n: u64 = 0
+ on(|| { n = 42 })
+ n.to_u8() }

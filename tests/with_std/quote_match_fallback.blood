@@ -1,0 +1,19 @@
+fn q(mut b: std.meta.Builder, x: std.meta.Expr, decode: Vec<std.meta.MatchArm>) -> std.meta.Expr {
+    quote { match $x { ..$decode, _ => std.Option.None } }
+}
+fn main() -> u8 {
+    let target = std.meta.Def { id: 7 }
+    let b = std.meta.builder(std.meta.Schema { target, trait_def: target, defs: [], types: [], implemented: [], uses: [] })
+    let x = std.meta.param(mut b, 0)
+    let key = std.meta.push_pat(mut b, .Lit { lit: .U8 { value: 1 } })
+    let decode: Vec<std.meta.MatchArm> = [std.meta.arm(mut b, key, x)]
+    let y = q(mut b, x, decode)
+    let .Quoted { expr, .. } = b.exprs[y.id] else { return 1 }
+    let .Match { scrutinee, arms } = b.exprs[expr.id] else { return 2 }
+    if scrutinee.id != x.id || decode.len() != 1 || arms.len() != 2 { return 3 }
+    if arms[0].pat.id != key.id || arms[0].body.id != x.id { return 4 }
+    if arms[1].has_guard || !(b.pats[arms[1].pat.id] is .Wildcard) { return 5 }
+    let .Quoted { expr: fallback, .. } = b.exprs[arms[1].body.id] else { return 6 }
+    let .EnumInit { ty, variant, fields, .. } = b.exprs[fallback.id] else { return 7 }
+    if ty.id == 7734937836434371375u64 && variant == "None" && fields.len() == 0 { 42 } else { 8 }
+}

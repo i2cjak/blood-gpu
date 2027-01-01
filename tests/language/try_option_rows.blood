@@ -1,0 +1,13 @@
+struct Low { at: u64 }
+struct High { at: u64 }
+linear struct Lock { n: u64 }
+fn free(move l: Lock) fails { Low, High } {
+    let Lock { n } = l
+    if n < 3 { fail Low { at: n } }
+    if n > 9 { fail High { at: n } }
+}
+fn quiet(move l: Lock) -> u8 {
+    let r: Option<()> = try free(move l)
+    if r is .Some(_) { 1 } else { 0 }
+}
+fn main() -> u8 { 40 + quiet(Lock { n: 1 }) + quiet(Lock { n: 5 }) * 2 + quiet(Lock { n: 10 }) }

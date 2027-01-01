@@ -1,0 +1,5 @@
+pub fn main() -> u8 { let vx = std.simd.f32x4.splat(2.5f32)
+ let v = std.simd.f32x4.from_array([1.0f32, 2.0f32, 3.0f32, 4.0f32])
+ let base: u64 = 0
+ base += (~(v <= vx).bitmask()).trailing_zeros().to_u64()
+ if base == 2 { 42 } else { 1 } }

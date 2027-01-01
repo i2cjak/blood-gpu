@@ -1,0 +1,5 @@
+struct R { x: Vec<u64> }
+fn capply<T, U>(a: T, f: (T) -> U) -> U { f(a) }
+fn main() -> u8 { let r = R { x: [42, 1] }
+ let v: Vec<u64> = [42, 1]
+ capply(r, |a: R| -> [u64] { return a.x[..] })[0].to_u8() }

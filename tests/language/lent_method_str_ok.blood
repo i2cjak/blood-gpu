@@ -1,0 +1,5 @@
+struct S { a: str, n: u64 }
+fn S.f(mut s: S, x: str) { s.n = x.len() }
+pub fn main() -> u8 { let s = S { a: "abc", n: 0 }
+ s.f(s.a)
+ s.n.to_u8() }

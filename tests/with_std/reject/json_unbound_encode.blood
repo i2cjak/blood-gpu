@@ -1,0 +1,2 @@
+fn enc<T>(x: T) -> str { std.json.encode(x) }
+fn main() -> u8 { enc(42u8).len.to_u8() }

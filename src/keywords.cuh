@@ -4,7 +4,7 @@
 // A word listed here is not reserved: the parser decides where it is a name.
 #define KEYWORDS X(_)X(assert)X(bool)X(break)X(catch)X(continue)X(defer)X(derive)X(else)X(enum)X(errdefer)\
  X(fail)X(fails)X(false)X(fn)X(for)X(from)X(if)X(in)X(is)X(layer)X(let)X(linear)X(loop)X(match)X(move)X(mut)\
- X(namespace)X(const)X(type)X(where)X(requires)X(ensures)X(trait)X(impl)X(buf)X(Self)X(intrinsic)X(needs)X(priv)X(prop)X(provide)X(pub)X(quote)X(return)X(service)X(std)X(struct)X(test)X(true)X(try)X(view)X(while)X(recur)X(region)X(self)X(bundle)
+ X(namespace)X(const)X(type)X(where)X(requires)X(ensures)X(trait)X(impl)X(buf)X(Self)X(intrinsic)X(needs)X(priv)X(prop)X(provide)X(pub)X(quote)X(return)X(service)X(std)X(struct)X(test)X(true)X(try)X(view)X(while)X(recur)X(region)X(self)X(bundle)X(scope)X(fork)
 namespace keyword {
 constexpr int Longest=9;
 // Up to eight bytes of a word, little-endian, with the ninth folded into the length byte's place

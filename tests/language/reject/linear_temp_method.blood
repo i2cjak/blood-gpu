@@ -1,0 +1,4 @@
+linear struct L { n: u64 }
+fn mk() -> L { L { n: 1 } }
+fn L.read(a: L) -> u64 { a.n }
+fn main() -> u8 { let k: u64 = mk().read(); k.to_u8() }

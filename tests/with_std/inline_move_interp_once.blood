@@ -1,0 +1,8 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = f; n }
+fn eat(move v: Vec<u8>) -> u8 { v[0] }
+struct Bad { n: u8 }
+@inline
+fn two(f: || -> u8) -> str { "${f()}" }
+fn main() -> u8 { let v: Vec<u8> = [42]
+ two(|| eat(move v)).len.to_u8() + 40 }

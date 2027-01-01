@@ -890,6 +890,9 @@ def render_markdown(report: dict[str, Any]) -> str:
         )
     lines.append("")
 
+    lines.append("Blood 0.0.26 assigns the host quote definition ID `7734937836434371375` to `std.Option`. Recheck it with `tests/with_std/quote_enum_record.blood` whenever the reference version changes.")
+    lines.append("")
+
     # Suite scorecard
     lines.append("## 1. Suite Scorecard")
     lines.append("")

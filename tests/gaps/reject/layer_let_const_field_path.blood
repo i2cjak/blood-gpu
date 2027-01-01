@@ -1,0 +1,7 @@
+// GAP: the let of a layer reads a field of a const that is named through its namespace
+service C { fn get() -> u64 }
+struct P { n: u64 }
+pub const app.sub.KP: P = P { n: 5 }
+layer L: C { let a: u64 = app.sub.KP.n
+ fn get() -> u64 { a } }
+fn main() -> u8 { provide { L } { C.get() }.to_u8() }

@@ -1,0 +1,2 @@
+struct G { a: u64 = 1 2 }
+pub fn main() -> u8 { 42 }

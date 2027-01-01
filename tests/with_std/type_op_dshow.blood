@@ -1,0 +1,4 @@
+@derive(Show) struct N { v: u8 }
+pub fn main() -> u8 { let t = ""
+ N.show(N { v: 1 }, mut t)
+ t.len().to_u8() + 32 }

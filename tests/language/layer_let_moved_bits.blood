@@ -1,0 +1,5 @@
+service C { fn get() -> u64 }
+fn size(move s: u64) -> u64 { s + 1 }
+layer L(move k: u64): C { let a: u64 = size(move k)
+ fn get() -> u64 { a + k } }
+pub fn main() -> u8 { provide { L(20) } { C.get().to_u8() } }

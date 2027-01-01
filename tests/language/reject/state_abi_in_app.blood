@@ -1,0 +1,2 @@
+fn lo<T>() -> u64 = @intrinsic("state_abi_lo")
+fn main() -> u8 { lo<u64>().to_u8() }

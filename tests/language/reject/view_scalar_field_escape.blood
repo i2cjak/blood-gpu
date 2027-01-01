@@ -1,0 +1,9 @@
+struct R { text: str, row: u8 }
+fn peek(r: view R) -> view R { r }
+fn leak(fallback: view R) -> view R {
+    let r = R { text: "s", row: 42 }
+    let v: view R = peek(r)
+    v
+}
+fn main() -> u8 { let other = R { text: "s", row: 1 }
+    leak(other).row }

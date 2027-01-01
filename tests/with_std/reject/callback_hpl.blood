@@ -1,0 +1,7 @@
+struct R { x: Vec<u64> }
+fn all(a: R) -> [u64] { a.x[..] }
+struct H { k: u64 }
+fn main() -> u8 { let r = R { x: [42, 1] }
+ let v: Vec<u64> = [42, 1]
+ let h = H { k: 1 }
+ h.pl(r, all)[0].to_u8() }

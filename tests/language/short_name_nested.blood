@@ -1,0 +1,5 @@
+struct P { n: u64 }
+fn P.of(n: u64) -> Option<P> { .Some(P { n }) }
+fn P.mk(n: u64) -> P { P { n } }
+fn g(p: Option<P>) -> u64 { match p { .Some(q) => q.n, .None => 1 } }
+pub fn main() -> u8 { g(.Some(.mk(42))).to_u8() }

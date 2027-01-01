@@ -1,0 +1,4 @@
+// GAP: an argument given twice, as in `@Show(a: 1, a: 2)`. Blood: duplicate_definition
+trait Show { fn show(x: Self) -> u8 }
+struct A { @Show(a: 1, a: 2) n: u8 }
+pub fn main() -> u8 { 42 }

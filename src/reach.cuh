@@ -206,6 +206,7 @@ KERNEL void followReferences(Job g,int base,ReachGraph graph,ReachList list,Reac
      int id=list.ids[j];
      if(checks.failed(g,id))continue;
      if(!g.d[id].hasBody()){if(!(g.d[id].flags&NeedClone))g.r->reduce(8,0);continue;}
+     if(g.d[id].flags&WorkerBinding)atomicOr(&g.r->features,ReachedWorker);
      checks.check(g,base,id,0,1);
      if(g.d[id].tag==Layer){
        int ops=g.d[id].ops;

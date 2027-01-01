@@ -1,0 +1,6 @@
+// CATEGORY: traits
+trait St { fn st(v: Self) -> u64 }
+impl St for u64 { fn st(v: Self) -> u64 { v } }
+impl<A: St, B: St> St for (A, B) { fn st(v: Self) -> u64 { St.st(v.0) + St.st(v.1) } }
+impl<C: St, E: St> St for (C, E) { fn st(v: Self) -> u64 { St.st(v.0) * St.st(v.1) } }
+pub fn main() -> u8 { St.st((1u64, 2u64)).to_u8() }

@@ -1,0 +1,7 @@
+// GAP: a compound assignment to a field that is a vector is refused
+struct One { v: simd<i32, 4> }
+pub fn main() -> u8 {
+    let one = One { v: std.simd.i32x4.splat(40) }
+    one.v += std.simd.i32x4.splat(2)
+    one.v.lane(0).to_u8()
+}

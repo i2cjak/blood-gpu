@@ -1,0 +1,6 @@
+pub fn main() -> u8 {
+    let n: u32 = 3
+    let v = std.simd.u32x4.splat(1)
+    let x: u32 = n + v
+    x.to_u8()
+}

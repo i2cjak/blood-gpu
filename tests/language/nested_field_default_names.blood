@@ -1,0 +1,13 @@
+namespace metrics
+const amount: u8 = 40u8
+pub struct Insets { pub left: u8 = amount }
+
+namespace tui
+fn extra() -> u8 { 2u8 }
+pub struct Overlay { pub padding: metrics.Insets = metrics.Insets {}, pub offset: u8 = extra() }
+
+namespace tui.kit
+const amount: u8 = 5u8
+fn extra() -> u8 { 9u8 }
+fn modal(options: tui.Overlay = tui.Overlay {}) -> u8 { options.padding.left + options.offset }
+pub fn main() -> u8 { modal() }

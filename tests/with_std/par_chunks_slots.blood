@@ -1,0 +1,16 @@
+struct Slot { out: Vec<str>, n: u64 }
+fn go() -> u64 needs { std.tasks.Tasks } {
+    let next = std.sync.Atomic.new<u64>(0u64)
+    let slots: Vec<Slot> = [Slot { out: [], n: 1 }, Slot { out: [], n: 2 }, Slot { out: [], n: 3 }]
+    std.tasks.par_for_chunks_mut<Slot>(mut slots[1..3], 1, |i: u64, mut part: [Slot]| -> () {
+        loop { let k = next.fetch_add(1, std.sync.Ordering.Relaxed)
+            if k >= 20 { break }
+            part[0].out.push("item${k}") }
+        part[0].n += i * 10
+    })
+    let total: u64 = 0
+    for s in slots { total += s.out.len()
+        for o in s.out { total += o.len() } }
+    total * 1000 + slots[0].n * 100 + slots[1].n + slots[2].n + slots[0].out.len()
+}
+pub fn main() -> u8 { provide { std.tasks.PoolTasks } { if go() == 130115 { 42 } else { 1 } } }

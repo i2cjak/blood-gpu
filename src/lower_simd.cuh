@@ -30,39 +30,39 @@ template<class L> D __noinline__ bool lowerSimd(L&l,Decl&d,int token){
   }
   if(l.eq(token,"simd_splat")){
    if(n!=1||p[0]!=Bool||r!=vty||d.muts){l.fail(4,token);return true;}
-   l.emit(Push,0,full);l.emit(Num::Intrinsic,U64,Num::WrapMul);return true;
+   l.put(Push,0,full);l.put(Num::Intrinsic,U64,Num::WrapMul);return true;
   }
   if(l.eq(token,"simd_from_array")){
    if(n!=1||!t.isArray(p[0])||t.a(p[0])!=Bool||t.b(p[0])!=lanes||r!=vty||d.muts){l.fail(4,token);return true;}
-   l.emit(Push,0,0);l.emit(SimdOp,SimdFromArray,meta);
-   l.emit(Push,0,0);l.emit(Push,0,0);l.emit(SimdOp,SimdSplat,meta);
-   l.emit(SimdOp,SimdEq,meta);l.emit(Push,0,full);l.emit('^',U64);return true;
+   l.put(Push,0,0);l.put(SimdOp,SimdFromArray,meta);
+   l.put(Push,0,0);l.put(Push,0,0);l.put(SimdOp,SimdSplat,meta);
+   l.put(SimdOp,SimdEq,meta);l.put(Push,0,full);l.put('^',U64);return true;
   }
   if(l.eq(token,"simd_to_array")){
    if(n!=1||p[0]!=vty||!t.isArray(r)||t.a(r)!=Bool||t.b(r)!=lanes||d.muts){l.fail(4,token);return true;}
-   l.emit(Push,0,1);l.emit(Push,0,0);l.emit(SimdOp,SimdSplat,meta);
-   l.emit(Push,0,0);l.emit(Push,0,0);l.emit(SimdOp,SimdSplat,meta);
-   l.emit(Push,0,0);l.emit(SimdOp,SimdSelect,meta);
-   l.emit(SimdOp,SimdToArray,meta);return true;
+   l.put(Push,0,1);l.put(Push,0,0);l.put(SimdOp,SimdSplat,meta);
+   l.put(Push,0,0);l.put(Push,0,0);l.put(SimdOp,SimdSplat,meta);
+   l.put(Push,0,0);l.put(SimdOp,SimdSelect,meta);
+   l.put(SimdOp,SimdToArray,meta);return true;
   }
   if(l.eq(token,"simd_lane")){
    if(n!=2||p[0]!=vty||p[1]!=U64||r!=Bool||d.muts){l.fail(4,token);return true;}
-   int old=l.live,idx=l.bind(-1,U64);l.emit(Store,idx);
-   l.emit(Push,0,1);l.emit(Push,0,0);l.emit(SimdOp,SimdSplat,meta);
-   l.emit(Push,0,0);l.emit(Push,0,0);l.emit(SimdOp,SimdSplat,meta);
-   l.emit(Push,0,0);l.emit(SimdOp,SimdSelect,meta);
-   l.emit(Load,idx);l.emit(SimdOp,SimdLane,meta);l.live=old;return true;
+   int old=l.live,idx=l.bind(-1,U64);l.put(Store,idx);
+   l.put(Push,0,1);l.put(Push,0,0);l.put(SimdOp,SimdSplat,meta);
+   l.put(Push,0,0);l.put(Push,0,0);l.put(SimdOp,SimdSplat,meta);
+   l.put(Push,0,0);l.put(SimdOp,SimdSelect,meta);
+   l.put(Load,idx);l.put(SimdOp,SimdLane,meta);l.live=old;return true;
   }
   l.fail(5,token);return true;
  }
 
  if(isSimdRot){
   if((eb!=4&&eb!=8)||floating(elem)||(p[1]!=U32&&p[1]!=U64)||r!=vty||d.muts){l.fail(4,token);return true;}
-  l.emit(Push,0,0);l.emit(SimdOp,l.eq(token,"rotate_left")?SimdRotl:SimdRotr,meta);return true;
+  l.put(Push,0,0);l.put(SimdOp,l.eq(token,"rotate_left")?SimdRotl:SimdRotr,meta);return true;
  }
  if(l.eq(token,"simd_splat")){
   if(n!=1||p[0]!=elem||r!=vty||d.muts){l.fail(4,token);return true;}
-  l.emit(Push,0,0);l.emit(SimdOp,SimdSplat,meta);return true;
+  l.put(Push,0,0);l.put(SimdOp,SimdSplat,meta);return true;
  }
  if(l.eq(token,"simd_load")||l.eq(token,"simd_load_slice")){
   if(n!=2||!t.isSlice(p[0])||p[1]!=U64||r!=vty||d.muts){l.fail(4,token);return true;}
@@ -72,7 +72,7 @@ template<class L> D __noinline__ bool lowerSimd(L&l,Decl&d,int token){
    if(l.eq(token,"simd_load")&&se==Byte)loadMeta=simdMeta(nbytes,1,false,false);
    else{l.fail(4,token);return true;}
   }
-  l.emit(Push,0,0);l.emit(SimdOp,SimdLoad,loadMeta);return true;
+  l.put(Push,0,0);l.put(SimdOp,SimdLoad,loadMeta);return true;
  }
  if(l.eq(token,"simd_store")||l.eq(token,"simd_store_slice")){
   if(n!=3||p[0]!=vty||!t.isSlice(p[1])||p[2]!=U64||r!=Unit){l.fail(4,token);return true;}
@@ -83,66 +83,66 @@ template<class L> D __noinline__ bool lowerSimd(L&l,Decl&d,int token){
    else{l.fail(4,token);return true;}
   }
   if(d.muts&2){
-   int lat=l.bind(-1,U64);l.emit(Store,lat);l.emit(LoadInd);l.emit(Load,lat);
+   int lat=l.bind(-1,U64);l.put(Store,lat);l.put(LoadInd);l.put(Load,lat);
   }
-  l.emit(SimdOp,SimdStore,storeMeta);return true;
+  l.put(SimdOp,SimdStore,storeMeta);return true;
  }
  if(l.eq(token,"simd_select")){
   int mty=t.make(SimdOf,Bool,lanes);
   if(n!=3||p[0]!=mty||p[1]!=vty||p[2]!=vty||r!=vty||d.muts){l.fail(4,token);return true;}
-  l.emit(Push,0,0);l.emit(SimdOp,SimdSelect,meta);return true;
+  l.put(Push,0,0);l.put(SimdOp,SimdSelect,meta);return true;
  }
  if(l.eq(token,"simd_to_array")){
   if(n!=1||p[0]!=vty||!t.isArray(r)||t.a(r)!=elem||t.b(r)!=lanes||d.muts){l.fail(4,token);return true;}
-  l.emit(SimdOp,SimdToArray,meta);return true;
+  l.put(SimdOp,SimdToArray,meta);return true;
  }
  if(l.eq(token,"simd_from_array")){
   if(n!=1||!t.isArray(p[0])||t.a(p[0])!=elem||t.b(p[0])!=lanes||r!=vty||d.muts){l.fail(4,token);return true;}
-  l.emit(Push,0,0);l.emit(SimdOp,SimdFromArray,meta);return true;
+  l.put(Push,0,0);l.put(SimdOp,SimdFromArray,meta);return true;
  }
  if(l.eq(token,"simd_lane")){
   if(n!=2||p[0]!=vty||p[1]!=U64||r!=elem||d.muts){l.fail(4,token);return true;}
-  l.emit(SimdOp,SimdLane,meta);return true;
+  l.put(SimdOp,SimdLane,meta);return true;
  }
  if(l.eq(token,"simd_swizzle")){
   if(n!=2||eb!=1||p[0]!=vty||p[1]!=vty||r!=vty||d.muts){l.fail(4,token);return true;}
-  l.emit(Push,0,0);l.emit(SimdOp,SimdSwizzle,meta);return true;
+  l.put(Push,0,0);l.put(SimdOp,SimdSwizzle,meta);return true;
  }
  if(l.eq(token,"simd_alignr")){
   if(n!=3||eb!=1||p[0]!=vty||p[1]!=vty||p[2]!=U32||r!=vty||d.muts){l.fail(4,token);return true;}
-  l.emit(Push,0,0);l.emit(SimdOp,SimdAlignr,meta);return true;
+  l.put(Push,0,0);l.put(SimdOp,SimdAlignr,meta);return true;
  }
  if(l.eq(token,"simd_widen_u8")){
   if(n!=1||elem!=I16||lanes!=16||t.kind(p[0])!=SimdOf||t.a(p[0])!=Byte||t.b(p[0])!=16||d.muts){l.fail(4,token);return true;}
-  l.emit(Push,0,0);l.emit(SimdOp,SimdWidenU8,meta);return true;
+  l.put(Push,0,0);l.put(SimdOp,SimdWidenU8,meta);return true;
  }
  if(l.eq(token,"simd_sat_add")||l.eq(token,"simd_sat_sub")){
   if(n!=2||(eb!=1&&eb!=2)||nbytes<16||p[0]!=vty||p[1]!=vty||r!=vty||d.muts){l.fail(5,token);return true;}
-  l.emit(Push,0,0);l.emit(SimdOp,l.eq(token,"simd_sat_add")?SimdSatAdd:SimdSatSub,meta);return true;
+  l.put(Push,0,0);l.put(SimdOp,l.eq(token,"simd_sat_add")?SimdSatAdd:SimdSatSub,meta);return true;
  }
  if(l.eq(token,"simd_reduce_add")){
   if(n!=1||p[0]!=vty||r!=elem||d.muts){l.fail(4,token);return true;}
-  l.emit(SimdOp,SimdReduceAdd,meta);return true;
+  l.put(SimdOp,SimdReduceAdd,meta);return true;
  }
  if(l.eq(token,"simd_popcount")){
   if(n!=1||floating(elem)||p[0]!=vty||r!=vty||d.muts){l.fail(4,token);return true;}
-  l.emit(Push,0,0);l.emit(SimdOp,SimdPopcount,meta);return true;
+  l.put(Push,0,0);l.put(SimdOp,SimdPopcount,meta);return true;
  }
  if(l.eq(token,"simd_fma")){
   if(n!=3||!floating(elem)||p[0]!=vty||p[1]!=vty||p[2]!=vty||r!=vty||d.muts){l.fail(4,token);return true;}
-  if(elem==F16){l.emit(Push,0,0);l.emit(SimdOp,SimdFma,meta);return true;}
+  if(elem==F16){l.put(Push,0,0);l.put(SimdOp,SimdFma,meta);return true;}
   int old=l.live,rc=l.bind(-1,vty);
-  l.emit(Store,rc);l.emit(Push,0,0);l.emit(SimdOp,SimdMul,meta);
-  l.emit(Load,rc);l.emit(Push,0,0);l.emit(SimdOp,SimdAddU8,meta);
+  l.put(Store,rc);l.put(Push,0,0);l.put(SimdOp,SimdMul,meta);
+  l.put(Load,rc);l.put(Push,0,0);l.put(SimdOp,SimdAddU8,meta);
   l.live=old;return true;
  }
  if(l.eq(token,"simd_madd")){
   if(n!=2||elem!=I32||(lanes!=4&&lanes!=8)||t.kind(p[0])!=SimdOf||t.a(p[0])!=I16||t.b(p[0])!=lanes*2||p[1]!=p[0]||d.muts){l.fail(4,token);return true;}
-  l.emit(Push,0,0);l.emit(SimdOp,SimdMadd,meta);return true;
+  l.put(Push,0,0);l.put(SimdOp,SimdMadd,meta);return true;
  }
  if(l.eq(token,"simd_sdot")){
   if(n!=3||elem!=I32||lanes!=4||p[0]!=vty||t.kind(p[1])!=SimdOf||t.a(p[1])!=I8||t.b(p[1])!=16||p[2]!=p[1]||d.muts){l.fail(4,token);return true;}
-  l.emit(Push,0,0);l.emit(SimdOp,SimdSdot,meta);return true;
+  l.put(Push,0,0);l.put(SimdOp,SimdSdot,meta);return true;
  }
  if(l.eq(token,"simd_bitmask")||l.eq(token,"simd_movemask")){
   if(n!=1||elem!=Bool||(r!=U32&&r!=U64)||d.muts){l.fail(4,token);return true;}
@@ -198,6 +198,12 @@ template<class L> D __noinline__ int simdBuiltin(L&l,int ty,int name){
  return f>=0&&!(f<l.base&&l.d[f].failure)&&!(l.d[f].flags&Priv)&&l.d[f].tag==Fn&&l.d[f].count>=1&&l.d[f].types[0]==ty?f:-1;
 }
 
+// The number or bool on top of the stack -> a vector ty with it in every lane.
+template<class L> D __noinline__ void simdSpread(L&l,int ty){
+ int elem=l.types.a(ty),lanes=l.types.b(ty);
+ if(elem==Bool){l.emit(Push,0,lanes==64?~0ull:(1ull<<lanes)-1ull);l.emit('*',U64);return;}
+ int eb=widthOf(elem);l.emit(Push,0,0);l.emit(SimdOp,SimdSplat,simdMeta(eb*lanes,eb,isSigned(elem),floating(elem)));}
+// An operation on the vector ty, which is on the stack. Without rhsNode its right operand is there too.
 template<class L> D __noinline__ int simdOperation(L&l,int op,int ty,int rhsNode,int x){
  int elem=l.types.a(ty),lanes=l.types.b(ty);
  int eb=elem==Bool?1:number(elem)?widthOf(elem):0;
@@ -219,12 +225,13 @@ template<class L> D __noinline__ int simdOperation(L&l,int op,int ty,int rhsNode
   if(nbytes!=4&&nbytes!=8&&nbytes!=16&&nbytes!=32&&nbytes!=64){l.fail(5,x);return Bottom;}
   l.emit(Push,0,0);l.emit(SimdOp,SimdNot,meta);return ty;
  }
- int rty=l.under(l.lower(rhsNode,elem!=Bool&&l.bare(rhsNode)?elem:0));
+ int start=l.h->no,rty=rhsNode?l.under(l.lower(rhsNode,elem!=Bool&&l.bare(rhsNode)?elem:0)):ty;
+ // Numbers without a type, as in v / (1 + 1), are lowered again with that of the lanes, for checkDivisor.
+ if(loose(rty)&&elem!=Bool){l.h->no=start;rty=l.under(l.lower(rhsNode,elem));}
  if(rty!=ty){
-  if(elem!=Bool&&rty==elem){
-   if(op=='/'||op=='%')l.checkDivisor(rhsNode,elem,x);
-   l.emit(Push,0,0);l.emit(SimdOp,SimdSplat,meta);}
-  else{l.fail(4,x);return Bottom;}
+  if(l.types.kind(rty)==SimdOf||!l.agree(elem,rty)){l.fail(4,x);return Bottom;}
+  if(op=='/'||op=='%')l.checkDivisor(rhsNode,elem,x);
+  simdSpread(l,ty);
  }
  if(elem==Bool){
   if(op=='|'||op=='&'||op=='^'){l.emit(op,U64);return ty;}
@@ -241,10 +248,14 @@ template<class L> D __noinline__ int simdOperation(L&l,int op,int ty,int rhsNode
   l.emit(Load,rb);l.emit(Load,ra);l.emit(SimdOp,SimdLtU8,meta);
   if(op==Le){l.emit(Push,0,full);l.emit('^',U64);}
   return mty;}
+ if(op==Le||op==Ge){ // floats: neither holds beside a NaN
+  int rb=l.bind(-1,ty),ra=l.bind(-1,ty);l.emit(Store,rb);l.emit(Store,ra);
+  l.emit(Load,op==Le?ra:rb);l.emit(Load,op==Le?rb:ra);l.emit(SimdOp,SimdLtU8,meta);
+  l.emit(Load,ra);l.emit(Load,rb);l.emit(SimdOp,SimdEq,meta);l.emit('|',U64);return mty;}
  if(op=='+'){l.emit(Push,0,0);l.emit(SimdOp,SimdAddU8,checked);return ty;}
  if(op=='-'){l.emit(Push,0,0);l.emit(SimdOp,SimdSub,checked);return ty;}
  if(op=='*'){l.emit(Push,0,0);l.emit(SimdOp,SimdMul,checked);return ty;}
- if(op=='/'&&floating(elem)){l.emit(Push,0,0);l.emit(SimdOp,SimdDiv,meta);return ty;}
+ if((op=='/'||op=='%')&&floating(elem)){l.emit(Push,0,0);l.emit(SimdOp,op=='/'?SimdDiv:SimdRem,meta);return ty;}
  if(!floating(elem)){
   if(op=='/'||op=='%'){l.emit(Push,0,0);l.emit(SimdOp,op=='/'?SimdDiv:SimdRem,meta);return ty;}
   if(op=='|'){l.emit(Push,0,0);l.emit(SimdOp,SimdBitOr,meta);return ty;}
@@ -255,3 +266,9 @@ template<class L> D __noinline__ int simdOperation(L&l,int op,int ty,int rhsNode
  }
  l.fail(4,x);return Bottom;
 }
+// number op vector: the left value has type left, the vector ty lies above it.
+template<class L> D __noinline__ int simdNumberLeft(L&l,int op,int left,int ty,int x){
+ int elem=l.types.a(ty);
+ if(l.types.kind(left)==SimdOf||!l.agree(elem,left)){l.fail(4,x);return Bottom;}
+ int old=l.live,right=l.bind(-1,ty);l.emit(Store,right);simdSpread(l,ty);l.emit(Load,right);l.live=old;
+ return simdOperation(l,op,ty,0,x);}

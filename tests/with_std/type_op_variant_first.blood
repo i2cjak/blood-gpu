@@ -1,0 +1,4 @@
+trait Z { fn go(v: u8) -> Self }
+enum E { go2(u8), B }
+impl Z for E { fn go(v: u8) -> E { E.B } }
+pub fn main() -> u8 { match E.go(1) { .B => 42, _ => 1 } }

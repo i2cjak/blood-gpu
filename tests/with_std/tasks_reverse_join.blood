@@ -1,0 +1,11 @@
+pub fn main() -> u8 {
+    provide { std.tasks.Tasks = std.tasks.PoolTasks } {
+        scope {
+            let tens = fork { 4u8 }
+            let units = fork { 2u8 }
+            let low = units.join_ok()
+            let high = tens.join_ok()
+            high * 10u8 + low
+        }
+    }
+}

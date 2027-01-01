@@ -1,0 +1,6 @@
+struct P { v: Vec<u64>, w: Vec<u64>, n: u64 }
+fn f(mut p: P, b: [u64]) { let o = std.mem.replace(mut p.w, [1])
+ p.n = b[0] + o[0] }
+pub fn main() -> u8 { let p = P { v: [1], w: [21], n: 0 }
+ f(mut p, p.w)
+ p.n.to_u8() }

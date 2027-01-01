@@ -1,0 +1,17 @@
+linear struct Held { xs: Vec<u64> }
+fn main() -> u8 {
+    let id = std.hot.try_box_new<Held>(Held { xs: [40] })
+    match move id {
+        .Ok(raw) => {
+            let .Some(h) = std.hot.try_box_take<Held>(raw) else { return 1 }
+            h.xs.push(2)
+            let left = std.hot.try_box_put<Held>(raw, move h)
+            match move left { .Some(h) => { let Held { xs } = move h
+                return 2 }, .None => () }
+            let Held { xs } = std.hot.box_into_inner<Held>(raw)
+            (xs[0] + xs[1]).to_u8()
+        },
+        .Err(h) => { let Held { xs } = move h
+            3 },
+    }
+}

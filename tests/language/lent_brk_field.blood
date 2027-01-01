@@ -1,0 +1,4 @@
+struct I { id: str, p: str }
+fn f(items: [I], c: str) -> u64 { let n: str = loop (k: u64 = 0) { if k >= items.len { break "" } else if items[k].id == c { break items[k].p } else { continue(k + 1) } }
+ n.len() }
+pub fn main() -> u8 { f([I { id: "a", p: "xyz" }], "a").to_u8() }

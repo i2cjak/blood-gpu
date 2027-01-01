@@ -1,0 +1,19 @@
+struct Bad { }
+linear struct H { n: u64 }
+fn shut(move h: H) -> u64 { let H { n } = move h
+ n }
+@inline
+fn lock<R>(a: u64, body: |u64| -> R fails E) -> R fails E { body(a)? }
+@inline
+fn first<R>(body: |u64| -> R fails E, move s: str) -> R fails E { let r = body(s.len())?
+ r }
+@inline
+fn hold(a: u64, v: str, body: |u64| -> u64) -> u64 { body(a) + v.len() }
+@inline
+fn eaten<R>(body: |u64| -> R fails E, move s: str) -> R fails E { let n = eat(move s)
+ body(n)? }
+fn eat(move s: str) -> u64 { s.len() }
+fn f(move v: str) -> u64 { try { lock<u64>(3, { q => lock<u64>(q, { z => let k = eat(move v)
+ if z > 2 { fail Bad { } }
+ k }) }) } catch { Bad { } => v.len() } }
+fn main() -> u8 { (f("a") * 42).to_u8() }

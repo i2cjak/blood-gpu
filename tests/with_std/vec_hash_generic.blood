@@ -1,0 +1,10 @@
+// A Vec as a key: its hash goes through the slice behind it.
+fn code<T: std.Hash>(a: T) -> u64 { std.Hash.hash(a) }
+fn find(m: std.Map<Vec<u8>, u64>, k: Vec<u8>) -> u64 { try { m.get(k)? } catch { std.NotFound { .. } => 0u64 } }
+pub fn main() -> u8 {
+    let m: std.Map<Vec<u8>, u64> = std.Map.new()
+    m.insert([1u8, 2], 40)
+    m.insert([3u8], 2)
+    let sum = find(m, [1u8, 2]) + find(m, [3u8]) + find(m, [9u8])
+    if code<Vec<u64>>([1, 2]) == code<Vec<u64>>([1, 2]) && code<Vec<u64>>([1, 2]) != code<Vec<u64>>([2, 1]) { sum.to_u8() } else { 1 }
+}

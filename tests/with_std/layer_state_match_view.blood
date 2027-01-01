@@ -1,0 +1,19 @@
+linear struct Box { v: u8 }
+struct P { a: Vec<u8>, n: u8 }
+fn mk(x: u8) -> Box { Box { v: x } }
+fn shut(move b: Box) { let Box { v } = move b }
+fn vec(x: u8) -> Vec<u8> { [x, 2] }
+fn rec(x: u8) -> P { P { a: [x], n: x } }
+fn eat(move v: Vec<u8>) -> u8 { v[0] }
+fn eatp(move p: P) -> u8 { p.n }
+fn see(v: Vec<u8>) -> u8 { v[0] }
+fn seeb(b: Box) -> u8 { b.v }
+service Hub { fn sub(x: u8) -> u8 }
+service Get { fn all() -> Vec<u8> }
+enum O { A(Vec<u8>), B }
+fn mo(x: u8) -> O { .A([x]) }
+layer L(c: u8): Hub {
+ let s: O = mo(c)
+ fn sub(x: u8) -> u8 { match s { .A(v) => v[0], .B => 1 } }
+}
+fn main() -> u8 { provide { L(42) } { Hub.sub(2) } }

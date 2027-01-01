@@ -1,0 +1,14 @@
+// Deterministic forks runs 1.. before running 0. Pool callback order is unspecified.
+fn print_word(s: str) needs { std.sys.Stdio } {
+    std.sys.Stdio.write_out(s) ?? return
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } {
+        let words: Vec<str> = ["a", "b", "c"]
+        std.tasks.par_for(words.view_of(), |s: str| -> () { print_word(s) })
+        std.tasks.parallel_for(0u64, |_i: u64| -> () { assert false })
+        std.tasks.parallel_for(3u64, |i: u64| -> () { print_word(words[i]) })
+        7
+    }
+}

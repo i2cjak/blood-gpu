@@ -25,13 +25,14 @@ For the binary Copy tree in `tests/full_table.py`, ten levels fit after
 one retry. Eleven levels exceed 16,384 slots. Both reference modes accept
 that case, recorded in `tests/gaps/accept/copy_distinct_parts.blood`.
 
-The host handles lowering and type exhaustion in one loop. It reads both
+The host handles parser, lowering, ownership and type exhaustion in one loop. It reads both
 signals from the existing final report. Only a body shortage needs a
 second download for the allocation size. Each body can grow by eight
 twice, within a shared 128 MiB growth budget. A larger type table survives
 body retries, and per-body sizes survive a type retry. Parser nodes, operations and names grow
 together for each affected body. A parser shortage stops the pipeline
-before resolve can read an incomplete tree. The next request resets both limits.
+before resolve can read an incomplete tree. The ownership pass keeps its items and frames behind the
+operations, so a shortage there grows the same arrays. The next request resets both limits.
 
 ## Caller audit
 

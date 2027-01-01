@@ -1,0 +1,12 @@
+fn q(mut b: std.meta.Builder, x: std.meta.Expr, decode: Vec<std.meta.Expr>) -> std.meta.Expr {
+    quote { match $x { ..$decode, _ => std.Option.None } }
+}
+fn main() -> u8 {
+    let target = std.meta.Def { id: 7 }
+    let b = std.meta.builder(std.meta.Schema { target, trait_def: target, defs: [], types: [], implemented: [], uses: [] })
+    let x = std.meta.param(mut b, 0)
+    let key = std.meta.push_pat(mut b, .Lit { lit: .U8 { value: 1 } })
+    let decode: Vec<std.meta.Expr> = [x]
+    let y = q(mut b, x, decode)
+    y.id.to_u8()
+}

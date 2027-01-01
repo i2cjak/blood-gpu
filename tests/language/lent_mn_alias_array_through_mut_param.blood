@@ -1,0 +1,6 @@
+struct H { block: [u8; 4], n: u64 }
+fn f(mut h: H, b: [u8], at: u64) { h.n = b[at].to_u64() }
+fn g(mut h: H) { f(mut h, h.block, 2) }
+fn main() -> u8 { let h = H { block: [1, 2, 42, 4], n: 0 }
+    g(mut h)
+    h.n.to_u8() }

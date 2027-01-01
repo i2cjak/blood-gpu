@@ -1,0 +1,11 @@
+linear struct Tok { id: u64 }
+fn end(move t: Tok) -> u64 { let Tok { id } = move t; id }
+struct Bad { id: u64 }
+fn get(n: u64) -> Tok fails { Bad } { if n == 0 { fail Bad { id: n } }; Tok { id: n } }
+
+pub fn main() -> u8 {
+ let t = Tok { id: 42 }
+ let r = try { if t.id == 42 { fail Bad { id: 1 } }
+ 0u64 }
+ end(move t).to_u8()
+}

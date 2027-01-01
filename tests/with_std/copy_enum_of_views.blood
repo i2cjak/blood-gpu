@@ -1,0 +1,7 @@
+@derive(Copy)
+enum N { Dns(view str), Ip(u64) }
+fn g(x: [N]) -> u64 { let m: Vec<N> = Vec.new()
+ for i in 0..x.len { let e = x[i]
+ m.push(move e) }
+ m.len() }
+pub fn main() -> u8 { g([.Dns("ab"), .Ip(3)]).to_u8() + 40 }

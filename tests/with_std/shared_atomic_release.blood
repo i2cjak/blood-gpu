@@ -1,0 +1,7 @@
+fn main() -> u8 {
+    let a = std.sync.Shared.new_atomic<u64>(41u64)
+    let b = std.sync.Shared.share(a)
+    std.sync.Shared.release_atomic(move b)
+    match std.sync.Shared.try_unwrap_atomic<u64>(move a) { .Ok(v) => (v + 1).to_u8(), .Err(s) => { std.sync.Shared.release_atomic(move s)
+        1 } }
+}

@@ -1,0 +1,5 @@
+enum A { F { i: u64 }, W { a: view str } }
+enum B { F { h: u64, i: u64 }, W { h: u64, a: view str } }
+fn a(s: str) -> A from { s } { if s.len() == 1 { A.F { i: 1 } } else { A.W { a: s[1..3] } } }
+fn b(s: str) -> B from { s } { match a(s) { A.F { i } => B.F { h: 1, i }, A.W { a } => B.W { h: 2, a } } }
+pub fn main() -> u8 { match b("abcd") { B.F { h, i } => 0, B.W { h, a } => a.len().to_u8() } }

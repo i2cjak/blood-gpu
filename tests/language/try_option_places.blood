@@ -1,0 +1,13 @@
+struct Low { at: u64 }
+struct High { at: u64 }
+fn free(n: u64) -> u64 fails { Low, High } { if n < 3 { fail Low { at: n } }; if n > 9 { fail High { at: n } }; n }
+fn one(n: u64) -> u64 fails { Low } { if n < 3 { fail Low { at: n } }; n }
+fn given(n: u64) -> Option<u64> { try free(n) }
+fn block(n: u64) -> Option<u64> { try { let a = free(n)?; a + one(n)? } }
+fn or(o: Option<u64>) -> u64 { match o { .Some(v) => v, .None => 1 } }
+struct Held { v: Option<u64> }
+fn main() -> u8 {
+    let a: Option<u64> = try one(1)
+    let h = Held { v: try free(20) }
+    (or(given(5)) + or(given(2)) + or(block(8)) + or(block(1)) + or(a) + or(h.v) + or(try one(4)) + or(given(13)) * 12).to_u8() + 1
+}

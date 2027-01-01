@@ -1,0 +1,7 @@
+@derive(Copy)
+struct L { a: view str, k: u8 }
+fn f(c: bool) -> L { let s: str = "ab".clone()
+ let l = L { a: s, k: 1 }
+ let m = if c { l } else { L { a: "q", k: 2 } }
+ m }
+pub fn main() -> u8 { f(true).a.len().to_u8() }

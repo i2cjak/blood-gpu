@@ -1,0 +1,5 @@
+@derive(Copy)
+struct L { a: view str, k: u8 }
+fn keep(move l: L) -> u8 { l.k }
+pub fn main() -> u8 { let l = L { a: "x", k: 42 }
+ keep(l) }

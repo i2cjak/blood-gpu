@@ -1,0 +1,12 @@
+struct Rec { name: str, xs: Vec<u64>, n: u8 }
+fn main() -> u8 {
+    let id = std.hot.box_new<Rec>(Rec { name: "ab${1u64}", xs: [1, 2, 3], n: 5 })
+    let .Some(r) = std.hot.try_box_take<Rec>(id) else { return 1 }
+    r.xs.push(4)
+    r.n = 7
+    std.hot.box_put<Rec>(id, move r)
+    let s = std.hot.box_take<Rec>(id)
+    let out = s.name.len() + s.xs.len() + s.xs[3] + s.n.to_u64()
+    std.hot.box_put<Rec>(id, move s)
+    (out * 2 + 6).to_u8()
+}

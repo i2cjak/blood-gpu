@@ -1,0 +1,14 @@
+@derive(Copy)
+enum Format { Auto, Short, Long }
+@derive(Copy)
+struct Id { fmt: Format, data: [u8; 32] }
+struct Seen { id: Id }
+struct File { dev: u64, low: u64, high: u64 }
+enum Disk { Physical { id: File }, Path { path: str } }
+fn width<T>() -> u64 { std.mem.size_of<T>() }
+fn main() -> u8 {
+    if width<Format>() != 1 || std.mem.align_of<Format>() != 1 { return 1 }
+    if width<Id>() != 33 || width<Seen>() != 33 { return 2 }
+    if width<Disk>() != 32 || std.mem.align_of<Disk>() != 8 { return 3 }
+    42
+}

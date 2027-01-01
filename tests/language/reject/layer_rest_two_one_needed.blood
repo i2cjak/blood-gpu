@@ -1,0 +1,9 @@
+service A { fn a() -> u64
+ fn b() -> u64 }
+service B { fn c() -> u64 }
+layer K: A { fn a() -> u64 { 1 }
+ fn b() -> u64 { 2 } }
+layer L: A, B needs { A } { fn a() -> u64 { 40 }
+ fn c() -> u64 { 0 }
+ .. }
+pub fn main() -> u8 { provide { K } { provide { L } { (A.a() + A.b() + B.c()).to_u8() } } }

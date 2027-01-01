@@ -1,0 +1,9 @@
+@derive(Copy)
+struct L { a: view str, k: u8 }
+fn eat(move s: str) -> u8 { s.len().to_u8() }
+struct X { l: L, n: u8 }
+pub fn main() -> u8 { let s: str = "ab".clone()
+ let x = X { l: L { a: s, k: 1 }, n: 2 }
+ let X { l, n } = x
+ let e = eat(move s)
+ e + n + l.a.len().to_u8() }

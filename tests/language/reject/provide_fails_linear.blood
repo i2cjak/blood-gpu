@@ -1,0 +1,8 @@
+linear struct Fd { n: u64 }
+struct Bad { n: u64 }
+service C { fn get() -> u64 }
+fn open(n: u64) -> u64 fails { Bad } { if n == 0 { fail Bad { n: 7 } }; n + 1 }
+fn close(move f: Fd) -> u64 { let Fd { n } = f; n }
+layer L(k: u64): C fails { Bad } { let a: u64 = open(k)?; fn get() -> u64 { a } }
+fn run(k: u64) -> u64 fails { Bad } { let fd = Fd { n: 1 }; let r = provide { L(k) } { C.get() }; r + close(move fd) }
+fn main() -> u8 { (run(3) catch { Bad { n } => n }).to_u8() }

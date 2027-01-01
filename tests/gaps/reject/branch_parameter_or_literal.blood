@@ -1,0 +1,2 @@
+fn g(bare: str) -> str { if bare.len > 1 { "x" } else { bare } }
+pub fn main() -> u8 { g("a").len.to_u8() + 41 }

@@ -1,0 +1,9 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = move f
+ n }
+struct R { id: u8, dir: view Fd }
+fn g(r: R) -> u8 { r.dir.n }
+pub fn main() -> u8 { let f = Fd { n: 42 }
+ let n = g(R { id: 1, dir: f })
+ let c = close(move f)
+ if c == 42 { n } else { 2 } }

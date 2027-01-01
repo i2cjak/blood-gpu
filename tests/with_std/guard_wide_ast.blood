@@ -1,0 +1,37 @@
+// A match guard reads through more distinct types than the closure search caches.
+enum Op { Tostring, Other }
+enum Node { Call { op: Op, arg: Option<u64> }, Pipe { left: u64, right: u64 } }
+struct Ast {
+    effects: bool, nodes: Vec<Node>,
+    v1: [u8; 1], v2: [u8; 2], v3: [u8; 3], v4: [u8; 4],
+    v5: [u8; 5], v6: [u8; 6], v7: [u8; 7], v8: [u8; 8],
+    v9: [u8; 9], v10: [u8; 10], v11: [u8; 11], v12: [u8; 12],
+    v13: [u8; 13], v14: [u8; 14], v15: [u8; 15], v16: [u8; 16],
+    v17: [u8; 17], v18: [u8; 18], v19: [u8; 19], v20: [u8; 20],
+    v21: [u8; 21], v22: [u8; 22], v23: [u8; 23], v24: [u8; 24],
+}
+fn is_call(ast: Ast, i: u64) -> bool {
+    if i < ast.nodes.len() && ast.nodes[i] is .Call { op: .Tostring, arg: .None }
+    {
+        return true
+    }
+    false
+}
+fn run(ast: Ast, n: Node) -> u8 {
+    match n {
+        Node.Pipe { left, right } if !ast.effects && is_call(ast, left) => match right { 1 => 42, _ => 1 },
+        _ => 0,
+    }
+}
+fn main() -> u8 {
+    let ast = Ast {
+        effects: false, nodes: [Node.Call { op: .Tostring, arg: .None }],
+        v1: [0u8; 1], v2: [0u8; 2], v3: [0u8; 3], v4: [0u8; 4],
+        v5: [0u8; 5], v6: [0u8; 6], v7: [0u8; 7], v8: [0u8; 8],
+        v9: [0u8; 9], v10: [0u8; 10], v11: [0u8; 11], v12: [0u8; 12],
+        v13: [0u8; 13], v14: [0u8; 14], v15: [0u8; 15], v16: [0u8; 16],
+        v17: [0u8; 17], v18: [0u8; 18], v19: [0u8; 19], v20: [0u8; 20],
+        v21: [0u8; 21], v22: [0u8; 22], v23: [0u8; 23], v24: [0u8; 24],
+    }
+    run(ast, Node.Pipe { left: 0, right: 1 })
+}

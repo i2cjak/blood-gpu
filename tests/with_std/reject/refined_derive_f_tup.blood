@@ -1,0 +1,6 @@
+type NZ = u64 where self != 0
+fn nz(v: u64) -> NZ { if v >= 1 { v } else { 7 } }
+@derive(Eq) struct S { raw: (NZ, u8) }
+pub fn main() -> u8 { let a = S { raw: (nz(5), 1) }
+ let b = S { raw: (nz(6), 1) }
+ if a != b && a == a { 42 } else { 1 } }

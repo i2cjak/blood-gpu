@@ -1,0 +1,8 @@
+@derive(Copy)
+struct L { a: [u8], k: u8 }
+fn eat(move s: Vec<u8>) -> u8 { s.len().to_u8() }
+pub fn main() -> u8 { let s: Vec<u8> = [21, 2]
+ let l = L { a: s, k: 1 }
+ let m = l
+ let e = eat(move s)
+ e + m.a.len().to_u8() }

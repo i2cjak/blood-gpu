@@ -90,6 +90,12 @@ struct Writer{
  if(shape>>63){ins(0x554889e14889e5);ins(0x4881ec);word(32+8*h.nl);}
  else{ins(0x488b442408);ins(0x554889e1488b6810);}
  ins(0x48898d);word(-40-8*save); // rcx=rsp to restore
+ if(shape&PacketFrame){
+ // Dispatch pushed one argument. Both locals are pinned. The packet
+ // itself has code at +8, exactly where CallSlot reads it. The bare
+ // entry uses its own frame and never reads a parent pointer at +16.
+ ins(0x488b4110);local(h.locals[count&0x3fffffff],count&0x3fffffff,true);
+ ins(0x488b00);local(h.locals[first],first,true);return;}
  for(int j=0;j<count;j++){
  ins(0x488b81);word(24+8*(count-1-j));local(h.locals[first+j],first+j,true);}}
  D void render(Job g,Function&h,Op u){
@@ -130,6 +136,9 @@ struct Writer{
  patch(rel,n-rel-4);const char*msg="blood failure: \n";
  for(int j=0;j<16;j++)byte(msg[j]);break;}
  case RetLocal:byte(0xc3);break;
+ case Forward: // rsp -> return address, provider, other arguments. The caller drops them all
+ ins(0x488b442408);ins(0x488b80);word(8*(a+1));ins(0x488b80);word(8*(int(u.val>>32)+1));
+ ins(0x4889442408);ins(0xffa0);word(8*(int(unsigned(u.val))+1));break;
  case CallLocal:case Jump:case Zero:
  if(u.op==Zero)ins(0x584885c00f84);else byte(u.op==CallLocal?0xe8:0xe9);
  // While measuring, forward targets and function starts are not available.

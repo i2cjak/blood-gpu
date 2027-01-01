@@ -1,0 +1,4 @@
+pub fn main() -> u8 { let a = std.simd.f32x4.from_array([1.0f32, 2.0f32, 3.0f32, 0.0f32 / 0.0f32])
+ let b = std.simd.f32x4.splat(2.0f32)
+ let m = (a <= b).bitmask().to_u64() * 16 + (a >= b).bitmask().to_u64()
+ if m == 54 { 42 } else { m.to_u8() } }

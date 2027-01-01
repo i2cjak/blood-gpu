@@ -1,0 +1,12 @@
+linear struct Fd { n: u8 }
+struct Two<A, B> { a: A, b: B }
+struct Bx<A> { a: A, k: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = move f
+ n }
+fn g(o: Option<(view Fd, u8)>) -> u8 { match o { .Some((a, b)) => a.n, .None => 1 } }
+pub fn main() -> u8 { let f = Fd { n: 42 }
+ let h = Fd { n: 1 }
+ let n = g(.Some((f, 1u8)))
+ let c = close(move f)
+ close(move h)
+ if c == 42 { n } else { 2 } }

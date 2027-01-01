@@ -1,0 +1,8 @@
+// A stray token follows the value of an attribute.
+trait Show { fn show(x: Self) -> u8 }
+fn hex(x: u8) -> u8 { x }
+struct A { @Show(show: hex$x) n: u8 }
+pub fn main() -> u8 {
+    let f = A { n: 42 }
+    f.n
+}

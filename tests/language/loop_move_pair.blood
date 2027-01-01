@@ -1,0 +1,14 @@
+struct Box { n: u64 }
+fn get(n: u64) -> Option<Box> { .Some(Box { n }) }
+fn take(move b: Box) -> u64 { b.n }
+pub fn main() -> u8 {
+    let sum = 0u64
+    for i in 0..2 {
+        let a = get(10)
+        let b = get(11)
+        if a is .Some(x) && b is .Some(y) {
+            sum += take(move x) + take(move y)
+        }
+    }
+    sum.to_u8()
+}

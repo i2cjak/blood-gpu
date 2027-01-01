@@ -1,0 +1,1 @@
+pub fn main() -> u8 { provide { std.tasks.Tasks = std.tasks.PoolTasks } { if (scope { true }) { 42 } else { 1 } } }

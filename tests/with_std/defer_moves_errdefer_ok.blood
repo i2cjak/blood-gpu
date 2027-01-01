@@ -1,0 +1,8 @@
+fn eat(move v: Vec<u8>) -> u8 { v[0] }
+struct Bad { n: u8 }
+fn main() -> u8 { let v: Vec<u8> = [42]
+ let c = v[0] == 1
+ let a = try { errdefer { let _ = eat(move v) }
+ if c { fail Bad { n: 1 } }
+ 2u8 } catch { Bad { n } => n }
+ a }

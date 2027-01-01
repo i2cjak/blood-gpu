@@ -1,0 +1,5 @@
+struct Z { n: u64 }
+@inline fn never(body: || -> ()) { body() }
+pub fn main() -> u8 { let n: u64 = 0
+ never(|| { n = 42 })
+ n.to_u8() }

@@ -1,0 +1,8 @@
+@derive(Copy)
+struct Fl { a: bool, b: u64 }
+struct P { f: Fl, n: u64 }
+fn f(mut p: P, c: Fl) -> Fl { p.n = c.b
+ c }
+pub fn main() -> u8 { let p = P { f: Fl { a: true, b: 42 }, n: 0 }
+ let q = f(mut p, p.f)
+ if q.a { p.n.to_u8() } else { 0 } }

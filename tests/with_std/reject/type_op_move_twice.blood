@@ -1,0 +1,6 @@
+trait Z { fn eat(move s: Self) -> u8 }
+struct L { v: Vec<u8> }
+impl Z for L { fn eat(move s: L) -> u8 { s.v[0] } }
+pub fn main() -> u8 { let l = L { v: [42u8] }
+ let a = L.eat(move l)
+ L.eat(move l) }

@@ -1,0 +1,135 @@
+// A long main is checked beside the functions it calls, before their bodies are known.
+struct Bad { code: i32 }
+@inline
+fn run(n: i32, step: |i32| -> i32) -> i32 { step(n) + 1 }
+fn pass(n: i32, f: |i32| -> i32) -> i32 { f(n) }
+fn odd(n: i32) -> i32 fails { Bad } {
+    if n == 3 { fail Bad { code: 30 } }
+    n * 2
+}
+pub fn main() -> u8 {
+    let sum: i32 = 0
+    sum = (sum + 1) % 1000
+    sum = (sum + 2) % 1000
+    sum = (sum + 3) % 1000
+    sum = (sum + 4) % 1000
+    sum = (sum + 5) % 1000
+    sum = (sum + 6) % 1000
+    sum = (sum + 7) % 1000
+    sum = (sum + 1) % 1000
+    sum = (sum + 2) % 1000
+    sum = (sum + 3) % 1000
+    sum = (sum + 4) % 1000
+    sum = (sum + 5) % 1000
+    sum = (sum + 6) % 1000
+    sum = (sum + 7) % 1000
+    sum = (sum + 1) % 1000
+    sum = (sum + 2) % 1000
+    sum = (sum + 3) % 1000
+    sum = (sum + 4) % 1000
+    sum = (sum + 5) % 1000
+    sum = (sum + 6) % 1000
+    sum = (sum + 7) % 1000
+    sum = (sum + 1) % 1000
+    sum = (sum + 2) % 1000
+    sum = (sum + 3) % 1000
+    sum = (sum + 4) % 1000
+    sum = (sum + 5) % 1000
+    sum = (sum + 6) % 1000
+    sum = (sum + 7) % 1000
+    sum = (sum + 1) % 1000
+    sum = (sum + 2) % 1000
+    sum = (sum + 3) % 1000
+    sum = (sum + 4) % 1000
+    sum = (sum + 5) % 1000
+    sum = (sum + 6) % 1000
+    sum = (sum + 7) % 1000
+    sum = (sum + 1) % 1000
+    sum = (sum + 2) % 1000
+    sum = (sum + 3) % 1000
+    sum = (sum + 4) % 1000
+    sum = (sum + 5) % 1000
+    sum = (sum + 6) % 1000
+    sum = (sum + 7) % 1000
+    sum = (sum + 1) % 1000
+    sum = (sum + 2) % 1000
+    sum = (sum + 3) % 1000
+    sum = (sum + 4) % 1000
+    sum = (sum + 5) % 1000
+    sum = (sum + 6) % 1000
+    sum = (sum + 7) % 1000
+    sum = (sum + 1) % 1000
+    sum = (sum + 2) % 1000
+    sum = (sum + 3) % 1000
+    sum = (sum + 4) % 1000
+    sum = (sum + 5) % 1000
+    sum = (sum + 6) % 1000
+    sum = (sum + 7) % 1000
+    sum = (sum + 1) % 1000
+    sum = (sum + 2) % 1000
+    sum = (sum + 3) % 1000
+    sum = (sum + 4) % 1000
+    sum = (sum + 5) % 1000
+    sum = (sum + 6) % 1000
+    sum = (sum + 7) % 1000
+    sum = (sum + 1) % 1000
+    sum = (sum + 2) % 1000
+    sum = (sum + 3) % 1000
+    sum = (sum + 4) % 1000
+    sum = (sum + 5) % 1000
+    sum = (sum + 6) % 1000
+    sum = (sum + 7) % 1000
+    sum = (sum + 1) % 1000
+    sum = (sum + 2) % 1000
+    sum = (sum + 3) % 1000
+    sum = (sum + 4) % 1000
+    sum = (sum + 5) % 1000
+    sum = (sum + 6) % 1000
+    sum = (sum + 7) % 1000
+    sum = (sum + 1) % 1000
+    sum = (sum + 2) % 1000
+    sum = (sum + 3) % 1000
+    sum = (sum + 4) % 1000
+    sum = (sum + 5) % 1000
+    sum = (sum + 6) % 1000
+    sum = (sum + 7) % 1000
+    sum = (sum + 1) % 1000
+    sum = (sum + 2) % 1000
+    sum = (sum + 3) % 1000
+    sum = (sum + 4) % 1000
+    sum = (sum + 5) % 1000
+    sum = (sum + 6) % 1000
+    sum = (sum + 7) % 1000
+    sum = (sum + 1) % 1000
+    sum = (sum + 2) % 1000
+    sum = (sum + 3) % 1000
+    sum = (sum + 4) % 1000
+    sum = (sum + 5) % 1000
+    sum = (sum + 6) % 1000
+    sum = (sum + 7) % 1000
+    sum = (sum + 1) % 1000
+    sum = (sum + 2) % 1000
+    sum = (sum + 3) % 1000
+    sum = (sum + 4) % 1000
+    sum = (sum + 5) % 1000
+    sum = (sum + 6) % 1000
+    sum = (sum + 7) % 1000
+    sum = (sum + 1) % 1000
+    sum = (sum + 2) % 1000
+    sum = (sum + 3) % 1000
+    sum = (sum + 4) % 1000
+    sum = (sum + 5) % 1000
+    sum = (sum + 6) % 1000
+    sum = (sum + 7) % 1000
+    sum = (sum + 1) % 1000
+    sum = (sum + 2) % 1000
+    sum = (sum + 3) % 1000
+    sum = (sum + 4) % 1000
+    sum = (sum + 5) % 1000
+    sum = (sum + 6) % 1000
+    sum = (sum + 7) % 1000
+    sum = (sum + 1) % 1000
+    let a = try { run(3, |x: i32| -> i32 { odd(x)? }) } catch { Bad { code } => code }
+    let b = try { run(4, |x: i32| -> i32 { odd(x)? }) } catch { Bad { code } => code }
+    if sum > 0 && a == 30 && b == 9 { 42 } else { 1 }
+}

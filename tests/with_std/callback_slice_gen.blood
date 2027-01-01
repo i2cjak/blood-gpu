@@ -1,0 +1,6 @@
+struct R { x: Vec<u64> }
+fn all(a: R) -> [u64] { a.x[..] }
+fn gslice<U>(a: R, f: fn(R) -> [U]) -> [U] { f(a) }
+fn main() -> u8 { let r = R { x: [42, 1] }
+ let v: Vec<u64> = [42, 1]
+ gslice(r, all)[0].to_u8() }

@@ -1,0 +1,8 @@
+linear struct Tok { id: u64 }
+fn end(move t: Tok) -> u64 { let Tok { id } = move t; id }
+fn get() -> Option<(Tok,u64)> { .Some((Tok { id: 40 }, 2)) }
+
+pub fn main() -> u8 {
+ let .Some((_, n)) = get() else { return 1 }
+ n.to_u8()
+}

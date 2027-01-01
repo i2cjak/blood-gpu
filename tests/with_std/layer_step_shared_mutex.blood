@@ -1,0 +1,14 @@
+service C { fn count() -> u64
+ fn add(n: u64) -> u64 }
+layer L(move held: std.sync.Shared<std.sync.Mutex<u64>>): C {
+ fn count() -> u64 { held.strong_count() }
+ fn add(n: u64) -> u64 { std.sync.Shared.with<std.sync.Mutex<u64>, u64>(held, |m: std.sync.Mutex<u64>| -> u64 { std.sync.Mutex.with<u64, u64>(m, |mut v: u64| -> u64 { v += n
+ v }) }) }
+}
+fn main() -> u8 { let s = std.sync.Shared.new_mutex<u64>(5)
+ let h = s.share()
+ let n = provide { L(move h) } { C.add(3)
+ C.add(4) + C.count() }
+ let left = s.strong_count()
+ std.sync.Shared.release_mutex(move s)
+ (n + left + 27).to_u8() }

@@ -1,0 +1,20 @@
+fn exchange() -> u8 needs { std.os.Libc } {
+    let socket = std.os.from_raw(0)
+    defer { let _ = std.os.into_raw(move socket) }
+    let sent = try { std.os.ktls_send_record(socket.borrow(), 21, b"\x01\xff\x00", 0)? } catch { std.os.Errno { code } => 100 }
+    if sent != 3 { return 1 }
+    let whole: [u8; 8] = [9; 8]
+    let got = try { std.os.ktls_recv(socket.borrow(), mut whole[1..5], 0)? } catch { std.os.Errno { code } => return 2 }
+    if got.bytes != 4 || got.cmsg_truncated { return 3 }
+    if got.record_type != Option.Some(22) { return 4 }
+    if whole[0] != 9 || whole[1] != 200 || whole[2] != 0 || whole[3] != 255 || whole[4] != 7 || whole[5] != 9 || whole[7] != 9 { return 5 }
+    let none = try { std.os.ktls_recv(socket.borrow(), mut whole[0..0], 0)? } catch { std.os.Errno { code } => return 6 }
+    if none.bytes != 0 || none.record_type != Option.Some(22) { return 7 }
+    let last = try { std.os.ktls_recv(socket.borrow(), mut whole, 0)? } catch { std.os.Errno { code } => return 8 }
+    if last.bytes != 1 || whole[0] != 128 || whole[1] != 200 { return 9 }
+    let code = try { let _ = std.os.ktls_recv(socket.borrow(), mut whole, 64)?; 0 } catch { std.os.Errno { code } => code }
+    if code != 11 { return 10 }
+    42
+}
+
+pub fn main() -> u8 { provide { std.os.Libc } { exchange() } }

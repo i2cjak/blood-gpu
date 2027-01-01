@@ -1,0 +1,8 @@
+// GAP: a method of a type, named without a call, as the value of a function field
+struct R { x: Vec<u64> }
+struct G<U> { f: fn(R) -> U }
+fn R.num(r: R) -> u64 { r.x[0] }
+fn main() -> u8 { let r = R { x: [42, 1] }
+ let v: Vec<u64> = [42, 1]
+ let h = G<u64> { f: R.num }
+ (h.f)(r).to_u8() }

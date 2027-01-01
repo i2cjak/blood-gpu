@@ -1,0 +1,8 @@
+linear struct Tok { id: u64 }
+fn end(move t: Tok) -> u64 { let Tok { id } = move t; id }
+enum Choice { Some(Tok), Number(u64) }
+
+pub fn main() -> u8 {
+ let x: Choice = .Some(Tok { id: 42 })
+ match x { .Some(t) => 42, .Number(n) => n.to_u8() }
+}

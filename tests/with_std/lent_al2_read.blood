@@ -1,0 +1,7 @@
+struct S { a: Vec<u64>, n: u64, w: [u64; 2] }
+struct B { s: S, k: u64 }
+fn mk() -> S { S { a: [42], n: 1, w: [42, 2] } }
+fn use(a: [u64], f: () -> ()) -> u64 { f()
+ a[0] }
+pub fn main() -> u8 { let s = mk()
+ use(s.w[..], || -> () { let z = s.n }).to_u8() }

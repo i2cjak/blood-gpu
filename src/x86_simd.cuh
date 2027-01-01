@@ -260,6 +260,27 @@ template<class W> D __noinline__ int emitSimd(W w,int kind,U meta){
    w.ins(0xffc9);w.byte(0x75);w.byte(loop-w.n-1);
    break;
   }
+  if(flt&&kind==SimdRem){
+   // fprem is exact, see floating() in x86_numeric.cuh. st0 = lane of a, st1 = lane of b.
+   w.ins(0x4158);w.ins(0x5a5e);  // pop r8(dst), rdx(b), rsi(a)
+   simdResolveDst(w,nbytes);
+   w.ins(0x4c89c7);              // mov rdi, r8
+   if(eb==2)w.ins(0x4989d3);     // mov r11, rdx: emitF16 leaves r9 and r11 alone
+   w.ins(0x41b9);w.word(lanes);  // mov r9d, lanes
+   int loop=w.n,size=eb==8?0xdd:0xd9;
+   if(eb==2){
+    w.ins(0x0fb706);w.n=emitF16(w,F16ToF32);w.byte(0x50);   // push a
+    w.ins(0x410fb703);w.n=emitF16(w,F16ToF32);w.byte(0x50); // push b
+    w.ins(0xd90424);w.ins(0xd9442408);                      // fld dword [rsp]; fld dword [rsp+8]
+   }else{w.byte(size);w.byte(0x02);w.byte(size);w.byte(0x06);} // fld [rdx]; fld [rsi]
+   w.ins(0xd9f8dfe0);w.ins(0xf6c40475f7ddd9);               // again: fprem; fnstsw ax; test ah, 4; jnz again; fstp st1
+   if(eb==2){w.ins(0xd95c2408);w.ins(0x5858);w.n=emitF16(w,F32ToF16);w.ins(0x668907);} // fstp dword [rsp+8]; pop rax twice; mov [rdi], ax
+   else{w.byte(size);w.byte(0x1f);}                         // fstp [rdi]
+   w.ins(0x4883c6);w.byte(eb);w.ins(0x4883c7);w.byte(eb);
+   w.ins(eb==2?0x4983c3:0x4883c2);w.byte(eb);
+   w.ins(0x41ffc9);w.ins(0x0f85);w.word(loop-(w.n+4));
+   break;
+  }
   if(kind==SimdMul){
    w.ins(0x4158);w.ins(0x5a5e);  // pop r8(dst), rdx(b), rsi(a)
    simdResolveDst(w,nbytes);

@@ -1,0 +1,6 @@
+enum F { N, S { t: str }, Z }
+fn g(k: u64) -> F { if k == 0 { .N } else { .S { t: "abc" } } }
+fn f(k: u64) -> u64 { let o = g(k)
+ let s: str = match o { .N => "", .S { t } => t, _ => return 1 }
+ s.len() }
+pub fn main() -> u8 { f(1).to_u8() }

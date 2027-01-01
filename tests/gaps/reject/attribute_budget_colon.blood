@@ -1,0 +1,4 @@
+// GAP: the argument of @budget starts with a colon. Blood: syntax_error
+@budget(: 5)
+fn f() -> u8 { 42 }
+pub fn main() -> u8 { f() }

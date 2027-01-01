@@ -65,6 +65,10 @@ def cases():
     for op in ('==', '!='):
         body = 'provide { MacOnly } { if '+OS+' '+op+' 1u8 { apply({ x => let _ = MacOnly.unavailable(0i32); x }) } }'
         yield 'callback_'+op, program(body, apply), op == '==', False
+    guard = 'if std.os.target() != .MacOs { return 42u8 }'
+    yield 'after_enum', program(guard+'\n'+CALL), True, False
+    yield 'after_nested', program('if false { '+guard+' }\n'+CALL), False, False
+    yield 'dead_return_arg', program(guard+'\n'+CALL.replace('0i32', 'true')), False, False
     yield 'after', program(branch(MAC)+'\n'+CALL), False, False
     yield 'dead_type_error', program(branch(MAC, 'let n: bool = 0u8; '+CALL)), False, False
     yield 'local_std', program('let std = 1u8\n'+branch(MAC)), False, False
@@ -81,20 +85,20 @@ def cases():
         yield 'while_'+tag, program('while '+cond+' { '+CALL+'; break }'), dead, False
         body = 'while '+cond+' { if stop() { break }; '+CALL+' }'
         yield 'while_break_first_'+tag, program(body, 'fn stop() -> bool { false }'), dead, False
-        yield 'after_'+tag, program('if '+cond+' { return 42u8 }\n'+CALL), not dead, not dead
+        yield 'after_'+tag, program('if '+cond+' { return 42u8 }\n'+CALL), not dead, False
         chain = 'if '+OS+' == 2u8 { let _ = 0u8 } else '+branch(cond)
         yield 'chain_'+tag, program(chain), dead, False
         op = 'MacOnly.unavailable(0i32)'
         rhs = 'provide { MacOnly } { if '+cond+' && '+op+' == 0 { let _ = 0u8 } }'
-        yield 'rhs_'+tag, program(rhs), dead, dead
+        yield 'rhs_'+tag, program(rhs), dead, False
         cb = 'provide { MacOnly } { apply({ x => if '+cond+' { let _ = '+op+' }; x }) }'
         yield 'guard_cb_'+tag, program(cb, apply), dead, False
         neg = '!('+OS+(' == ' if dead else ' != ')+'0u8)'
-        yield 'not_'+tag, program(branch(neg)), dead, dead
+        yield 'not_'+tag, program(branch(neg)), dead, False
         first = ('1u8' if dead else '0u8')+' == '+OS
-        yield 'first_'+tag, program(branch(first)), dead, dead
+        yield 'first_'+tag, program(branch(first)), dead, False
         bare = OS+' == '+('1' if dead else '0')
-        yield 'bare_'+tag, program(branch(bare)), dead, dead
+        yield 'bare_'+tag, program(branch(bare)), dead, False
     # These need interprocedural reachability or tracking a local through assignments.
     helper = 'fn helper() -> u8 needs { MacOnly } { let _ = MacOnly.unavailable(0i32); 42u8 }'
     yield 'helper', program('provide { MacOnly } { if '+MAC+' { let _ = helper() } }', helper), True, True
@@ -105,12 +109,13 @@ def cases():
 
 def check_cpu(case):
     name, folder, accepted, gap = case
-    if name.startswith(('enum_', 'while_', 'after_', 'chain_', 'rhs_', 'guard_cb_', 'not_', 'first_', 'bare_')) or gap:
+    if name in ('live', 'known_live') or name.startswith(('enum_', 'while_', 'after_', 'chain_', 'rhs_', 'guard_cb_', 'not_', 'first_', 'bare_')) or gap:
         V.run([str(V.CPU), '--db', 'store', 'check', '.'], folder)
     for mode in ('dev', 'release'):
         built = V.run(V.oracle(mode=mode), folder, False)
         if not accepted:
-            diagnostic = {'dead_type_error': b'rejected type_mismatch:',
+            diagnostic = {'dead_return_arg': b'rejected type_mismatch:',
+                          'dead_type_error': b'rejected type_mismatch:',
                           'local_std': b'rejected unknown_field:',
                           'param_std': b'rejected unknown_field:'}.get(name, b'and reachable on x86_64-unknown-linux-gnu')
             assert built.returncode == 1 and diagnostic in built.stderr + built.stdout, (name, mode, built.stderr)
@@ -133,6 +138,15 @@ def main():
             list(pool.map(check_cpu, jobs))
         print('Blood dev and release agreed on', len(jobs), 'cases', flush=True)
         for options, batch in [([], jobs[:2]), (['--std', V.library()], jobs)]:
+            # Reachable foreign symbols fail only at build time. A bad
+            # argument is still rejected by check, even behind a return.
+            checks = {'live': '0', 'known_live': '0', 'after_enum': '0',
+                      'after_nested': '0', 'dead_return_arg': '1'}
+            selected = [(name, d) for name, d, _, _ in batch if name in checks]
+            requests = ''.join(f'--check\t{d}/main.blood\n' for _, d in selected)
+            p = subprocess.run([args.gpu, *options, '--server'], text=True, capture_output=True,
+                               input=requests, timeout=90, check=True)
+            assert p.stdout.splitlines() == [checks[name] for name, _ in selected], (p.stdout, p.stderr)
             requests = ''.join(f'{d}/gpu\t{d}/main.blood\n' for _, d, _, _ in batch)
             p = subprocess.run([args.gpu, *options, '--server'], text=True, capture_output=True,
                                input=requests, timeout=90, check=True)

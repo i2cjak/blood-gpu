@@ -1,0 +1,3 @@
+struct R { n: u8 }
+fn f(x: Option<view R>) -> u8 { match x { .Some(r) => r.to_owned().n, .None => 0 } }
+fn main() -> u8 { f(.Some(R { n: 42 })) }

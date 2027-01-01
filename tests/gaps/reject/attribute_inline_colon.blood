@@ -1,0 +1,4 @@
+// GAP: the argument of @inline starts with a colon. Blood: syntax_error
+@inline(: x)
+fn f() -> u8 { 42 }
+pub fn main() -> u8 { f() }

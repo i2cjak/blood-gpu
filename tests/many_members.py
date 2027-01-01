@@ -11,7 +11,7 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import verify as V
 
-KNOWN = {'derived', 'view61_owned', 'view65_owned'}
+KNOWN = set()
 
 
 def names(n, f):
@@ -48,7 +48,8 @@ def programs():
     yield 'guard', plain + f'fn f(e: E, g: bool) -> u8 {{ match e {{ _ if g => 200, {arms(range(n))} }} }}\n' + main('f(E.V68, true) + f(E.V3, false)')
     yield 'guard_one', plain + f'fn f(e: E, g: bool) -> u8 {{ match e {{ .V66 if g => 200, {arms(range(n))} }} }}\n' + main('f(E.V66, true) + f(E.V3, false)')
     yield 'guard_only', plain + f'fn f(e: E, g: bool) -> u8 {{ match e {{ {arms(range(n-1))}, .V69 if g => 2 }} }}\n' + main('f(E.V66, true)')
-    yield 'derived', '@derive(Copy, Eq, Ord, Show)\n' + plain + main('let a = E.V68; let b = E.V4; let n = 0; if a == b { n += 1 }; if b < a { n += 2 }; if a > b { n += 4 }; if "$a" == "V68" { n += 8 }; n')
+    # Text of a variant needs std, see tests/with_std/show_many_variants.blood.
+    yield 'derived', '@derive(Copy, Eq, Ord)\n' + plain + main('let a = E.V68; let b = E.V4; let n = 0; if a == b { n += 1 }; if b < a { n += 2 }; if a > b { n += 4 }; n')
     load = f'enum E {{ {names(n, lambda i: f"V{i}(u64)" if i % 3 else f"V{i}")} }}\n'
     each = [f'.V{i}(x) => x + {i}' if i % 3 else f'.V{i} => {i}' for i in range(n)]
     def g(a):

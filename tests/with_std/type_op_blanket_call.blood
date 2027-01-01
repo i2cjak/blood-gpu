@@ -1,0 +1,8 @@
+trait R { fn mk(v: u8) -> Self
+ fn k(s: Self) -> u8 }
+struct W<X> { v: u8, x: X }
+impl<X: Copy> R for W<X> { fn mk(v: u8) -> W<X> { W.go(v) }
+ fn k(s: W<X>) -> u8 { s.v } }
+fn W.go<X>(v: u8) -> W<X> { assert false
+ W.go(v) }
+pub fn main() -> u8 { W<u8>.k(W { v: 42, x: 1u8 }) }

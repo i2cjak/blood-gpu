@@ -1,0 +1,4 @@
+linear struct L { n: u64 }
+fn mk() -> L { L { n: 1 } }
+fn see(x: L) -> u64 { x.n }
+fn main() -> u8 { let k: u64 = see(if true { mk() } else { mk() }); k.to_u8() }

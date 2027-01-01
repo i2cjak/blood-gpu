@@ -1,0 +1,18 @@
+struct Bad { code: i32 }
+struct Held<T> { v: T }
+@inline
+fn Held.with<T, R>(b: Held<T>, f: |T| -> R) -> R { f(b.v) }
+fn go(n: i32, s: str) -> str fails { Bad } {
+    let b = Held { v: n }
+    b.with(|x: i32| -> str {
+        if x == 3 { fail Bad { code: x } }
+        "${s}-${x}"
+    })
+}
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    for n in [1i32, 3i32, 4i32] {
+        let a = try { go(n, "ab")? } catch { Bad { code } => "bad ${code}" }
+        std.sys.Stdio.write_out("${a}\n") catch { _ => return 9 }
+    }
+    42
+}

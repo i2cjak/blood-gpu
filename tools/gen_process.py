@@ -199,13 +199,24 @@ FN entry(I*a){
   if(!r)*(struct Face**)a[0]=end==list?0:list;
   return r;}}
 #endif
-#ifdef MAKE_spawn // (pid, path, actions or null, attributes or null, argv, envp), environ
-struct Start{I*a;char**environ;U mask;volatile int error;};
-static __attribute__((noinline)) int run(I*a,char**environ){
- B*file=(B*)a[4];I argv=a[1],envp=a[0];int slash=0,denied=0;U n=0;
+#if defined(MAKE_spawn)||defined(MAKE_exec)
+static inline __attribute__((always_inline)) int start(B*path,I argv,I envp){
+ int e=-sys(59,(I)path,argv,envp,0);
+#ifdef MAKE_exec // a file of no known format is a script, for execvpe but not for posix_spawnp
+ if(e==8){
+  U n=0;while(((I*)argv)[n])n++;
+  I words[n>1?n+2:3];B shell[8];*(U volatile*)shell=0x0068732f6e69622ful; // /bin/sh
+  words[0]=(I)shell;words[1]=(I)path;words[2]=0;
+  for(U j=1;j<n;j++)((I volatile*)words)[j+1]=((I*)argv)[j];
+  ((I volatile*)words)[n>1?n+1:2]=0;
+  e=-sys(59,(I)shell,(I)words,envp,0);}
+#endif
+ return e;}
+static __attribute__((noinline)) int run(B*file,I argv,I envp,char**environ){
+ int slash=0,denied=0;U n=0;
  for(;file[n];n++)slash|=file[n]=='/';
  if(!n)return ENOENT_;
- if(slash)return -sys(59,(I)file,argv,envp,0);
+ if(slash)return start(file,argv,envp);
  if(n>255)return ENAMETOOLONG_;
  B usual[14],*path=0,buffer[4096+256];
  for(;*environ;environ++){B*e=(B*)*environ;if(e[0]=='P'&&e[1]=='A'&&e[2]=='T'&&e[3]=='H'&&e[4]=='='){path=e+5;break;}}
@@ -215,11 +226,17 @@ static __attribute__((noinline)) int run(I*a,char**environ){
   if(m<4096){
    U k=m;if(m)buffer[k++]='/';
    for(U j=0;j<=n;j++)((B volatile*)buffer)[k+j]=file[j];
-   int e=-sys(59,(I)buffer,argv,envp,0);
+   int e=start(buffer,argv,envp);
    if(e==EACCES_)denied=1;
    else if(e!=ENOENT_&&e!=ESTALE_&&e!=ENOTDIR_&&e!=ENODEV_&&e!=ETIMEDOUT_)return e;}
   if(!path[m])return denied?EACCES_:ENOENT_;
   path+=m+1;}}
+#endif
+#ifdef MAKE_exec // execvpe(file, argv, envp), environ. PATH is that of this process, not of envp
+FN entry(I*a,char**environ){return -run((B*)a[2],a[1],a[0],environ);}
+#endif
+#ifdef MAKE_spawn // (pid, path, actions or null, attributes or null, argv, envp), environ
+struct Start{I*a;char**environ;U mask;volatile int error;};
 static __attribute__((noinline)) I prepare(struct Start*s){
  struct Actions*todo=(void*)s->a[3];struct Attrs*at=(void*)s->a[2];int flags=at?at->flags:0;I r;
  // No handler of the parent may run here, since the memory is shared.
@@ -245,7 +262,7 @@ static __attribute__((noinline)) I prepare(struct Start*s){
     if(fd!=t->fd){if((r=sys(33,fd,t->fd,0,0))<0)return r;sys(3,fd,0,0,0);}}}
   j+=(sizeof(struct Todo)+n+7)&-8ul;}
  sys(14,2,(I)(flags&SetMask?&at->mask[0]:&s->mask),0,8);
- return -run(s->a,s->environ);}
+ return -run((B*)s->a[4],s->a[1],s->a[0],s->environ);}
 static __attribute__((noreturn,noinline)) void child(struct Start*s){
  s->error=-prepare(s);for(;;)sys(231,127,0,0,0);}
 FN entry(I*a,char**environ){
@@ -271,7 +288,7 @@ FUNCTIONS=[('posix_spawnp','spawn',6),('posix_spawn_file_actions_init','actions_
  ('posix_spawnattr_setpgroup','attrs_group',2),('posix_spawnattr_setsigmask','attrs_mask',2),
  ('posix_spawnattr_setsigdefault','attrs_defaults',2),('sigaction','action',3),('signal','handler',2),
  ('raise','raise',1),('tcgetattr','get_modes',2),('tcsetattr','set_modes',3),('cfmakeraw','raw_modes',1),
- ('getifaddrs','faces',1),('freeifaddrs','faces_free',1)]
+ ('getifaddrs','faces',1),('freeifaddrs','faces_free',1),('execvpe','exec',3)]
 FLAGS='-Os -fPIC -fno-stack-protector -fno-stack-clash-protection -fcf-protection=none -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-ident -fno-builtin -ffreestanding -fno-tree-loop-distribute-patterns -mno-red-zone -mno-sse -mno-sse2 -Wall -Wno-misleading-indentation'.split()
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def compile_all():

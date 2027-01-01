@@ -1,0 +1,6 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = move f
+ n }
+struct R { id: u8, dir: Option<Fd> }
+fn g(r: R) -> u8 { r.id }
+pub fn main() -> u8 { g(R { id: 42, dir: .None }) }

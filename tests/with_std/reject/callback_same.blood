@@ -1,0 +1,6 @@
+struct R { x: Vec<u64> }
+fn pick(a: [u64]) -> [u64] { a[0..1] }
+fn same<T>(a: T, f: fn(T) -> T) -> T { f(a) }
+fn main() -> u8 { let r = R { x: [42, 1] }
+ let v: Vec<u64> = [42, 1]
+ same(v[..], pick)[0].to_u8() }

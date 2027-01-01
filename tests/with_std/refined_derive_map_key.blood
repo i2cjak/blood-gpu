@@ -1,0 +1,6 @@
+type NZ = u64 where self != 0
+fn nz(v: u64) -> NZ { if v >= 1 { v } else { 7 } }
+@derive(Eq, Hash, Copy) struct S { raw: NZ }
+pub fn main() -> u8 { let m: std.Map<S, u8> = std.Map.new()
+ m.insert(S { raw: nz(5) }, 42)
+ m.get(S { raw: nz(5) }) ?? 1 }

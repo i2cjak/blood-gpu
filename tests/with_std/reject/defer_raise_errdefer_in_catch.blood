@@ -1,0 +1,24 @@
+struct Errno { code: i32 }
+linear struct Dir { fd: i32 }
+fn open(n: i32) -> Dir fails { Errno } {
+    if n < 0 { fail Errno { code: 2 } }
+    Dir { fd: n }
+}
+fn close(move d: Dir) -> () {
+    let Dir { fd } = move d
+    ()
+}
+fn work(d: Dir) -> i32 fails { Errno } {
+    if d.fd == 9 { fail Errno { code: 3 } }
+    d.fd
+}
+fn eat(move v: Vec<u8>) -> u8 { v[0] }
+fn bad(n: i32) -> i32 fails { Errno } { if n == 9 { fail Errno { code: 3 } }
+    n }
+pub fn main() -> u8 {
+ let v: Vec<u8> = [42u8]
+ try {
+ errdefer { let _ = eat(move v) }
+ let n = bad(9)?
+ n.to_u8() } catch { Errno { .. } => v[0] }
+}

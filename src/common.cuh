@@ -35,8 +35,10 @@ enum ReportFeature:int{
  FeatureLaws=1, // a rule with a call or an equality: helper certificates are needed
  FeatureLayouts=4, // a generic function: finishLayouts settles which layout words it needs
  LocalCloneTarget=8, // a type of the request can need a generated clone
- HasEnums=1024, // the request declares an enum
- HasLinearType=2048}; // the request declares a linear type
+ ReachedWorker=32, // worker binding reached by this request
+ HasPayloadTypes=1024, // a request enum or struct may contain a linear type
+ HasLinearType=2048, // the request declares a linear type
+ Doubtful=8192}; // main was refused before it was known what its callees write, see ownBody()
 // CUDA is little-endian. Reduce (stage,byte,code) as one aligned unsigned key.
 // grid identifies the first failed kernel launch. Only its workers may continue.
 struct alignas(8) Report{

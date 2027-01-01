@@ -5,6 +5,8 @@
 - **Scan time:** GPU batch `2.91s` (lock wait `0.00s`), Oracle `1.54s`, Total `20.10s`
 - **Current Parity:** **1/3708** files GPU-compiled (**1** oracle-verified exact runtime match, **3521** exited early on missing `pub fn main`), **0/30** packages GPU-compiled
 
+Blood 0.0.26 assigns the host quote definition ID `7734937836434371375` to `std.Option`. Recheck it with `tests/with_std/quote_enum_record.blood` whenever the reference version changes.
+
 ## 1. Suite Scorecard
 
 | Suite | Files (Src / Test) | LOC | Size (MiB) | GPU Compiled | Oracle Match | No-Main Early Exit | Top First Blocker |
@@ -99,40 +101,40 @@
 Measured on the sources of this revision (2027-01-01) with `--std ref/blood/std` across all 28 packages in `ref/blood/examples/` (4) and `ref/blood/apps/` (24). `examples/easyracer` and `examples/llm-gateway` sit outside `ref/blood/workspace.blood`, so Blood gets them in a temporary workspace with `pkg/**`. (The earlier 30-package total also included `std` and `compiler`; this section covers the example and application packages only.)
 
 - **Passes `--check`:** 1 (library packages without a runnable `main`, such as `examples/c-host`)
-- **Compiles:** 0
-- **Runs with same exit code and output as Blood:** 0
+- **Compiles:** 2 (`bsed` and `bsort`)
+- **Runs with same exit code and output as Blood:** 2, in 58 test commands for `bsed` and 54 for `bsort`. The commands are not part of this repository.
 - **Refused by Blood itself:** 0 of 28 (27 pass `blood check` and build with `--dev` and `--release`, 1 without an entry, where only `blood check` ran)
 
 | Suite | Package | Own Files/Lines | All Files/Lines | Uses `std.tasks` | Uses `cli.Command` | Status | First Cause | First Failing Location |
 |---|---|---:|---:|---|---|---|---|---|
-| `apps` | `bawk2` | 37/27535 | 83/58523 | no | no | refused (1) | `unsupported item or item limit` | `apps/bawk2/defs.blood:48:40` |
-| `apps` | `bbat` | 23/11215 | 65/35569 | no | yes | refused (1) | `unsupported item or item limit` | `pkg/walk/par_walk.blood:191:62` |
+| `apps` | `bawk2` | 37/27535 | 83/58523 | no | no | refused (1) | `type mismatch` | `apps/bawk2/opt/callgraph.blood:22:22` |
+| `apps` | `bbat` | 23/11215 | 65/35569 | no | yes | refused (1) | `type mismatch` | `apps/bbat/cli.blood:115:17` |
 | `apps` | `bbench` | 18/10079 | 29/19738 | no | yes | refused (1) | `type mismatch` | `apps/bbench/baseline.blood:103:43` |
-| `apps` | `bcsv` | 8/6563 | 15/11265 | yes | yes | refused (1) | `unsupported item or item limit` | `apps/bcsv/index.blood:511:27` |
+| `apps` | `bcsv` | 8/6563 | 15/11265 | yes | yes | refused (1) | `type mismatch` | `apps/bcsv/main.blood:201:9` |
 | `apps` | `bdev` | 88/50359 | 103/60938 | no | yes | refused (1) | `type mismatch` | `apps/bdev/bench/bsqlite_native/run.blood:134:13` |
 | `apps` | `bdiff` | 10/2338 | 25/9673 | yes | yes | refused (1) | `type mismatch` | `apps/bdiff/options.blood:90:21` |
-| `apps` | `bdu` | 15/9423 | 59/37828 | yes | yes | refused (1) | `syntax` | `apps/bdu/scan/tree.blood:251:21` |
-| `apps` | `bfd` | 12/9370 | 99/63577 | yes | yes | refused (1) | `syntax` | `apps/bfd/par_walk.blood:1822:21` |
+| `apps` | `bdu` | 15/9423 | 59/37828 | yes | yes | refused (1) | `unsupported item or item limit` | `pkg/terminal/wake.blood:55:38` |
+| `apps` | `bfd` | 12/9370 | 99/63577 | yes | yes | refused (1) | `type mismatch` | `apps/bfd/main.blood:291:26` |
 | `apps` | `bfzf` | 1/1922 | 3/7212 | yes | yes | refused (1) | `type mismatch` | `apps/bfzf/main.blood:86:17` |
-| `apps` | `bgrep` | 43/30015 | 103/67981 | yes | yes | refused (1) | `syntax` | `apps/bgrep/walk/par_sched.blood:206:13` |
+| `apps` | `bgrep` | 43/30015 | 103/67981 | yes | yes | refused (1) | `type mismatch` | `apps/bgrep/cli/parse.blood:14:26` |
 | `apps` | `bhash` | 3/1279 | 3/1279 | yes | yes | refused (1) | `type mismatch` | `apps/bhash/main.blood:157:65` |
-| `apps` | `bjq` | 60/35471 | 106/66459 | no | yes | refused (1) | `type mismatch` | `apps/bjq/builtins/regex.blood:541:51` |
-| `apps` | `blood-loc` | 5/4928 | 19/11906 | yes | yes | refused (1) | `syntax` | `apps/blood-loc/workers.blood:367:13` |
+| `apps` | `bjq` | 60/35471 | 106/66459 | no | yes | refused (1) | `type mismatch` | `apps/bjq/main.blood:229:30` |
+| `apps` | `blood-loc` | 5/4928 | 19/11906 | yes | yes | refused (1) | `unknown name` | `apps/blood-loc/lang.blood:149:50` |
 | `apps` | `blood-sd` | 8/3899 | 54/34887 | no | yes | refused (1) | `type mismatch` | `apps/blood-sd/main.blood:42:33` |
 | `apps` | `blood-tools` | 2/1554 | 2/1554 | no | yes | refused (1) | `type mismatch` | `apps/blood-tools/main/shim_status.blood:790:29` |
-| `apps` | `bmd` | 1/391 | 31/22265 | no | yes | refused (1) | `unsupported item or item limit` | `pkg/html/attr.blood:340:69` |
-| `apps` | `bpm` | 11/3838 | 77/43320 | no | yes | refused (1) | `unknown name` | `pkg/tui/style.blood:209:27` |
-| `apps` | `bproto` | 4/2124 | 26/14514 | no | no | refused (1) | `type mismatch` | `pkg/proto/writer/packed.blood:387:5` |
-| `apps` | `bsed` | 19/9946 | 65/40934 | no | no | refused (1) | `type mismatch` | `apps/bsed/bre/compile.blood:378:74` |
-| `apps` | `bsort` | 19/10294 | 19/10294 | yes | no | refused (1) | `unsupported item or item limit` | `apps/bsort/main.blood:107:30` |
-| `apps` | `bsqlite` | 1/128 | 148/115035 | no | yes | refused (1) | `unknown name` | `pkg/bsqlite/database.blood:397:42` |
-| `apps` | `bterm` | 14/20284 | 474/284044 | yes | no | refused (1) | `syntax` | `pkg/http/host_lookup_cached.blood:262:121` |
+| `apps` | `bmd` | 1/391 | 31/22265 | no | yes | refused (1) | `unsupported item or item limit` | `pkg/md/stream.blood:760:47` |
+| `apps` | `bpm` | 11/3838 | 77/43320 | no | yes | refused (1) | `unsupported item or item limit` | `pkg/terminal/wake.blood:55:38` |
+| `apps` | `bproto` | 4/2124 | 26/14514 | no | no | refused (1) | `type mismatch` | `pkg/proto/gen/lock.blood:132:65` |
+| `apps` | `bsed` | 19/9946 | 65/40934 | no | no | compiles; 58 of 58 commands as Blood | — | — |
+| `apps` | `bsort` | 19/10294 | 19/10294 | yes | no | compiles; 54 of 54 commands as Blood | — | — |
+| `apps` | `bsqlite` | 1/128 | 148/115035 | no | yes | refused (1) | `unsupported item or item limit` | `pkg/bsqlite/query/join/guards.blood:169:28` |
+| `apps` | `bterm` | 14/20284 | 474/284044 | yes | no | refused (1) | `unsupported item or item limit` | `<std>:0:0` |
 | `apps` | `btoml` | 1/941 | 18/10703 | no | yes | refused (1) | `type mismatch` | `apps/btoml/main.blood:215:61` |
-| `apps` | `bwc` | 5/3902 | 5/3902 | yes | yes | refused (1) | `unsupported item or item limit` | `apps/bwc/count.blood:631:40` |
+| `apps` | `bwc` | 5/3902 | 5/3902 | yes | yes | refused (1) | `type mismatch` | `apps/bwc/main.blood:55:26` |
 | `examples` | `c-host` | 1/74 | 1/74 | no | no | checks, not run | — | — |
 | `examples` | `c-library` | 1/40 | 1/40 | no | no | refused (1) | `unsupported item or item limit` | `examples/c-library/main.blood:6:34` |
-| `examples` | `easyracer` | 16/591 | 176/101602 | yes | no | refused (1) | `syntax` | `pkg/http/host_lookup_cached.blood:262:121` |
-| `examples` | `llm-gateway` | 1/763 | 161/101774 | yes | yes | refused (1) | `syntax` | `pkg/http/host_lookup_cached.blood:262:121` |
+| `examples` | `easyracer` | 16/591 | 176/101602 | yes | no | refused (1) | `syntax` | `examples/easyracer/src/scenario15.blood:13:17` |
+| `examples` | `llm-gateway` | 1/763 | 161/101774 | yes | yes | refused (1) | `unsupported item or item limit` | `pkg/tls/ecdsa.blood:127:25` |
 
 ## 6. Standard Library Breakdown (`ref/blood/std/`)
 
@@ -224,13 +226,23 @@ An early return skips the loop's heap reset. In a test with one million calls th
 
 Programs in `tests/gaps/` that Blood and `blood-gpu` judge differently. `verify.py` fails when one closes, so this list stays true.
 
-The 11 programs `tests/with_std/refused/vector_*.blood` call std functions that use integer vectors (AES-GCM, ChaCha20-Poly1305, BLAKE3, Argon2, base-N, IDNA and URL). They do not compile yet, so the overflow checks of integer vectors have not been compared with Blood there. Compare with Blood when this compiles: `tests/with_std.py` fails as soon as one does, and its message says whether the result is Blood's.
+The programs `tests/with_std/vector_*.blood` call std functions that use integer vectors (AES-GCM, ChaCha20-Poly1305, BLAKE3, Argon2, base-N, IDNA and URL). They all compile, and `tests/with_std.py` compares their output and their traps with Blood's.
 
 | Program | Blood | `blood-gpu` | Gap |
 |---|---|---|---|
-| `attribute_keyword_value` | rejects | accepts | a keyword is not a value of an attribute; here the arguments of an unused attribute are not read |
-| `attribute_label` | rejects | accepts | the arguments of an attribute are not parsed, so a label that is no name is accepted. |
+| `assigned_view_arm_outlives` | rejects | accepts | the same where the matched value ends before the view is read, a wrong accept |
+| `assigned_view_arm_replaced` | rejects | accepts | the same where the matched value is replaced before the view is read, a wrong accept |
+| `assigned_view_for_moved` | rejects | accepts | the same after `for s in move p`, a wrong accept |
+| `assigned_view_if_moved` | rejects | accepts | the same after `if move p is ..`, which ends the name with the `if`, a wrong accept |
+| `assigned_view_of_arm` | rejects | accepts | an assignment in an arm keeps a view of a name of the pattern, whose value is only borrowed. Safe while that value stays as it is |
+| `assigned_view_same_block` | rejects | accepts | an assignment gives a local a view of a younger local of the same block. Safe, as nothing reads it after that one ends; Blood reports LenderKilled |
+| `assigned_view_same_block_new` | rejects | accepts | the same with a new record instead of a name |
+| `attribute_argument_twice` | rejects | accepts | an attribute is given the same argument twice |
+| `attribute_budget_colon` | rejects | accepts | the same with `@budget(: 5)` |
+| `attribute_inline_colon` | rejects | accepts | the arguments of an attribute before a function are skipped, here `@inline(: x)` |
+| `attribute_twice` | rejects | accepts | a field has the same attribute twice |
 | `boolean_pattern_used` | rejects | accepts | Rejecting this refutable let only in used functions needs reachability from main. |
+| `branch_parameter_or_literal` | rejects | accepts | a branch gives a `str` parameter that the function only borrows, beside a literal |
 | `closure_changes_argument` | rejects | accepts | a closure changes s while another argument is a field of s that can be copied: the callee sees the change, a wrong value. Blood refuses it when the callee names that parameter. |
 | `closure_stores_option` | rejects | accepts | a closure stores one captured view in another captured value; upstream answers view_escapes at the closure |
 | `closure_stores_tuple` | rejects | accepts | a closure stores one captured view in another captured value; upstream answers view_escapes at the closure |
@@ -238,30 +250,30 @@ The 11 programs `tests/with_std/refused/vector_*.blood` call std functions that 
 | `copy_holds_owner` | rejects | accepts | @derive(Copy) on a struct that holds a struct with a str; upstream answers invalid_copy, we ignore the derive and move the value |
 | `copy_holds_str` | rejects | accepts | @derive(Copy) on a type that holds a str or a std.Vec; upstream answers invalid_copy, we ignore the derive and move the value |
 | `copy_holds_struct` | rejects | accepts | @derive(Copy) on a struct that holds a struct without it; upstream answers invalid_copy, we ignore the derive and move the value |
-| `default_then_colon` | rejects | accepts | `a: u8 = 42:}`: anything up to the next comma or brace is taken as the default, and only its value is read |
 | `derive_clone` | rejects | accepts | Blood refuses a derived Clone ("remove Clone; non-linear types implement Clone automatically"); blood-gpu ignores it |
 | `enum_default_range` | rejects | accepts | the default of a payload field is out of range, and nothing reads it |
 | `extern_list_of_views` | rejects | accepts | deliberate extension: an extern service takes a list of borrowed byte slices ([[u8]], as std.os.Libc.writev declares); Blood calls this unsupported so far |
 | `impl_trailing_word` | rejects | accepts | Blood expects fn or } after an operation of an impl; here a stray word there is skipped |
 | `intrinsic_in_application` | rejects | accepts | Blood allows @intrinsic only in its own library; blood-gpu accepts it anywhere |
+| `layer_let_const_field_path` | rejects | accepts | the let of a layer reads a field of a const that is named through its namespace, `app.sub.KP.n` |
+| `lend_returned_view` | rejects | accepts | a slice that a function returned is lent to a `mut` parameter |
 | `linear_derived_compare` | rejects | accepts | Blood derives nothing for a linear struct, so it refuses `==` there; here the derive works |
 | `linear_enum_match_move` | rejects | accepts | a linear enum is matched with match move |
 | `linear_match_argument` | rejects | accepts | A match passed to a move parameter requires an explicit move. |
 | `loop_item_assigned` | rejects | accepts | the item of a for over a list is borrowed, so upstream refuses to assign it; we accept it, and the list stays as it was |
 | `loop_item_of_temporary_named` | rejects | accepts | an element of a temporary list is moved out of the loop through a second name |
 | `match_open_number` | rejects | accepts | a number is matched before its type is known. Blood needs an annotation there; here a later use decides. |
-| `mut_plain_method_alias` | rejects | accepts | inherent method fn H.go(mut h: H, b: [u64]) writing overlapping field h.block needs per-field write summary. |
 | `struct_default_type` | rejects | accepts | the default of a struct field has the wrong type, and nothing reads it |
 | `trait_default_discard` | rejects | accepts | a trait default gives Self, which may be linear, to a type parameter that needs Discard |
 | `tuple_literal_spelling` | rejects | accepts | Tuple coverage compares integer spellings, so 1 and 0x1 count as distinct patterns. |
 | `unreachable_literal_arm` | rejects | accepts | an arm that repeats a literal of an earlier arm is unreachable, which Blood refuses |
+| `view_copy_local` | rejects | accepts | a view of a local Copy record escapes through an option binding |
+| `write_returned_view` | rejects | accepts | a slice that a function returned is written to, which Blood allows only for a `mut` binding |
 | `write_through_struct` | rejects | accepts | writes to a slice of the caller through a struct that holds it; upstream answers cannot_mutate_immutable_borrow at the call |
 | `write_through_tuple` | rejects | accepts | writes to a slice of the caller through a tuple that holds it; upstream answers cannot_mutate_immutable_borrow at the call |
 | `app_extern_f64_slice` | accepts | rejects | extern service operation taking a typed slice [f64] is unsupported; blocks examples/c-library |
-| `app_multi_bound_infer` | accepts | rejects | generic type inference across multiple parameterized trait bounds S: E<T> + Z<T, V>; blocks bproto |
-| `app_trailing_opts_kwargs` | accepts | rejects | trailing named arguments expanded into an options struct parameter; blocks bsed |
+| `branch_local_or_parameter` | accepts | rejects | a branch gives a local or a str parameter that Blood copies; refused as a view that may outlive the local |
 | `break_element` | accepts | rejects | break takes an element of a list out of the loop, which Blood allows |
-| `break_element_loop` | accepts | rejects | break takes a text field of an indexed element out of the loop |
 | `clone_generic_recursive` | accepts | rejects | a generic recursive type holding buf<Self> has no generated clone function |
 | `const_unused_error` | accepts | rejects | Blood never looks at the type of an unused const |
 | `copy_bound_17_deep` | accepts | rejects | a Copy bound on a struct nested 17 levels deep |
@@ -270,6 +282,7 @@ The 11 programs `tests/with_std/refused/vector_*.blood` call std functions that 
 | `deeper_nesting` | accepts | rejects | literals, calls and matches nested deeper than our stack allows |
 | `defer_if_call` | accepts | rejects | a deferred block that ends in an `if` without `else` is refused as a type mismatch |
 | `defer_refills` | accepts | rejects | a deferred action may read what a later `defer`, which runs first, has filled again |
+| `discarded_match_bare_literal` | accepts | rejects | a match in statement position with a bare literal in one arm and a call in the other |
 | `empty_list_before_binding` | accepts | rejects | `if o is .Some(x) && x > 50 { [] } else { .. }`: the condition binds a name, so the empty list comes first |
 | `empty_list_first_arm` | accepts | rejects | a match whose first arm is an empty list, while a later arm gives its type |
 | `extern_move_record` | accepts | rejects | Blood passes a moved record to C by value: this closes descriptor 1. |
@@ -277,17 +290,17 @@ The 11 programs `tests/with_std/refused/vector_*.blood` call std functions that 
 | `indexed_sibling_33` | accepts | rejects | Blood returns 42. A write to another field still triggers the 32-type limit for this indexed argument. |
 | `indexed_write_33` | accepts | rejects | Blood returns 42. The indexed argument can be overwritten and its Copy check exceeds 32 distinct types. |
 | `indexed_write_34` | accepts | rejects | Blood returns 42. The indexed argument can be overwritten and its Copy check exceeds 32 distinct types. |
-| `layer_defer` | accepts | rejects | a defer in the state of a layer is not supported |
-| `layer_rest` | accepts | rejects | `..` at the end of a layer does not yet hand the missing operations to the outer layer |
-| `linear_option_match` | accepts | rejects | a match arm that names no linear part should end the value, as .None does here |
 | `match_cover_alternatives` | accepts | rejects | the proof that a match is complete stops after 50,000 steps; 400 alternatives beside a bool need more |
 | `match_cover_deep` | accepts | rejects | the proof that a match is complete names ten levels of a payload; this one asks at the twelfth |
 | `match_cover_long` | accepts | rejects | the proof that a match is complete stops after 50,000 steps; 400 numbers beside a bool need more |
+| `move_enum_of_views_out` | accepts | rejects | a payload whose type is an enum with a view is moved out of an owned Option and matched |
 | `needs_21_services` | accepts | rejects | a function that needs 21 services |
 | `needs_twenty_one` | accepts | rejects | a `provide` with 21 layers is refused; a function may need that many services |
 | `nested_catches` | accepts | rejects | 40 nested catches go beyond our stack; 28 fit |
 | `nested_literals` | accepts | rejects | 40 nested literals of a struct with 20 fields go beyond our stack; 34 fit |
 | `number_typed_by_later_use` | accepts | rejects | a number without a type indexes an array before a comparison makes it a u32 |
+| `provide_name_if` | accepts | rejects | a local named `provide` before the block of an if is read as the start of a provide block |
+| `qualified_without_std` | accepts | rejects | Fuzz seed 7, cases 263 and 314. Both qualified names need --std here. |
 | `range_from_u32` | accepts | rejects | a range without an end whose start is a u32 |
 | `range_of_u8` | accepts | rejects | a range whose start is a u8; the end is a number without a type |
 | `refined_and_left` | accepts | rejects | a check in the surrounding code proves the rule of a refined type, in a form we do not follow |
@@ -298,8 +311,11 @@ The 11 programs `tests/with_std/refused/vector_*.blood` call std functions that 
 | `scalar_beside_stale_view` | accepts | rejects | a number beside a view in a struct may be read after the place the view shows was changed |
 | `slice_from_moved_array` | accepts | rejects | a slice cannot take over an array that is moved into it |
 | `target_unused_package_symbol` | accepts | rejects | bdu, bpm, bbat and bterm bind C symbols supplied by their own packages. |
+| `thread_join` | accepts | rejects | Blood starts and joins a thread (exit 42). This example uses a byte slot. The private job adapter requires u64 input and output. Public thread creation and joining still need runtime support. |
 | `trait_default_field` | accepts | rejects | Blood checks a default body for each impl, so this one may read a field; here Self is abstract |
+| `vec_without_std` | accepts | rejects | Blood supplies Vec automatically; `blood-gpu` needs `--std` to load its declaration |
 | `view_of_tuple_result` | accepts | rejects | a name bound to the view in a tuple that a call returned, then copied with to_owned |
+| `view_option_record` | accepts | rejects | wrapping a borrowed record in Option<view R> counts as moving the read parameter |
 | `budget_steps` | runs | differs | Blood stops with step_budget_exceeded here. blood-gpu accepts @budget and does not count anything. |
 | `inclusive_range_to_max` | runs | differs | `a[0..=n]` with n the largest u64 traps with integer_overflow; Blood traps with bounds_check |
 
@@ -312,10 +328,21 @@ With `--std`, these parts of std's runtime answer differently from Blood's build
 
 | Part | Difference |
 |---|---|
+| `with_timeout` | With either built-in Tasks provider, including through `needs`, nonpositive durations raise `std.tasks.Timeout` before the body. Positive durations run the body inline without preemption. The native pool can run a concurrent timer. |
+| `race_ok` | At width one, arms start in source order. The first success cancels the shared token. Later arms still run and can observe cancellation. If all fail, the first arm’s error is raised after all joins. A parallel native pool may choose a different winner. |
+| `scope` and `fork` | Both built-in providers run each job immediately on the calling thread. Join reads its stored result or error. An untimed wait that needs a later sibling or the parent to resume can trap with `blood trap: deadlock` (exit 101). A busy loop can still hang. |
+| `std.tasks.PoolTasks` | `Tasks.width()` and `Tasks.carrier_limit()` both return 1. Native Blood chooses a width based on available CPUs and a separate limit for carrier threads. |
+| `std.ffi.CStr.from_str` and `from_bytes` | The C string lies in the arena, not on protected pages of its own. Using one after its `provide { std.mem.Arena }` has ended is not trapped, where Blood stops with `use_after_free`. Its memory stays until the program ends. |
+| `std.tasks.parallel_for`, `par_for` and `par_for_chunks_mut` | Callbacks run in turn on the calling thread. A callback cannot depend on progress by a later callback. |
+| `std.tasks.par_map` with `PoolTasks` | The callback runs on the calling thread, one item at a time. Results stay in input order as in Blood, with no parallel speedup. A callback that spins on an atomic counter waiting for a later item can hang, as in the raw-address polling in `std/sync/channel_tests.blood`. |
+| `std.tasks.run_workers` with `PoolTasks` | Workers run on the calling thread in index order. A worker cannot rely on progress from a later worker. |
+| Untimed waits in serial tasks | If the wait word still matches, `park_u32` reports `blood trap: deadlock` and exits 101. Timed waits retain their timeout. After a C callback address escapes, the runtime uses a private futex because a signal handler may wake it. |
 | Allocation profile | `BLOOD_PROFILE_STATS_FD` and the other `BLOOD_PROFILE_*` variables have no effect: std's profiler counts its own allocator, and `blood-gpu` has another |
 | Room in a string | `std.text.with_capacity` and `reserve` keep no room, so a push makes a new string. Short texts read the same; a text built from very many pushes can use up the 16 GB heap |
 | Dynamic symbols | std's optional `dlopen` and `dlsym` lookups find nothing, because a program has no dynamic linker |
 | Lock diagnostics | std's own lock checker gets no hook at the exit of a thread or in a forked child |
+| Waits that nobody can end | In a program that starts no thread and gives C none of its functions, a wait without a time limit (an empty channel, a taken lock) stops with exit 101 and `blood trap: deadlock`. Blood waits forever. A program that starts a thread, or has a signal handler, waits forever here too |
+| Layout hash in `std.hot` | `state_abi_lo` and `state_abi_hi` are the type id here, not Blood's `blood.hot_state_abi` hash of the layout and member names. Different types of equal layout therefore have different words, so `std/hot_tests.blood:1036` would fail. Every comparison in std also includes the type id, and nothing built here reloads, so programs behave the same. It must become a real hash before any kind of reload is supported. |
 | Very large C blocks | `calloc` and `realloc` of std give 0, and `posix_memalign` ENOMEM, for more than 16 GiB, which is the most the heap can hold. Blood does so only for what the system cannot map, which depends on the machine: with 60 GiB of memory it still got 64 GiB, but not 256 GiB. A large `calloc` also takes its memory at once, since the block is cleared; glibc leaves that to the first use |
 | A full heap | when a smaller block no longer fits, the program stops with `heap_exhaustion`; in Blood the same call may succeed or give 0. std's own `rt_alloc` stops at every size it cannot serve, where Blood gives 0 to a caller that then stops |
 

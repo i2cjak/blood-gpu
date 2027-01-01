@@ -1,0 +1,5 @@
+struct E {}
+trait Z { fn up(s: Self) -> u8 fails { E } }
+struct N { v: u8 }
+impl Z for N { fn up(s: N) -> u8 fails { E } { fail E {} } }
+pub fn main() -> u8 { try { N.up(N { v: 1 })? } catch { E {} => 42 } }

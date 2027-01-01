@@ -1,0 +1,10 @@
+// GAP: a match in statement position with a bare literal in one arm and a call in the other
+linear struct H { n: u64 }
+fn H.drop(move h: H) -> u64 { let H { n } = move h
+ n }
+fn g(o: Option<H>) -> u64 { let .Some(h) = o else { return 1 }
+ h.n }
+pub fn main() -> u8 { let o: Option<H> = .Some(H { n: 42 })
+ let r = g(o)
+ match move o { .Some(h) => h.drop(), .None => 0 }
+ r.to_u8() }

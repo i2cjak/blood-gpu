@@ -1,0 +1,9 @@
+// race_ok and with_timeout are ordinary names where no form of that name begins.
+fn twelve_chars(x: u64) -> u64 { x * 2 }
+fn seven_c(race_ok: bool) -> u64 { if race_ok { 3 } else { 4 } }
+pub fn main() -> u8 {
+    let race_ok = twelve_chars(twelve_chars(1) + 1)
+    let with_timeout = twelve_chars(race_ok)
+    let total = match race_ok { 6 => with_timeout + race_ok, _ => 0 }
+    (total + seven_c(true) + seven_c(false) + with_timeout + 5).to_u8()
+}

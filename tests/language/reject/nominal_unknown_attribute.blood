@@ -1,0 +1,4 @@
+@derivederive(Copy, Show) struct Bad { x: u8 }
+fn failer() -> u8 fails { Bad } { fail Bad { x: 2 } }
+fn bump(mut n: u8) { n += 3 }
+pub fn main() -> u8 { try { failer()? } catch { Bad { x } => { x = x + 5; x } } }

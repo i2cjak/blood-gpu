@@ -1,0 +1,5 @@
+fn select(empty: bool, subs: Vec<u8>) -> u8 {
+    let kept = if empty { Vec.new<u64>() } else { subs }
+    if kept.len() == 0 { 1 } else { kept[0] }
+}
+fn main() -> u8 { select(true, [9]) + select(false, [41]) }

@@ -1,0 +1,5 @@
+struct S { a: Vec<u64> }
+fn S.f(mut s: S, x: Vec<u64>) { s.a.push(x[0]) }
+pub fn main() -> u8 { let s = S { a: [3] }
+ s.f(s.a)
+ s.a[1].to_u8() }

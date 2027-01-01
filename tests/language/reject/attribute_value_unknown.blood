@@ -1,0 +1,7 @@
+// The value of an attribute is a name that nothing declares.
+trait Show { fn show(x: Self) -> u8 }
+struct A { @Show(show: Scale) n: u8 }
+pub fn main() -> u8 {
+    let f = A { n: 42 }
+    f.n
+}

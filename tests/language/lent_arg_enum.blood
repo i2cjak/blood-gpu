@@ -1,0 +1,6 @@
+enum M { A, B, C }
+struct P { m: M, n: u64 }
+fn f(mut p: P, m: M) { p.n = match m { .A => 1, .B => 42, .C => 3 } }
+pub fn main() -> u8 { let p = P { m: .B, n: 0 }
+ f(mut p, p.m)
+ p.n.to_u8() }

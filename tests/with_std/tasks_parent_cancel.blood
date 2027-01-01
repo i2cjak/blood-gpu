@@ -1,0 +1,15 @@
+fn nested() -> u8 needs { std.tasks.Tasks } {
+    scope {
+        let parent = std.tasks.scope_token()
+        scope {
+            let child = std.tasks.scope_token()
+            assert !child.is_cancelled()
+            parent.cancel()
+            if child.is_cancelled() { 42u8 } else { 0u8 }
+        }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.tasks.Tasks = std.tasks.PoolTasks } { nested() }
+}

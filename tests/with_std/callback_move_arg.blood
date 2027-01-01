@@ -1,0 +1,6 @@
+struct R { x: Vec<u64> }
+fn mall(move a: R) -> Vec<u64> { a.x }
+fn mapply<T, U>(move a: T, f: fn(move T) -> U) -> U { f(move a) }
+fn main() -> u8 { let r = R { x: [42, 1] }
+ let v: Vec<u64> = [42, 1]
+ mapply(move r, mall)[0].to_u8() }

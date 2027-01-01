@@ -1,0 +1,30 @@
+struct Bad { code: i32 }
+struct Other { code: i32 }
+@inline
+fn run(mut log: i32, n: i32, step: |i32| -> i32) -> i32 {
+    defer { log += 7 }
+    let v = step(n)
+    log += 1000
+    v + 1
+}
+fn odd(n: i32) -> i32 fails { Bad } {
+    if n == 3 { fail Bad { code: 30 } }
+    n * 2
+}
+fn outer(mut log: i32, n: i32) -> i32 {
+    let r = run(mut log, n, |x: i32| -> i32 {
+        if x == 5 { fail Bad { code: 50 } }
+        odd(x)?
+    })
+    log += 10000
+    r
+}
+fn show(mut log: i32, n: i32) -> i32 { outer(mut log, n) }
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    for n in [1i32, 3i32, 5i32, 99i32] {
+        let log = 0
+        let a = show(mut log, n)
+        std.sys.Stdio.write_out("${n}: ${a} ${log}\n") catch { _ => return 9 }
+    }
+    42
+}

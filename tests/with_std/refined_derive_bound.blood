@@ -1,0 +1,5 @@
+type NZ = u64 where self != 0
+fn nz(v: u64) -> NZ { if v >= 1 { v } else { 7 } }
+@derive(Eq) struct S { raw: NZ }
+fn same<T: std.Eq>(a: T, b: T) -> bool { a == b }
+pub fn main() -> u8 { if same(S { raw: nz(5) }, S { raw: nz(5) }) { 42 } else { 1 } }

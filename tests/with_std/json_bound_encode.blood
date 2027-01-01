@@ -1,0 +1,2 @@
+fn enc<T: std.Json>(x: T) -> str { std.json.encode(x) }
+fn main() -> u8 { if enc(42u8) == "42" { 42 } else { 0 } }

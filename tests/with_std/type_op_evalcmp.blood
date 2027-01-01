@@ -1,0 +1,2 @@
+@derive(Eq, Ord) struct N { v: u8 }
+pub fn main() -> u8 { if N.cmp(N { v: 1 }, N { v: 2 }) is .Less { 42 } else { 1 } }

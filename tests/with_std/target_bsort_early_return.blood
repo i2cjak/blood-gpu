@@ -1,0 +1,28 @@
+// The Darwin-only operation stays type checked even after the Linux return.
+@derive(Copy)
+@repr(C)
+priv struct MemBuf { priv b: [u8; 8] }
+
+priv extern service DarwinMemSys {
+    @target(os: "macos")
+    fn sysctl_mem(mut mib: [i32], mut out: MemBuf, mut len: u64, newp: u64, newlen: u64) -> i32 fails { std.os.Errno } = "sysctl";
+}
+
+priv fn physical_bytes() -> Option<u64> needs { DarwinMemSys } {
+    if std.os.target() != .MacOs { return .None }
+    let mib: [i32; 2] = [6, 24]
+    let buf = MemBuf { b: [0u8; 8] }
+    let len: u64 = 8
+    try {
+        let _ = DarwinMemSys.sysctl_mem(mut mib, mut buf, mut len, 0, 0)?
+        .Some(len)
+    } catch {
+        std.os.Errno { .. } => .None,
+    }
+}
+
+pub fn main() -> u8 {
+    provide { DarwinMemSys } {
+        if physical_bytes() is .None { 42 } else { 1 }
+    }
+}

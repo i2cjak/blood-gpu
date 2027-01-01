@@ -152,7 +152,9 @@ KERNEL void __maxnreg__(32) classify(Source g,Map*prefix,int*kind,int*flag){
  else if((c=='.'||c=='+'||c=='-')&&numericJoin(g.s,i))k=0;
  // Overlapping operators such as === or +== are not Blood tokens.
  else if(pairOp(p,c)&&pairOp(c,b)&&!textByte(prev,p,c)){if(!dots(g,i-1))g.error(3,g.bytes+i);}
- else if(!pairOp(p,c)||textByte(prev,p,c)){k=pairOp(c,b);if(!k)k=(unsigned char)c;if(k==Range&&dots(g,i))k=Dots;}
+ else if(!pairOp(p,c)||textByte(prev,p,c)){k=pairOp(c,b);if(!k)k=(unsigned char)c;if(k==Range&&dots(g,i))k=Dots;
+ // These three stand only in texts and comments. $ is a token, which a quote needs.
+ if(c==92||c=='`'||c=='#')g.error(3,g.bytes+i);}
  if(c==0)g.error(1,g.bytes+i);
  kind[i]=k;flag[i]=!!k;}
 D int delta(int k){return k=='('||k=='['||k=='{'||k==Hole?1:k==')'||k==']'||k=='}'?-1:0;}

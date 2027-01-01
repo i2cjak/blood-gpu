@@ -1,0 +1,5 @@
+fn on<T, R>(mut t: T, body: |mut T| -> R) -> R { body(mut t) }
+pub fn main() -> u8 { let v: Vec<u64> = [42]
+ let w: Vec<Vec<u64>> = []
+ on(mut w, |mut k: Vec<Vec<u64>>| { k.push(move v) })
+ w[0][0].to_u8() }

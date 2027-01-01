@@ -1,0 +1,5 @@
+linear struct L { n: u64 }
+fn mk() -> L { L { n: 1 } }
+fn see_opt(a: Option<L>) -> u64 { 1 }
+fn make_opt() -> Option<L> { .Some(mk()) }
+fn main() -> u8 { let k: u64 = see_opt(make_opt()); k.to_u8() }

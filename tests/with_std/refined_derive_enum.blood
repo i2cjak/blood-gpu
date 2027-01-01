@@ -1,0 +1,11 @@
+type NZ = u64 where self != 0
+fn nz(v: u64) -> NZ { if v >= 1 { v } else { 7 } }
+@derive(Eq, Ord, Hash, Show) enum S { A(NZ), B { n: NZ, t: u8 }, C }
+pub fn main() -> u8 {
+ let a = S.A(nz(5))
+ let b = S.B { n: nz(6), t: 1 }
+ let c = S.B { n: nz(7), t: 0 }
+ if a == b || b == c || !(a < b) || !(b < c) { return 1 }
+ if std.Hash.hash(b) == std.Hash.hash(c) { return 2 }
+ if "${a} ${b}" != "S.A { 0: 5 } S.B { n: 6, t: 1 }" { return 3 }
+ 42 }

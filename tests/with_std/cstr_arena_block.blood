@@ -1,0 +1,21 @@
+// A C string made in a function and in a loop keeps its bytes until it is read.
+fn make(s: str) -> std.ffi.CStr needs { std.mem.Arena } fails { std.Malformed } { std.ffi.CStr.from_str(s)? }
+fn all() -> u64 needs { std.mem.Arena } fails { std.Malformed } {
+    let a = make("first")?
+    let b = make("")?
+    let n: u64 = 0
+    for i in 0..200 {
+        let c = make("number ${i}")?
+        let waste = "x".repeat(1000)
+        if c.to_str()? == "number ${i}" && waste.len() == 1000 { n += 1 }
+    }
+    let d = std.ffi.CStr.from_bytes("bytes")?
+    if a.to_str()? == "first" && b.len() == 0 && d.to_str()? == "bytes" { n } else { 0 }
+}
+fn inside() -> u64 needs { std.mem.Arena } { let c = make("a\0b") catch { std.Malformed { at } => return at }
+    c.len() + 10 }
+pub fn main() -> u8 {
+    let n = provide { std.mem.Arena } { all() catch { _ => 1 } }
+    let at = provide { std.mem.Arena } { inside() }
+    if n == 200 && at == 1 { 42 } else { 1 }
+}

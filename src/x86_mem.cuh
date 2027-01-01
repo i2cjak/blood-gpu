@@ -29,6 +29,10 @@ D const char*trapMessage(int id){
  default:return "blood trap: unknown\n";
  }}
 
+// Where the jne behind the check of BackHeap stands in the code of MemFutexWait. An image that starts
+// threads makes it a jmp (0xeb), so that it always waits. Find it from the operation, not by its bytes:
+// RtCBack makes the same comparison.
+constexpr int FutexJump=11;
 template<class W> D int emitMem(W w,int sub,U val){
  switch(sub){
  case MemAlloc:
@@ -172,12 +176,22 @@ template<class W> D int emitMem(W w,int sub,U val){
   w.byte(0xb8);w.word(RtBss+2048);w.byte(0x50);break;
  case MemRootAddr:
   w.byte(0xb8);w.word(RtBss+3072);w.byte(0x50);break;
- case MemFutexWait:
+ case MemFutexWait:{
   // (addr, expected) -> futex(rdi=addr, esi=128 FUTEX_WAIT_PRIVATE, edx=expected, r10=0, r8=0, r9=0)
+  // While C can call nothing of ours (BackHeap is 0) there is no signal handler and no second thread, so
+  // nobody can change the word: if it still has the expected value, say so and stop instead of waiting forever.
+  const char*msg=trapMessage(21);int len=0;while(msg[len])len++;
   w.ins(0x5a5f);                           // pop rdx(expected), pop rdi(addr)
-  w.byte(0xbe);w.word(128);                // mov esi, FUTEX_WAIT_PRIVATE
+  w.ins(0x48833c25);w.word(BackHeap);w.byte(0); // cmp qword [BackHeap], 0
+  w.byte(0x75);w.byte(36+len);             // jne futex, at FutexJump
+  w.ins(0x3917);w.byte(0x75);w.byte(53+len); // cmp [rdi], edx; jne done
+  w.ins(0x488d35);w.word(25);w.byte(0xba);w.word(len); // lea rsi, [message]; mov edx, len
+  w.ins(0x6a025f);w.ins(0x6a0158);w.ins(0x0f05);w.stop(101); // write(2, rsi, rdx); exit_group(101)
+  for(int j=0;j<len;j++)w.byte(msg[j]);
+  w.byte(0xbe);w.word(128);                // futex: mov esi, FUTEX_WAIT_PRIVATE
   w.ins(0x4531d24531c0);w.ins(0x4531c9);   // xor r10d,r10d; xor r8d,r8d; xor r9d,r9d
-  w.byte(0xb8);w.word(202);w.ins(0x0f056a00);break; // mov eax, 202; syscall; push 0
+  w.byte(0xb8);w.word(202);w.ins(0x0f05);  // mov eax, 202; syscall
+  w.ins(0x6a00);break;}                    // done: push 0
  case MemFutexWake:
   // (addr) -> futex(rdi=addr, esi=129 FUTEX_WAKE_PRIVATE, edx=val, r10=0, r8=0, r9=0)
   w.byte(0x5f);                            // pop rdi(addr)

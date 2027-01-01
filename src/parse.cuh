@@ -15,7 +15,7 @@ struct Parser:Cursor{
  Function*f;int depth;
  int basis=0; // see fields
  // False in the head of if, while, for and match, where a brace opens the body.
- bool cons=true,quoting=false;
+ bool cons=true,quoting=false,checkingDefaults=false;
  // The loops over a range around p, the innermost first. unwritten has the marks of those whose variable
  // nothing has written yet, writers those of Report.
  struct Counter{int name;bool written;Counter*outer;}*counters=0;
@@ -134,33 +134,50 @@ struct Parser:Cursor{
  int first=k(p),after=k(p+1);
  if((after==','||after==')'||after==']'||after=='}'||after==';'||(after=='a'&&!word(p+1)))&&(first=='0'||(first=='a'&&!word(p))))
  return add(first=='0'?Literal:Var,p++);
- return operators(minp);}
- D __noinline__ int operators(int minp);
+ return parseOper(minp);}
+ // The compiler places functions by name. The helpers that most code runs are therefore called parseXxxx, nine
+ // letters each, and lie side by side (tests/placement.py): parseBody the statements of a block, parseDeps the layers
+ // after provide, parseGive a provide block, parseList arguments and elements, parseOper an expression with its
+ // operators, parsePrim a single operand, parseStmt let and defer.
+ D __noinline__ int parseOper(int minp);
+ D __noinline__ int raceOk(){
+ int x=p;p+=2;List arms;
+ while(!r->error&&!at('}')){
+ int start=p,body=expr();
+ if(r->error)return 0;
+ push(arms,add(TaskFork,start,0,body));
+ if(!take(','))break;}
+ if(!arms.head)fail(3,x);
+ expect('}');
+ if(r->error)return 0;
+ return add(TaskScope,x,0,add(RaceOk,x,arms.head));}
  D __noinline__ int typed(int j,int name,int next);
- // Defer a block to operators so primary's frame is gone when its statements recurse.
+ // Defer a block to parseOper() so parsePrim()'s frame is gone when its statements recurse.
  enum {PendingBlock=-1}; // node numbers are nonnegative
- D __noinline__ int primary();
+ D __noinline__ int parsePrim();
+ D __noinline__ bool contextual();
+ D __noinline__ int timeout();
  D __noinline__ int control(int w);
  D __noinline__ int branches();
  D __noinline__ int loop();
  D __noinline__ int loopFor(int item=0);
  D __noinline__ int grow(int item);
- D __noinline__ int layers();
- D __noinline__ int provided();
+ D __noinline__ int parseDeps();
+ D __noinline__ int parseGive();
  D __noinline__ int system();
- D __noinline__ int stmt(int w);
+ D __noinline__ int parseStmt(int w);
  D __noinline__ int pattern();
  D int open(int minp=Full){bool old=cons;cons=true;int j=expr(minp);cons=old;return j;}
  D int header(int minp=Full){bool old=cons;cons=false;int j=expr(minp);cons=old;return j;}
  // Statements up to and including the closing brace.
- D __noinline__ int statements(int x){
+ D __noinline__ int parseBody(int x){
  bool old=cons,plain=false;cons=true;List l;
  while(!r->error&&!take('}')){
  // After an unfinished line, a leading tight minus drops a value by accident.
  int minus=plain&&at('-')&&line(p)&&adjacent(p)?p:-1;
  int j;
  if(at(Range)&&quoting&&k(p+1)=='$'){int y=p;p+=2;j=add(SpliceList,y,spliceVal());}
- else{int w=word(p);j=w==W("let")||w==W("defer")||w==W("errdefer")?stmt(w):expr();}
+ else{int w=word(p);j=w==W("let")||w==W("defer")||w==W("errdefer")?parseStmt(w):expr();}
  push(l,j);
  bool semi=take(';');
  if(at('}'))continue;
@@ -170,7 +187,7 @@ struct Parser:Cursor{
  cons=old;return add(Block,x,l.head);}
  D int block(){
  if(++depth>200||stackLow(top)){fail(8,p);return 0;}
- int j=statements(expect('{'));depth--;return j;}
+ int j=parseBody(expect('{'));depth--;return j;}
  // Whether the brace at p opens a closure: { => , { x, y: T => or { (x: T) -> R =>
  D bool closureAhead(){
  if(!at('{'))return false;
@@ -186,7 +203,7 @@ struct Parser:Cursor{
  if(k(q++)!=',')return false;}
  return false;}
  // A list comprehension whose item starts at p, or 0. Brackets are skipped whole, so nested lists
- // stay linear. Apart from primary(), whose frame every level of nesting pays for.
+ // stay linear. Apart from parsePrim(), whose frame every level of nesting pays for.
  D __noinline__ int gathers(){
  for(int q=p;k(q)&&k(q)!=']'&&k(q)!=','&&k(q)!=';';q=t[q].mate>q?t[q].mate+1:q+1)
  if(q>p&&word(q)==W("for")){int item=p;p=q;return loopFor(item);}
@@ -214,7 +231,7 @@ struct Parser:Cursor{
  if(paren){expect(Arrow);ret=type();}
  expectFat();
  if(++depth>200||stackLow(top)){fail(8,p);return 0;}
- int body=statements(x);depth--;
+ int body=parseBody(x);depth--;
  return add(Closure,x,l.head,body,ret);}
  // The closure |a, b: T| body, or || body.
  D __noinline__ int pipeClosure(){
@@ -249,14 +266,17 @@ struct Parser:Cursor{
  bool given=false;for(int q=list;q;q=node(q).next)given|=same(node(q).pos,v.fields[j]);
  if(given)continue;
  if(!l.last)for(int q=list;q;q=node(q).next)l.last=q;
- int resume=p;p=v.params[j];int value=open();p=resume;
+ int resume=p,first=f->nn+1;p=v.params[j];int value=open();p=resume;
  int op=node(value).op;
  int mark=v.space!=space||v.inside!=space||op!=Literal?decl+1:0;
- push(l,add(Member,v.fields[j],value,mark));}
+ int field=add(Member,v.fields[j],value,mark);push(l,field);
+ // In parameter and payload defaults, defaultValue checks names before lowering.
+ // Record the span of each inserted expression so nested fields can be skipped.
+ if(checkingDefaults&&field)node(field).ty=first;}
  home=space;reads=back;
  return l.head;}
  // Arguments up to end. Labels after them form one struct whose type the callee gives.
- D int list(int end){
+ D int parseList(int end){
  bool old=cons;cons=true;List l;
  while(!r->error&&!take(end)){
  int x=p;U w=end==')'?word(p):0;
@@ -282,6 +302,8 @@ struct Parser:Cursor{
  return fat(q);}
  // What follows a type argument list that starts at p: ( . { or 0 when it is a comparison.
  D int typeArgs(){return afterTypes<false>(cons);}
+ // The same in a call. In line, its loop takes two more registers, which parsePrim() saves for every level of nesting.
+ D __noinline__ int typesAhead(){return typeArgs();}
  D __noinline__ int typeList(){
  List l;expect('<');
  do{int pos=p,ty=type();push(l,add(Empty,pos,ty));}while(!r->error&&take(',')&&!at('>'));
@@ -418,7 +440,7 @@ D __noinline__ int Parser::pattern(){
  int x=p,j=patternOne();
  if(at('|')){List l;push(l,j);while(!r->error&&take('|'))push(l,patternOne());if(!r->error)alike(l.head);j=add(PatOr,x,l.head);}
  depth--;return j;}
-D __noinline__ int Parser::stmt(int w){
+D __noinline__ int Parser::parseStmt(int w){
  int x=p;
  if(w!=W("let")){
  // defer and errdefer are names before an assignment or a member.
@@ -491,13 +513,13 @@ D __noinline__ int Parser::loopFor(int item){
  if(eat(W("else")))j=add(ForElse,x,j,block());
  return j;}
 // The entries of provide { .. }. Each names a layer with its state. S = L picks one service of L.
-D __noinline__ int Parser::layers(){
+D __noinline__ int Parser::parseDeps(){
  List l;expect('{');
  do{
  int name,as=0,q=p;while(k(q)=='a'&&k(q+1)=='.')q+=2;
  if(k(q)=='a'&&k(q+1)=='='){as=1+path(name);if(!as)fail(10,name);p++;}
  int decl=path(name);if(decl<0)fail(10,name);
- push(l,add(Using,name,take('(')?list(')'):0,as,decl));
+ push(l,add(Using,name,take('(')?parseList(')'):0,as,decl));
  }while(!r->error&&comma()&&!at('}'));
  expect('}');return l.head;}
 // A call of std.sys, or 0 with p where it was.
@@ -507,7 +529,7 @@ D __noinline__ int Parser::system(){
  if(svc<0||declared(p-1)){p=x;return 0;}
  if(!name){expect('.');name=expect('a');}
  if(at('.')){p=x;return 0;} // an operation of the service std.sys.Stdio.Name
- expect('(');return add(Call,name,list(')'),-1,svc);}
+ expect('(');return add(Call,name,parseList(')'),-1,svc);}
 // if at p. Apart from control, whose frame every nested if would pay for.
 D __noinline__ int Parser::branches(){
  int x=p++;
@@ -523,25 +545,33 @@ D __noinline__ int Parser::branches(){
  for(int q=chain;q;q=node(q).next)e=add(If,node(q).pos,node(q).a,node(q).b,e);
  return e;}
 // provide at p. Apart from control for the same reason.
-D __noinline__ int Parser::provided(){int x=p++,a=layers();return add(Provide,x,a,block());}
+D __noinline__ int Parser::parseGive(){int x=p++,a=parseDeps();return add(Provide,x,a,block());}
 D __noinline__ int Parser::control(int w){
  int x=p++,j=0;
  switch(w){
  case W("match"):{int a=header();return add(Match,x,a,arms(false));}
  case W("while"):{int a=header();j=add(While,x,a,block());if(word(p)==W("else"))fail(5,p);return j;}
  case W("break"):return add(Break,x,missing()?0:expr());
- case W("continue"):return add(Continue,x,!line(p)&&take('(')?list(')'):0);
+ case W("continue"):return add(Continue,x,!line(p)&&take('(')?parseList(')'):0);
  case W("return"):return add(Return,x,missing()?add(Empty,x):expr());
  case W("try"):{
  if(!at('{'))return add(Try,x,expr(AnyOr));
  int body=block();
  if(word(p)==W("catch")&&k(p+1)=='{'){p++;return add(Try,x,body,arms(true),1);}
  return add(Try,x,body);}
+ case W("scope"):{
+ int limit=0;
+ if(take('(')){
+ if(!eq(p,"max_concurrency")){fail(3,p);return 0;}
+ p++;expect('=');limit=expect('0');expect(')');}
+ if(r->error)return 0;
+ return add(TaskScope,x,limit,block());}
+ case W("fork"):return add(TaskFork,x,0,block());
  case W("fail"):return add(Fail,x,expr());
  case W("assert"):return add(Assert,x,expr());
  }
  return 0;}
-D __noinline__ int Parser::primary(){
+D __noinline__ int Parser::parsePrim(){
  int x=p;
  switch(k(p)){
  case '(':{
@@ -568,7 +598,7 @@ D __noinline__ int Parser::primary(){
  else first=open();
  if(take(';')){int n=expect('0');expect(']');return add(Repeat,x,first,n);}
  if(!comma()&&!at(']'))fail(3,p);
- node(first).next=list(']');}
+ node(first).next=parseList(']');}
  else p++;
  return add(Vector,x,first);}
  case '.':{
@@ -576,11 +606,12 @@ D __noinline__ int Parser::primary(){
  if(at('{')){p++;int l=fields('}',base);return add(Build,x,l,base,-1);}
  int name=expect('a');
  if(!line(p)&&at('{')&&cons&&!closureAhead()){p++;int l=fields('}',base);if(base)fail(3,name);return add(Variant,name,l,2);}
- bool call=!line(p)&&take('(');return add(Variant,name,call?list(')'):0,call);}
+ bool call=!line(p)&&take('(');return add(Variant,name,call?parseList(')'):0,call);}
  case 'a':break;
  default:fail(3,x);return 0;}
  int w=word(p);
  switch(w){
+ case 0:if((k(p+1)=='{'||k(p+1)=='(')&&contextual())return k(p+1)=='{'?raceOk():timeout();break;
  case W("true"):case W("false"):p++;return add(Literal,x);
  case W("if"):return branches();
  case W("match"):case W("while"):
@@ -588,7 +619,9 @@ D __noinline__ int Parser::primary(){
  case W("loop"):return loop();
  case W("for"):return loopFor();
  case W("move"):if(k(p+1)=='a'||k(p+1)=='('||(k(p+1)=='$'&&quoting)){p++;return add(Move,x,expr(Prefix));}break;
- case W("provide"):if(k(p+1)=='{')return provided();break;
+ case W("scope"):if(cons&&!quoting&&(k(p+1)=='{'||k(p+1)=='('))return control(w);break;
+ case W("fork"):if(cons&&!quoting&&k(p+1)=='{')return control(w);break;
+ case W("provide"):if(k(p+1)=='{')return parseGive();break;
  case W("quote"):if(cons&&k(p+1)=='{'){if(quoting){fail(5,x);return 0;}p++;quoting=true;int body=block();quoting=false;return add(Quote,x,body);}break;
  case W("try"):case W("fail"):case W("assert"):{
  // These are names unless an operand follows on the same line.
@@ -602,10 +635,10 @@ D __noinline__ int Parser::primary(){
  case W("_"):case W("let"):case W("else"):case W("in"):case W("mut"):fail(3,p);return 0;
  }
  p++;
- int next=typeArgs();
- if(next=='('){int l=typeList();expect('(');return add(Call,x,list(')'),-1-l);}
+ int next=at('<')?typesAhead():0;
+ if(next=='('){int l=typeList();expect('(');return add(Call,x,parseList(')'),-1-l);}
  if(next){p=x;int ty=type();return add(TypeName,x,ty);}
- if(!line(p)&&take('('))return add(Call,x,list(')'));
+ if(!line(p)&&take('('))return add(Call,x,parseList(')'));
  return add(Var,x);}
 // Adds the names of a dotted expression to q. False when it is anything else. Out of line for the same reason
 // as Cursor::dottedPath.
@@ -640,10 +673,10 @@ D __noinline__ int braces(Parser&c,int j){
  int ty=v.op==TypeName?v.a:0,decl=ty?(c.types.kind(ty)==Instance?c.types.a(ty)-Named:ty>=Named&&ty<Open?ty-Named:-1):c.find(v.pos);
  if(decl>=0&&c.d[decl].tag==Struct&&c.d[decl].fieldDefaults)l=c.defaults(decl,l);}
  return c.add(Build,v.pos,l,base,v.op==TypeName?v.a:0);}
-// After j.name comes a list of type arguments. Not in operators, whose frame every nested expression pays for.
+// After j.name comes a list of type arguments. Not in parseOper(), whose frame every nested expression pays for.
 D __noinline__ int Parser::typed(int j,int name,int next){ // next: what typeArgs() found behind the list
  // The receiver is in no list, so its next holds the type arguments written after the name.
- if(next=='('){j=asks(j,name);int l=typeList();expect('(');node(j).next=l;return add(Call,name,list(')'),j);}
+ if(next=='('){j=asks(j,name);int l=typeList();expect('(');node(j).next=l;return add(Call,name,parseList(')'),j);}
  // a.b.Name<T> before .Variant, .function or { is a type, like Name<T> alone. Parentheses would
  // leave more than two tokens for a part.
  int z=j,parts=1;while(node(z).op==Member){z=node(z).a;parts++;}
@@ -652,15 +685,26 @@ D __noinline__ int Parser::typed(int j,int name,int next){ // next: what typeArg
  if(next!='.'&&next!='{'){int l=typeList();node(j).next=l;return add(Variant,name,0,0,j);}
  if(node(z).op!=Var||from+2*parts!=name){fail(3,p);return j;}
  p=from;int ty=type();return add(TypeName,from,ty);}
-D __noinline__ int Parser::operators(int minp){
+// Whether race_ok { .. } or with_timeout(duration) { .. } begins at p. Both words are ordinary names elsewhere.
+// parseOper() asks only for a name of their length and leaves the rest to parsePrim(), so that no other
+// expression pays for them, in time or in stack.
+D __noinline__ bool Parser::contextual(){
+ if(!cons||quoting)return false;
+ if(k(p+1)=='{')return eq(p,"race_ok");
+ return k(p+1)=='('&&eq(p,"with_timeout")&&t[p+1].mate>p+1&&k(t[p+1].mate+1)=='{';}
+// with_timeout(duration) { body } at p.
+D __noinline__ int Parser::timeout(){
+ int x=p;p+=2;int duration=expr();expect(')');
+ return r->error?0:add(TaskTimeout,x,duration,block());}
+D __noinline__ int Parser::parseOper(int minp){
  if(r->error||++depth>200||stackLow(top)){fail(8,p);return 0;}
  // A single ordinary text token needs the same Part as quoted(), with no list or indentation work.
  int j,first=k(p),after=k(p+1);
  if(first=='0')j=add(Literal,p++);
  else if(first=='"'&&after==Text&&k(p+2)=='"'&&t[p].len==1&&s[t[p].pos]=='"'){j=add(Part,p+1);p+=3;}
- else if(first=='a'&&!word(p)&&after!='('&&after!='<')j=add(Var,p++);
- else if(first=='a'&&!word(p)&&after=='('&&!line(p+1)){int x=p;p+=2;j=add(Call,x,list(')'));}
- else j=primary();
+ else if(first=='a'&&!word(p)&&after!='('&&after!='<'&&!(after=='{'&&t[p].len==7&&contextual()))j=add(Var,p++);
+ else if(first=='a'&&!word(p)&&after=='('&&!(t[p].len==12&&contextual())&&!line(p+1)){int x=p;p+=2;j=add(Call,x,parseList(')'));}
+ else j=parsePrim();
  if(j==PendingBlock)j=block();
  while(!r->error){
  int y=p,c=k(p);
@@ -671,15 +715,15 @@ D __noinline__ int Parser::operators(int minp){
  if(at('0')){j=add(Member,p++,j);continue;}
  int name=expect('a');
  if(at('<'))if(int next=typeArgs()){j=typed(j,name,next);continue;}
- if(!line(p)&&take('(')){j=asks(j,name);j=add(Call,name,list(')'),j);}
+ if(!line(p)&&take('(')){j=asks(j,name);j=add(Call,name,parseList(')'),j);}
  else j=add(Member,name,j);
  continue;}
  if(c=='?'){if(k(p+1)=='?'&&adjacent(p))break;p++;j=add(Propagate,y,j);continue;}
  if(c!='['&&c!='('&&c!='{'){
- if(c==':'&&quoting&&k(p+1)==':'&&k(p+2)=='<'){int ta=quoteTypeArgs();expect('(');j=add(CallOf,y,j,list(')'),ta);continue;}
+ if(c==':'&&quoting&&k(p+1)==':'&&k(p+2)=='<'){int ta=quoteTypeArgs();expect('(');j=add(CallOf,y,j,parseList(')'),ta);continue;}
  break;}
  if(line(p))break;
- if(c=='('){p++;j=add(CallOf,y,j,list(')'));continue;}
+ if(c=='('){p++;j=add(CallOf,y,j,parseList(')'));continue;}
  if(c=='['){
  p++;bool closed=false;int lo=at(Range)?0:open(Coalesce);
  if(range(closed)){
@@ -783,14 +827,19 @@ D int& layoutLocal(Parser&c,int x){
  for(int left=n;left&&table[k]&&!c.same(c.node(table[k]).pos,x);left--)
  if(++k==n)k=0;
  return table[k];}
-D int layoutArg(Parser&c,const Decl&h,int j){
+D __noinline__ int layoutArg(Parser&c,const Decl&h,int j,int before=1<<30,int level=0);
+// The type of a variable or of a field of one, or 0. Without a written type a local has that of its value, where a
+// name means the last `let` of it before that one. Each Let has the one it hides in c, see forwardedLayouts().
+D int layoutPlace(Parser&c,const Decl&h,int j,int before=1<<30,int level=0){
  if(!j)return 0;
  Node v=c.node(j);
  if(v.op==Mut||v.op==Move)v=c.node(v.a);
  int name=v.op==Member?v.pos:0;
  if(name)v=c.node(v.a);
  if(v.op!=Var)return 0;
- int local=layoutLocal(c,v.pos);int ty=local?c.node(local).b:0;
+ int local=layoutLocal(c,v.pos);while(local>=before)local=c.node(local).c;
+ int ty=local?c.node(local).b:0;
+ if(local&&!ty&&level<16)ty=layoutArg(c,h,c.node(local).a,local,level+1);
  if(!local)for(int k=0;k<h.count;k++)if(c.same(v.pos,h.fields[k])){ty=h.types[k];break;}
  if(!name||!ty)return ty;
  if(c.types.kind(ty)!=Instance)return 0;
@@ -801,11 +850,59 @@ D int layoutArg(Parser&c,const Decl&h,int j){
  for(int q=c.types.b(ty);q&&n<MaxFields;q=c.types.b(q))args[n++]=c.types.a(q);
  for(int k=0;k<d.count;k++)if(c.same(name,d.fields[k]))return c.types.subst(d.types[k],args);
  return 0;}
+// The same for an argument, which may also be a method call on such a place: a.view_of().eq(..).
+D __noinline__ int layoutArg(Parser&c,const Decl&h,int j,int before,int level){
+ if(!j)return 0;
+ Node v=c.node(j);
+ if(v.op!=Call)return layoutPlace(c,h,j,before,level);
+ if(v.b<=0||c.node(v.b).next)return 0;
+ int of=layoutPlace(c,h,v.b,before,level),id=-1;
+ if(c.types.kind(of)==Instance){
+ int decl=c.types.a(of)-Named;
+ if(unsigned(decl)<unsigned(c.r->nf))id=c.entry(c.d[decl].name,v.pos,c.d[decl].space);}
+ else if(c.types.kind(of)==BufOf)id=c.entry(v.pos,0,StdBufSpace);
+ if(id<0||c.d[id].tag!=Fn)return 0;
+ Decl&d=c.d[id];int*args=c.f->pc+MaxFields;
+ for(int k=0;k<MaxFields;k++)args[k]=0;
+ return d.count&&c.types.unify(d.types[0],of,args)?c.types.subst(d.ret,args):0;}
+// Only retained library declarations have final masks. In this package
+// a callee can still acquire hidden arguments through spreadLayouts.
+D __noinline__ int namespaceLayoutTarget(Parser&c,Node v){
+ Path q;int depth=0;
+ if(!dotted(c,v.b,q,depth))return -1;
+ int id=q.find(c,v.pos);
+ if(id>=0&&id<c.base&&!(c.d[id].layouts|c.d[id].wrappedLayouts|c.d[id].typeIds))return -1;
+ return id;}
+// A call of an operation of `trait` on a buf or a generic type reaches the impl, which may ask for the size of its type
+// parameters. Only an impl of the library: what one of this request asks for is not known before spreadLayouts.
+D __noinline__ void implLayouts(Parser&c,int caller,int&edge,unsigned&mask,unsigned&tidMask,int trait,int ty,int pos){
+ int kind=c.types.kind(ty);if(kind!=BufOf&&kind!=Instance)return;
+ int impl=implOf(c,trait,ty);if(impl<0||impl>=c.base)return;
+ Decl&d=c.d[impl];if(!(d.layouts|d.wrappedLayouts|d.typeIds))return;
+ int*args=c.f->pc;for(int k=0;k<MaxFields;k++)args[k]=0;
+ if(!c.types.unify(d.types[0],ty,args))return;
+ for(int k=0;k<d.generics;k++)if(args[k])layoutLink(c,caller,edge,mask,tidMask,impl,k,args[k],pos);}
+// The library trait of a call like std.Eq.eq(a, b), or -1. Its operations are not in the table of names.
+D __noinline__ int calledTrait(Parser&c,Node v){
+ Node u=c.node(v.b);int id;
+ if(u.op==Var)id=c.find(u.pos);
+ else{
+ Path q;int depth=0;
+ if(u.op!=Member||!dotted(c,u.a,q,depth))return -1;
+ id=q.find(c,u.pos);}
+ return id>=0&&id<c.base&&c.d[id].tag==Trait&&operation(c,id,v.pos)>=0?id:-1;}
 D __noinline__ void inferredLayouts(Parser&c,int caller,int&edge,unsigned&mask,unsigned&tidMask,Node v){
  Decl&h=c.d[caller];int id=-1,receiver=0;
  if(v.b>0){
  receiver=layoutArg(c,h,v.b);
- if(c.types.kind(receiver)==Instance){
+ // A dotted prefix may be a namespace rather than an argument. Infer
+ // from the written arguments just as for an unqualified call, so e.g.
+ // std.json.encode(value) can forward the caller's type ID to same_type.
+ if(!receiver&&v.a){
+ int trait=calledTrait(c,v);
+ if(trait>=0){implLayouts(c,caller,edge,mask,tidMask,trait,layoutArg(c,h,v.a),v.pos);return;}
+ id=namespaceLayoutTarget(c,v);}
+ else if(c.types.kind(receiver)==Instance){
  int decl=c.types.a(receiver)-Named;
  if(unsigned(decl)>=unsigned(c.r->nf))return;
  id=c.entry(c.d[decl].name,v.pos,c.d[decl].space);
@@ -816,6 +913,15 @@ D __noinline__ void inferredLayouts(Parser&c,int caller,int&edge,unsigned&mask,u
  layoutLink(c,caller,edge,mask,tidMask,id,0,c.types.elem(receiver),v.pos);
  return;}}
  else if(v.a)id=c.find(v.pos);
+ if(id<0&&receiver){ // no method of the type: a trait operation
+ int trait=c.eq(v.pos,"eq")?EqTrait:c.eq(v.pos,"cmp")?OrdTrait:-1;
+ // Unlike Eq and Ord, Hash has no fixed prelude index. Resolve the
+ // method as in Lower::traitMethod, only for a retained generic impl.
+ if(trait<0&&c.base&&!v.a&&c.eq(v.pos,"hash")&&c.types.kind(receiver)==Instance){
+ int sig=implOperation(c,receiver,v.pos);
+ if(sig>=0&&sig<c.base)trait=c.d[sig].owner;}
+ if(trait>=0)implLayouts(c,caller,edge,mask,tidMask,trait,receiver,v.pos);
+ return;}
  if(id<0||c.d[id].tag!=Fn||!c.d[id].generics)return;
  Decl&d=c.d[id];int*args=c.f->pc;int n=0;
  for(int k=0;k<MaxFields;k++)args[k]=0;
@@ -830,11 +936,15 @@ D __noinline__ void forwardedLayouts(Parser&c,const Decl&h,int caller){
  // During parse the first two spans of pc are scratch for call and field inference.
  if(c.f->ops<6*h.generics||c.f->ops<2*MaxFields+c.f->nn){shortBody(c.r,c.t[h.name].pos);return;}
  unsigned mask=h.directLayouts,tidMask=h.directTypeIds;
- int edge=2*h.generics;
+ int edge=2*h.generics,first=1,lets=0;
  for(int j=0;j<c.f->nn;j++)c.f->pc[2*MaxFields+j]=0;
  for(int i=1;i<=c.f->nn;i++){
  Node v=c.node(i);
- if(v.op==Let){layoutLocal(c,v.pos)=i;continue;}
+ // c, where resolve puts the local later, holds the `let` of the same name before this one until the end.
+ if(v.op==Let){int&last=layoutLocal(c,v.pos);c.node(i).c=last;last=i;if(!lets)first=i;lets=i;continue;}
+ if(v.op==Eq||v.op==Ne||v.op=='<'||v.op=='>'||v.op==Le||v.op==Ge){
+ if(int ty=layoutArg(c,h,v.a);ty>=Composite)implLayouts(c,caller,edge,mask,tidMask,v.op==Eq||v.op==Ne?EqTrait:OrdTrait,ty,v.pos);
+ continue;}
  if(v.op!=Call||v.b==-1)continue;
  int list=v.b<-1?-1-v.b:v.b>0?c.node(v.b).next:0;
  if(!list&&v.b<=0&&!v.a)continue; // nothing to infer from
@@ -850,6 +960,7 @@ D __noinline__ void forwardedLayouts(Parser&c,const Decl&h,int caller){
  if(target.owner>=0)continue;
  for(int slot=0;list&&slot<target.generics;list=c.node(list).next,slot++){
  layoutLink(c,caller,edge,mask,tidMask,id,slot,c.node(list).a,v.pos);}}
+ for(int i=first;i<=lets;i++)if(c.node(i).op==Let)c.node(i).c=0;
  c.d[caller].layouts=mask;c.d[caller].wrappedLayouts=mask>>16;c.d[caller].typeIds=tidMask;
  c.f->ir[0].op=mask;c.f->ir[0].a=tidMask;}
 // ir[0].op propagates layouts (low 16) and wrappedLayouts (high 16);
@@ -905,55 +1016,157 @@ inline void finishLayouts(Job g,int count){
  int blocks=(count+63)/64;
  spreadLayouts<<<blocks,64>>>(g);
  publishLayouts<<<blocks,64>>>(g);}
+// Whether node q of a default can be copied by Lower::fetch.
+D bool copied(Parser&c,int q){
+ int op=c.node(q).op,a=c.node(q).a;
+ if(op==Neg)return c.node(a).op==Literal;
+ // Empty with a type in a is a typeList entry, not an expression.
+ return (op==Empty&&a)||op==Literal||op==Var||op==Call||op==Member||op==Vector||op==Repeat||op==Build||op==Variant||op==Part||op==TypeName||op==Block;}
+// Fails unless a default can end at c.p: a comma, the closing bracket or the line of the next field follows.
+// skipValue looks for that line by its colon, so a field without one still lies behind the value here.
+D __noinline__ void defaultEnd(Parser&c){
+ if(c.at(',')||c.at(')')||c.at('}'))return;
+ if(!c.line(c.p))c.fail(3,c.p);
+ else if(!c.at('@')&&!c.eq(c.p,W("pub"))&&!c.eq(c.p,W("priv"))&&!(c.at('a')&&c.k(c.p+1)==':'))c.fail(3,c.p+c.at('a'));}
 // Parses the default at c.p, which declaration i of the program has. Returns the last of its nodes.
 // A default is a literal, constant, list, record, variant or call of a named function.
 D __noinline__ int defaultValue(Parser&c,int i){
  int at=c.p,from=c.f->nn+1,value=c.open(),last=c.f->nn;
- if(!c.at(',')&&!c.at(')')&&!c.at('}')&&!c.line(c.p))c.fail(3,c.p);
+ defaultEnd(c);
  bool names=true,usable=true;
  for(int q=from;q<=last;q++){
  Node&n=c.node(q);int op=n.op;
+ // A field expression inserted by defaults belongs to the struct, even
+ // when the enclosing parameter belongs to another namespace. Each node
+ // is visited once: skip spans already checked for inner record fields.
+ if(op==Member&&n.b&&n.ty){
+ for(int z=q-1;z>=n.ty;z--){
+ Node&part=c.node(z);
+ if(part.op==Member&&part.b&&part.ty){z=part.ty;continue;}
+ if(part.op==Var||part.op==Call)part.ty=part.ty<0?~n.b:n.b;}}
  // Record path receivers while visiting their parents. The parser initializes
  // ty to zero and resolve needs it only after we have copied these defaults.
  // A named field is also a Member, but its name comes before its value.
  int child=op==Member?n.a:op==Call?n.b:0;
- if(child>=from&&child<q&&(op==Call||n.pos>c.node(child).pos))c.node(child).ty=1;
+ if(child>=from&&child<q&&(op==Call||n.pos>c.node(child).pos))c.node(child).ty=~c.node(child).ty;
  if(op==Closure||op==Block)names=false; // these bind names of their own
- if(op==Neg)usable&=c.node(c.node(q).a).op==Literal;
- // Empty with a type in a is a typeList entry, not an expression.
- else usable&=(op==Empty&&n.a)||op==Literal||op==Var||op==Call||op==Member||op==Vector||op==Repeat||op==Build||op==Variant||op==Part||op==TypeName||op==Block;}
+ usable&=copied(c,q);}
  for(int q=from;q<=last;q++){
- Node&v=c.node(q);bool path=v.ty!=0;v.ty=0;
+ Node&v=c.node(q);bool path=v.ty<0;int owner=path?~v.ty:v.ty;v.ty=0;
  if(!names||(v.op!=Var&&(v.op!=Call||v.b)))continue;
+ if(owner)c.enter(owner-1);
  int f=c.find(v.pos);
+ if(owner)c.enter(i);
  if(path)usable&=f<0||c.d[f].tag!=Const;
  else if(f<0)c.fail(10,v.pos);}
  if(!usable)c.fail(5,at);
  return c.add(Elsewhere,c.node(value).pos,value,i);}
+// Moves all nodes read so far behind the function's own.
+D void keepDefaults(Parser&c){
+ int count=c.f->nn;c.f->nodes-=count;
+ for(int q=count;q;q--)c.f->tree[c.f->nodes-1+q]=c.f->tree[q];
+ c.f->nn=0;}
 // Parses the defaults of a function or enum where they are written. Each use copies the nodes of the
 // ones it needs, see Lower::fetch. They lie behind the function's own nodes: node q of them is
 // tree[nodes-1+q], and links between them count from q=1. Each ends with an Elsewhere, and the next
 // one starts behind it. params[i] of a function becomes minus the q of that Elsewhere.
 D __noinline__ void checkDefaults(Parser&c,Decl&d){
+ c.checkingDefaults=true;
  if(d.tag==Enum)for(int j=0;j<d.arity&&!c.r->error;j++){
  if(!d.labels[j])continue;
  c.p=d.labels[j]+1;c.expect(':');c.type();
  if(c.take('=')){int end=defaultValue(c,&d-c.d);if(!c.r->error)d.types[d.count+j]=end;}}
  else for(int j=0;j<d.count&&!c.r->error;j++)if(d.optional>>j&1){
  c.p=d.params[j];int end=defaultValue(c,&d-c.d);if(!c.r->error)d.params[j]=-end;}
- int count=c.f->nn;c.f->nodes-=count;
- for(int q=count;q;q--)c.f->tree[c.f->nodes-1+q]=c.f->tree[q];
- c.f->nn=0;c.p=d.body;}
-// The state of a layer: every let in its braces. Between them are only operations, which other workers
+ keepDefaults(c);c.p=d.body;c.checkingDefaults=false;}
+// The field defaults of a struct, kept in the same way. A written record reads them while it is parsed, see
+// Parser::defaults. Named arguments get their record only from the callee, so resolve copies these, see
+// optionFields. labels[j] is the last node of the default of field j, its Member, or 0 if it cannot be
+// copied. An error here is none of the struct: it counts where the default is used.
+D __noinline__ void fieldNodes(Parser&c,Decl&d){
+ Report*outer=c.r,own=*outer;U unused=0;own.own=&unused;c.r=&own;
+ for(int j=0;j<d.count;j++){
+ if(!d.params[j])continue;
+ int before=c.f->nn;c.p=d.params[j];c.cons=true;
+ int value=c.open();
+ // Bad syntax and what is left behind a whole value are errors of the struct, used or not.
+ if(own.error==3||!own.error){
+ c.r=outer;if(own.error)c.fail(3,c.p);else defaultEnd(c);
+ if(outer->error)break;
+ c.r=&own;}
+ bool good=true;
+ for(int q=before+1;q<=c.f->nn&&good&&!own.error;q++)good=copied(c,q);
+ int field=good&&!own.error?c.add(Member,d.fields[j],value,&d-c.d+1):0;
+ if(!field){c.f->nn=before;c.depth=0;own.error=0;}
+ d.labels[j]=field;}
+ c.r=outer;keepDefaults(c);}
+// Whether a value of this type must be consumed.
+D __noinline__ bool owing(Job&g,int ty,int level=0){
+ int kind=g.types.kind(ty);if(kind&&level>8)return true;
+ if(kind==Instance||kind==TupleOf){
+ for(int q=kind==Instance?g.types.b(ty):g.types.a(ty);q;q=g.types.b(q))if(owing(g,g.types.a(q),level+1))return true;
+ if(kind==TupleOf)return false;
+ ty=g.types.a(ty);}
+ else if(kind==OptionOf||kind==ArrayOf||kind==ResultOf)return owing(g,g.types.a(ty),level+1)||(kind==ResultOf&&owing(g,g.types.b(ty),level+1));
+ return ty>=Named&&ty<Open&&g.d[ty-Named].flags&Linear;}
+// A Shared or Mutex that a layer holds needs no defer: unless a step takes it by move, it is released like one
+// written right behind it. What is in it must not be linear.
+D __noinline__ void releases(Parser&c,Decl&d,List&l,int name,int ty){
+ if(!synced(c,ty))return;
+ int i=&d-c.d,op=i+1;
+ for(int q=d.body+1;q<d.end-1;q++){
+ if(op<=i+d.ops&&q==c.d[op].name){q=c.d[op++].end-1;continue;}
+ if(c.word(q)==W("move")&&c.same(q+1,name))return;}
+ int decl=c.types.a(ty)-Named,of=c.types.a(c.types.b(ty));bool shared=c.eq(c.d[decl].name,"Shared");
+ const char*how=shared?"release":"into_inner";
+ if(shared&&of>=Composite&&c.types.kind(of)==Instance){
+ Decl&v=c.d[c.types.a(of)-Named];
+ if(synced(c,of)&&c.eq(v.name,"Mutex")){how="release_mutex";of=c.types.a(c.types.b(of));}
+ else if(v.space==StdSyncSpace&&!v.member&&c.eq(v.name,"Atomic"))how="release_atomic";}
+ if(owing(c,of))return;
+ // The functions of a type mostly stand behind it.
+ int n=c.r->nf,f=-1;
+ for(int q=1;q<n&&f<0;q++){int j=(decl+q)%n;Decl&v=c.d[j];if(v.tag==Fn&&v.member&&v.space==StdSyncSpace&&c.eq(v.member,how)&&c.same(v.name,c.d[decl].name))f=j;}
+ if(f<0)return;
+ int of2=c.add(TypeName,name,decl+Named),arg=c.add(Move,name,c.add(Var,name));
+ c.push(l,c.add(Defer,name,c.add(Call,c.d[f].member,arg,of2)));}
+// Whether step e of a layer, whose nodes start at from, is made of what Blood keeps of one: closed data as in a
+// default, and calls by name. Which names it may use is for Lower::sees.
+D __noinline__ bool plainStep(Parser&c,int from,int e){
+ for(int q=from;q<=e;q++){
+ Node&n=c.node(q);int op=n.op,of=0;
+ if(op==Block){if(!n.a||c.node(n.a).next)return false;}
+ else if(op!=Move&&op!=Mut&&op!=Empty&&!(op==CallOf&&c.node(n.a).op==Var)&&!copied(c,q))return false;
+ if(op==Build&&n.b)return false; // the other fields of another record
+ // No method or field of a value. A named field is also a Member, but its name comes before its value.
+ if(op==Call&&n.b>0)of=n.b;
+ else if(op==Member&&n.pos>c.node(n.a).pos)of=n.a;
+ while(of&&c.node(of).op==Member)of=c.node(of).a;
+ if(!of||c.node(of).op==TypeName||c.node(of).op==Empty)continue;
+ if(c.node(of).op!=Var)return false;
+ int f=c.find(c.node(of).pos);if(f>=0&&c.d[f].tag==Const)return false;}
+ return true;}
+// The steps of a layer: every let, defer and errdefer in its braces. Between them are only operations, which other workers
 // parse, so this takes them as a whole.
 D __noinline__ void layerState(Parser&c,Decl&d,List&l){
  int i=&d-c.d,q=i+1;c.p=d.body+1;
+ for(int j=0;j<d.count;j++)if(d.moves>>j&1)releases(c,d,l,d.fields[j],d.types[j]);
  while(!c.r->error&&c.p<d.end-1){
  int w=c.word(c.p);
- if(w==W("let")){
- int j=c.stmt(w);c.push(l,j);
- if(!c.node(j).b)c.fail(3,c.node(j).pos); // its type must be written
- for(int z=i+1;z<c.r->nf&&c.d[z].owner==i;z++)if(c.same(c.d[z].name,c.node(j).pos))c.fail(7,c.node(j).pos);
+ if(w==W("let")||w==W("defer")||w==W("errdefer")){
+ int from=c.f->nn+1,j=c.parseStmt(w),op=c.node(j).op;c.push(l,j);
+ if(op!=Let&&op!=Defer)c.fail(3,c.node(j).pos);
+ // A block around one expression is that expression. The others stay, and Lower::construct refuses them.
+ for(int e=c.node(j).a;!c.r->error&&c.node(e).op==Block;e=c.node(j).a){
+ int one=c.node(e).a,kind=one?c.node(one).op:Let;
+ if(kind==Let||kind==LetPat||kind==Defer||c.node(one).next)break;
+ c.node(j).a=one;c.node(e).op=Empty;c.node(e).a=0;}
+ if(!c.r->error){
+ int e=c.node(j).a;if(c.node(e).op==Propagate&&c.node(e).a)e=c.node(e).a;
+ if(!plainStep(c,from,e))c.fail(5,c.node(j).pos);}
+ if(op==Let&&!c.node(j).b)c.fail(3,c.node(j).pos); // its type must be written
+ if(op==Let&&!c.r->error)releases(c,d,l,c.node(j).pos,c.node(j).b);
+ if(op==Let)for(int z=i+1;z<c.r->nf&&c.d[z].owner==i;z++)if(c.same(c.d[z].name,c.node(j).pos))c.fail(7,c.node(j).pos);
  if(!c.take(';')&&!c.line(c.p)&&c.p<d.end-1)c.fail(3,c.p);
  continue;}
  if(q<c.r->nf&&c.d[q].owner==i&&(c.at('@')||w==W("fn")||w==W("pub")||w==W("priv"))){
@@ -968,13 +1181,15 @@ D __noinline__ void layerState(Parser&c,Decl&d,List&l){
  if(!c.eq(c.p,W("fn"))){c.fail(3,c.p);return;}
  if(c.d[q].end<=c.p)return; // the operation has failed already, and the layer with it
  c.p=c.d[q++].end;continue;}
- // The other operations go to the layer outside, which needs must name. io stands for services of std.sys. That is
- // not supported yet: an operation left out is an error where the layer is built.
+ // The other operations of the one service go to the layer outside, which needs must name. io stands for
+ // services of std.sys, see Lower::construct.
  if(c.take(Range)){
  if(c.p<d.end-1)c.fail(3,c.p);
- for(int j=0;j<d.arity&&!d.io;j++){int z=0;while(z<d.needs&&d.need[z]!=d.params[j])z++;if(z==d.needs)c.fail(9,c.p-1);}
+ if(d.arity!=1)c.fail(9,c.p-1);
+ int z=0;while(z<d.needs&&d.need[z]!=d.params[0])z++;
+ if(z==d.needs&&!d.io)c.fail(9,c.p-1);
  return;}
- c.fail(w==W("defer")||w==W("errdefer")?5:3,c.p);}} // a defer would have to run where the provide ends
+ c.fail(3,c.p);}}
 // M.Key can also be spelled as a member declaration or the Key variant of M.
 // Variant lists are complete only after signatures. Each has at most MaxMembers entries.
 D __noinline__ int memberConflict(Job&g,int i){
@@ -1004,7 +1219,7 @@ KERNEL void __maxnreg__(64) parse(Job g,int part){
  if(d.tag==Impl)conform(q,d,i);
  else if(memberConflict(q,i)>=0){g.fail(7,d.member?d.member:d.name);return;}}
  d.region=RegionNone;
- bool bare=d.optional&&!d.code(); // a declaration alone, which can still have defaults
+ bool bare=d.tag==Struct?d.fieldDefaults:d.optional&&!d.code(); // a declaration alone, which can still have defaults
  if(!bare&&((d.tag!=Fn&&d.tag!=Test&&d.tag!=Const&&d.tag!=Refined&&!d.standard()&&d.tag!=Layer)||d.intrinsic))return;
  bool impl=d.owner>=0&&g.d[d.owner].tag==Impl;
  if(impl){Job q=g;conform(q,d,i);if(g.r->error)return;}
@@ -1026,9 +1241,11 @@ KERNEL void __maxnreg__(64) parse(Job g,int part){
  Function own=g.f[i],*f=&own;f->nn=0;f->tree[0]={};
  Parser c{{g,d.body,&d},f,0};c.writers=g.r->shared->writers;c.enter(i);if(impl)c.self=g.d[d.owner].types[0];
  if(d.standard()&&g.d[d.owner].tag==Trait)c.self=SelfType;
- if(d.optional)checkDefaults(c,d);
+ if(d.tag==Struct)fieldNodes(c,d);else if(d.optional)checkDefaults(c,d);
  if(bare){g.f[i].nodes=own.nodes;return;}
- if(d.tag==Layer&&!d.slot){List none;layerState(c,d,none);return;}
+ if(d.tag==Layer&&!d.slot&&!d.cleans){List none;layerState(c,d,none);return;}
+ // A target body has no native pool layout queries to forward.
+ if(g.keeps()&&(taskMap(g,d)||taskNative(g,d)))return;
  if(d.tag==Fn)d.region=regionOf(c,d);
  if(d.ret>=Named&&(d.views>>ViewNamed||holds(c,d.ret,true)))d.views|=1ull<<ViewHeld;
  if(d.rules){
@@ -1040,7 +1257,7 @@ KERNEL void __maxnreg__(64) parse(Job g,int part){
  if(!c.eat(W("ensures")))g.fail(3,c.p);
  int b;
  if(c.take('|')){x=c.expect('a');c.expect('|');b=c.expr();}
- else{c.expect('{');x=c.expect('a');c.expectFat();b=c.statements(x);}
+ else{c.expect('{');x=c.expect('a');c.expectFat();b=c.parseBody(x);}
  c.ruled(from);c.push(l,c.add(Rule,x,0,b));}
  if(c.p!=d.body)g.fail(3,c.p);
  c.cons=true;int body=c.block();f->root=c.add(Contract,d.body,l.head,body);

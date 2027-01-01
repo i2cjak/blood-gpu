@@ -1,0 +1,5 @@
+@inline
+fn lock(a: u64, v: str, body: |u64| -> u64) -> u64 { body(a) + v.len() }
+fn eat(move s: str) -> u64 { s.len() }
+fn send(a: u64, move val: str) -> u64 { lock(a, val, { q => eat(move val) }) - 1 }
+fn main() -> u8 { (send(3, "a") * 42).to_u8() }

@@ -1,0 +1,4 @@
+fn f(scope: [u8]) -> u8 { let n: u8 = 0
+    for x in scope { n += x }
+    n }
+pub fn main() -> u8 { f([40, 2]) }

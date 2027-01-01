@@ -1,0 +1,12 @@
+struct Bad { k: u8 }
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = move f
+ n }
+fn h(o: Option<view Fd>, k: u8) -> (u8, u8) fails { Bad } { if k == 9 { fail Bad { k } }
+ match o { .Some(f) => (f.n, k), .None => (1, k) } }
+pub fn main() -> u8 { let f = Fd { n: 42 }
+ let n = try { let (_, x) = h(.Some(f), 42)?
+ let (y, _) = h(.None, 42)?
+ x * y } catch { _ => 7 }
+ let c = close(move f)
+ if c == 42 { n } else { 2 } }

@@ -1,0 +1,8 @@
+// Generic type inference across multiple parameterized trait bounds S: E<T> + Z<T, V>.
+trait E<T> { fn enc(s: Self, x: T) -> u64 }
+trait Z<T, V> { fn sz(s: Self, x: V) -> u64 }
+struct U32 {}
+impl E<u32> for U32 { fn enc(s: U32, x: u32) -> u64 { x.to_u64() } }
+impl Z<u32, u32> for U32 { fn sz(s: U32, x: u32) -> u64 { x.to_u64() } }
+fn run<T: Copy, V: Copy, S: E<T> + Z<T, V>>(s: S, v: V) -> u64 { Z.sz(s, v) }
+pub fn main() -> u8 { run(U32 {}, 42u32).to_u8() }

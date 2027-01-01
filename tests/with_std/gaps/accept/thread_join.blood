@@ -1,4 +1,4 @@
-// std/rt/thread.blood:591 passes a job parameter to rt_job_parts_fn. Its captures must outlive the caller.
+// The private numeric worker packet excludes u8 slots. Public thread creation remains unsupported.
 pub fn main() -> u8 needs { std.sys.Threads } {
     let .Ok(t) = std.sys.Thread.spawn(42u8, { move x => x }) else { return 1 }
     std.sys.Thread.join(move t)

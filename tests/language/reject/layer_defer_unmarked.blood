@@ -1,0 +1,5 @@
+service C { fn get() -> u64 }
+struct Bad { n: u64 }
+fn open(n: u64) -> u64 fails { Bad } { if n == 0 { fail Bad { n: 7 } }; n + 1 }
+layer L: C fails { Bad } { let a: u64 = open(3); fn get() -> u64 { a } }
+fn main() -> u8 { (try { provide { L } { C.get() } } catch { Bad { n } => n }).to_u8() }

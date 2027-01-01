@@ -1,0 +1,7 @@
+fn f(scope: u8, b: u8) -> u8 {
+    if b != scope { return 1 }
+    let n = b
+    while n < scope { n += 1 }
+    if n == scope { 42 } else { 2 }
+}
+pub fn main() -> u8 { f(3, 3) }

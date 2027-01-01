@@ -1,0 +1,2 @@
+fn g(a: view str) -> str { a }
+pub fn main() -> u8 { g("ab").len.to_u8() + 40 }

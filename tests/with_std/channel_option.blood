@@ -1,0 +1,76 @@
+// Items whose layout holds an Option or an enum with text, as pkg/walk sends them
+// (DirJob, LeanWork, Option<FarmDone>), through an unbounded channel, in order.
+struct Job { ticket: u32, parent: Option<str>, path: Vec<u8>, deep: bool, chain: Vec<u64> = [] }
+enum Work { Dir { job: Job }, File { path: str, size: u64 }, Stop }
+struct Done { seq: u64, entries: Option<Vec<u64>> }
+
+fn jobs() -> u64 {
+    let ch: std.sync.Channel<Job> = std.sync.Channel.unbounded<Job>()
+    for i in 0u32..100u32 {
+        let parent: Option<str> = if i % 2 == 0 { .Some("p${i}") } else { .None }
+        let _ = ch.send(Job { ticket: i, parent, path: [47, i.to_u8()], deep: i > 50, chain: [i.to_u64(), 1] })
+    }
+    let sum: u64 = 0
+    for i in 0u32..60u32 {
+        let got: Option<Job> = try { .Some(ch.recv()?) } catch { std.sync.ChannelClosed {} => .None }
+        if got is .Some(j) {
+            if j.ticket == i && j.path[1] == i.to_u8() && j.deep == (i > 50) { sum = sum + j.chain[0] + j.chain[1] }
+            if j.parent is .Some(p) { if p == "p${i}" { sum = sum + 1000 } }
+        }
+    }
+    let rest: Vec<Job> = std.sync.Channel.into_vec<Job>(move ch)
+    for j in rest { sum = sum + j.ticket.to_u64() * 100000 }
+    sum
+}
+fn work() -> u64 {
+    let ch: std.sync.Channel<Work> = std.sync.Channel.unbounded<Work>()
+    let _ = ch.send(.File { path: "a/b", size: 7 })
+    let _ = ch.send(.Dir { job: Job { ticket: 9, parent: .None, path: [], deep: true } })
+    let _ = ch.send(.Stop)
+    ch.close()
+    let sum: u64 = 0
+    loop {
+        let got: Option<Work> = try { .Some(ch.recv()?) } catch { std.sync.ChannelClosed {} => .None }
+        match got {
+            .Some(w) => match w {
+                .File { path, size } => { sum = sum * 10 + path.len() + size },
+                .Dir { job } => { sum = sum * 10 + job.ticket.to_u64() },
+                .Stop => { sum = sum * 10 + 1 },
+            },
+            .None => break,
+        }
+    }
+    ch.release()
+    sum
+}
+fn done() -> u64 {
+    let ch: std.sync.Channel<Option<Done>> = std.sync.Channel.unbounded<Option<Done>>()
+    let _ = ch.send(.Some(Done { seq: 3, entries: .Some([4, 5]) }))
+    let _ = ch.send(.None)
+    let sum: u64 = 0
+    while ch.try_recv() is .Ok(got) {
+        if got is .Some(d) { sum = sum + d.seq; if d.entries is .Some(e) { sum = sum + e[0] * e[1] } } else { sum = sum + 100 }
+    }
+    ch.release()
+    sum
+}
+// The same types in a Shared box and under a lock.
+fn boxes() -> u64 {
+    let s = std.sync.Shared.new<Done>(Done { seq: 8, entries: .Some([1, 2, 3]) })
+    let t = s.share()
+    let sum = t.with(|d: Done| -> u64 { if d.entries is .Some(e) { d.seq + e.len() } else { 0 } })
+    t.release()
+    s.release()
+    let m = std.sync.Shared.new_mutex<Done>(Done { seq: 1, entries: .None })
+    m.with_mutex(|mut d: Done| { d.entries = .Some([6]); d.seq = d.seq + 1 })
+    sum = sum + m.with_mutex(|mut d: Done| -> u64 { if d.entries is .Some(e) { d.seq * e[0] } else { 0 } })
+    m.release_mutex()
+    sum
+}
+fn main() -> u8 {
+    if jobs() != 318031830 { return 1 }
+    if work() != 1091 { return 2 }
+    if done() != 123 { return 3 }
+    if boxes() != 23 { return 4 }
+    42
+}

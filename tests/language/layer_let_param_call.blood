@@ -1,0 +1,8 @@
+service Counter { fn add(n: u64) -> u64 }
+fn first(n: u64) -> u64 { n + 1 }
+layer Memory(config: u64): Counter {
+    let state: u64 = first(config)
+    fn add(n: u64) -> u64 { state + n }
+}
+fn run() -> u64 needs { Counter } { Counter.add(1) }
+fn main() -> u8 { provide { Memory(40) } { run().to_u8() } }

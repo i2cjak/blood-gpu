@@ -1,0 +1,8 @@
+// `..` hands on public operations only. A private one without a default body must be written.
+service C { fn get() -> u64
+ priv fn base() -> u64 }
+layer K: C { fn get() -> u64 { 5 }
+ fn base() -> u64 { 37 } }
+layer L: C needs { C } { fn get() -> u64 { 6 }
+ .. }
+pub fn main() -> u8 { provide { K, L } { C.get().to_u8() } }

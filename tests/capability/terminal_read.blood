@@ -1,0 +1,20 @@
+fn exchange() -> u8 needs { std.os.Libc, std.sys.Stdio } {
+    if std.os.term_exit_enter_raw(0, 0) != 0 { return 1 }
+    let bytes: [u8; 8] = [9; 8]
+    let (none, owned) = std.os.term_exit_read_owned_once(0, mut bytes[1..6])
+    if owned != 1 || none != -11 || bytes[1] != 9 { return 2 }
+    std.sys.Stdio.write_out("r") catch { _ => return 3 }
+    let n: i64 = -11
+    while n == -11 { n = std.os.term_exit_read_owned_once(0, mut bytes[1..6]).0 }
+    if n != 4 { return 4 }
+    if bytes[0] != 9 || bytes[1] != 200 || bytes[2] != 0 || bytes[3] != 255 || bytes[4] != 3 { return 5 }
+    if bytes[5] != 9 || bytes[6] != 9 || bytes[7] != 9 { return 6 }
+    if std.os.term_exit_finish_for(0, 1) != 0 { return 7 }
+    // The Windows half takes raw bytes too, and ends before it uses them here.
+    let code = try { std.sys.win_write_handle(1, b"no")?
+        0 } catch { std.os.Errno { code } => code }
+    if code != 38 { return 8 }
+    42
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } { provide { std.os.Libc } { exchange() } }

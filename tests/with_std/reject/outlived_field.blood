@@ -1,0 +1,7 @@
+@derive(Copy)
+struct L { a: view str, k: u8 }
+struct X { o: Option<L>, n: u8 }
+pub fn main() -> u8 { let x = X { o: .None, n: 1 }
+ if true { let s: str = "ab".clone()
+  x.o = .Some(L { a: s, k: 42 }) }
+ match x.o { .Some(m) => m.k, .None => 1 } }

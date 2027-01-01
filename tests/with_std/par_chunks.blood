@@ -1,0 +1,11 @@
+fn go(n: u64, step: u64) -> u64 needs { std.tasks.Tasks } {
+    let xs: Vec<u64> = [i for i in 0..n]
+    std.tasks.par_for_chunks_mut<u64>(mut xs.view_of_mut(), step, |i: u64, mut part: [u64]| -> () {
+        for k in 0..part.len { part[k] = part[k] * 2 + i }
+    })
+    let sum: u64 = 0
+    for x in xs { sum += x }
+    sum
+}
+pub fn main() -> u8 { provide { std.tasks.PoolTasks } {
+    if go(10, 3) == 102 && go(1, 1) == 0 && go(0, 4) == 0 && go(1000, 7) == 1069929 { 42 } else { 1 } } }

@@ -1,0 +1,9 @@
+namespace tui
+pub struct Insets { pub left: u8 = 20u8 }
+pub struct Box { pub padding: Insets = Insets {} }
+
+namespace tui.kit
+pub fn panel(b: tui.Box = tui.Box {}) -> u8 { b.padding.left }
+
+namespace app
+pub fn main() -> u8 { tui.kit.panel() + 22u8 }

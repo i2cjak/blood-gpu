@@ -1,0 +1,8 @@
+@derive(Copy)
+struct L { a: view str, k: u8 }
+pub fn main() -> u8 { let out: Option<L> = .None
+ if true { let s: str = "ab".clone()
+  let l = L { a: s, k: 1 }
+  let m = l
+  out = .Some(m) }
+ match out { .Some(m) => m.a.len().to_u8(), .None => 1 } }

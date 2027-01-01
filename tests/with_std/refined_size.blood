@@ -1,0 +1,15 @@
+type NZ = u64 where self != 0
+type N8 = u8 where self < 100
+type N16 = u16 where self != 0
+type NN = NZ where self != 7
+struct S { a: NZ }
+struct T { a: N8, b: N16, c: N8 }
+struct G<T> { a: T, b: u8 }
+fn size<T>() -> u64 { std.mem.size_of<T>() }
+pub fn main() -> u8 {
+ let a = std.mem.size_of<NZ>() + std.mem.size_of<N8>() + std.mem.size_of<N16>() + std.mem.size_of<NN>()
+ let b = std.mem.size_of<S>() + std.mem.size_of<T>() + std.mem.size_of<G<N16>>()
+ let c = std.mem.size_of<[N16; 3]>() + std.mem.size_of<(N8, NZ)>()
+ let d = std.mem.align_of<T>() + std.mem.align_of<NN>()
+ let e = size<N16>() + size<G<N16>>()
+ if a == 19 && b == 16 && c == 22 && d == 10 && e == 6 { 42 } else { 1 } }

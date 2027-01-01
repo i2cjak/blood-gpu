@@ -1,0 +1,4 @@
+linear struct L { n: u64 }
+fn mk() -> L { L { n: 1 } }
+fn see_pair(a: (L, u64)) -> u64 { a.0.n }
+fn main() -> u8 { let k: u64 = see_pair((mk(), 1)); k.to_u8() }

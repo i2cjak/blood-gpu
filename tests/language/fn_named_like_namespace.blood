@@ -1,0 +1,12 @@
+namespace ansi
+pub fn is_control(n: u8) -> bool { n == 27 }
+pub fn end(n: u8) -> u8 { n + 15 }
+
+namespace terminal
+pub fn ansi(n: u8) -> u8 { n * 2 }
+pub fn run(n: u8) -> u8 {
+    if ansi.is_control(n) { ansi.end(n) } else { ansi(n) }
+}
+
+namespace app
+pub fn main() -> u8 { terminal.run(27) + terminal.run(0) }

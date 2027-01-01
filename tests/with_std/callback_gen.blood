@@ -1,0 +1,6 @@
+struct R { x: Vec<u64> }
+fn all(a: R) -> [u64] { a.x[..] }
+fn gen<T>(a: T, f: fn(T) -> [u64]) -> [u64] { f(a) }
+fn main() -> u8 { let r = R { x: [42, 1] }
+ let v: Vec<u64> = [42, 1]
+ gen(r, all)[0].to_u8() }

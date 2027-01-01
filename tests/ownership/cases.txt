@@ -20536,3 +20536,430 @@ fn main() -> u8 { let s = mk()
  let a: [u64; 2] = [1, 2]
  let b: [u64; 2] = [3, 4]
  use(|| -> () { a = b }, a[..]).to_u8() }
+=== linear_let_read_param | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+linear struct Two { a: Fd, b: u8 }
+struct Sink { dest: Dest, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+pub fn main() -> u8 { let d = mk()
+  let r = h(d)
+  fin(move d)
+  r }
+fn h(d: Dest) -> u8 { let .Open { fd } = d else { return 0 }
+  look(fd) }
+=== linear_let_read_twice | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+linear struct Two { a: Fd, b: u8 }
+struct Sink { dest: Dest, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+pub fn main() -> u8 { let d = mk()
+  let r = m(d)
+  fin(move d)
+  r }
+fn m(d: Dest) -> u8 { let .Open { fd } = d else { return 1 }
+  let x = look(fd)
+  let .Open { fd: g } = d else { return 2 }
+  x - look(g) + 42 }
+=== linear_let_local_taken | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+linear struct Two { a: Fd, b: u8 }
+struct Sink { dest: Dest, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+pub fn main() -> u8 { let d = mk()
+  let .Open { fd } = d else { return 0 }
+  end(move fd)
+  42 }
+=== linear_let_local_used_after | use_after_move
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+linear struct Two { a: Fd, b: u8 }
+struct Sink { dest: Dest, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+pub fn main() -> u8 { let d = mk()
+  let .Open { fd } = d else { fin(move d)
+    return 1 }
+  let x = look(fd)
+  fin(move d)
+  x }
+=== linear_let_mut_field_moved | view_escapes
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+linear struct Two { a: Fd, b: u8 }
+struct Sink { dest: Dest, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+pub fn main() -> u8 { let s = Sink { dest: mk(), used: 0 }
+  let r = g(mut s)
+  fin(move s.dest)
+  r }
+fn g(mut s: Sink) -> u8 { let .Open { fd } = s.dest else { return 0 }
+  end(move fd)
+  42 }
+=== linear_let_local_unspent | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+linear struct Two { a: Fd, b: u8 }
+struct Sink { dest: Dest, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+pub fn main() -> u8 { let d = mk()
+  let .Open { fd } = d else { return 1 }
+  look(fd) }
+=== linear_let_mut_field_changed | live_view
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+linear struct Two { a: Fd, b: u8 }
+struct Sink { dest: Dest, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+pub fn main() -> u8 { let s = Sink { dest: mk(), used: 0 }
+  let r = g(mut s)
+  fin(move s.dest)
+  r }
+fn g(mut s: Sink) -> u8 { let .Open { fd } = s.dest else { return 0 }
+  fin(move s.dest)
+  s.dest = .Stdout
+  look(fd) }
+=== linear_let_field_unspent | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+linear struct Two { a: Fd, b: u8 }
+struct Sink { dest: Dest, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+pub fn main() -> u8 { let s = Sink { dest: mk(), used: 0 }
+  let .Open { fd } = s.dest else { return 1 }
+  end(move fd)
+  42 }
+=== linear_let_field_then_moved | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+linear struct Two { a: Fd, b: u8 }
+struct Sink { dest: Dest, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+pub fn main() -> u8 { let s = Sink { dest: mk(), used: 0 }
+  let .Open { fd } = s.dest else { fin(move s.dest)
+    return 1 }
+  let x = look(fd)
+  fin(move s.dest)
+  x }
+=== linear_let_mut_option | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+linear struct Two { a: Fd, b: u8 }
+struct Sink { dest: Dest, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn u(mut o: Option<Fd>) -> u8 { let .Some(f) = o else { return 0 }
+  look(f) }
+pub fn main() -> u8 { let o: Option<Fd> = .Some(Fd { n: 42 })
+  let r = u(mut o)
+  match move o { .Some(f) => end(move f), .None => () }
+  r }
+=== linear_match_mut_field | accept
+linear struct Fd { n: u8 }
+linear struct Two { a: Fd, b: u8 }
+struct Box2 { t: Two, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn mk() -> Two { Two { a: Fd { n: 42 }, b: 1 } }
+fn fin(move t: Two) { let Two { a, .. } = move t
+  end(move a) }
+pub fn main() -> u8 { let s = Box2 { t: mk(), used: 0 }
+  let r = g(mut s)
+  fin(move s.t)
+  r }
+fn g(mut s: Box2) -> u8 { match s.t { Two { a, b } => look(a) + b - 1 } }
+=== linear_match_mut_whole | accept
+linear struct Fd { n: u8 }
+linear struct Two { a: Fd, b: u8 }
+struct Box2 { t: Two, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn mk() -> Two { Two { a: Fd { n: 42 }, b: 1 } }
+fn fin(move t: Two) { let Two { a, .. } = move t
+  end(move a) }
+pub fn main() -> u8 { let t = mk()
+  let r = g(mut t)
+  fin(move t)
+  r }
+fn g(mut t: Two) -> u8 { match t { Two { a, b } => look(a) + b - 1 } }
+=== linear_match_local_field | accept
+linear struct Fd { n: u8 }
+linear struct Two { a: Fd, b: u8 }
+struct Box2 { t: Two, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn mk() -> Two { Two { a: Fd { n: 42 }, b: 1 } }
+fn fin(move t: Two) { let Two { a, .. } = move t
+  end(move a) }
+pub fn main() -> u8 { let s = Box2 { t: mk(), used: 0 }
+  let r = match s.t { Two { a, b } => look(a) + b - 1 }
+  fin(move s.t)
+  r }
+=== linear_let_mut_struct_field | accept
+linear struct Fd { n: u8 }
+linear struct Two { a: Fd, b: u8 }
+struct Box2 { t: Two, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn mk() -> Two { Two { a: Fd { n: 42 }, b: 1 } }
+fn fin(move t: Two) { let Two { a, .. } = move t
+  end(move a) }
+pub fn main() -> u8 { let s = Box2 { t: mk(), used: 0 }
+  let r = g(mut s)
+  fin(move s.t)
+  r }
+fn g(mut s: Box2) -> u8 { let Two { a, b } = s.t
+  look(a) + b - 1 }
+=== linear_let_move_param | accept
+linear struct Fd { n: u8 }
+linear struct Two { a: Fd, b: u8 }
+struct Box2 { t: Two, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn mk() -> Two { Two { a: Fd { n: 42 }, b: 1 } }
+fn fin(move t: Two) { let Two { a, .. } = move t
+  end(move a) }
+pub fn main() -> u8 { g(move mk()) }
+fn g(move t: Two) -> u8 { let Two { a, b } = t
+  end(move a)
+  41 + b }
+=== linear_let_mut_struct_moved | view_escapes
+linear struct Fd { n: u8 }
+linear struct Two { a: Fd, b: u8 }
+struct Box2 { t: Two, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn mk() -> Two { Two { a: Fd { n: 42 }, b: 1 } }
+fn fin(move t: Two) { let Two { a, .. } = move t
+  end(move a) }
+pub fn main() -> u8 { let s = Box2 { t: mk(), used: 0 }
+  let r = g(mut s)
+  fin(move s.t)
+  r }
+fn g(mut s: Box2) -> u8 { let Two { a, b } = s.t
+  end(move a)
+  s.t = mk()
+  41 + b }
+=== linear_let_write_beside | accept
+linear struct Fd { n: u8 }
+linear struct Two { a: Fd, b: u8 }
+struct Box2 { t: Two, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn mk() -> Two { Two { a: Fd { n: 42 }, b: 1 } }
+fn fin(move t: Two) { let Two { a, .. } = move t
+  end(move a) }
+pub fn main() -> u8 { let s = Box2 { t: mk(), used: 0 }
+  let r = g(mut s)
+  fin(move s.t)
+  r }
+fn g(mut s: Box2) -> u8 { let Two { a, b } = s.t
+  let x = look(a)
+  s.used = x
+  s.used + b - 1 }
+=== lent_arg_copy_struct_written | aliased_call_arguments
+@derive(Copy)
+struct Fl { a: bool, b: u64 }
+struct P { f: Fl, n: u64 }
+fn f(mut p: P, c: Fl) -> Fl { p.f.b = 1
+ p.n = c.b
+ c }
+pub fn main() -> u8 { let p = P { f: Fl { a: true, b: 42 }, n: 0 }
+ let q = f(mut p, p.f)
+ if q.a { p.n.to_u8() } else { 0 } }
+=== lent_arg_enum_written | aliased_call_arguments
+enum M { A, B, C }
+struct P { m: M, n: u64 }
+fn f(mut p: P, m: M) { p.m = .C
+ p.n = match m { .A => 1, .B => 42, .C => 3 } }
+pub fn main() -> u8 { let p = P { m: .B, n: 0 }
+ f(mut p, p.m)
+ p.n.to_u8() }
+=== lent_arg_epoch_written | aliased_call_arguments
+struct E { raw: u64 }
+struct P { e: E, n: u64 }
+fn f(mut p: P, e: E) { p.e = E { raw: 3 }
+ p.n = e.raw }
+pub fn main() -> u8 { let p = P { e: E { raw: 42 }, n: 0 }
+ f(mut p, p.e)
+ p.n.to_u8() }
+=== lent_name_str_written | call_aliases
+struct F { p: str, n: u64 }
+fn g(mut f: F, p: str) { f.p = "q"
+ f.n = p.len() }
+fn k(mut f: F) -> u64 { let p = f.p
+ g(mut f, p)
+ f.n }
+pub fn main() -> u8 { let f = F { p: "abc", n: 1 }
+ k(mut f).to_u8() }
+=== lent_rows | moved_read_param
+struct L { k: u64, o: u32 }
+fn three(a: L, b: L, c: L, mut r: [L], p: u64) { r[p] = c
+ r[p + 1] = b
+ r[p + 2] = a }
+fn go(mut r: [L], lo: u64) { three(r[lo], r[lo + 1], r[lo + 2], mut r, lo) }
+pub fn main() -> u8 { let r = [L { k: 1, o: 1 }, L { k: 2, o: 1 }, L { k: 42, o: 1 }]
+ go(mut r, 0)
+ r[0].k.to_u8() }
+=== lent_tuple_local_written | live_view
+pub fn main() -> u8 { let a: [u8; 3] = [1, 2, 3]
+ let (x, n) = (a[0..2], 1u64)
+ a[0] = 9
+ x[0] + n.to_u8() }
+=== lent_tuple_local_escape | view_escapes
+fn k(u: u64) -> [u8] { let a: [u8; 3] = [1, 2, 3]
+ let (x, n) = (a[0..u], 1u64)
+ x }
+pub fn main() -> u8 { k(2)[0] }
+=== lent_tuple_if_local_escape | view_escapes
+fn k(z: [u8], c: bool) -> [u8] { let a: [u8; 3] = [1, 2, 3]
+ let (x, n) = if c { (a[0..2], 1u64) } else { (z, 2u64) }
+ x }
+pub fn main() -> u8 { k([7, 8], false)[0] }
+=== lent_seg_local | view_escapes
+fn f(n: u64) -> u64 { let s1: view str = ""
+ if n > 0 { let own = "ab".concat("cd")
+ let seg: view str = own[0..n]
+ s1 = seg }
+ s1.len() }
+pub fn main() -> u8 { f(3).to_u8() }
+=== lent_arr_slot_local | live_view
+fn f() -> u8 { let fs: [[u8]; 2] = [b"", b""]
+ let c: [u8; 4] = [1, 2, 3, 4]
+ fs[0] = c[0..2]
+ c[0] = 9
+ fs[0][0] }
+pub fn main() -> u8 { f() }
+=== lent_arr_slot_escape | view_escapes
+fn f() -> [u8] { let fs: [[u8]; 2] = [b"", b""]
+ let c: [u8; 4] = [1, 2, 3, 4]
+ fs[0] = c[0..2]
+ fs[0] }
+pub fn main() -> u8 { f()[0] }
+=== lent_tuple_str | view_escapes
+fn f(s: str) -> u64 { let (a, n) = (s[0..2], 1u64)
+ a.len() + n }
+pub fn main() -> u8 { f("abcd").to_u8() }
+=== lent_method_str_written | aliased_call_arguments
+struct S { a: str, n: u64 }
+fn S.f(mut s: S, x: str) { s.a = "q"
+ s.n = x.len() }
+pub fn main() -> u8 { let s = S { a: "abc", n: 0 }
+ s.f(s.a)
+ s.n.to_u8() }
+=== lent_ret_view_str | view_escapes
+struct S { a: str, n: u64 }
+fn f(mut s: S, x: str) -> Option<str> { s.n = 1
+ .Some(x[0..2]) }
+pub fn main() -> u8 { let s = S { a: "abc", n: 0 }
+ match f(mut s, s.a) { .Some(k) => k.len().to_u8(), .None => 0 } }
+=== lent_il_linear_if | linear_not_consumed
+linear struct K { n: u64 }
+fn end(move k: K) -> u64 { let K { n } = k
+ n }
+@inline
+fn on(mut w: u64, body: |mut u64| -> ()) { if w == 0 { body(mut w) } }
+fn note(move m: K) -> u64 { let w: u64 = 0
+ on(mut w, |mut k: u64| { k = end(move m) })
+ w }
+pub fn main() -> u8 { note(K { n: 42 }).to_u8() }
+=== lent_mn_alias_array_written_first | live_view
+struct H { block: [u8; 4], n: u64 }
+fn f(mut h: H, b: [u8], at: u64) { h.block[at] = 7
+    h.n = b[at].to_u64() }
+fn main() -> u8 { let h = H { block: [1, 2, 42, 4], n: 0 }
+    f(mut h, h.block, 2)
+    h.n.to_u8() }
+=== linear_out_bsort | accept
+linear struct Fd { n: u8 }
+fn close(move fd: Fd) { let Fd { .. } = move fd }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { buf: str, dest: Dest, used: u8 }
+struct Two { a: Dest, b: Dest }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn sink() -> Sink { Sink { buf: "", dest: mk(), used: 1 } }
+fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
+fn f(move sink: Sink) { let dest: Dest = move sink.dest
+ match dest { .Open { fd } => close(move fd), .Stdout | .Pending { .. } => () } }
+pub fn main() -> u8 { f(move sink())
+ 42 }
+=== linear_out_match_move | accept
+linear struct Fd { n: u8 }
+fn close(move fd: Fd) { let Fd { .. } = move fd }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { buf: str, dest: Dest, used: u8 }
+struct Two { a: Dest, b: Dest }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn sink() -> Sink { Sink { buf: "", dest: mk(), used: 1 } }
+fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
+fn f(move sink: Sink) { match move sink.dest { .Open { fd } => close(move fd), .Stdout | .Pending { .. } => () } }
+pub fn main() -> u8 { f(move sink())
+ 42 }
+=== linear_out_whole_only | accept
+linear struct Fd { n: u8 }
+fn close(move fd: Fd) { let Fd { .. } = move fd }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { buf: str, dest: Dest, used: u8 }
+struct Two { a: Dest, b: Dest }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn sink() -> Sink { Sink { buf: "", dest: mk(), used: 1 } }
+fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
+fn f(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout | .Pending { .. } => () } }
+pub fn main() -> u8 { f(move mk())
+ 42 }
+=== linear_out_bad_arm | linear_not_consumed
+linear struct Fd { n: u8 }
+fn close(move fd: Fd) { let Fd { .. } = move fd }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { buf: str, dest: Dest, used: u8 }
+struct Two { a: Dest, b: Dest }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn sink() -> Sink { Sink { buf: "", dest: mk(), used: 1 } }
+fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
+fn f(move sink: Sink) { let dest: Dest = move sink.dest
+ match dest { .Open { .. } => (), .Stdout | .Pending { .. } => () } }
+pub fn main() -> u8 { f(move sink())
+ 42 }
+=== linear_out_bad_wild | linear_not_consumed
+linear struct Fd { n: u8 }
+fn close(move fd: Fd) { let Fd { .. } = move fd }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { buf: str, dest: Dest, used: u8 }
+struct Two { a: Dest, b: Dest }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn sink() -> Sink { Sink { buf: "", dest: mk(), used: 1 } }
+fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
+fn f(move sink: Sink) { let dest: Dest = move sink.dest
+ match dest { .Open { fd } => close(move fd), _ => () } }
+pub fn main() -> u8 { f(move sink())
+ 42 }

@@ -1,0 +1,15 @@
+linear struct Tok { id: u64 }
+fn end(move t: Tok) -> u64 { let Tok { id } = move t; id }
+enum Destination { Stdout, Pending { n: u64 }, Open { fd: Tok } }
+struct Sink { dest: Destination }
+fn close(move sink: Sink) -> u8 {
+    let dest = move sink.dest
+    match dest {
+        .Open { fd } => end(move fd).to_u8(),
+        .Stdout | .Pending { .. } => 1
+    }
+}
+pub fn main() -> u8 {
+    let s = Sink { dest: .Open { fd: Tok { id: 42 } } }
+    close(move s)
+}

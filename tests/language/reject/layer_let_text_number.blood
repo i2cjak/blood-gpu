@@ -1,0 +1,5 @@
+service C { fn get() -> u64 }
+fn size(s: str) -> u64 { s.len() }
+layer L: C { let a: u64 = size("ab ${1 + 1}")
+ fn get() -> u64 { a } }
+pub fn main() -> u8 { provide { L } { C.get() }.to_u8() }

@@ -1,0 +1,5 @@
+// GAP: a payload whose type is an enum with a view is moved out of an owned Option and matched
+enum N { Dns(view str), Ip(u64) }
+fn f(o: Option<N>) -> u64 { match o { .Some(c) => match c { .Dns(s) => s.len, .Ip(i) => i }, .None => 0 } }
+fn g(h: N) -> u64 { f(.Some(h)) }
+pub fn main() -> u8 { g(.Dns("ab")).to_u8() + 40 }

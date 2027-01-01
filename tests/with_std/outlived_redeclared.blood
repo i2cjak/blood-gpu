@@ -1,0 +1,11 @@
+@derive(Copy)
+struct L { a: view str, k: u8 }
+pub fn main() -> u8 { let n = 0u8
+ let k = 0u8
+ while n < 2 { let out: Option<view str> = .None
+  k += match out { .Some(m) => 90, .None => 20 }
+  let s: str = "ab".clone()
+  out = .Some(s)
+  k += match out { .Some(m) => 1, .None => 90 }
+  n += 1 }
+ k }

@@ -1,0 +1,16 @@
+service C { fn count() -> u64
+ fn add(n: u64) -> u64 }
+fn drop_it(move s: std.sync.Shared<u64>) { s.release() }
+layer L(move held: std.sync.Shared<u64>): C {
+ defer drop_it(move held)
+ fn count() -> u64 { held.strong_count() }
+ fn add(n: u64) -> u64 { n }
+}
+fn main() -> u8 {
+ let s = std.sync.Shared.new<u64>(7u64)
+ let h = s.share()
+ let n = provide { L(move h) } { C.count() }
+ let left = s.strong_count()
+ s.release()
+ (n * 10 + left * 21 + 1).to_u8()
+}

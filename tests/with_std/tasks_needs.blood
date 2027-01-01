@@ -1,0 +1,12 @@
+fn inspect_scope(n: u8) -> u8 needs { std.tasks.Tasks } {
+    scope {
+        let token = std.tasks.scope_token()
+        if token.is_cancelled() { 0u8 } else { n + 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    let first = provide { std.tasks.Tasks = std.tasks.PoolTasks } { inspect_scope(16u8) }
+    let second = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { inspect_scope(24u8) }
+    first + second
+}

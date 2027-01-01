@@ -1,0 +1,12 @@
+struct Bad { }
+@inline
+fn lock<R>(a: u64, body: |u64| -> R fails E) -> R fails E { body(a)? }
+fn eat(move s: str) -> u64 { s.len() }
+linear struct H { n: u64 }
+fn shut(move h: H) -> u64 { let H { n } = move h
+ n }
+fn send(a: u64, move val: str) -> u64 fails { Bad } { let n = try { lock<u64>(a, { q => let k = eat(move val)
+ if q > 5 { fail Bad { } }
+ k }) } catch { Bad { } => 9 }
+ n }
+fn main() -> u8 { ((send(3, "a") catch { Bad { } => 7 }) * 42).to_u8() }

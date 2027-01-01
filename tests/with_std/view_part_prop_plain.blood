@@ -1,0 +1,14 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = move f
+ n }
+struct L { dir: view Fd, k: u8, v: Vec<u8> }
+struct E { k: u8 }
+fn q(mut s: Vec<u8>) -> u8 fails { E } { if s.len() == 0 { fail E { k: 1 } }
+ s[0] }
+fn p(move l: L) -> u8 fails { E } { let L { dir, k, v } = move l
+ let o: Vec<u8> = [dir.n]
+ q(mut o)? }
+pub fn main() -> u8 { let f = Fd { n: 42 }
+ let n = try { p(L { dir: f, k: 1, v: [1] })? } catch { _ => 3 }
+ let c = close(move f)
+ if c == 42 { n } else { 2 } }

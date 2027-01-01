@@ -73,11 +73,12 @@ D __noinline__ void emitTypeId(Lower&l,int ty,int x,int mode){
  l.emit(Push,0,h);}}
 // Default records sort fields by descending alignment. Every field size is
 // a multiple of its alignment, so only the final size needs rounding.
-// For enums restrict payloads to numbers and numeric records (no niches).
+// Default enums use a byte tag. Empty alternatives need a separate
+// check for payloads whose invalid bit patterns can represent the tag.
 // Resolve can borrow pc between match coverage and constant evaluation.
 // Keep completed layouts only. The interned type identifies all type arguments.
-// A negative key denotes the stricter numeric-only payload check, so an
-// unrestricted record cannot bypass the no-niches requirement in an enum.
+// A negative key denotes the stricter tagged payload check, so an
+// unrestricted record cannot bypass the checks inside an enum.
 // A full table may evict an entry, but every lookup checks its exact key.
 constexpr int LayoutVisits=256;
 // The source size must fit a signed 32-bit byte count, even when only
@@ -127,27 +128,46 @@ D __noinline__ bool recordRule(Lower&l,int id,bool&ordered,int&align){
  return align>0&&align<=128;}
 // open[0] stands in for the layout of each type parameter and open[1] collects
 // the parameters met. Without it a type that depends on one has no layout.
-D __noinline__ U naturalLayout(Lower&l,int ty,int&fuel,bool numeric=false,U*open=nullptr){
+enum LayoutCheck { GeneralLayout, TaggedPayload, NoNiche };
+D __noinline__ U naturalLayout(Lower&l,int ty,int&fuel,LayoutCheck check=GeneralLayout,U*open=nullptr){
  if(--fuel<0||stackLow(l.top))return 0;
  if(number(ty))return U(widthOf(ty))*257;
+ // A refined type is laid out as its base. What it excludes may encode None or a tag, so
+ // inside an Option or a variant its layout is not known here.
+ if(int base=l.under(ty);base!=ty)return check==GeneralLayout?naturalLayout(l,base,fuel,check,open):0;
  int kind=l.types.kind(ty);
- if(!numeric){
+ if(check==GeneralLayout){
  if(param(ty)){if(!open)return 0;open[1]|=1ull<<(ty-Param);return open[0];}
  if(ty==Unit)return 1;
  if(ty==Bool)return 257;
- if(ty==Str||kind==BufOf)return (24<<8)|8;
- if(kind==SliceOf)return (16<<8)|8;}
+ if(kind==BufOf)return (24<<8)|8;
+ if(kind==SliceOf)return (16<<8)|8;
+ // None needs its own tag for numeric records such as md.Span.
+ // Some's payload starts at the next aligned offset after that byte.
+ if(kind==OptionOf){
+ U payload=naturalLayout(l,l.types.a(ty),fuel,NoNiche,open);
+ U align=payload&255,size=payload>>8;
+ if(!size||size>MaxLayoutBytes-align)return 0;
+ return ((size+align)<<8)|align;}}
+ // A string's capacity and an enum's unused tags can encode None.
+ if(ty==Str)return check==NoNiche?0:(24<<8)|8;
  if(kind==ArrayOf){
- U elem=naturalLayout(l,l.types.a(ty),fuel,numeric,open),count=unsigned(l.types.b(ty));
+ U elem=naturalLayout(l,l.types.a(ty),fuel,check,open),count=unsigned(l.types.b(ty));
  if(!elem||(count&&(elem>>8)>MaxLayoutBytes/count))return 0;
  return ((elem>>8)*count<<8)|(elem&255);}
- int key=numeric?-ty:ty;
+ // Keep the stricter proof separate from either cached layout.
+ // Type IDs fit in 29 bits (Types::make).
+ int key=check==NoNiche?(ty|(1<<30)):check==TaggedPayload?-ty:ty;
  int*slot=layoutSlot(l,key);
  if(slot&&*slot==key)return U(unsigned(slot[2]))<<32|unsigned(slot[1]);
  bool tuple=kind==TupleOf;
  int id=tuple?0:l.nominal(ty);if(id<0)return 0;
  Decl&d=l.d[id];bool variants=!tuple&&d.tag==Enum;
- if(!tuple&&((d.tag!=Struct&&(!variants||numeric||d.count<2))||d.views||d.fieldAttributes||((variants||numeric)&&(d.flags&CustomLayout))))return 0;
+ // Blood chooses the narrowest tag. A fieldless enum has no payload
+ // to check and no alternate encoding, including inside a record key.
+ if(variants&&check==NoNiche)return 0;
+ if(variants&&d.count&&d.count<=256&&!d.arity&&!d.fieldAttributes&&!(d.flags&CustomLayout))return 257;
+ if(!tuple&&((d.tag!=Struct&&(!variants||check!=GeneralLayout||d.count<2))||d.views||d.fieldAttributes||((variants||check!=GeneralLayout)&&(d.flags&CustomLayout))))return 0;
  bool ordered=tuple||variants;int least=1;
  if(!ordered&&!recordRule(l,id,ordered,least))return 0;
  U size=0,align=least;
@@ -159,7 +179,7 @@ D __noinline__ U naturalLayout(Lower&l,int ty,int&fuel,bool numeric=false,U*open
  int member=tuple?l.types.a(left):variants?d.params[d.types[i]+j]:d.types[j];
  left=tuple?l.types.b(left):left-1;
  if(!tuple&&d.generics)member=l.instantiate(member,ty);
- U part=naturalLayout(l,member,fuel,variants||numeric,open);
+ U part=naturalLayout(l,member,fuel,variants?TaggedPayload:check,open);
  if(!part)return 0;
  // Unlike default records, a variant, tuple or C record keeps its order. Pad
  // before each field, then round the complete payload below.
@@ -249,7 +269,7 @@ D __noinline__ U openBound(Lower&l,int ty,U word){
  U open[2]={word,0},packed=0;
  for(int pass=0;pass<2;pass++){
  resetLayouts(l);int fuel=LayoutVisits;
- packed=naturalLayout(l,ty,fuel,false,open);
+ packed=naturalLayout(l,ty,fuel,GeneralLayout,open);
  if(__popcll(open[1])<2)break;
  open[0]=(word&~255ull)|128;}
  return packed;}
@@ -270,6 +290,7 @@ D __noinline__ void emitLayout(Lower&l,int ty,int x,int mode){
  unsigned n=t.b(ty);
  if(n&&count>((~0ull>>8)/n)){l.fail(5,x);return;}
  count*=n;ty=t.a(ty);}
+ ty=l.under(ty);
  if(t.kind(ty)==Instance){
  int id=l.nominal(ty);
  if(id>=0&&l.d[id].space==StdSyncSpace&&l.eq(l.d[id].name,"Atomic")){
@@ -317,11 +338,20 @@ D __noinline__ bool fitsLayouts(Lower&l,int dest,int slot,U word){
  while(q<n&&(queue[q].op!=id||queue[q].a!=k||queue[q].val!=packed))q++;
  if(q==n){if(n>=cap||--fuel<0)return false;queue[n++]={id,k,packed};}}}
  return true;}
+// Whether std.sync gets the layout of one word for ty: a type whose layout in Blood is not known here,
+// such as a record with an Option. Every cell of std.sync holds one word, all payloads of Shared boxes start
+// at the same offset (see shared_off_for in runtimeBody), and nobody else learns the size.
+D __noinline__ bool wordCell(Lower&l,int dest,int ty){
+ if(param(ty)||l.d[dest].space!=StdSyncSpace)return false;
+ int align=1;if(l.sizeC(ty,align)>=0||l.r->error)return false;
+ U open[2]={(8<<8)|8,0};resetLayouts(l);int fuel=LayoutVisits;
+ return !naturalLayout(l,ty,fuel,GeneralLayout,open);}
 D __noinline__ int layoutArguments(Lower&l,int dest,const int*bound,int x){
  unsigned mask=l.d[dest].layouts;
  for(unsigned bits=mask;bits&&!l.r->error;bits&=bits-1){
  int slot=__ffs(bits)-1,ty=bound[slot],start=l.h->no;
- emitLayout(l,ty,x,LayoutBoth);
+ if(wordCell(l,dest,ty))l.emit(Push,0,(8<<8)|7);
+ else emitLayout(l,ty,x,LayoutBoth);
  if(l.r->error)break;
  if(l.h->no==start+1&&l.h->ir[start].op==Push){
  if((l.d[dest].wrappedLayouts>>slot&1)&&!fitsLayouts(l,dest,slot,l.h->ir[start].val+1))l.fail(8,x);}

@@ -1,0 +1,4 @@
+namespace t
+@t.Mark struct S { v: u8 }
+struct Mark {}
+pub fn main() -> u8 { 42 }

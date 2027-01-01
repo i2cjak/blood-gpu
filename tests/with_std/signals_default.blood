@@ -1,0 +1,7 @@
+pub fn main() -> u8 needs { std.sys.Signals } {
+    try {
+        let w = std.sys.Signals.open([])?
+        std.sys.Signals.close(move w)?
+        42u8
+    } catch { std.sys.IoError { .. } => 1u8 }
+}

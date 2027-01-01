@@ -1,0 +1,7 @@
+struct Bad { n: u64 }
+struct P { n: u64 }
+fn P.mk(n: u64) -> P fails { Bad } { if n == 0 { fail Bad { n } }
+ P { n } }
+fn g(p: P) -> u64 { p.n }
+fn h(n: u64) -> u64 fails { Bad } { g(.mk(n)?) }
+pub fn main() -> u8 { try { h(42)?.to_u8() } catch { Bad { .. } => 1 } }

@@ -1,0 +1,38 @@
+struct E { c: u8 }
+struct F { c: u8 }
+linear struct Box { v: u8 }
+fn mk(x: u8) -> Box { Box { v: x } }
+fn mkf(x: u8) -> Box fails { E } { if x == 0 { fail E { c: 7 } }
+ Box { v: x } }
+fn shut(move b: Box) needs { Log } { let Box { v } = move b
+ Log.put(v) }
+fn shutf(move b: Box) needs { Log } fails { F } { let Box { v } = move b
+ Log.put(v)
+ if v == 9 { fail F { c: v } } }
+fn plain(x: u8) -> u8 { x }
+fn note(x: u8) needs { Log } { Log.put(x) }
+fn notef(x: u8) needs { Log } fails { F } { Log.put(x)
+ if x == 9 { fail F { c: x } } }
+service Log { fn put(x: u8)
+ fn get() -> u64 }
+layer Log.Mem: Log { let cell: std.sync.Atomic<u64> = std.sync.Atomic.new<u64>(0)
+ fn put(x: u8) { let v = std.sync.Atomic.load(cell, .SeqCst)
+ std.sync.Atomic.store(cell, v * 10 + x.to_u64(), .SeqCst) }
+ fn get() -> u64 { std.sync.Atomic.load(cell, .SeqCst) } }
+service Hub { fn sub(x: u8) -> u8 }
+fn Box.open(x: u8) -> Box { mk(x) }
+fn Box.close(move b: Box) needs { Log } { shut(move b) }
+layer Hub.Mem(config: u8): Hub needs { Log } {
+    let state: Box = Box.open(config)
+    defer Box.close(move state)
+    fn sub(x: u8) -> u8 { state.v + x }
+}
+fn run() -> u64 needs { Log } {
+let r = provide { Hub.Mem(4) } { note(1)
+ Hub.sub(2) }
+ r.to_u64()
+}
+fn main() -> u8 needs { std.sys.Stdio } { let n = provide { Log.Mem } { let a = run()
+ a * 100000 + Log.get() }
+ std.sys.Stdio.eprintln("$n")
+ 42 }

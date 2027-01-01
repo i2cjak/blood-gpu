@@ -1,0 +1,8 @@
+pub fn main() -> u8 {
+    let value = 2u8
+    provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } {
+        try {
+            with_timeout(std.time.seconds(1)) { value = 4u8; value }
+        } catch { std.tasks.Timeout { .. } => 0u8 }
+    }
+}

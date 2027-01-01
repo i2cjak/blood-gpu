@@ -1,0 +1,2 @@
+@derive(Eq) struct N { v: u8 }
+pub fn main() -> u8 { if N.eq(N { v: 1 }, N { v: 1 }) { 42 } else { 1 } }

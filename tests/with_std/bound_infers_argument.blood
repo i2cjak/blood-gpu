@@ -1,0 +1,23 @@
+trait Enc<T> { fn wire(e: Self, v: T) -> u64 }
+trait Sizer<T, V> { fn load(s: Self, xs: [T], at: u64) -> V
+    fn add(s: Self, v: V) -> u64 }
+@derive(Copy) struct U32 {}
+@derive(Copy) struct I32 {}
+impl Enc<u32> for U32 { fn wire(_e: Self, v: u32) -> u64 { v.to_u64() } }
+impl Enc<i32> for I32 { fn wire(_e: Self, _v: i32) -> u64 { 2 } }
+impl Sizer<u32, simd<u32, 4>> for U32 {
+    fn load(_s: Self, xs: [u32], at: u64) -> simd<u32, 4> { std.simd.u32x4.load_slice(xs, at) }
+    fn add(_s: Self, v: simd<u32, 4>) -> u64 { v.reduce_add().to_u64() }
+}
+impl Sizer<i32, u64> for I32 {
+    fn load(_s: Self, xs: [i32], at: u64) -> u64 { xs[at].to_u64() }
+    fn add(_s: Self, v: u64) -> u64 { v }
+}
+fn total<T: Copy, V: Copy, S: Enc<T> + Sizer<T, V>>(s: S, xs: [T]) -> u64 {
+    let v = Sizer.load(s, xs, 0)
+    let w = Sizer.load(s, xs, 0)
+    Sizer.add(s, v) + Sizer.add(s, w) + Enc.wire(s, xs[1])
+}
+fn a(xs: [u32]) -> u64 { total(U32 {}, xs) }
+fn b(xs: [i32]) -> u64 { total(I32 {}, xs) }
+fn main() -> u8 { (a([1, 2, 3, 4]) + b([9, 1]) ).to_u8() }

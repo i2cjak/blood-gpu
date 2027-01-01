@@ -1,0 +1,7 @@
+struct F { p: str, n: u64 }
+fn g(mut f: F, p: str) { f.n = p.len() }
+fn k(mut f: F) -> u64 { let p = f.p
+ g(mut f, p)
+ f.n }
+pub fn main() -> u8 { let f = F { p: "abc", n: 1 }
+ k(mut f).to_u8() }

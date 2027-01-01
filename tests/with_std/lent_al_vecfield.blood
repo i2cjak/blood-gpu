@@ -1,0 +1,17 @@
+struct H { block: [u8; 4], n: u64, list: Vec<u8> }
+fn change(mut h: H, b: [u8]) -> u8 { h.block[0] = 9
+    b[0] }
+fn whole(mut h: H, b: [u8]) -> u8 { h.block = [9u8, 9u8, 9u8, 9u8]
+    b[0] }
+fn other(mut h: H, b: [u8]) -> u8 { h.n = 5
+    b[0] }
+fn arr(mut h: H, b: [u8; 4]) -> u8 { h.block[0] = 9
+    b[0] }
+fn first(b: [u8], mut h: H) -> u8 { h.block[0] = 9
+    b[0] }
+fn blockmut(mut x: [u8; 4], b: [u8]) -> u8 { x[0] = 9
+    b[0] }
+fn make() -> H { H { block: [1u8, 2u8, 3u8, 4u8], n: 0, list: [7u8] } }
+pub fn main() -> u8 { let h = make()
+    let r = change(mut h, h.list)
+    r * 10 + h.block[0] }

@@ -1,0 +1,6 @@
+@derive(Copy)
+struct L { a: view str, k: u8 }
+pub fn main() -> u8 { let out: L = L { a: "q", k: 1 }
+ if true { let s: str = "ab".clone()
+  out = L { a: s, k: 42 } }
+ out.k }

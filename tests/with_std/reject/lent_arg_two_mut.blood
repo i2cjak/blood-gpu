@@ -1,0 +1,9 @@
+struct I { x: [u64; 2], y: u64 }
+struct H { a: [u64; 4], b: [u64; 4], n: u64, h: I }
+struct V { a: Vec<u64>, b: Vec<u64>, n: u64 }
+fn mk() -> H { H { a: [42, 2, 3, 4], b: [5, 6, 7, 8], n: 1, h: I { x: [42, 9], y: 3 } } }
+fn mv() -> V { V { a: [42, 2], b: [3, 4], n: 1 } }
+fn f(mut h: H, mut b: [u64; 4]) { h.n = b[0] }
+pub fn main() -> u8 { let h = mk()
+ f(mut h, mut h.a)
+ h.n.to_u8() }

@@ -1,0 +1,10 @@
+struct Ix { n: u64 }
+fn Ix.at(n: u64) -> Ix { Ix { n } }
+struct T { v: Vec<Vec<u64>> }
+fn pos(i: Ix) -> u64 { i.n }
+pub fn main() -> u8 { let t = T { v: Vec.new() }
+ t.v.push(Vec.new())
+ t.v.push(Vec.new())
+ t.v[pos(.at(1))].push(40)
+ t.v[pos(.at(1))].push(2)
+ (t.v[1][0] + t.v[1].len()).to_u8() }

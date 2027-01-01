@@ -1,0 +1,11 @@
+// A prefilled channel needs no other worker to wake the receiver.
+pub fn main() -> u8 {
+    let ch = std.sync.Channel.unbounded<u64>()
+    let _ = ch.send(7u64)
+    let parts = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } {
+        std.tasks.run_workers<u64>(1u64, |i: u64| -> u64 { ch.recv() ?? 0u64 })
+    }
+    ch.close()
+    let _ = std.sync.Channel.into_vec<u64>(move ch)
+    parts[0].to_u8()
+}

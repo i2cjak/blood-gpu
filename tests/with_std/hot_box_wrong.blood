@@ -1,0 +1,7 @@
+fn main() -> u8 {
+    let id = std.hot.box_new<u64>(5)
+    let a = std.hot.try_box_take<i64>(id)
+    let b = std.hot.try_box_take<u64>(id)
+    let c = std.hot.try_box_take<u64>(id)
+    if a is .None && b is .Some(_) && c is .None { 42 } else { 1 }
+}

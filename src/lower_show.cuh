@@ -60,7 +60,7 @@ D __noinline__ void showFields(Lower&l,int id,int decl,const int*args,int v,int 
  if(name)showName(l,name);else{l.emit(Push,0,j);l.emit(Show,U64);l.emit(Cat);}
  showText(l,": ");
  l.emit(Load,id);l.emit(Field,j+(v>=0));
- if(with)showCall(l,own,x,level,0,with);else l.showInto(l.types.subst(own,args),x,level+1);}
+ if(with)showCall(l,own,x,level,0,with);else l.showInto(l.types.subst(l.under(own),args),x,level+1);}
  showText(l," }");}
 constexpr int Showing=-2; // the name of the local that holds a value while its fields are shown
 static_assert(Showing>=-Before); // an error may look at the token of any name

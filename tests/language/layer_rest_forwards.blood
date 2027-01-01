@@ -1,0 +1,25 @@
+service C { fn get() -> u64
+ fn add(a: u64, b: str) -> u64
+ fn two() -> u64 { C.get() * 2 }
+ fn bad(n: u64) -> u64 fails { Bad }
+ fn push(mut v: u64) }
+struct Bad { n: u64 }
+layer K(k: u64): C { fn get() -> u64 { k }
+ fn add(a: u64, b: str) -> u64 { a + k + b.len() }
+ fn two() -> u64 { 100 }
+ fn bad(n: u64) -> u64 fails { Bad } { if n > 1 { fail Bad { n } }; n }
+ fn push(mut v: u64) { v += k } }
+layer L(z: u64): C needs { C } { fn get() -> u64 { z + C.get() }
+ .. }
+fn say(s: str) needs { std.sys.Stdio } { std.sys.Stdio.eprintln(s) }
+fn all() -> u64 needs { C, std.sys.Stdio } {
+ let v: u64 = 5
+ C.push(mut v)
+ let b = C.bad(7) catch { Bad { n } => n * 10 }
+ let ok = C.bad(1) catch { Bad { n } => 99 }
+ say("${C.get()} ${C.add(3, "xy")} ${C.two()} $b $ok $v")
+ 0 }
+pub fn main() -> u8 needs { std.sys.Stdio } {
+ let a = provide { K(4) } { provide { L(30) } { all() } }
+ let b = provide { K(4), L(30), L(1) } { all() }
+ (a + b + 42).to_u8() }

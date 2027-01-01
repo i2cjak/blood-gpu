@@ -1,0 +1,6 @@
+struct R { x: Vec<u64> }
+fn second(a: R, move b: Vec<u64>) -> Vec<u64> { b }
+fn mv2<U>(a: R, move b: Vec<u64>, f: fn(R, move Vec<u64>) -> U) -> U { f(a, move b) }
+fn main() -> u8 { let r = R { x: [42, 1] }
+ let v: Vec<u64> = [42, 1]
+ mv2(r, move v, second)[0].to_u8() }

@@ -1,0 +1,4 @@
+enum Err { A, B { n: u8 }, C(u8) }
+struct Oth { n: u8 }
+fn f() -> u8 fails { Err } { fail Err.B { m: 1 } }
+fn main() -> u8 { try { f()? } catch { Err.B { n } => n, Err.A => 1, Err.C(x) => x } }

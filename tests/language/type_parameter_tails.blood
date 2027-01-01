@@ -1,0 +1,7 @@
+struct Q<
+  T: Copy
+  , U = u8,
+> { v: T, w: U }
+fn pick<T: Copy + std.Eq, U,>(a: T, b: U) -> T { a }
+pub fn main() -> u8 { let q = Q { v: 40u8, w: 2u8 }
+  pick(q.v, 1u64) + q.w }

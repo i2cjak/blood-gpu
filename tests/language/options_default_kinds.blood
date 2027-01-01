@@ -1,0 +1,45 @@
+namespace lib
+pub const Seven: u8 = 7u8
+pub struct Inner { pub v: u8 = 2u8, pub w: u8 = 1u8 }
+pub enum Kind { None, Some(u8) }
+pub fn two() -> u8 { 2u8 }
+pub fn sum(x: u8, i: Inner) -> u8 { x + i.v + i.w }
+pub struct Opts {
+    pub neg: i64 = -3
+    pub paren: u8 = (3u8)
+    pub block: u8 = { 4u8 }
+    pub call: u8 = two()
+    pub named: u8 = sum(1u8, w: 4u8)
+    pub name: u8 = Seven
+    pub empty: Inner = Inner {}
+    pub part: Inner = Inner { w: 5u8 }
+    pub kind: Kind = Kind.Some(6u8)
+    pub short: Kind = .None
+    pub list: [u8; 2] = [1u8, 2u8]
+    pub same: [u8; 3] = [1u8; 3]
+    pub text: str = "abc"
+    pub last: u8 = 1u8
+}
+pub fn total(x: u8, o: Opts) -> u8 {
+    let n: u8 = if o.neg == -3 { 1u8 } else { 100u8 }
+    let k: u8 = match o.kind { .None => 100u8, .Some(q) => q }
+    let s: u8 = match o.short { .None => 1u8, .Some(_) => 100u8 }
+    x + n + o.paren + o.block + o.call + o.named + o.name + o.empty.v + o.empty.w + o.part.v + o.part.w
+      + k + s + o.list[0] + o.list[1] + o.same[2] + o.text.len.to_u8() + o.last
+}
+
+namespace app
+// Names of the same spelling here must not be found by the defaults.
+const Seven: u8 = 70u8
+fn two() -> u8 { 90u8 }
+struct Wide {
+    a: u8 = 1u8, b: u8 = 1u8, c: u8 = 1u8, d: u8 = 1u8, e: u8 = 1u8, f: u8 = 1u8, g: u8 = 1u8, h: u8 = 1u8, i: u8 = 1u8
+    j: u8 = 1u8, k: u8 = 1u8, l: u8 = 1u8, m: u8 = 1u8, n: u8 = 1u8, o: u8 = 1u8, p: u8 = 1u8, q: u8 = 3u8, r: u8 = 1u8
+}
+fn wide(x: u8, o: Wide) -> u8 { x + o.a + o.i + o.p + o.q + o.r }
+pub fn main() -> u8 {
+    let all = lib.total(0u8, last: 1u8)           // 1+3+4+2+7+7+2+1+2+5+6+1+1+2+1+3+1 = 49
+    let some = lib.total(0u8, call: 0u8, list: [0u8, 0u8], paren: 0u8) // 49-2-3-3 = 41
+    let w = wide(0u8, p: 5u8, a: 0u8)             // 0+1+5+3+1 = 10
+    if all == 49u8 && some == 41u8 && w == 10u8 && two() == 90u8 && Seven == 70u8 { 42 } else { all }
+}

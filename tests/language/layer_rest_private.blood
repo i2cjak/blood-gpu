@@ -1,0 +1,18 @@
+// `..` hands on the public operations. A private one that is left out runs its default body in this layer.
+service C { fn get() -> u64
+ fn add(a: u64) -> u64
+ fn all() -> u64 { C.base() }
+ priv fn base() -> u64 { C.get() * 2 } }
+layer K: C { fn get() -> u64 { 5 }
+ fn add(a: u64) -> u64 { a + 10 }
+ fn base() -> u64 { 100 } }
+layer L: C needs { C } { fn get() -> u64 { 6 }
+ .. }
+layer M: C needs { C } { fn get() -> u64 { 6 }
+ fn all() -> u64 { C.base() }
+ fn base() -> u64 { 7 }
+ .. }
+pub fn main() -> u8 {
+ let a = provide { K, L } { C.add(1) + C.base() }
+ let b = provide { K, M } { C.add(1) + C.base() }
+ (a + b - 41 + 42).to_u8() }

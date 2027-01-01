@@ -1,0 +1,12 @@
+@derive(Eq, Ord, Copy)
+struct File { dev: u64, low: u64, high: u64 }
+@derive(Ord)
+enum Disk { Physical { id: File }, Path { path: str } }
+struct Record { row: u8 }
+fn main() -> u8 {
+    let files: std.BTreeMap<Disk, Record> = std.BTreeMap.new()
+    files.insert(.Path { path: "pack" }, Record { row: 42u8 })
+    let key: Disk = .Path { path: "pack" }
+    let .Some(value) = files.get_view(key) else { return 1 }
+    value.row
+}

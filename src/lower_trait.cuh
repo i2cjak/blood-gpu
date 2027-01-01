@@ -32,8 +32,9 @@ D __noinline__ bool unorderedValue(Lower&l,int ty,int x,int level){
  if(integer(ty)||ty==Unit||ty==Bool||ty==Str){l.emit(Drop);l.emit(Push);return false;}
  int old=l.live,begin=l.h->no,id=l.bind(-1,ty),done=-1,peak=0;
  l.emit(Store,id);
+ bool derived=decl>=0; // see alike()
  auto part=[&](int slot,int of){
-   of=l.types.subst(of,args);
+   of=l.types.subst(derived?l.under(of):of,args);
    int start=l.emit(Load,id);l.emit(Field,slot);
    if(unorderedValue(l,of,x,level+1)){l.emit(Not);done=l.emit(Zero,done);}else l.h->no=start;
    peak=vacate(l,id+1,peak);
@@ -139,7 +140,7 @@ D __noinline__ void derivedHash(Lower&l,int trait,int ty,int x,int level){
  int old=l.live,val=l.bind(-1,ty),acc=l.bind(-1,U64);
  l.emit(Store,val);l.emit(Push,0,FnvBasis);l.emit(Store,acc);
  auto field=[&](int slot,int of){
- int fty=l.types.subst(of,args);
+ int fty=l.types.subst(l.under(of),args);
  l.emit(Load,acc);l.emit(Load,val);l.emit(Field,slot);
  if(l.types.kind(fty)==ArrayOf)derivedHash(l,trait,fty,x,level+1);
  else l.apply(trait,0,fty,1,x,level+1);
@@ -383,7 +384,7 @@ template<class L> D __noinline__ int projectComparison(L&l,int ty,int x,int trai
    Decl&v=l.d[id];
    if(v.tag!=Struct||v.count!=1||!(v.flags&flag)||implOf(l,trait,ty)>=0)break;
    if(++level>32){l.fail(8,x);return ty;}
-   ty=l.types.subst(v.types[0],args);depth++;
+   ty=l.types.subst(l.under(v.types[0]),args);depth++;
  }
  if(depth&&!l.r->error){
    int tmp=l.bind(-1,ty);if(l.r->error)return ty;
@@ -431,7 +432,7 @@ D __noinline__ void Lower::ordering(int ty,int x,int level){
  for(int v=0;v<(e&&e->tag!=Struct?e->arity?e->count:0:e||list)&&!r->error;v++){
  int next=-1,count=0;
  // The type of part j. Those of a tuple come in order.
- auto part=[&](int j){return types.subst(!e?types.a(list):e->tag==Struct?e->types[j]:e->params[e->types[v]+j],args);};
+ auto part=[&](int j){return !e?types.a(list):types.subst(under(e->tag==Struct?e->types[j]:e->params[e->types[v]+j]),args);};
  if(!e){for(int q=list;q;q=types.b(q))count++;if(count>WideTuple)fail(4,x);}
  else if(e->tag==Struct)count=e->count;
  else{if(!(count=e->width(v)))continue;emit(Load,left);emit(Field,0);emit(Push,0,v);emit(Eq,U64);next=emit(Zero);}
@@ -457,7 +458,8 @@ D __noinline__ void Lower::ordering(int ty,int x,int level){
  if(end){emit(Load,low);emit(Push,0,1);emit('+',U64);emit(Store,low);emit(Jump,end-3);patch(end);}}
  if(next>=0)patch(next);}
  emit(Push,0,1);patchChain(done);live=old;if(h->nl<peak)h->nl=peak;}
-// Structural equality for tuples, arrays and types with @derive(Eq), expanded in line.
+// Structural equality for tuples, arrays and types with @derive(Eq), expanded in line. Whatever is derived looks
+// through a field that is written with a refined type, which has no == of its own. In a tuple or Option it has none.
 // Stack: left, right -> bool.
 D __noinline__ void Lower::alike(int ty,int x,int level){
  if(r->error)return;
@@ -466,7 +468,7 @@ D __noinline__ void Lower::alike(int ty,int x,int level){
  if(r->error)return;
  int kind=types.kind(ty),args[MaxFields]={},decl=nominal(ty,args);
  if(ty==Unit){emit(Drop);emit(Drop);emit(Push,0,1);return;}
- if(param(ty)||(decl>=0&&implOf(*this,EqTrait,ty)>=0)){apply(EqTrait,0,ty,2,x,level);return;}
+ if(param(ty)||((decl>=0||kind==BufOf)&&implOf(*this,EqTrait,ty)>=0)){apply(EqTrait,0,ty,2,x,level);return;}
  if(decl<0&&kind!=TupleOf&&kind!=ArrayOf&&kind!=SliceOf){equal(ty,x);return;}
  // Option and Result, the last two declarations, compare whenever their contents do.
  if(decl>=0&&decl!=OptionItem&&decl!=ResultItem&&!(d[decl].flags&DeriveEq)){fail(4,x);return;}
@@ -484,14 +486,14 @@ D __noinline__ void Lower::alike(int ty,int x,int level){
  alike(types.a(ty),x,level+1);miss=emit(Zero,miss);
  emit(Load,id);emit(Push,0,1);emit('+',U64);emit(Store,id);emit(Jump,start);patch(end);}
  else if(kind==TupleOf){int n=0;for(int q=types.a(ty);q;q=types.b(q))part(n++,types.a(q));if(n>WideTuple)fail(4,x);}
- else if(d[decl].tag==Struct)for(int j=0;j<d[decl].count;j++)part(j,d[decl].types[j]);
+ else if(d[decl].tag==Struct)for(int j=0;j<d[decl].count;j++)part(j,under(d[decl].types[j]));
  else{
  Decl&e=d[decl];int done=-1;
  emit(Load,left);emit(Field,0);emit(Load,right);emit(Field,0);emit(Eq,U64);miss=emit(Zero,miss);
  for(int v=0;v<e.count;v++){
  if(!e.width(v))continue;
  emit(Load,left);emit(Field,0);emit(Push,0,v);emit(Eq,U64);int next=emit(Zero);
- for(int j=0;j<e.width(v);j++)part(j+1,e.params[e.types[v]+j]);
+ for(int j=0;j<e.width(v);j++)part(j+1,under(e.params[e.types[v]+j]));
  done=emit(Jump,done);patch(next);}
  patchChain(done);}
  emit(Push,0,1);

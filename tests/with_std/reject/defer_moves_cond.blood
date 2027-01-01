@@ -1,0 +1,9 @@
+fn eat(move v: Vec<u8>) -> u8 { v[0] }
+fn see(v: Vec<u8>) -> u8 { v[0] }
+struct Bad { n: u8 }
+struct R { a: Vec<u8>, b: Vec<u8> }
+fn main() -> u8 { let v: Vec<u8> = [42]
+ let c = v[0] == 1
+ { defer { if c { let _ = eat(move v) } else { () } }
+ () }
+ v[0] }

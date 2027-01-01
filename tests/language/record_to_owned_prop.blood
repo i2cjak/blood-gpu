@@ -1,0 +1,6 @@
+struct R { n: u8 }
+struct E {}
+fn fetch(x: R) -> view R from { x } fails { E } { x }
+fn main() -> u8 { let x = R { n: 42 }
+ let t = try { fetch(x)?.to_owned() } catch { E {} => R { n: 0 } }
+ t.n }

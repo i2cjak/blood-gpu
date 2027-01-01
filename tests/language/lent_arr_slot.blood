@@ -1,0 +1,6 @@
+fn f(c: [u8]) -> u64 { let fs: [[u8]; 2] = [b"", b""]
+ let n: u64 = 0
+ while n < 2 { fs[n] = c[n..3]
+ n += 1 }
+ fs[0].len + fs[1].len }
+pub fn main() -> u8 { f([1, 2, 3, 4]).to_u8() }

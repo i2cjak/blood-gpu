@@ -1,0 +1,35 @@
+struct Stripe { rows: u64 }
+fn count(stripes: [Stripe], base: u64) -> u8 needs { std.tasks.Tasks } {
+    let parts = std.tasks.par_map(stripes, |s: Stripe| -> Option<u64> { .Some(s.rows + base) })
+    let result: u64 = 0
+    for part in parts {
+        let .Some(value) = part else { return 1 }
+        result = result * 10 + value
+    }
+    result.to_u8()
+}
+pub fn main() -> u8 {
+    provide { std.tasks.Tasks = std.tasks.PoolTasks } {
+        let keys: Vec<u64> = [1, 3, 7]
+        assert offsets(keys.view_of(), 2) == 28
+        let empty: Vec<u64> = []
+        assert offsets(empty.view_of(), 1) == 0
+    }
+    provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } {
+        let xs: Vec<Stripe> = [Stripe { rows: 2 }, Stripe { rows: 3 }]
+        count(xs.view_of(), 1)
+    }
+}
+
+fn offsets(keys: [u64], base: u64) -> u64 needs { std.tasks.Tasks } {
+    let chunks = std.tasks.par_map(keys, |k: u64| -> Option<Vec<u64>> {
+        let pair: Vec<u64> = [k, base + k]
+        .Some(pair)
+    })
+    let sum: u64 = 0
+    for chunk in move chunks {
+        let .Some(pair) = chunk else { return 0 }
+        for x in pair { sum += x }
+    }
+    sum
+}

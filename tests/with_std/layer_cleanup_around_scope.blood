@@ -1,0 +1,34 @@
+struct Bad { n: u64 }
+service C { fn get() -> u64 }
+fn say(s: str) needs { std.sys.Stdio } { std.sys.Stdio.eprintln(s) }
+fn note(what: str, n: u64) needs { std.sys.Stdio } { say("$what $n") }
+layer L(n: u64): C needs { std.sys.Stdio } {
+    defer note("close", n)
+    errdefer note("undone", n)
+    fn get() -> u64 { n }
+}
+fn run(n: u64) -> u64 needs { std.sys.Stdio } fails { Bad } {
+    defer say("run $n ends")
+    provide { L(n) } {
+        provide { std.tasks.Tasks.Deterministic } {
+            let r = scope {
+                defer say("scope ends")
+                let tok = std.tasks.scope_token()
+                if tok.is_cancelled() { say("cancelled") }
+                if n == 2 { fail Bad { n: C.get() * 5 } }
+                C.get() + 1
+            }
+            defer say("tasks end")
+            if n == 3 { return r * 2 }
+            say("scope gave $r")
+            r
+        }
+    }
+}
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let a = run(1) catch { Bad { n } => n }
+    let b = run(2) catch { Bad { n } => n }
+    let c = run(3) catch { Bad { n } => n }
+    say("$a $b $c")
+    (a + b + c + 22).to_u8()
+}

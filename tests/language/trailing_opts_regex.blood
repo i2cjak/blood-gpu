@@ -1,0 +1,24 @@
+namespace regex
+pub enum Budget { Fixed, Runtime }
+pub enum Dialect { Default, Other }
+pub struct Options {
+    pub unicode: bool = true,
+    pub word: bool = false,
+    pub budget: Budget = Budget.Fixed,
+    pub longest: bool = false,
+    pub dialect: Dialect = Dialect.Default,
+}
+pub struct Matcher { n: u8 }
+pub fn Matcher.from_parsed(n: u8, options: Options) -> Matcher {
+    assert options.unicode && !options.word && options.longest
+    assert options.budget is .Runtime
+    assert options.dialect is .Default
+    Matcher { n }
+}
+pub fn Matcher.value(m: Matcher) -> u8 { m.n }
+
+namespace app
+pub fn main() -> u8 {
+    let m = regex.Matcher.from_parsed(42, budget: .Runtime, longest: true)
+    m.value()
+}

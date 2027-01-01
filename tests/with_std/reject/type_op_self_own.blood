@@ -1,0 +1,7 @@
+trait R { fn mk(v: u8) -> Self
+ fn k(s: Self) -> u8 }
+struct N { v: u8 }
+fn N.help(n: N) -> u8 { n.v }
+impl R for N { fn mk(v: u8) -> N { N { v } }
+ fn k(s: N) -> u8 { Self.help(s) } }
+pub fn main() -> u8 { N.k(N { v: 42 }) }

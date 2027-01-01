@@ -1,0 +1,7 @@
+@derive(Copy)
+struct L { a: view str, k: u8 }
+pub fn main() -> u8 { let out: Option<L> = .None
+ if true { let l = L { a: "ab", k: 42 }
+  let m = l
+  out = .Some(m) }
+ match out { .Some(m) => m.k, .None => 1 } }

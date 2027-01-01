@@ -1,0 +1,9 @@
+linear struct Tok { n: u8 }
+fn eat(move t: Tok) -> u8 { let Tok { n } = t
+n }
+fn take(move v: Vec<u8>) -> u8 { v[0] }
+fn main() -> u8 { let t = Tok { n: 1 }
+ loop { defer { let _ = eat(move t) }
+ if t.n == 1 { continue }
+ break }
+ 42 }

@@ -1,0 +1,4 @@
+// The macOS half of this call takes raw bytes too. It ends before it uses them here.
+pub fn main() -> u8 needs { std.sys.Fs } {
+    if std.sys.pal_watch_darwin_canonical("/usr") is .Some(_) { 1 } else { 42 }
+}

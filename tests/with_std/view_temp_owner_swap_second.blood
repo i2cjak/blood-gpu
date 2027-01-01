@@ -1,0 +1,8 @@
+struct R { x: Vec<u8> }
+fn g(o: (view R, R)) -> u8 { o.0.x[0] }
+fn r(o: (R, view R)) -> u8 { o.1.x[0] }
+fn q(o: Option<(u8, view R)>) -> u8 { match o { .Some((a, b)) => b.x[0], .None => 0 } }
+pub fn main() -> u8 { let a = R { x: [42] }
+ let b = R { x: [1] }
+ let n = r((b, a))
+ n + a.x[0] - 42 }

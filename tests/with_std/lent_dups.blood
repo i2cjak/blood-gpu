@@ -1,0 +1,5 @@
+struct T { d: Vec<u64>, n: u64 }
+fn drop_id(mut t: T, id: u64) { t.n += id }
+pub fn main() -> u8 { let t = T { d: [40, 2], n: 0 }
+ for id in t.d { drop_id(mut t, id) }
+ t.n.to_u8() }

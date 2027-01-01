@@ -1,0 +1,9 @@
+fn q(mut b: std.meta.Builder, target: std.meta.Def, name: u64) -> std.meta.Expr {
+    quote { std.Option.Some { value: $target.$name {} } }
+}
+fn main() -> u8 {
+ let target = std.meta.Def { id: 7 }
+ let b = std.meta.builder(std.meta.Schema { target, trait_def: target, defs: [], types: [], implemented: [], uses: [] })
+ let x = q(mut b, target, 1u64)
+ x.id.to_u8()
+}

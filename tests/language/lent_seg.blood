@@ -1,0 +1,7 @@
+fn f(path: str) -> u64 { let s1: view str = ""
+ let i: u64 = 0
+ while i < 2 { let seg: view str = path[i..3]
+ if seg != "." { s1 = seg }
+ i += 1 }
+ s1.len() }
+pub fn main() -> u8 { f("abcd").to_u8() }

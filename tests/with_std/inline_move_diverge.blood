@@ -1,0 +1,8 @@
+linear struct H { n: u64 }
+fn shut(move h: H) -> u64 { let H { n } = move h
+ n }
+fn lock(a: u64, body: |u64| -> u64) -> u64 { body(a) }
+fn main() -> u8 { let h = H { n: 1 }
+ let n = lock(3, { q => if q > 2 { 41 } else { assert q == 1
+ 0 } })
+ (shut(move h) + n).to_u8() }

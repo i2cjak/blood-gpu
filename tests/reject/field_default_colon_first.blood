@@ -1,0 +1,5 @@
+struct Opts { a: u8 = 1u8, b: u8 =:2u8 }
+pub fn main() -> u8 {
+    let o = Opts { b: 42u8 }
+    o.b
+}

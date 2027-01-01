@@ -1,0 +1,10 @@
+struct Box<T> { item: T }
+struct Record { number: u8 }
+fn read<T>(box: Box<T>) -> view T from { box } { box.item }
+fn save<T: std.Clone + std.Storable>(box: Box<T>) -> T {
+    read(box).to_owned()
+}
+fn main() -> u8 {
+    let box = Box { item: Record { number: 42 } }
+    save(box).number
+}

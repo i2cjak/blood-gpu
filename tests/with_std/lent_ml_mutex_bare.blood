@@ -1,0 +1,6 @@
+fn note(l: std.sync.Mutex<Vec<str>>, move msg: str) { let _ = l.with(|mut lo: Vec<str>| -> i32 { lo.push(msg)
+ 0 }) }
+pub fn main() -> u8 { let l = std.sync.Mutex.new<Vec<str>>([])
+ note(l, "abc")
+ let g = std.sync.Mutex.into_inner<Vec<str>>(move l)
+ g[0].len().to_u8() }

@@ -1,0 +1,5 @@
+enum E { T { t: [u8] }, Z }
+fn walk(t: [u8], emit: E -> ()) { emit(.T { t: t[1..3] }) }
+pub fn main() -> u8 { let n: u64 = 0
+ walk([1, 2, 3, 4], |e: E| { match e { .T { t } => { n = t.len }, .Z => {} } })
+ n.to_u8() }

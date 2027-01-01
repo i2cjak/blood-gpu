@@ -1,0 +1,6 @@
+trait Z { fn eat(move s: Self) -> u8 }
+linear struct L { v: u8 }
+impl Z for L { fn eat(move s: L) -> u8 { let L { v } = s
+ v } }
+pub fn main() -> u8 { let l = L { v: 42 }
+ L.eat(move l) }

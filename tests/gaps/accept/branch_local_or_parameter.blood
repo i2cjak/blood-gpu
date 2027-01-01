@@ -1,0 +1,6 @@
+// GAP: a branch gives a local or a str parameter that Blood copies; refused as a view that may outlive the local
+// Blood copies the parameter here. It refuses it beside a literal, a local that holds one, or a second parameter.
+fn mk(n: u64) -> str { "abc" }
+fn g(w: str, c: bool) -> str { if c { let o = mk(1)
+ o } else { w } }
+pub fn main() -> u8 { g("ab", false).len.to_u8() + 40 }

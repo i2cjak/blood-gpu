@@ -1,0 +1,30 @@
+// The impls of Eq and Ord for Vec and buf ask for the size of an item. A generic function passes it on, however it
+// reaches them: by operator, by method or through the trait.
+fn bytes(s: [u8]) -> buf<u8> { let b: buf<u8> = std.buf.new(); for x in s { b.push(x) }; b }
+fn buf_trait<T: std.Eq>(a: buf<T>, b: buf<T>) -> bool { std.Eq.eq(a, b) }
+fn buf_operator<T: std.Eq>(a: buf<T>, b: buf<T>) -> bool { a == b }
+fn buf_method<T: std.Eq>(a: buf<T>, b: buf<T>) -> bool { a.eq(b) }
+fn vec_trait<T: std.Eq>(a: Vec<T>, b: Vec<T>) -> bool { std.Eq.eq(a, b) }
+fn vec_operator<T: std.Eq>(a: Vec<T>, b: Vec<T>) -> bool { a == b }
+fn vec_differs<T: std.Eq>(a: Vec<T>, b: Vec<T>) -> bool { a != b }
+fn vec_method<T: std.Eq>(a: Vec<T>, b: Vec<T>) -> bool { a.eq(b) }
+fn vec_less<T: std.Ord>(a: Vec<T>, b: Vec<T>) -> bool { a < b }
+fn vec_order<T: std.Ord>(a: Vec<T>, b: Vec<T>) -> std.Ordering { a.cmp(b) }
+fn local<T: std.Eq>(a: Vec<T>, b: Vec<T>) -> bool { let x = a; x == b }
+pub fn main() -> u8 {
+    let p = bytes([1, 2, 3])
+    let q = bytes([1, 2, 4])
+    if !buf_trait(p, p) || buf_trait(p, q) { return 1 }
+    if !buf_operator(p, p) || buf_operator(p, q) { return 2 }
+    if !buf_method(p, p) || buf_method(p, q) { return 3 }
+    let v: Vec<u32> = [1, 2, 3]
+    let w: Vec<u32> = [1, 2, 4]
+    if !vec_trait(v, v) || vec_trait(v, w) { return 4 }
+    if !vec_operator(v, v) || vec_operator(v, w) { return 5 }
+    if vec_differs(v, v) || !vec_differs(v, w) { return 6 }
+    if !vec_method(v, v) || vec_method(v, w) { return 7 }
+    if !vec_less(v, w) || vec_less(w, v) { return 8 }
+    if !(vec_order(w, v) is .Greater) { return 9 }
+    if !local(v, v) { return 10 }
+    42
+}

@@ -1,0 +1,6 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = move f
+ n }
+fn h(o: Option<view Fd>, k: u8) -> (u8, u8) { match o { .Some(f) => (f.n, k), .None => (1, k) } }
+pub fn main() -> u8 { let (_, x) = h(.None, 42)
+ x }

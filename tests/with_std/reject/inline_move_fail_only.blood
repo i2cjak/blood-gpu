@@ -1,0 +1,12 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = f; n }
+fn eat(move v: Vec<u8>) -> u8 { v[0] }
+struct Bad { n: u8 }
+@inline
+fn run(f: || -> u8 fails E) -> u8 fails E { f()? }
+fn main() -> u8 { let v: Vec<u8> = [42]
+ let c = v[0] == 42
+ let a = try { run(|| -> u8 { if c { let n = eat(move v)
+ fail Bad { n } }
+ 1u8 }) } catch { Bad { n } => n }
+ a + eat(move v) }

@@ -1,0 +1,6 @@
+linear struct L { n: u64 }
+fn mk() -> L { L { n: 1 } }
+fn see(x: L) -> u64 { x.n }
+struct W { x: L }
+fn wrapper() -> W { W { x: mk() } }
+fn main() -> u8 { let k:u64 = see(wrapper().x); k.to_u8() }

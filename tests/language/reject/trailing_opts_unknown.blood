@@ -1,0 +1,3 @@
+struct Opts { a: u8 = 1u8, b: u8 = 2u8 }
+fn f(x: u8, o: Opts) -> u8 { x + o.a + o.b }
+pub fn main() -> u8 { f(30u8, z: 11u8) }

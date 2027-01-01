@@ -1,0 +1,7 @@
+linear struct Tok { id: u64 }
+fn end(move t: Tok) -> u64 { let Tok { id } = move t; id }
+
+pub fn main() -> u8 {
+ let x: Option<Tok> = .Some(Tok { id: 42 })
+ match x { .Some(t) => 42, .None => 1 }
+}

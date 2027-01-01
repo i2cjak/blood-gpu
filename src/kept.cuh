@@ -1,6 +1,7 @@
 #pragma once
 #include "references.cuh"
 #include "reach.cuh"
+#include "thread.cuh"
 // The library a server keeps: std, compiled once at start. A program then compiles only its own
 // items, follows what they use, and gets the code of those alone. An item of the library that does
 // not compile keeps its error, which is reported where a program uses it, directly or not.
@@ -12,7 +13,8 @@ struct Library{
 inline Library library;
 KERNEL void countReferences(Job g,int*total){
  INDEX;if(i>=g.r->nf||!g.d[i].hasBody()||g.d[i].failure)return;
- int n=0;for(int j=0;j<g.f[i].no;j++)n+=externalRef(g.f[i].ir[j].op);
+ int n=0;for(int j=0;j<g.f[i].no;j++){Op u=g.f[i].ir[j];n+=externalRef(u.op);
+ if(u.op==Address&&u.val)g.d[i].flags|=WorkerBinding;}
  if(n)atomicAdd(total,n);}
 KERNEL void takeErrors(Job g,U*errors){INDEX;if(i<g.r->nf)errors[i]=g.d[i].failure;}
 // Later lookups of a method of a built-in type skip functions that cannot be used.
@@ -38,11 +40,11 @@ inline void linkLibrary(Job g,int nt,int nf){
  for(Buffer*b:{&uses,&refs,&places})GPU(cudaFree(b->data));
  library.items=nf;}
 // Marks what the count items of a request use, and writes the program from that.
-inline void publishUsed(Job g,int count,int tokens,bool checking=false){
+inline ReachList publishUsed(Job g,int count,int tokens,bool checking=false){
  static Buffer spans,refs,places,ids,seen,used;
  int base=library.items,nf=base+count,words=(nf+31)/32;
- int*zero=used.get<int>(2);unsigned*bits=seen.get<unsigned>(words);
- GPU(cudaMemset(zero,0,2*sizeof(int)));GPU(cudaMemset(bits,0,words*sizeof(unsigned)));
+ int*zero=used.get<int>(3);unsigned*bits=seen.get<unsigned>(words);
+ GPU(cudaMemset(zero,0,3*sizeof(int)));GPU(cudaMemset(bits,0,words*sizeof(unsigned)));
  int2*own=spans.get<int2>(count)-base;int*to=refs.get<int>(tokens),*at=places.get<int>(tokens);
  ReachChecks checks{own,to,library.errors,at,library.blocked};
  ReachList list{ids.get<int>(nf),zero+1,bits};
@@ -50,10 +52,22 @@ inline void publishUsed(Job g,int count,int tokens,bool checking=false){
  seedReferences<<<count,64>>>(g,base,list,checks);
  followReferences<<<1,256>>>(g,base,library.graph,list,checks);
  profile.mark("reach");
- if(checking)return; // Include transitive library errors even without emitting an executable.
+ if(checking)return list; // Include transitive library errors even without emitting an executable.
  generateReached<<<1024,64>>>(g,list.ids,list.count);
  profile.mark("generate");
  layoutReached<<<1,256>>>(g,list.ids,list.count);
  profile.mark("layout");
  publishReached<<<1024,64>>>(g,list.ids,list.count);
- profile.mark("publish");}
+ profile.mark("publish");
+ return list;}
+
+// Called only after the normal report download confirms a reached binding.
+// The zeroed word following the list count holds the validated entry ID + 1.
+inline void publishWorker(Job g,ReachList list,Report&r,bool checking){
+ static Buffer queue,visited;
+ unsigned char*worker=visited.get<unsigned char>(r.nf);
+ int*entry=list.count+1;
+ selectWorker<<<1,1>>>(g,list,entry,queue.get<int>(r.nf),worker);
+ if(!checking)finishWorker<<<1,1>>>(g,list,entry,worker);
+ GPU(cudaGetLastError());
+ GPU(cudaMemcpy(&r,g.r,sizeof r,cudaMemcpyDeviceToHost));}

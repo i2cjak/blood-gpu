@@ -1,0 +1,6 @@
+// std.sys.Command gets a generated clone function. Named arguments still take env and raw_win_args from its defaults.
+fn count(move c: std.sys.Command) -> u64 { if c.env is .None && c.raw_win_args is .None { c.args.len() } else { 9 } }
+fn main() -> u8 {
+    let n = count(program: "p", args: ["a", "b"], cwd: "", stdout: .Null, stderr: .Null, timeout_ns: 0)
+    if n == 2 { 42 } else { 1 }
+}

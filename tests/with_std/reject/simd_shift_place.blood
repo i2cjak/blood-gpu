@@ -1,0 +1,6 @@
+struct One { x: u32 }
+pub fn main() -> u8 {
+    let one = One { x: 3 }
+    one.x <<= std.simd.u32x4.splat(1)
+    one.x.to_u8()
+}

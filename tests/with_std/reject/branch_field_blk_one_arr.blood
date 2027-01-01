@@ -1,0 +1,18 @@
+struct R { x: [u64; 2] }
+struct S { v: R, w: R }
+fn first(a: R, z: u64) -> u64 { a.x[0] + z }
+fn two(a: R, b: R) -> u64 { a.x[0] + b.x[0] - 42 }
+fn g(mut s: S, a: R) -> u64 { s.v.x[0] = 0
+ a.x[0] }
+fn gw(mut s: S, a: R) -> u64 { s.w.x[0] = 0
+ a.x[0] }
+fn hr(mut r: R, a: R) -> u64 { r.x[0] = 0
+ a.x[0] }
+fn mk() -> S { S { v: R { x: [42, 1] }, w: R { x: [42, 1] } } }
+fn main() -> u8 {
+ let s = mk()
+ let c = s.v.x[0] == 42
+ let r = g(mut s, { s.v })
+ s.v.x[0] = 5
+ r.to_u8()
+}

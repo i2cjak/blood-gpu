@@ -1,0 +1,3 @@
+struct R { s: [u8] }
+fn g(mut v: Vec<u8>) -> R from { v } { v.push(0); R { s: v[..] } }
+pub fn main() -> u8 { let v: Vec<u8> = [40, 2]; let r = g(mut v); let n = v.len(); r.s[0] + n.to_u8() - 1 }

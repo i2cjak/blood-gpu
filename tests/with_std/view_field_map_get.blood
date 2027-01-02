@@ -1,0 +1,18 @@
+struct Gap { at: u64 }
+struct Sites { names: Map<u32, str> }
+struct Body { sites: view Sites }
+struct Code { out: Vec<str> }
+fn Code.address(mut c: Code, move name: str) { c.out.push(move name) }
+fn Code.make(mut c: Code, b: Body, code: u32) fails { Gap } {
+    let name = b.sites.names.get(code) ?? fail Gap { at: 1 }
+    c.address(move name)
+}
+pub fn main() -> u8 {
+    let names: Map<u32, str> = Map.new()
+    names.insert(7u32, "a name longer than what is kept inline, 42")
+    let sites = Sites { names: move names }
+    let b = Body { sites }
+    let c = Code { out: [] }
+    try { c.make(b, 7u32)? } catch { Gap { at } => { return 1 } }
+    if c.out.len() == 1 && c.out[0].len() == 42 && b.sites.names.len() == 1 { 42 } else { 2 }
+}

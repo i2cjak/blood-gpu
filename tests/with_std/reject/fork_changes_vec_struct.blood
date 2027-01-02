@@ -1,0 +1,16 @@
+// A worker may not change a Vec in a struct of the caller.
+struct Box { on: bool, v: Vec<u64> }
+fn step(mut p: Box) -> u64 needs { std.tasks.Tasks } {
+    let r = 0u64
+    scope {
+        let t: std.tasks.Task<u64, std.tasks.NoError> = fork { p.v.push(1u64); p.v.len() }
+        r = std.tasks.Task.join_ok<u64>(move t)
+    }
+    r
+}
+fn main() -> u8 {
+    let p: Box = Box { on: true, v: [40u64, 2u64] }
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(mut p) }
+    
+    n.to_u8()
+}

@@ -58,8 +58,6 @@ def main():
     with tempfile.TemporaryDirectory(dir=V.BUILD) as tmp:
         folder = Path(tmp)
         main_file, = V.package(folder, {"main.blood": SOURCE})
-        package = folder / "package.blood"
-        package.write_text(package.read_text().replace("Package {", "Package { ffi: Ffi {},", 1))
         for mode in ("dev", "release"):
             V.run(V.oracle(mode=mode), folder)
         p = subprocess.run([gpu, "--std", V.library(), folder / "gpu", main_file], capture_output=True, text=True)

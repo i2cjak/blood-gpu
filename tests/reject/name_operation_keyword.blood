@@ -1,0 +1,2 @@
+trait T { fn fn(x: Self) -> u64 }
+pub fn main() -> u8 { 42 }

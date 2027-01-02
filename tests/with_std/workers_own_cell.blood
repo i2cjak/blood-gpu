@@ -1,0 +1,7 @@
+// A callback of run_workers may have a Cell of its own.
+fn main() -> u8 {
+    let c: std.cell.Cell<u64> = std.cell.Cell.new<u64>(42u64)
+    let k0 = c.get()
+    let v = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { std.tasks.run_workers<u64>(1u64, |k: u64| -> u64 { let own = std.cell.Cell.new<u64>(k0); own.get() + k }) }
+    v[0].to_u8()
+}

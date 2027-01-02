@@ -1,0 +1,13 @@
+struct R { a: Vec<u64>, n: u64 }
+struct Q { r: R, n: u64 }
+struct P { v: view R, k: Vec<u64> }
+fn see(r: R) -> view R { r }
+fn same(mut v: Vec<view R>, mut w: Vec<view R>) { let n = w.len(); v.truncate(n) }
+fn drop1(move r: view R, mut v: Vec<view R>) -> u64 { r.n }
+fn drop0(mut v: Vec<view R>, move r: view R) -> u64 { r.n }
+fn inq(move r: P, mut v: Vec<view R>) -> u64 { r.v.n }
+fn inp(move r: P, mut v: Vec<view R>) { v.push(r.v) }
+fn outp(mut p: P, mut v: Vec<view R>) { v.push(p.v) }
+fn outn(mut p: P, mut v: Vec<u64>) { v.push(p.v.n) }
+fn lst(move r: Vec<view R>, mut v: Vec<view R>) { v.extend(move r) }
+pub fn main() -> u8 { let a = R { a: [1u64], n: 42u64 }; let b = R { a: [1u64], n: 42u64 }; let v: Vec<view R> = [see(b)]; let i = 0u64; while i < 3u64 { let x = R { a: [1u64], n: i }; let k = drop1(see(x), mut v); i = i + 1u64 }; v[0].n.to_u8() }

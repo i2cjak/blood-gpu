@@ -1,0 +1,75 @@
+namespace calls
+
+@repr(C) @derive(Copy)
+struct P { a: i32, x: f64, b: u8, f: f32 }
+
+extern service K {
+    fn mix(a: i64, x: f64, b: i32, y: f64, c: u64, z: f32, d: i64, w: f64, e: i64) -> f64 = "k_mix9"
+    fn eight(a: f64, b: f64, c: f64, d: f64, e: f64, f: f64, g: f64, h: f64) -> f64 = "k_eight"
+    fn div(a: f32, b: f32) -> f32 = "k_f32"
+    fn back32(a: f32) -> f32 = "k_back32"
+    fn back(a: f64) -> f64 = "k_back"
+    fn sign(a: f64) -> i32 = "k_sign"
+    fn small(a: i32) -> i8 = "k_small"
+    fn byte(a: u64) -> u8 = "k_byte"
+    fn short(a: u64) -> u16 = "k_u16"
+    fn less(a: f64, b: f64) -> bool = "k_less"
+    fn flip(a: bool) -> bool = "k_not"
+    fn sum(xs: [f64]) -> f64 = "k_sum"
+    fn scale(mut xs: [f64], by: f64) = "k_scale"
+    fn bytes(xs: [u8]) -> u64 = "k_bytes"
+    fn fill(mut xs: [u8], v: i32) = "k_fill"
+    fn bump(mut a: i32, mut x: f64) = "k_bump"
+    fn rec(mut p: P) = "k_rec"
+    fn read(p: P) -> f64 = "k_read"
+    fn sse(a: f64, b: f64) -> f64 = "k_sse"
+    fn count() -> i64 = "k_count"
+    fn word(i: u64) -> u64 = "k_word"
+    fn bss(i: u64) -> u64 = "k_bss"
+    fn copy(a: u64) -> u64 = "k_copy"
+}
+
+fn show(name: str, v: f64) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("${name} ${v.to_bits()}\n")?
+}
+
+fn deep(n: u64, x: f64) -> f64 needs { K } { if n == 0 { K.sse(x, 3.0) } else { let r = deep(n - 1, x + 1.0); r + K.sse(r, 1.0) } }
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { K } {
+        show("mix", K.mix(1, 2.0, -3, 4.0, 5, 6.0, 7, 8.0, 9))?
+        show("eight", K.eight(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0))?
+        let t: f32 = K.div(1.0, 3.0)
+        std.sys.Stdio.write_out("f32 ${t.to_bits()} ${K.back32(0.1).to_bits()} ${K.back32(-0.0).to_bits()} ${K.div(1.0, 0.0).to_bits()}\n")?
+        show("zero", K.back(-0.0))?
+        show("inf", K.back(-1.0 / 0.0))?
+        let nan = K.back(0.0 / 0.0)
+        std.sys.Stdio.write_out("nan ${nan != nan} sign ${K.sign(-0.0)} ${K.sign(0.0)}\n")?
+        std.sys.Stdio.write_out("ints ${K.small(200)} ${K.small(-129)} ${K.byte(511)} ${K.short(70000)}\n")?
+        std.sys.Stdio.write_out("bools ${K.less(1.0, 2.0)} ${K.less(2.0, 1.0)} ${K.flip(true)} ${K.flip(false)}\n")?
+        show("none", K.sum([]))?
+        show("one", K.sum([2.5]))?
+        let many: Vec<f64> = []
+        for i in 0..1000 { many.push(i.to_f64() * 0.25) }
+        show("many", K.sum(many))?
+        show("part", K.sum(many[10..13]))?
+        K.scale(mut many, -2.0)
+        show("scaled", K.sum(many))?
+        show("last", many[999])?
+        let raw: Vec<u8> = [1, 2, 250]
+        std.sys.Stdio.write_out("bytes ${K.bytes(raw)}")?
+        K.fill(mut raw, 254)
+        std.sys.Stdio.write_out(" ${raw[0]} ${raw[1]} ${raw[2]}\n")?
+        let a: i32 = 3
+        let x: f64 = 1.25
+        K.bump(mut a, mut x)
+        show("bump", a.to_f64() * 100.0 + x)?
+        let p = P { a: 7, x: 1.5, b: 3, f: 0.75 }
+        show("read", K.read(p))?
+        K.rec(mut p)
+        std.sys.Stdio.write_out("rec ${p.a} ${p.x.to_bits()} ${p.b} ${p.f.to_bits()}\n")?
+        show("sse", deep(5, 2.0))?
+        let n = K.count() + K.count() * 10
+        std.sys.Stdio.write_out("state ${n} ${K.word(0)} ${K.word(2)} ${K.bss(1048575)} ${K.bss(1048575)} ${K.copy(5)}\n")?
+    }
+}

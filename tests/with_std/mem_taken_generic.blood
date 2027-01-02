@@ -1,0 +1,12 @@
+struct Ctx { path: str, n: u64 }
+enum Item { Text { s: str }, Store { ctx: Ctx, hint: str } }
+fn item(n: u64) -> Item { .Store { ctx: Ctx { path: "old", n }, hint: "h" } }
+fn num(move i: Item) -> u64 { match move i { .Store { ctx, .. } => ctx.n, .Text { s } => s.len() } }
+fn pick<T>(mut p: T, move x: T) -> T { let old = move p
+ p = move x
+ old }
+fn go(mut v: Vec<Item>) -> Item { let s: [Item] = v.slice_mut(0, 1)
+ let t = pick<Item>(mut s[0], .Text { s: "ab" })
+ move t }
+fn main() -> u8 { let v: Vec<Item> = [item(42)]
+ num(go(mut v)).to_u8() }

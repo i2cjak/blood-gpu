@@ -1,0 +1,10 @@
+struct Tab { root: u64, s: [u64], o: Option<[u64]> }
+struct Cat { tabs: [Tab; 1], n: u64 }
+struct Row { root: u64, s: [u64] }
+struct Opt { root: u64, o: Option<[u64]> }
+fn eat(move c: Vec<u64>) -> u64 { c.len() }
+pub fn main() -> u8 { let v: Vec<u64> = [1, 2]
+ let t = Tab { root: 40, s: v, o: .Some(v[..]) }
+ let r = Opt { root: t.root, o: t.o }
+ v.push(3)
+ (r.root + if r.o is .Some(x) { x.len() } else { 0u64 }).to_u8() }

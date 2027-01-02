@@ -1,0 +1,16 @@
+linear struct Token { n: u64 }
+struct Lin { t: Token }
+fn mk(x: u64) -> Lin { Lin { t: Token { n: x } } }
+enum Why { Full { item: Lin }, Closed { item: Lin } }
+fn done(move l: Lin) -> u64 { let Lin { t } = move l; let Token { n } = move t; n }
+fn send(move l: Lin, how: u64) -> Result<(), Why> {
+    if how == 0 { return .Err(.Full { item: move l }) }
+    if how == 1 { return .Err(.Closed { item: move l }) }
+    let _ = done(move l)
+    .Ok(())
+}
+fn put(move l: Lin, how: u64) -> u64 {
+    if send(move l, how) is .Err(.Full { item: back } | .Closed { item: back }) { return done(move back) }
+    0
+}
+pub fn main() -> u8 { if put(mk(42), 0) == 42 && put(mk(5), 1) == 5 && put(mk(5), 2) == 0 { 42 } else { 1 } }

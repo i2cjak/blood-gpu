@@ -1,0 +1,14 @@
+fn mv(move v: Vec<std.tasks.Task<u8, std.tasks.NoError>>, mut out: Vec<Vec<std.tasks.Task<u8, std.tasks.NoError>>>) needs { std.tasks.Tasks } { for t in move v { out[0].push(move t) } }
+fn run() -> u8 needs { std.tasks.Tasks } {
+let x: Vec<u8> = [42u8]
+let n = 0u8
+let o: Vec<Vec<std.tasks.Task<u8, std.tasks.NoError>>> = []
+let e: Vec<std.tasks.Task<u8, std.tasks.NoError>> = []
+o.push(move e)
+scope { let v: Vec<std.tasks.Task<u8, std.tasks.NoError>> = []
+v.push(fork { x[0] })
+mv(move v, mut o) }
+for l in move o { for t in move l { n += t.join_ok() } }
+n
+}
+pub fn main() -> u8 { provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { run() } }

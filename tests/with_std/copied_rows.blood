@@ -1,0 +1,11 @@
+// A copy of a slice of records is no view of the list they lay in.
+struct L { a: u64, b: u64 }
+struct T { rows: Vec<L>, n: u64 }
+fn part(r: [L]) -> [L] { r[1..] }
+fn f() -> T { let v: Vec<L> = [L { a: 1, b: 2 }, L { a: 40, b: 2 }]
+ let s: [L] = v.view_of()
+ let c = s[0..1].to_vec()
+ let d = part(s).to_vec()
+ if c[0].a != 1 { return T { rows: [], n: 0 } }
+ T { rows: move d, n: 1 } }
+fn main() -> u8 { let t = f(); (t.rows[0].a + t.rows[0].b).to_u8() }

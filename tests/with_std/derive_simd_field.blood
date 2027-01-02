@@ -1,0 +1,24 @@
+// The schema names a simd field by its lane and width, and its type can be written into the code.
+fn derive_lanes(s: std.meta.Schema) -> std.meta.DerivePlan {
+    let b = std.meta.builder(s)
+    let fields = match std.meta.def_info(s, s.target).shape {
+        std.meta.DefShape.Struct { fields, .. } => fields,
+        _ => [],
+    }
+    let total: u64 = 0
+    for f in fields {
+        total += match std.meta.ty_node(s, f.ty) {
+            std.meta.TyNode.Simd { lane: std.meta.Scalar.U16, width } => width.to_u64(),
+            std.meta.TyNode.Simd { lane: std.meta.Scalar.F32, width } => width.to_u64() * 4,
+            _ => 100,
+        }
+    }
+    let first = fields[0].ty
+    let e = quote { std.mem.size_of::<$first>() + $total + 2 }
+    std.meta.emit_one(b, "lanes", std.meta.OverflowMode.Default, e)
+}
+@deriver(derive_lanes)
+trait Lanes { fn lanes() -> u64; }
+@derive(Lanes)
+struct S { a: simd<u16, 8>, b: simd<f32, 4> }
+pub fn main() -> u8 { Lanes.lanes<S>().to_u8() }

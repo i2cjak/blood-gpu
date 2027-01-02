@@ -1,0 +1,18 @@
+// As own_generic_option_view, for both sides of a Result and for a tuple.
+fn keep<T: Clone>(o: Result<view T, view T>, p: (view T, u64)) -> Option<T> {
+    if p.1 > 1u64 { return Option<T>.Some(p.0.to_owned()) }
+    match o {
+        .Ok(x) => Option<T>.Some(x.to_owned()),
+        .Err(x) => Option<T>.Some(x.to_owned()),
+    }
+}
+
+fn find(i: u64) -> Option<u64> {
+    let v: Vec<u64> = [42]
+    let w: Vec<u64> = [7]
+    let .Some(x) = v.get_view(i) else { return .None }
+    let .Some(y) = w.get_view(i) else { return .None }
+    keep(.Ok(x), (y, i))
+}
+
+fn main() -> u8 { match find(0) { .Some(s) => s.to_u8(), .None => 2 } }

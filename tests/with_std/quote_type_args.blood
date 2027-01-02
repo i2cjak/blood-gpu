@@ -1,0 +1,36 @@
+// Calls with a spliced type argument, in quotes that the program itself builds. The nodes must keep the type.
+fn member(mut b: std.meta.Builder, tr: std.meta.Def, ty: std.meta.Ty) -> std.meta.Expr { quote { $tr.size::<$ty>() } }
+fn plain(mut b: std.meta.Builder, f: std.meta.Def, one: std.meta.Ty, two: std.meta.Ty) -> std.meta.Expr { quote { $f::<$one, $two>(7u64) } }
+// Such a call alone is the whole quote, braces or not. With something beside it the quote gets its site.
+fn braces(mut b: std.meta.Builder, tr: std.meta.Def, ty: std.meta.Ty) -> std.meta.Expr { quote { { $tr.size::<$ty>() } } }
+fn beside(mut b: std.meta.Builder, tr: std.meta.Def, ty: std.meta.Ty) -> std.meta.Expr { quote { $tr.size::<$ty>() + 1u64 } }
+fn untyped(mut b: std.meta.Builder, f: std.meta.Def) -> std.meta.Expr { quote { $f(7u64) } }
+fn sited(b: std.meta.Builder, e: std.meta.Expr) -> bool {
+    match b.exprs[e.id] { std.meta.ExprNode.Quoted { .. } => true, _ => false }
+}
+fn shape(b: std.meta.Builder, e: std.meta.Expr) -> u64 {
+    match b.exprs[e.id] {
+        std.meta.ExprNode.Call { callee, type_args, has_member, member, args } => {
+            let last = if type_args.len() == 0 { 90 } else { type_args[type_args.len() - 1].id }
+            callee.id * 1000 + type_args.len() * 100 + last * 10 + args.len() + if has_member { member.len() } else { 0 }
+        },
+        _ => 0,
+    }
+}
+pub fn main() -> u8 {
+    let d = std.meta.Def { id: 7 }
+    let b = std.meta.builder(std.meta.Schema { target: d, trait_def: d, defs: [], types: [], implemented: [], uses: [] })
+    let one = std.meta.push_ty(mut b, std.meta.TyNode.Unit)
+    let two = std.meta.push_ty(mut b, std.meta.TyNode.Bool)
+    let m = member(mut b, d, two)
+    let p = plain(mut b, d, one, two)
+    if shape(b, m) != 7104 + two.id * 10 { return 1 }
+    if shape(b, p) != 7201 + two.id * 10 { return 2 }
+    let in_braces = braces(mut b, d, two)
+    let sum = beside(mut b, d, two)
+    let bare = untyped(mut b, d)
+    if shape(b, in_braces) != 7104 + two.id * 10 { return 3 }
+    if !sited(b, sum) { return 4 }
+    if !sited(b, bare) { return 5 }
+    42
+}

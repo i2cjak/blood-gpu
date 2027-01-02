@@ -2,6 +2,7 @@
 import argparse
 import contextlib
 import fcntl
+import functools
 import json
 import os
 from pathlib import Path
@@ -113,6 +114,15 @@ def _drain_stderr(proc) -> str:
     return b"".join(chunks).decode(errors="replace").strip()
 
 
+@functools.cache
+def c_services() -> re.Pattern:
+    """The services of C functions that the standard library declares, such as std.os.Libc."""
+    names = set()
+    for file in library().rglob("*.blood"):
+        names.update(re.findall(r"^pub (?:shareable )?extern service (std\.[\w.#]+)", file.read_text(), re.M))
+    return re.compile(r"\b(?:" + "|".join(r"\s*\.\s*".join(map(re.escape, n.split("."))) for n in sorted(names)) + r")\b")
+
+
 def package(folder: Path, sources: dict[str, bytes]) -> list[Path]:
     # Blood requires a cache outside its checkout. Bound the checkout here.
     sp.run(["git", "init", "-q", folder], check=True)
@@ -121,7 +131,12 @@ def package(folder: Path, sources: dict[str, bytes]) -> list[Path]:
     names = sorted(set(re.findall(r'\bfn \w+\([^\n{"]*(?:\{[^}\n]*\} *)?= *"(\w+)"', text))) if "extern service" in text else []
     names += sorted(set(re.findall(r'@c_symbol\("(\w+)"\)', text)) - set(names))
     names += ["@indirect"] if "@indirect" in text else []
+    # Those that only std declares and the program asks for, as `// symbols: write`.
+    names += [n for line in re.findall(r"^// symbols: (.+)$", text, re.M) for n in line.split() if n not in names]
     ffi = f", ffi: Ffi {{ symbols: {json.dumps(names)} }}" if names else ""
+    # Those of the library need no list, but the package has to allow C functions. That says nothing about the code.
+    if not names and c_services().search(text):
+        ffi = ", ffi: Ffi {}"
     (folder / "package.blood").write_text(f'Package {{ name: "demo"{ffi} }}\n')
     files = []
     for name, data in sources.items():
@@ -176,9 +191,10 @@ def trap_category(stderr: bytes) -> str:
     return m.group(1).decode() if m else ""
 
 
-def observe(exe: Path):
+def observe(exe: Path, space=0):
+    """space: limits the address space to so many bytes."""
     try:
-        p = sp.run([str(exe)], cwd=exe.parent, capture_output=True, timeout=10)
+        p = sp.run([*(["prlimit", f"--as={space}"] if space else []), str(exe)], cwd=exe.parent, capture_output=True, timeout=10)
     except sp.TimeoutExpired:
         raise AssertionError(f"{exe.name} still running after 10 s") from None
     assert p.returncode >= 0, (exe, p.returncode)

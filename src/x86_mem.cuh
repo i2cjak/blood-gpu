@@ -29,10 +29,32 @@ D const char*trapMessage(int id){
  default:return "blood trap: unknown\n";
  }}
 
-// Where the jne behind the check of BackHeap stands in the code of MemFutexWait. An image that starts
-// threads makes it a jmp (0xeb), so that it always waits. Find it from the operation, not by its bytes:
-// RtCBack makes the same comparison.
-constexpr int FutexJump=11;
+// [rsp] = b, [rsp+8] = a -> the low 64 bits of their carry-less product. Like Blood's --dev build, it asks the CPU
+// once whether it has pclmulqdq and works bit by bit where it does not. Clobbers rcx, rdx, rsi, rdi, xmm0 and xmm1.
+template<class W> D void carrylessProduct(W&w){
+ w.ins(0x5e5f);                                    // pop rsi; pop rdi
+ int again=w.n;
+ w.ins(0x8b0425);w.word(ClmulState);               // mov eax, [state]
+ w.ins(0x83f801);                                  // cmp eax, 1
+ w.byte(0x77);int has=w.n;w.byte(0);               // ja has
+ w.byte(0x74);int slow=w.n;w.byte(0);              // je slow
+ w.ins(0x53b8);w.word(1);w.ins(0x0fa25b);          // push rbx; mov eax, 1; cpuid; pop rbx
+ w.ins(0xd1e983e101ffc1);                          // ecx = (ecx >> 1 & 1) + 1
+ w.ins(0x890c25);w.word(ClmulState);               // mov [state], ecx
+ w.byte(0xeb);w.byte(again-w.n-1);                 // jmp again
+ w.put(has,w.n-has-1);
+ w.ins(0x66480f6ec7);w.ins(0x66480f6ece);          // movq xmm0, rdi; movq xmm1, rsi
+ w.ins(0x660f3a44c1);w.byte(0);                    // pclmulqdq xmm0, xmm1, 0
+ w.ins(0x66480f7ec0);                              // movq rax, xmm0
+ w.byte(0xeb);int end=w.n;w.byte(0);               // jmp end
+ w.put(slow,w.n-slow-1);
+ w.ins(0x31c0);                                    // xor eax, eax
+ int bit=w.n;
+ w.ins(0x48d1ef);w.ins(0x7303);w.ins(0x4831f0);    // shr rdi, 1; jnc +3; xor rax, rsi
+ w.ins(0x4801f6);w.ins(0x4885ff);                  // add rsi, rsi; test rdi, rdi
+ w.byte(0x75);w.byte(bit-w.n-1);                   // jnz bit
+ w.put(end,w.n-end-1);
+ w.byte(0x50);}                                    // push rax
 template<class W> D int emitMem(W w,int sub,U val){
  switch(sub){
  case MemAlloc:
@@ -42,7 +64,7 @@ template<class W> D int emitMem(W w,int sub,U val){
   w.ins(0x4983c7074983e7f8);
   w.ins(0x4883c0074883e0f8);
   w.ins(0x4c89fa4901c7);w.bump();w.byte(0x52); // mov rdx,r15; add r15,rax; bump; push rdx
-  regionPin(w); // the address is a plain u64, so no release may reach it
+  if(!val)regionPin(w); // the address is a plain u64, so no release may reach it. val: nothing uses it after the call it is for
   break;
  case MemFree:
   w.ins(0x586a00);break;
@@ -169,21 +191,29 @@ template<class W> D int emitMem(W w,int sub,U val){
   w.byte(0xb8);w.word(186);w.ins(0x0f0550);break; // mov eax, 186 (SYS_gettid); syscall; push rax
  case MemStateGet:
   // Dedicated 4 KiB Runtime BSS page at RtBss = Heap - 4096 (p[1] starts at RtBss).
-  w.ins(0x580fb6c0ff34c5);w.word(RtBss);break;
+  // The slot is a u8, so with threads a shorter copy of it leaves room for the prefix fs.
+  w.ins(w.threads()?0x5889c064ff34c5:0x580fb6c0ff34c5);w.word(RtBss);break;
  case MemStateSet:
-  w.ins(0x5a580fb6c0);w.ins(0x488914c5);w.word(RtBss);w.ins(0x6a00);break;
+  w.ins(w.threads()?0x5a5889c064:0x5a580fb6c0);w.ins(0x488914c5);w.word(RtBss);w.ins(0x6a00);break;
  case MemTlsAddr:
-  w.byte(0xb8);w.word(RtBss+2048);w.byte(0x50);break;
+  // val: how many words before it
+  if(w.threads()){w.fixed(0xff3425,ThreadDelta);w.ins(0x48810424);w.word(RtBss+2048-8*int(val));break;} // push [delta]; add qword [rsp], address
+  w.byte(0xb8);w.word(RtBss+2048-8*int(val));w.byte(0x50);break;
  case MemRootAddr:
   w.byte(0xb8);w.word(RtBss+3072);w.byte(0x50);break;
+ case MemClmul:carrylessProduct(w);break;
+ case MemHeapCount:
+  w.ins(0x488b0425);w.word(HeapCounts+8*val);        // mov rax, [counter]
+  if(val==2)w.ins(0x4c01f8);                         // add rax, r15
+  w.byte(0x50);break;
  case MemFutexWait:{
   // (addr, expected) -> futex(rdi=addr, esi=128 FUTEX_WAIT_PRIVATE, edx=expected, r10=0, r8=0, r9=0)
   // While C can call nothing of ours (BackHeap is 0) there is no signal handler and no second thread, so
   // nobody can change the word: if it still has the expected value, say so and stop instead of waiting forever.
   const char*msg=trapMessage(21);int len=0;while(msg[len])len++;
   w.ins(0x5a5f);                           // pop rdx(expected), pop rdi(addr)
-  w.ins(0x48833c25);w.word(BackHeap);w.byte(0); // cmp qword [BackHeap], 0
-  w.byte(0x75);w.byte(36+len);             // jne futex, at FutexJump
+  w.fixed(0x48833c25,BackHeap,1);w.byte(0); // cmp qword [BackHeap], 0
+  w.byte(w.threads()?0xeb:0x75);w.byte(36+len);  // jne futex, or with threads jmp
   w.ins(0x3917);w.byte(0x75);w.byte(53+len); // cmp [rdi], edx; jne done
   w.ins(0x488d35);w.word(25);w.byte(0xba);w.word(len); // lea rsi, [message]; mov edx, len
   w.ins(0x6a025f);w.ins(0x6a0158);w.ins(0x0f05);w.stop(101); // write(2, rsi, rdx); exit_group(101)
@@ -207,7 +237,7 @@ template<class W> D int emitMem(W w,int sub,U val){
   // The heap has at most 16 GiB and ends at the limit in its second word. A number that looks
   // like an address there only keeps memory for longer.
   w.ins(0x584c39f87319);                   // pop rax; cmp rax, r15; jae done
-  w.ins(0x488b0c25);w.word(Floor-8);       // mov rcx, [limit]
+  w.fixed(0x488b0c25,Floor-8);       // mov rcx, [limit]
   w.ins(0x4829c1);w.ins(0x48c1e922);       // rcx = (limit - rax) >> 34
   w.ins(0x7508);regionPin(w);              // jne done
   w.ins(0x6a00);break;                     // done: push 0

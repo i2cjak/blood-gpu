@@ -1,0 +1,10 @@
+// An arm of race_ok may read a lock.
+fn step(p: std.sync.Mutex<u64>) -> u64 needs { std.tasks.Tasks } {
+    scope { race_ok { { std.sync.Mutex.with<u64, u64>(p, |mut v: u64| -> u64 { v }) }, { 42u64 } } }
+}
+fn main() -> u8 {
+    let p: std.sync.Mutex<u64> = std.sync.Mutex.new<u64>(42u64)
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }
+    let _ = std.sync.Mutex.into_inner<u64>(move p)
+    n.to_u8()
+}

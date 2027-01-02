@@ -1,0 +1,5 @@
+service S { fn s() -> u64 }
+layer L: S { fn s() -> u64 { 2 } }
+fn cb(x: u64) -> u64 needs { S } { x * S.s() }
+pub fn main() -> u8 { provide { L } { let f = cb
+    f(21).to_u8() } }

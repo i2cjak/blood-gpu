@@ -1,0 +1,26 @@
+enum Value { Null, Str(str), Many(Vec<u64>) }
+enum Fault { Bad }
+fn use(move v: Value) -> u64 { 42 }
+fn value() -> Value { .Str("hi") }
+
+fn run(c: bool) -> u64 fails { Fault } {
+    let input = value()
+    if !c {
+        let xs: Vec<u64> = [42]
+        for s in xs { if s == 42 { break } } else {
+            let cur = move input
+            let i = xs.len()
+            while i > 0 {
+                i -= 1
+                let v = std.mem.replace(mut cur, Value.Null)
+                cur = move v
+            }
+            return use(move cur)
+        }
+    }
+    use(move input)
+}
+pub fn main() -> u8 {
+    let result = try { run(false)? } catch { _ => 1 }
+    result.to_u8()
+}

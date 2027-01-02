@@ -1,0 +1,6 @@
+struct R { s: [u8], n: u64 }
+fn mk(b: [u8]) -> R from { b } { R { s: b, n: 40 } }
+fn find(i: u64) -> Option<R> { let t: Vec<u8> = [1, 2]
+ let v: Vec<R> = [mk(t)]
+ v.get_view(i).cloned() }
+pub fn main() -> u8 { match find(0) { .Some(r) => (r.n + r.s.len()).to_u8(), .None => 1 } }

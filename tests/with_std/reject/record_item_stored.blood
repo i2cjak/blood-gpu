@@ -1,0 +1,7 @@
+// Refused for another reason so far: g gets a slice of a list whose items show something. That g stores an item of y in a is
+// not seen, see gaps/reject/stored_item_source_ended
+@derive(std.Copy)
+struct K { s: [u8], n: u64 }
+fn f(mut a: [K], b: [K]) { a[0] = b[0] }
+fn g(mut a: [K]) -> u64 { let n: Vec<u8> = [42u8]; let y: Vec<K> = [K { s: n[..], n: 1 }]; f(mut a, y); 42 }
+fn main() -> u8 { let q: Vec<u8> = [97u8, 98u8]; let x: Vec<K> = [K { s: q[..], n: 1 }]; let s = x.slice_mut(0, 1); g(mut s).to_u8() }

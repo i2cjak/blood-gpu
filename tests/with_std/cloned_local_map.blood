@@ -1,0 +1,7 @@
+// As cloned_local_list, from a local map.
+fn find(key: str) -> Option<str> {
+    let m: Map<str, str> = Map.new()
+    m.insert("k", "a value of more than twenty-three bytes")
+    m.get_view(key).cloned()
+}
+fn main() -> u8 { match find("k") { .Some(s) => if s.len() == 39 { 42 } else { 1 }, .None => 2 } }

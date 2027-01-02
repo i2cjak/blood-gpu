@@ -1,0 +1,5 @@
+fn w(a: str, k: u8) -> str { if k == 0 { a } else if k == 1 { "lit" } else { let o: str = "q".clone()
+ o.push("r")
+ o } }
+pub fn main() -> u8 { let s: str = "ab".clone()
+ if w(s, 0) == "ab" && w(s, 1) == "lit" && w(s, 2) == "qr" && s == "ab" { 42 } else { 1 } }

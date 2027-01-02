@@ -1,0 +1,10 @@
+struct Ctx { path: str, n: u64 }
+enum Item { Text { s: str }, Store { ctx: Ctx, hint: str } }
+fn item(n: u64) -> Item { .Store { ctx: Ctx { path: "old", n }, hint: "h" } }
+fn num(move i: Item) -> u64 { match move i { .Store { ctx, .. } => ctx.n, .Text { s } => s.len() } }
+fn go(mut v: Vec<Ctx>) -> str { let s: [Ctx] = v.slice_mut(0, 1)
+ let t = std.mem.replace<str>(mut s[0].path, "new")
+ move t }
+fn main() -> u8 { let v: Vec<Ctx> = [Ctx { path: "forty", n: 42 }]
+ let t = go(mut v)
+ if t == "forty" && v[0].path == "new" { 42 } else { 1 } }

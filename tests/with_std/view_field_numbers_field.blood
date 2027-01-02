@@ -1,0 +1,16 @@
+struct Ig { k: u64 }
+struct Nm { k: str }
+linear struct Fd { n: u64 }
+struct S { ig: view Ig }
+struct T { nm: view Nm }
+struct O { ig: Ig }
+struct F { fd: view Fd, ig: view Ig }
+fn use(s: S) -> u64 { s.ig.k }
+fn uset(s: T) -> u64 { s.nm.k.len() }
+fn useo(s: O) -> u64 { s.ig.k }
+fn usef(s: F) -> u64 { s.ig.k + s.fd.n }
+fn shut(move f: Fd) -> u64 { let Fd { n } = move f
+ n }
+struct W { ig: Ig }
+fn f(w: W) -> u64 { use(S { ig: w.ig }) }
+fn main() -> u8 { f(W { ig: Ig { k: 42 } }).to_u8() }

@@ -1,0 +1,10 @@
+// Blood returns 42. A range of a list whose items show an array is given to a function that stores the array again.
+struct H { s: [u8], n: u8 }
+fn st(mut l: [H], q: [u8]) { for h in mut l { h.s = q } }
+pub fn main() -> u8 {
+    let q: [u8; 2] = [42, 1]
+    let l: Vec<H> = []
+    l.push(H { s: q, n: 0 })
+    st(mut l[0..], q)
+    l[0].s[0]
+}

@@ -1,0 +1,37 @@
+// A call changes its receiver when it runs, so a later argument may still read a number through a view of it.
+fn mk() -> Vec<u64> { let r: Vec<u64> = Vec.with_capacity<u64>(1)
+ r.push(7)
+ r }
+fn tot(v: [u64]) -> u64 { v[0] }
+fn eat(move r: Vec<u64>) -> u64 { r.len() }
+fn two(mut r: Vec<u64>, a: u64, b: u64) -> u64 { r.push(a + b)
+ r[1] }
+struct S { v: [u64], n: u64 }
+fn a_call() -> u8 { let r = mk()
+ let v: [u64] = r.view_of()
+ r.push(tot(v))
+ (r[1] + 35).to_u8() }
+fn a_if() -> u8 { let r = mk()
+ let v: [u64] = r.view_of()
+ r.push(if v.len > 0 { v[0] } else { 0 })
+ (r[1] + 35).to_u8() }
+fn a_len() -> u8 { let r = mk()
+ let v: [u64] = r.view_of()
+ r.push(v.len)
+ (r[1] + 41).to_u8() }
+fn a_loop() -> u8 { let r = mk()
+ for i in 0..3 { let v: [u64] = r.view_of()
+ r.push(v.len + i) }
+ (r.len() + 38).to_u8() }
+fn a_str() -> u8 { let r: Vec<str> = ["ab"]
+ let v: [str] = r.view_of()
+ r.push(v[0].clone())
+ (r.len() + 40).to_u8() }
+fn a_sum() -> u8 { let r = mk()
+ let v: [u64] = r.view_of()
+ r.push(v.len + v[0] * 2)
+ (r[1] + 27).to_u8() }
+fn a_two() -> u8 { let r = mk()
+ let v: [u64] = r.view_of()
+ (two(mut r, v.len, v[0]) + 34).to_u8() }
+fn main() -> u8 { if a_call() == 42 && a_if() == 42 && a_len() == 42 && a_loop() == 42 && a_str() == 42 && a_sum() == 42 && a_two() == 42 { 42 } else { 1 } }

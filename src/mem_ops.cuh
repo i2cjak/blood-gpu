@@ -46,5 +46,7 @@ enum {
  MemSettle = 33,       // (record of two words) -> 0 (pins region floor if anything was allocated after the record)
  MemCrc32Ieee = 34,    // (crc: u32, d: [u8]) -> u32 (IEEE 802.3 CRC-32 update)
  MemSha256Blocks = 35, // (mut state: [u32], blocks: [u8]) -> 0 (FIPS 180-4 SHA-256 block compression)
+ MemHeapCount = 37,    // () -> u64. val: 0 allocations, 1 buffer copies, 2 bytes, see counter.cuh
+ MemClmul = 38,         // (a, b) -> u64, the low half of the product without carries
  MemAesCtrCheck = 36,  // (mut dst: [u8], rk: [u8], iv: [u8], src: [u8]) -> false (bounds-checked decline)
 };

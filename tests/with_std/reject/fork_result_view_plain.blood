@@ -1,0 +1,14 @@
+// A record that is copied bit by bit still shows a list of the worker.
+struct A { n: u64, s: [u8] }
+fn make(v: [u8]) -> A { A { n: 42u64, s: v } }
+fn main() -> u8 {
+    let n = 0u64
+    provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } {
+        scope {
+            let t: std.tasks.Task<A, std.tasks.NoError> = fork { let d: Vec<u8> = [1u8]; make(d.view_of()) }
+            let s = std.tasks.Task.join_ok<A>(move t)
+            n = s.n
+        }
+    }
+    n.to_u8()
+}

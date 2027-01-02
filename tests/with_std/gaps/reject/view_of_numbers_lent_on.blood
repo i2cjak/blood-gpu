@@ -1,0 +1,7 @@
+// GAP: a was changed while r, a view of it that went through a generic call, is still read. Blood reports live_view.
+// r is a copy made before the change, so it reads the old 42. The same when the view is taken from a list, from a record or put into one by such a call.
+@derive(Copy)
+struct R { a: u64, n: u64 }
+fn see(r: R) -> view R { r }
+fn cp<T: std.Copy>(r: T) -> T { r }
+pub fn main() -> u8 { let a = R { a: 1, n: 42 }; let r = cp<view R>(see(a)); a.n = 1; r.n.to_u8() }

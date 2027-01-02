@@ -1,0 +1,19 @@
+// A Shared box and a mutex both ways, with a payload of several words.
+struct Pair<T> { a: T, b: u64, c: Vec<u64> }
+fn box<T: std.Portable + std.Shareable>(move x: T, b: u64) -> std.sync.Shared<Option<Pair<T>>> { std.sync.Shared.new<Option<Pair<T>>>(.Some(Pair { a: move x, b, c: [b, 1] })) }
+fn read<T: std.Portable + std.Shareable>(s: std.sync.Shared<Option<Pair<T>>>) -> u64 { s.with(|d: Option<Pair<T>>| -> u64 { if d is .Some(p) { p.b + p.c[0] + p.c[1] } else { 0 } }) }
+fn round(i: u64) -> u64 {
+ let s = box<str>("t${i}", 5)
+ let t = s.share()
+ let n = s.with(|d: Option<Pair<str>>| -> u64 { if d is .Some(p) { p.a.len() * 0 + p.b + p.c[0] + p.c[1] } else { 0 } })
+ s.release()
+ n += read<str>(t)
+ t.release()
+ let u = std.sync.Shared.new<Option<Pair<str>>>(.Some(Pair { a: "k${i}", b: 2, c: [3, 4] }))
+ n += read<str>(u)
+ u.release()
+ n
+}
+fn main() -> u8 { let sum: u64 = 0
+ for i in 0..500 { sum += round(i) }
+ if sum == 15500 { 42 } else { 1 } }

@@ -6,14 +6,27 @@ D __noinline__ bool Lower::targetIntrinsic(int x,int ret){
  if(eq(x,"now_ns")&&ret==U64){emit(RtOp,RtClockMonoNs);return true;}
  return false;}
 constexpr U TargetOsSpace=spaceOf("std.os");
+// Whether the branch j always leaves the block around it: one of its statements does, or both arms of an if in it.
+// Loops in it are not looked into: their break leaves only the loop.
+D __noinline__ bool leaves(Lower&l,int j,int level=0){
+ const Node&v=l.node(j);
+ if(v.op==Return||v.op==Fail||v.op==Break||v.op==Continue)return true;
+ if(level==8)return false;
+ if(v.op==If)return v.c&&leaves(l,v.b,level+1)&&leaves(l,v.c,level+1);
+ if(v.op==Block)for(int z=v.a;z;z=l.node(z).next)if(leaves(l,z,level+1))return true;
+ return false;}
+// Whether a condition of a program holds on Linux: 1 or 0, or -1 when that depends on more than the system.
 // An application guard is considered only after lowering has resolved Call.c.
-// Any false conjunct proves the then arm dead. Unknown operands stay live.
-D __noinline__ bool Lower::targetDead(int x){
- if(r->error)return false;
- auto comparison=[&](int i){
+D __noinline__ int Lower::onLinux(int i,int depth){
  bool negate=false;
  while(node(i).op==Not){negate=!negate;i=node(i).a;}
  Node&v=node(i);int op=v.op;
+ if(op==And||op==Or){
+ if(depth==32)return -1;
+ // One side is enough: false for &&, true for ||.
+ int a=onLinux(v.a,depth+1),b=onLinux(v.b,depth+1),all=op==And;
+ int both=a==!all||b==!all?!all:a==all&&b==all?all:-1;
+ return both<0?-1:both!=negate;}
  if(op!=Is&&op!=Eq&&op!=Ne&&op!='<'&&op!='>'&&op!=Le&&op!=Ge)return -1;
  bool reverse=(op==Eq||op==Ne)&&node(v.a).op==Literal;
  Node&a=node(reverse?v.b:v.a);Node&b=node(reverse?v.a:v.b);
@@ -35,24 +48,20 @@ D __noinline__ bool Lower::targetDead(int x){
  bool zero=eq(b.pos,"0u8")||eq(b.pos,"0");
  if(!zero&&!eq(b.pos,"1u8")&&!eq(b.pos,"2u8")&&!eq(b.pos,"3u8")&&
     !eq(b.pos,"1")&&!eq(b.pos,"2")&&!eq(b.pos,"3"))return -1;
- return int((op==Le||((op==Eq||op==Ge)&&zero)||((op==Ne||op=='<')&&!zero))!=negate);};
+ return int((op==Le||((op==Eq||op==Ge)&&zero)||((op==Ne||op=='<')&&!zero))!=negate);}
+// Whether the call at token x, of what only another system has, can never run.
+D __noinline__ bool Lower::targetDead(int x){
+ if(r->error)return false;
  // Only at a foreign call, walk the already emitted operations. An open
  // Zero with a condition encloses a then arm, while body or && RHS. An open
  // Jump with a condition encloses the else arm. Patching ends that scope.
  for(int i=h->no-1;i>=0;i--){
  Op u=h->ir[i];
  // A forward edge is open until patch writes a positive destination.
- // The empty patch chain for a loop is -1. Plain branches start at 0.
- bool open=u.a==0||(u.op==Zero&&u.a==-1);
+ // The empty patch chain for a loop is -1. Plain branches start at 0, or at -1 behind a constant, see lentMark().
+ bool open=u.a==0||u.a==-1;
  if(!open||!u.val||(u.op!=Zero&&u.op!=Jump))continue;
- int j=int(u.val),result=1;
- while(node(j).op==And){
- int rhs=comparison(node(j).b);
- if(!rhs){result=0;break;}
- if(rhs<0)result=-1;
- j=node(j).a;}
- if(result){int lhs=comparison(j);if(lhs!=1)result=lhs;}
- if(result==(u.op==Jump))return true;}
+ if(onLinux(int(u.val),0)==(u.op==Jump))return true;}
  // A completed if can also exclude the rest of *its own* block.
  // Parser nodes are in postorder: an earlier sibling ends before the
  // call and its enclosing block ends after it. A return inside a nested
@@ -64,9 +73,9 @@ D __noinline__ bool Lower::targetDead(int x){
  for(int z=node(i).a;z&&z<call;z=node(z).next){
  Node&guard=node(z);
  if(guard.op!=If||!guard.ty)continue;
- int active=comparison(guard.a);if(active<0)continue;
- Node&arm=node(active?guard.b:guard.c);
- if(arm.op==Block&&arm.a&&node(arm.a).op==Return)return true;}}
+ int active=onLinux(guard.a,0);if(active<0)continue;
+ int arm=active?guard.b:guard.c;
+ if(arm&&leaves(*this,arm))return true;}}
  return false;}
 // Whether a pattern for std.os.Os takes Linux: 1 or 0, or -1 for a pattern of another form.
 D __noinline__ int namesLinux(Lower&l,int pattern){
@@ -195,7 +204,7 @@ D __noinline__ void mapChunks(Lower&l,Decl&d){
 // Use our own length-prefixed strings and region allocator instead.
 // A mark of 1 says that function f is done.
 D __noinline__ void runtimeBody(Lower&l,Decl&d,int f){
- auto done=[&]{l.leave();if(l.opened&&!l.r->error)l.close();l.h->mark=1;l.f[f]=*l.h;};
+ auto done=[&]{l.leave();if(l.opened&&!l.r->error)l.close();l.h->mark=1;if(l.r->error)l.h->no=0;l.f[f]=*l.h;};
  if(taskMap(l,d)){
    if(d.count==3){mapChunks(l,d);done();return;}
    if(d.ret==Unit&&d.types[0]==U64){parallelForTasks(l);done();return;}
@@ -208,6 +217,11 @@ D __noinline__ void runtimeBody(Lower&l,Decl&d,int f){
     d.types[1]==U64&&l.eq(d.name,"shared_alloc_box")){
    l.putLoad(1);l.put(Push,0,8);l.put('<',U64);int full=l.put(Zero);
    l.put(Push,0,8);l.put(Store,1);l.patch(full);}
+ // Private std.tasks result buffers hold one backend word per item,
+ // including narrow scalars and unit. All producers and cleanup use this stride.
+ if(d.tag==Fn&&d.space==StdTasksSpace&&d.owner<0&&!d.member&&(d.flags&Priv)&&
+    d.count==1&&d.types[0]==U64&&d.ret==U64&&!d.generics&&!d.muts&&!d.needs&&
+    !d.fails&&l.eq(d.name,"par_slot_stride")){l.put(Push,0,8);done();return;}
  // rt/buf.blood:177. A payload of no bytes still takes a word here, see storedCell().
  if(d.tag==Fn&&d.space==StdRuntimeSpace&&d.count==2&&!d.needs&&!d.generics&&l.eq(d.name,"cell_alloc_aligned")){
    l.putLoad(0);l.putLoad(1);l.put(Eq,U64);int some=l.put(Zero);
@@ -229,6 +243,16 @@ D __noinline__ void runtimeBody(Lower&l,Decl&d,int f){
      l.putLoad(2);int none=l.put(Zero);l.put(Push,0,4);l.put(Push);l.put(MemOp,MemTrap);l.put(Drop);l.patch(none);l.put(Push);done();return;} // 4 is TRAP_BOUNDS_CHECK
    if(l.eq(d.name,"str_into_buf")&&d.muts==1&&d.count==1&&l.types.kind(d.ret)==OptionOf){
      l.put(Push);l.put(Pack,1);done();return;}
+ }
+ // ref/blood/std/rt/str.blood:752. Wipes memory given by address, a byte at a time. std.hot does so with a block it
+ // gives back. str_zeroize stays refused: the bytes of our strings can belong to several of them, or to a literal.
+ if(d.tag==Fn&&d.space==StdRuntimeSpace&&!d.needs&&!d.fails&&!d.generics&&d.ret==Unit){
+   if(l.eq(d.name,"str_zeroize")){l.fail(5,d.name);return;}
+   if(l.eq(d.name,"str_volatile_zero_span")&&!d.muts&&d.count==2&&d.types[0]==U64&&d.types[1]==U64){
+     l.putLoad(0);int null=l.put(Zero),top=l.put(Load,1),none=l.put(Zero);
+     l.putLoad(1);l.put(Push,0,1);l.put('-',U64);l.put(Store,1);
+     l.putLoad(0);l.putLoad(1);l.put(Push);l.put(MemOp,MemStoreU8);l.put(Drop);l.put(Jump,top);
+     l.patch(null);l.patch(none);l.put(Push);done();return;}
  }
  if(d.tag!=Fn||l.node(l.h->root).op==Contract||d.member||d.owner>=0||d.generics||d.fails||d.muts||d.moves||d.io||d.intrinsic)return;
  // rt/arena.blood:67, for what std keeps by address in an arena: C strings and the cgroup reader. Ours has neither
@@ -263,6 +287,8 @@ D __noinline__ void runtimeBody(Lower&l,Decl&d,int f){
      l.put(Push);l.put(Push);l.put(Push);l.put(Pack,3);done();return;} // block_token_none()
    if((l.eq(d.name,"exit_blocking")||l.eq(d.name,"pool_block_hint"))&&d.ret==Unit||
       l.eq(d.name,"pool_host_wait_slice_ns")&&d.ret==U64){l.put(Push);done();return;}
+   // Std's own would start the pool to count its threads. It is 1 as in PoolTasks.carrier_limit, see TaskRuntime.
+   if(l.eq(d.name,"pool_carrier_limit")&&!d.count&&d.ret==U64){l.put(Push,0,1);done();return;}
  }
  // ref/blood/std/rt/buf.blood:92,103, the malloc and free of the runtime. A block starts at a
  // multiple of 16, after its length, see cBlock(). A full heap traps here, where Blood returns 0 to a

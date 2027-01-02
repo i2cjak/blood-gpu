@@ -1,0 +1,15 @@
+struct V { s: [u64], v: Vec<u64> }
+struct H { s: [u64], n: u64 }
+struct O { v: V, k: u64 }
+fn mv(x: [u64]) -> V from { x } { V { s: x, v: [7, 8] } }
+fn mo(x: [u64]) -> O from { x } { O { v: mv(x), k: 1 } }
+fn show(x: V) -> view V from { x } { x }
+fn same(x: [u64]) -> [u64] from { x } { x }
+fn mk(x: [u64]) -> H from { x } { H { s: x, n: 0u64 } }
+fn f(b: Vec<u64>) -> [u64] from { b } {
+ let h = mo(b)
+ h.v.s }
+pub fn main() -> u8 {
+ let b: Vec<u64> = [40, 2]
+ if f(b).len() == 2 { 42 } else { 1 }
+}

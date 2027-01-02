@@ -1,0 +1,6 @@
+// Two impls for the same array.
+trait Label { fn label(x: Self) -> u8 }
+impl Label for [u8; 2] { fn label(x: Self) -> u8 { 1 } }
+impl Label for [u8; 2] { fn label(x: Self) -> u8 { 2 } }
+pub fn main() -> u8 { let a: [u8; 2] = [1, 2]
+ Label.label(a) }

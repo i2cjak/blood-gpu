@@ -1,0 +1,2 @@
+fn p(a: [u8], mut h: Vec<u8>) -> [u8] from { h } { if a.len() > 9 { h[1..] } else { h[..] } }
+pub fn main() -> u8 { let a: Vec<u8> = [40, 2]; let h: Vec<u8> = [2, 3]; let s = p(a, mut h); s[0] = 5; h[0] }

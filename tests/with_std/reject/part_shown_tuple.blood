@@ -1,0 +1,11 @@
+struct Own { a: Vec<u64>, n: u64 }
+struct See { o: view Own, k: u64 }
+struct Num { x: u64, y: u64 }
+struct Fun { f: fn() -> u64, k: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+pub fn main() -> u8 {
+ let xs: Vec<Vec<u64>> = [[42], [1]]
+ let p = (first(xs), 0u64)
+ let (d, k) = move p
+ xs.push([7])
+ (d[0] + k).to_u8() }

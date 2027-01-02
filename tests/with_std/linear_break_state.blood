@@ -1,0 +1,26 @@
+linear struct Token { n: u64 }
+struct Lin { t: Token }
+fn mk(n: u64) -> Lin { Lin { t: Token { n } } }
+enum Flow { Moved { n: u64 }, Stop }
+fn done(move l: Lin) -> u64 { let Lin { t } = move l; let Token { n } = move t; n }
+fn Lin.read(move l: Lin, mut out: Vec<u8>) -> (Lin, Flow) { out.push(1); let n = done(move l); (mk(n + 1), if out.len() == 9 { Flow.Stop } else { Flow.Moved { n: 1 } }) }
+fn run(move s: Lin, want: u64) -> (Lin, u64) {
+    let buf: Vec<u8> = []
+    let out_s: Lin = loop (cur: Lin = move s, steps: u64 = 64) {
+        if buf.len() >= want { break cur }
+        assert steps > 0
+        let (next, flow): (Lin, Flow) = cur.read(mut buf)
+        match flow {
+            Flow.Moved { n } => {
+                assert n > 0
+                continue(next, steps - 1)
+            }
+            _ => {
+                assert false
+                break next
+            }
+        }
+    }
+    (out_s, buf.len())
+}
+pub fn main() -> u8 { let (l, n) = run(mk(39), 3); let a = done(move l); if n == 3 { a.to_u8() } else { 1 } }

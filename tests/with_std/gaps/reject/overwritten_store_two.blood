@@ -1,0 +1,24 @@
+// GAP: a slice that lies in one record is stored in another, and the list it shows then ends; Blood reports live_view
+struct H { s: [u64], n: u64 }
+fn see(x: Vec<u64>) -> [u64] from { x } { x.view_of() }
+fn big(a: u64) -> Vec<u64> { let v: Vec<u64> = []
+ for i in 0u64..64u64 { v.push(a + i) }
+ v }
+fn refill() -> Vec<Vec<u64>> { let v: Vec<Vec<u64>> = []
+ for i in 0u64..300u64 { v.push(big(1000u64 + i)) }
+ v }
+fn mk(x: [u64]) -> H from { x } { H { s: x, n: 0u64 } }
+fn sum(a: [u64]) -> u64 { let t = 0u64
+ for x in a { t += x }
+ t }
+pub fn main() -> u8 {
+ let a = big(0u64)
+ let b = big(1u64)
+ let h = mk(a)
+ let g = mk(a)
+ h.s = see(b)
+ g.s = h.s
+ b = []
+ let j = refill()
+ if g.s[0] == 1u64 && sum(g.s) == 2080u64 && j.len() == 300u64 { 42 } else { 7 }
+}

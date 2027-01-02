@@ -1,0 +1,9 @@
+struct R { n: u64 }
+struct P { a: u64, b: u32 }
+fn R.go<T>(r: R, v: T) -> u64 { r.n + std.mem.size_of<T>() }
+fn mid<T>(r: R, v: T) -> u64 { let q: Vec<u8> = Vec.new()
+ q.push(1)
+ let w = Vec<u32>.new()
+ w.push(1u32)
+ r.go(v) + q.len() + w.len() }
+pub fn main() -> u8 { mid(R { n: 24 }, P { a: 1, b: 2 }).to_u8() }

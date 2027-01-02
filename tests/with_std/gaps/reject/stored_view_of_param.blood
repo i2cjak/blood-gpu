@@ -1,0 +1,16 @@
+// GAP: a function stores a view of one argument in a `mut` record, and the caller then gives that argument away; Blood reports live_view
+struct R { a: Vec<u64>, n: u64 }
+fn mk(n: u64) -> R { R { a: [n, n, n, n], n } }
+struct S { x: view R }
+struct H { x: view R, k: u64 }
+fn see(r: R) -> view R from { r } { r }
+fn end(move r: R) -> u64 { r.a[0] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn put(mut h: H, r: R) { h.x = see(r) }
+fn g(c: R) -> u64 { let a = mk(42u64)
+ let h = H { x: c, k: 0u64 }
+ put(mut h, a)
+ let z = end(move a)
+ let w = mk(7u64)
+ h.x.a[0] + w.n * 0u64 }
+pub fn main() -> u8 { g(mk(2u64)).to_u8() }

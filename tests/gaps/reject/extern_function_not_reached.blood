@@ -1,0 +1,6 @@
+// GAP: an operation of an extern service whose C name is that of a `@c_fn` function here. Blood's link fails when nothing else in the program reaches that function, `blood-gpu` calls it
+extern service Own {
+    fn add(a: u64, b: i32) -> i32 = "zz_add"
+}
+@c_fn("zz_add") pub fn add(a: u64, b: i32) -> i32 { a.to_i32() + b }
+pub fn main() -> u8 { provide { Own } { Own.add(40, 2).to_u8() } }

@@ -1,0 +1,58 @@
+// A package with a @deriver of its own, which can fail with std.meta.Refused.
+@deriver(derive_bytecode_tag)
+pub trait BytecodeTag {
+    fn bytecode_tag(x: Self) -> u8
+    fn from_u8_tag(tag: u8) -> std.Option<Self>
+}
+
+pub fn derive_bytecode_tag(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let target = s.target
+    let .Enum { linear: false, variants } = std.meta.def_info(s, target).shape else {
+        fail std.meta.Refused {
+            field: "",
+            reason: "BytecodeTag expects a non-linear fieldless enum",
+        }
+    }
+    if variants.len() > 256 {
+        fail std.meta.Refused {
+            field: "",
+            reason: "BytecodeTag supports at most 256 variants",
+        }
+    }
+    let b = std.meta.builder(s)
+    let encode: Vec<std.meta.MatchArm> = []
+    let decode: Vec<std.meta.MatchArm> = []
+    for i in 0..variants.len() {
+        if variants[i].fields.len() != 0 {
+            fail std.meta.Refused {
+                field: "",
+                reason: "BytecodeTag expects a non-linear fieldless enum",
+            }
+        }
+        let name = variants[i].name.clone()
+        let variant = std.meta.variant_bind_pat(mut b, target, name, "", [])
+        let tag = std.meta.uint_lit(mut b, i)
+        encode.push(std.meta.arm(mut b, variant, tag))
+        let key = std.meta.push_pat(mut b, .Lit { lit: .U8 { value: i.to_u8() } })
+        let value = quote { std.Option.Some { value: $target.$name {} } }
+        decode.push(std.meta.arm(mut b, key, value))
+    }
+    let x = std.meta.param(mut b, 0)
+    let decode_body = if variants.len() == 256 {
+        quote { match $x { ..$decode } }
+    } else {
+        quote { match $x { ..$decode, _ => std.Option.None } }
+    }
+    std.meta.emit(b, [
+        std.meta.ImplFn { name: "bytecode_tag", overflow: .Default, body: quote { match $x { ..$encode } } },
+        std.meta.ImplFn { name: "from_u8_tag", overflow: .Default, body: decode_body },
+    ])
+}
+
+@derive(Copy, std.Eq, BytecodeTag)
+pub enum RelOp { Eq, Ne, Lt }
+fn main() -> u8 {
+    if RelOp.Lt.bytecode_tag() != 2 { return 1 }
+    if RelOp.from_u8_tag(3) is .Some(_) { return 2 }
+    match RelOp.from_u8_tag(1) { .Some(op) => if op == RelOp.Ne { 42 } else { 3 }, .None => 4 }
+}

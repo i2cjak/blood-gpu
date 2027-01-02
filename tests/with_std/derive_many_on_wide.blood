@@ -1,0 +1,170 @@
+// Each derived item has the text of the whole type, here 20 times and more.
+@deriver(d0)
+pub trait T0 { fn told0(x: Self) -> u64 }
+pub fn d0(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 1u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told0", overflow: .Default, body }])
+}
+@deriver(d1)
+pub trait T1 { fn told1(x: Self) -> u64 }
+pub fn d1(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 2u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told1", overflow: .Default, body }])
+}
+@deriver(d2)
+pub trait T2 { fn told2(x: Self) -> u64 }
+pub fn d2(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 3u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told2", overflow: .Default, body }])
+}
+@deriver(d3)
+pub trait T3 { fn told3(x: Self) -> u64 }
+pub fn d3(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 4u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told3", overflow: .Default, body }])
+}
+@deriver(d4)
+pub trait T4 { fn told4(x: Self) -> u64 }
+pub fn d4(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 5u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told4", overflow: .Default, body }])
+}
+@deriver(d5)
+pub trait T5 { fn told5(x: Self) -> u64 }
+pub fn d5(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 6u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told5", overflow: .Default, body }])
+}
+@deriver(d6)
+pub trait T6 { fn told6(x: Self) -> u64 }
+pub fn d6(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 7u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told6", overflow: .Default, body }])
+}
+@deriver(d7)
+pub trait T7 { fn told7(x: Self) -> u64 }
+pub fn d7(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 8u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told7", overflow: .Default, body }])
+}
+@deriver(d8)
+pub trait T8 { fn told8(x: Self) -> u64 }
+pub fn d8(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 9u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told8", overflow: .Default, body }])
+}
+@deriver(d9)
+pub trait T9 { fn told9(x: Self) -> u64 }
+pub fn d9(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 10u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told9", overflow: .Default, body }])
+}
+@deriver(d10)
+pub trait T10 { fn told10(x: Self) -> u64 }
+pub fn d10(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 11u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told10", overflow: .Default, body }])
+}
+@deriver(d11)
+pub trait T11 { fn told11(x: Self) -> u64 }
+pub fn d11(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 12u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told11", overflow: .Default, body }])
+}
+@deriver(d12)
+pub trait T12 { fn told12(x: Self) -> u64 }
+pub fn d12(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 13u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told12", overflow: .Default, body }])
+}
+@deriver(d13)
+pub trait T13 { fn told13(x: Self) -> u64 }
+pub fn d13(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 14u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told13", overflow: .Default, body }])
+}
+@deriver(d14)
+pub trait T14 { fn told14(x: Self) -> u64 }
+pub fn d14(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 15u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told14", overflow: .Default, body }])
+}
+@deriver(d15)
+pub trait T15 { fn told15(x: Self) -> u64 }
+pub fn d15(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 16u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told15", overflow: .Default, body }])
+}
+@deriver(d16)
+pub trait T16 { fn told16(x: Self) -> u64 }
+pub fn d16(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 17u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told16", overflow: .Default, body }])
+}
+@deriver(d17)
+pub trait T17 { fn told17(x: Self) -> u64 }
+pub fn d17(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 18u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told17", overflow: .Default, body }])
+}
+@deriver(d18)
+pub trait T18 { fn told18(x: Self) -> u64 }
+pub fn d18(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 19u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told18", overflow: .Default, body }])
+}
+@deriver(d19)
+pub trait T19 { fn told19(x: Self) -> u64 }
+pub fn d19(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let body = std.meta.push_expr(mut b, .LitU64 { value: 20u64 })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told19", overflow: .Default, body }])
+}
+@derive(T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19)
+pub struct Big {
+    f0: u64, f1: u64, f2: u64, f3: u64, f4: u64, f5: u64,
+    f6: u64, f7: u64, f8: u64, f9: u64, f10: u64, f11: u64,
+    f12: u64, f13: u64, f14: u64, f15: u64, f16: u64, f17: u64,
+    f18: u64, f19: u64, f20: u64, f21: u64, f22: u64, f23: u64,
+    f24: u64, f25: u64, f26: u64, f27: u64, f28: u64, f29: u64,
+    f30: u64, f31: u64, f32: u64, f33: u64, f34: u64, f35: u64,
+    f36: u64, f37: u64, f38: u64, f39: u64, f40: u64, f41: u64,
+    f42: u64, f43: u64, f44: u64, f45: u64, f46: u64, f47: u64,
+    f48: u64, f49: u64, f50: u64, f51: u64, f52: u64, f53: u64,
+    f54: u64, f55: u64, f56: u64, f57: u64, f58: u64, f59: u64,
+}
+fn all(b: Big) -> u64 { T0.told0(b) + T1.told1(b) + T2.told2(b) + T3.told3(b) + T4.told4(b) + T5.told5(b) + T6.told6(b) + T7.told7(b) + T8.told8(b) + T9.told9(b) + T10.told10(b) + T11.told11(b) + T12.told12(b) + T13.told13(b) + T14.told14(b) + T15.told15(b) + T16.told16(b) + T17.told17(b) + T18.told18(b) + T19.told19(b) }
+pub fn main() -> u8 {
+    let b = Big {
+        f0: 0, f1: 0, f2: 0, f3: 0, f4: 0, f5: 0,
+        f6: 0, f7: 0, f8: 0, f9: 0, f10: 0, f11: 0,
+        f12: 0, f13: 0, f14: 0, f15: 0, f16: 0, f17: 0,
+        f18: 0, f19: 0, f20: 0, f21: 0, f22: 0, f23: 0,
+        f24: 0, f25: 0, f26: 0, f27: 0, f28: 0, f29: 0,
+        f30: 0, f31: 0, f32: 0, f33: 0, f34: 0, f35: 0,
+        f36: 0, f37: 0, f38: 0, f39: 0, f40: 0, f41: 0,
+        f42: 0, f43: 0, f44: 0, f45: 0, f46: 0, f47: 0,
+        f48: 0, f49: 0, f50: 0, f51: 0, f52: 0, f53: 0,
+        f54: 0, f55: 0, f56: 0, f57: 0, f58: 0, f59: 0,
+    }
+    (all(b) % 251u64).to_u8()
+}

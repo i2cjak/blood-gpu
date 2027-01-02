@@ -1,0 +1,2 @@
+fn pick(a: [u8]) -> [u8] from {} { a }
+pub fn main() -> u8 { let a: Vec<u8> = [42, 2]; pick(a)[0] }

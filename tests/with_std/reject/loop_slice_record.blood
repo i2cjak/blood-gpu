@@ -1,0 +1,12 @@
+// A copied record still shows what its slice did.
+@derive(Copy)
+struct R { s: [u8] }
+fn cp<T: std.Copy>(t: T) -> T { t }
+fn f(p: [u8]) -> R { let b: Vec<u8> = [42u8]
+ let ks: Vec<R> = [R { s: b[..] }]
+ let o = R { s: p }
+ for k in ks { let c = cp(k)
+ o = c }
+ o }
+pub fn main() -> u8 { let q: Vec<u8> = [1u8]
+ f(q[..]).s[0] }

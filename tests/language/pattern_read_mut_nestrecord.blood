@@ -1,0 +1,2 @@
+struct N { v: u8 }
+pub fn main() -> u8 { let a = [(N { v: 2 },1u8)]; for (N { v: x }, y) in mut a { x += 3 }; a[0].0.v }

@@ -1,0 +1,8 @@
+// A copied slice still shows what it did.
+fn cp<T: std.Copy>(t: T) -> T { t }
+fn f() -> [u8] { let b: Vec<u8> = [42u8]
+ let ks: Vec<[u8]> = [b[..]]
+ for k in ks { let c = cp(k)
+ return c }
+ b[..] }
+pub fn main() -> u8 { f()[0] }

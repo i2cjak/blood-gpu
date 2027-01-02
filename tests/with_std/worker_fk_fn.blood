@@ -1,0 +1,13 @@
+fn look<T>(x: T) -> () {}
+struct Gv<T> { on: bool, f: view T }
+struct Gs<T> { on: bool, f: [T] }
+struct Gf<T> { on: bool, f: Vec<Option<T>> }
+fn step(p: fn(u64) -> u64) -> u64 needs { std.tasks.Tasks } {
+    let r = 0u64
+    scope {
+        let t: std.tasks.Task<u64, std.tasks.NoError> = fork { p(1u64) }
+        r = std.tasks.Task.join_ok<u64>(move t)
+    }
+    r
+}
+pub fn main() -> u8 { 42u8 }

@@ -1,0 +1,55 @@
+// A linear child process in a box, taken out and put back for each read, as in apps/bdev/release/receipt.blood:354.
+// The box needs the size of std.sys.ReadPipeChild.
+service Pipe {
+    fn read_some(mut into: std.bytes.Bytes) -> u64 fails { std.sys.IoError };
+    fn close() -> std.sys.Exit fails { std.sys.IoError };
+}
+layer ChildPipe(handle: u64): Pipe needs { std.sys.Process } {
+    fn read_some(mut into: std.bytes.Bytes) -> u64 fails { std.sys.IoError } {
+        let child: std.sys.ReadPipeChild = std.hot.box_take<std.sys.ReadPipeChild>(handle)
+        let got: Result<u64, std.sys.IoError> = try std.sys.ReadPipeChild.read_some(mut child, mut into)
+        std.hot.box_put<std.sys.ReadPipeChild>(handle, move child)
+        match got {
+            .Ok(n) => n,
+            .Err(e) => fail e,
+        }
+    }
+    fn close() -> std.sys.Exit fails { std.sys.IoError } {
+        std.sys.ReadPipeChild.close(std.hot.box_into_inner<std.sys.ReadPipeChild>(handle))?
+    }
+}
+fn drain() -> u8 needs { Pipe } fails { std.sys.IoError } {
+    let all: std.bytes.Bytes = std.bytes.Bytes.with_capacity(64)
+    while Pipe.read_some(mut all)? != 0 {}
+    if all.len() != 6 { return 2 }
+    match Pipe.close()? {
+        .Code { code } => 42 + code,
+        _ => 3,
+    }
+}
+fn run() -> u8 needs { std.sys.Process } fails { std.sys.IoError } {
+    let argv: Vec<std.bytes.Bytes> = Vec.new()
+    for w in ["/bin/echo", "hello"] {
+        let b: std.bytes.Bytes = std.bytes.Bytes.new()
+        b.push_str(w)
+        argv.push(move b)
+    }
+    let opts: std.sys.SpawnOptions = std.sys.SpawnOptions {
+        stdin: std.sys.StdinMode.Inherit,
+        stdout: std.sys.Stream.Inherit,
+        stderr: std.sys.Stream.Inherit,
+        own_group: false,
+        reset_sigpipe: false,
+    }
+    let child: std.sys.ReadPipeChild = std.sys.spawn_stdout_raw(std.sys.RawCommand.new(move argv), opts)?
+    match std.hot.try_box_new<std.sys.ReadPipeChild>(move child) {
+        .Ok(h) => provide { ChildPipe(h) } { drain()? },
+        .Err(c) => {
+            std.sys.ReadPipeChild.abort(move c)
+            4
+        },
+    }
+}
+pub fn main() -> u8 needs { std.sys.Process } {
+    run() catch { std.sys.IoError { .. } => 1 }
+}

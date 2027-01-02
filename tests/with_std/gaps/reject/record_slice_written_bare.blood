@@ -1,0 +1,13 @@
+struct C { src: [u8], at: u64 }
+fn C.part(mut c: C) -> [u8] { c.at += 1; c.src[c.at - 1..c.at] }
+fn C.key(mut c: C) -> Option<[u8]> { if c.at >= c.src.len { return .None }; c.at += 1; .Some(c.src[c.at - 1..c.at]) }
+struct Tok { s: [u8], n: u64 }
+struct Out { toks: Vec<Tok>, n: u64 }
+fn Out.add(mut o: Out, s: [u8]) { o.toks.push(Tok { s, n: o.n }); o.n += 1 }
+fn sum(xs: [[u8]]) -> u8 { let n = 0u8; for x in xs { n += x[0] }; n }
+enum En { A { s: [u8] }, B }
+fn cnt(mut t: Tok) { t.n += 1 }
+fn two() -> Vec<u8> { [40u8, 2u8] }
+fn k(mut c: C) -> u8 { let a = c.part(); let t = Tok { s: a, n: 1 }; t.s[0] = 42u8; a[0] }
+fn g(mut raw: [u8]) -> u8 { let c = C { src: raw, at: 0 }; k(mut c) }
+pub fn main() -> u8 { let v = two(); g(mut v[..]) }

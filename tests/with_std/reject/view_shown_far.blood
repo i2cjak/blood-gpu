@@ -1,0 +1,43 @@
+struct P0 { n: u64 }
+struct P1 { n: u64 }
+struct P2 { n: u64 }
+struct P3 { n: u64 }
+struct P4 { n: u64 }
+struct P5 { n: u64 }
+struct G0 { p0: P0, p1: P1, p2: P2, p3: P3, p4: P4, p5: P5 }
+struct P6 { n: u64 }
+struct P7 { n: u64 }
+struct P8 { n: u64 }
+struct P9 { n: u64 }
+struct P10 { n: u64 }
+struct P11 { n: u64 }
+struct G1 { p0: P6, p1: P7, p2: P8, p3: P9, p4: P10, p5: P11 }
+struct P12 { n: u64 }
+struct P13 { n: u64 }
+struct P14 { n: u64 }
+struct P15 { n: u64 }
+struct P16 { n: u64 }
+struct P17 { n: u64 }
+struct G2 { p0: P12, p1: P13, p2: P14, p3: P15, p4: P16, p5: P17 }
+struct P18 { n: u64 }
+struct P19 { n: u64 }
+struct P20 { n: u64 }
+struct P21 { n: u64 }
+struct P22 { n: u64 }
+struct P23 { n: u64 }
+struct G3 { p0: P18, p1: P19, p2: P20, p3: P21, p4: P22, p5: P23 }
+struct P24 { n: u64 }
+struct P25 { n: u64 }
+struct P26 { n: u64 }
+struct P27 { n: u64 }
+struct P28 { n: u64 }
+struct P29 { n: u64, s: [u8] }
+struct G4 { p0: P24, p1: P25, p2: P26, p3: P27, p4: P28, p5: P29 }
+struct All { g0: G0, g1: G1, g2: G2, g3: G3, g4: G4 }
+fn pack(d: [u8]) -> All { All { g0: G0 { p0: P0 { n: 0u64 }, p1: P1 { n: 1u64 }, p2: P2 { n: 2u64 }, p3: P3 { n: 3u64 }, p4: P4 { n: 4u64 }, p5: P5 { n: 5u64 } }, g1: G1 { p0: P6 { n: 6u64 }, p1: P7 { n: 7u64 }, p2: P8 { n: 8u64 }, p3: P9 { n: 9u64 }, p4: P10 { n: 10u64 }, p5: P11 { n: 11u64 } }, g2: G2 { p0: P12 { n: 12u64 }, p1: P13 { n: 13u64 }, p2: P14 { n: 14u64 }, p3: P15 { n: 15u64 }, p4: P16 { n: 16u64 }, p5: P17 { n: 17u64 } }, g3: G3 { p0: P18 { n: 18u64 }, p1: P19 { n: 19u64 }, p2: P20 { n: 20u64 }, p3: P21 { n: 21u64 }, p4: P22 { n: 22u64 }, p5: P23 { n: 23u64 } }, g4: G4 { p0: P24 { n: 24u64 }, p1: P25 { n: 25u64 }, p2: P26 { n: 26u64 }, p3: P27 { n: 27u64 }, p4: P28 { n: 28u64 }, p5: P29 { n: 29u64, s: d } } } }
+fn make() -> All { let d: Vec<u8> = [40u8, 2u8]; pack(d.view_of()) }
+fn main() -> u8 {
+    let a = make()
+    let other: Vec<u8> = [9u8, 9u8, 9u8]
+    if a.g4.p5.s[0] + a.g4.p5.s[1] == 42u8 && other.len() == 3u64 { 42u8 } else { 1u8 }
+}

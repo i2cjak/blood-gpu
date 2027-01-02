@@ -1,0 +1,24 @@
+// A record with @repr(C) or @align in a variant or an Option, as std.sys.SpawnPid in std.sys.ChildPhase, and the Option
+// of an enum whose tag stands in front of its payload.
+@repr(C)
+struct Pid { value: i32 }
+@repr(C)
+struct Mix { a: u8, b: u64, c: u8 }
+@align(16)
+struct Wide { a: u64, b: u8 }
+enum Exit { Code { code: u8 }, Signal { number: u8 }, Unknown }
+enum Phase { Built, Spawned { pid: Pid }, Reaped { exit: Exit, pgid: Option<i32> } }
+enum One { A { pid: Pid }, B }
+enum Two { A { m: Mix }, B { n: u8 } }
+enum Far { A { w: Wide }, B { n: u8 } }
+
+pub fn main() -> u8 {
+    if std.mem.size_of<Phase>() != 16 || std.mem.align_of<Phase>() != 4 { return 1 }
+    if std.mem.size_of<Option<Phase>>() != 20 { return 2 }
+    if std.mem.size_of<One>() != 8 || std.mem.size_of<Option<One>>() != 12 { return 3 }
+    if std.mem.size_of<Option<Pid>>() != 8 { return 4 }
+    if std.mem.size_of<Two>() != 32 || std.mem.size_of<Option<Mix>>() != 32 { return 5 }
+    if std.mem.size_of<Far>() != 32 || std.mem.align_of<Far>() != 16 { return 6 }
+    if std.mem.size_of<Option<Exit>>() != 3 { return 7 }
+    42
+}

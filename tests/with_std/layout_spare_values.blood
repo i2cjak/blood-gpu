@@ -1,0 +1,24 @@
+// Blood 0.0.26 on x86-64, native source layouts only.
+struct Key { raw: std.NonZeroU64 }
+struct Handle { inner: std.Box<str> }
+struct Pair { a: std.NonZeroU64, b: bool }
+enum Verb {
+    @std.Name(text: "GET")
+    Get,
+    @std.Name(text: "POST")
+    Post,
+}
+enum Body { Empty, Text(str), Bytes(Vec<u8>), SizedEmpty(u64) }
+fn main() -> u8 {
+    if std.mem.size_of<Option<std.NonZeroU64>>() != 8 || std.mem.align_of<Option<std.NonZeroU64>>() != 8 { return 1 }
+    if std.mem.size_of<Option<Option<Key>>>() != 16 || std.mem.size_of<Option<Key>>() != 8 { return 2 }
+    if std.mem.size_of<Option<std.log.SpanId>>() != 8 || std.mem.align_of<Option<std.log.SpanId>>() != 8 { return 3 }
+    if std.mem.size_of<Option<std.Box<u8>>>() != 8 || std.mem.align_of<Option<std.Box<u8>>>() != 8 { return 4 }
+    if std.mem.size_of<Option<Option<Handle>>>() != 8 || std.mem.size_of<std.Box<str>>() != 8 { return 5 }
+    if std.mem.size_of<Option<Pair>>() != 24 || std.mem.size_of<Option<Option<std.NonMaxU32>>>() != 8 { return 6 }
+    if std.mem.size_of<Option<std.NonZeroU8>>() != 1 || std.mem.size_of<Option<std.NonMaxU16>>() != 2 { return 7 }
+    if std.mem.size_of<Option<str>>() != 24 || std.mem.size_of<Option<Vec<u8>>>() != 24 { return 8 }
+    if std.mem.size_of<Verb>() != 1 || std.mem.size_of<Body>() != 32 { return 9 }
+    if std.mem.size_of<std.sys.Poller>() != 288 || std.mem.align_of<std.sys.Poller>() != 8 { return 10 }
+    42
+}

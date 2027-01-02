@@ -1,0 +1,61 @@
+@derive(Copy)
+struct P0 { n: u64 }
+@derive(Copy)
+struct P1 { n: u64 }
+@derive(Copy)
+struct P2 { n: u64 }
+@derive(Copy)
+struct P3 { n: u64 }
+@derive(Copy)
+struct P4 { n: u64 }
+@derive(Copy)
+struct P5 { n: u64 }
+@derive(Copy)
+struct P6 { n: u64 }
+@derive(Copy)
+struct P7 { n: u64 }
+@derive(Copy)
+struct P8 { n: u64 }
+@derive(Copy)
+struct P9 { n: u64 }
+@derive(Copy)
+struct P10 { n: u64 }
+@derive(Copy)
+struct P11 { n: u64 }
+@derive(Copy)
+struct P12 { n: u64 }
+@derive(Copy)
+struct P13 { n: u64 }
+@derive(Copy)
+struct P14 { n: u64 }
+@derive(Copy)
+struct P15 { n: u64 }
+@derive(Copy)
+struct P16 { n: u64 }
+@derive(Copy)
+struct P17 { n: u64 }
+@derive(Copy)
+struct P18 { n: u64 }
+@derive(Copy)
+struct P19 { n: u64 }
+@derive(Copy)
+struct P20 { n: u64 }
+@derive(Copy)
+struct P21 { n: u64 }
+@derive(Copy)
+struct P22 { n: u64 }
+@derive(Copy)
+struct P23 { n: u64 }
+@derive(Copy)
+struct P24 { n: u64 }
+@derive(Copy)
+struct P25 { n: u64 }
+@derive(Copy)
+struct P26 { n: u64 }
+@derive(Copy)
+struct P27 { n: u64 }
+@derive(Copy)
+struct Z { p0: P0, p1: P1, p2: P2, p3: P3, p4: P4, p5: P5, p6: P6, p7: P7, p8: P8, p9: P9, p10: P10, p11: P11, p12: P12, p13: P13, p14: P14, p15: P15, p16: P16, p17: P17, p18: P18, p19: P19, p20: P20, p21: P21, p22: P22, p23: P23, p24: P24, p25: P25, p26: P26, p27: P27, n: u64 }
+fn first(a: [Z]) -> Z { a[0] }
+fn make() -> Z { let z = Z { p0: P0 { n: 1u64 }, p1: P1 { n: 1u64 }, p2: P2 { n: 1u64 }, p3: P3 { n: 1u64 }, p4: P4 { n: 1u64 }, p5: P5 { n: 1u64 }, p6: P6 { n: 1u64 }, p7: P7 { n: 1u64 }, p8: P8 { n: 1u64 }, p9: P9 { n: 1u64 }, p10: P10 { n: 1u64 }, p11: P11 { n: 1u64 }, p12: P12 { n: 1u64 }, p13: P13 { n: 1u64 }, p14: P14 { n: 1u64 }, p15: P15 { n: 1u64 }, p16: P16 { n: 1u64 }, p17: P17 { n: 1u64 }, p18: P18 { n: 1u64 }, p19: P19 { n: 1u64 }, p20: P20 { n: 1u64 }, p21: P21 { n: 1u64 }, p22: P22 { n: 1u64 }, p23: P23 { n: 1u64 }, p24: P24 { n: 1u64 }, p25: P25 { n: 1u64 }, p26: P26 { n: 1u64 }, p27: P27 { n: 1u64 }, n: 42u64 }; let l: Vec<Z> = [z]; let a: [Z] = l.view_of(); a[0] }
+fn main() -> u8 { let z = make(); let w = [z]; let y = first(w); if y.n == 42u64 { z.n.to_u8() } else { 1u8 } }

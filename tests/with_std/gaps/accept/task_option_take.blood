@@ -1,0 +1,31 @@
+// GAP: std.tasks.all_n is refused: par_slot_buf_into_vec in std returns a local Vec<T> out of an arm while T is open. Without
+// that refusal this program compiles but crashes, for a reason not yet known.
+// all_n uses par_option_take on the error path. A fresh call must not
+// see an earlier dispatch's result, even when its error owns a vector.
+struct Failure { idx: u64, details: Vec<u64> }
+fn run(bad: u64) -> Result<Vec<()>, Failure> needs { std.tasks.Tasks } {
+    std.tasks.all_n<(), Failure>(17, 4) { i =>
+        if i == bad {
+            let details: Vec<u64> = [i, i + 1]
+            Result<(), Failure>.Err { error: Failure { idx: i, details } }
+        } else {
+            Result<(), Failure>.Ok { value: () }
+        }
+    }
+}
+fn main() -> u8 {
+    provide { std.tasks.PoolTasks } {
+        match run(9) {
+            .Ok(_) => return 1
+            .Err(e) => if e.idx != 9 || e.details.len() != 2 || e.details[1] != 10 { return 2 }
+        }
+        match run(99) {
+            .Err(_) => return 3
+            .Ok(v) => if v.len() != 17 { return 4 }
+        }
+        match run(0) {
+            .Ok(_) => 5
+            .Err(e) => if e.idx == 0 && e.details[0] == 0 { 42 } else { 6 }
+        }
+    }
+}

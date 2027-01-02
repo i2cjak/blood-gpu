@@ -1,0 +1,12 @@
+enum E { A, B }
+const E.LIM: u64 = 7
+const a.b.LOW: u64 = 8
+const a.lim: u64 = 9
+const a.T: bool = true
+const LIM: u64 = 10
+fn f(n: u64) -> u64 { match n { E.LIM => 1, a.b.LOW => 2, a.lim => 3, LIM => 4, _ => 5 } }
+fn g(e: E) -> u64 { match e { E.A => 1, E.B => 2 } }
+fn h(t: bool) -> u64 { match t { a.T => 1, _ => 2 } }
+pub fn main() -> u8 {
+ let n = f(7) * 10000 + f(8) * 1000 + f(9) * 100 + f(10) * 10 + f(11)
+ if n == 12345 && g(.B) == 2 && h(true) == 1 && h(false) == 2 { 42 } else { 1 } }

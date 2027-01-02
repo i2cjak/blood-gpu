@@ -1,0 +1,11 @@
+// A quote of a block with a local, and nothing spliced in.
+fn derive_t(s: std.meta.Schema) -> std.meta.DerivePlan {
+    let b = std.meta.builder(s)
+    let e = quote { let n: u64 = 41; n + 1 }
+    std.meta.emit_one(b, "val", std.meta.OverflowMode.Default, e)
+}
+@deriver(derive_t)
+trait T { fn val(x: Self) -> u64; }
+@derive(T)
+struct S { x: u64 }
+pub fn main() -> u8 { T.val(S { x: 1 }).to_u8() }

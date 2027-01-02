@@ -1,0 +1,45 @@
+// A view bound in a loop is bound anew in each pass, also behind `&&`, so a later change of its list is fine.
+struct C { v: Vec<str>, n: u64 }
+fn C.get(c: C, i: u64) -> Option<view str> { if i < c.v.len() { .Some(c.v.view_of()[i]) } else { .None } }
+fn C.all(c: C) -> [str] { c.v.view_of() }
+fn C.put(mut c: C, move s: str) { c.v.push(s) }
+fn l_and() -> u8 { let c = C { v: ["a", "b"], n: 0 }
+ let t: u64 = 0
+ for i in 0..4 { let on = i != 9
+ if on && c.get(i) is .Some(s) { t += s.len()
+ continue }
+ c.put("c") }
+ (t + 40).to_u8() }
+fn l_plain() -> u8 { let c = C { v: ["a", "b"], n: 0 }
+ let t: u64 = 0
+ for i in 0..4 { if c.get(i) is .Some(s) { t += s.len()
+ continue }
+ c.put("c") }
+ (t + 40).to_u8() }
+fn l_let() -> u8 { let c = C { v: ["a", "b"], n: 0 }
+ let t: u64 = 0
+ for i in 0..4 { let a = c.all()
+ t += a.len
+ c.put("c") }
+ (t + 28).to_u8() }
+fn l_while() -> u8 { let c = C { v: ["a", "b"], n: 0 }
+ let t: u64 = 0
+ let i: u64 = 0
+ while i < 4 { i += 1
+ if i != 9 && c.get(i - 1) is .Some(s) { t += s.len()
+ continue }
+ c.put("c") }
+ (t + 40).to_u8() }
+fn l_nested() -> u8 { let c = C { v: ["a", "b"], n: 0 }
+ let t: u64 = 0
+ for i in 0..2 { for j in 0..2 { if j != 9 && c.get(j + 9) is .Some(s) { t += s.len()
+ continue }
+ c.put("c") } }
+ (t + c.v.len() + 36).to_u8() }
+fn l_or() -> u8 { let c = C { v: ["a", "b"], n: 0 }
+ let t: u64 = 0
+ for i in 0..4 { if i == 9 || !(c.get(i) is .Some(s)) { c.put("c")
+ continue }
+ t += 1 }
+ (t + 40).to_u8() }
+fn main() -> u8 { if l_and() == 42 && l_plain() == 42 && l_let() == 42 && l_while() == 42 && l_nested() == 42 && l_or() == 42 { 42 } else { 1 } }

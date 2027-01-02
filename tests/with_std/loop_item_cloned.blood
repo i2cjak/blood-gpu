@@ -1,0 +1,8 @@
+// A clone that a call makes of an item may be stored.
+struct R { a: Vec<u8> }
+fn cp<T: std.Clone>(t: T) -> T { t.clone() }
+pub fn main() -> u8 { let ks: Vec<R> = [R { a: [42u8] }]
+ let out: Vec<R> = []
+ for k in ks { let c = cp(k)
+ out.push(move c) }
+ out[0].a[0] }

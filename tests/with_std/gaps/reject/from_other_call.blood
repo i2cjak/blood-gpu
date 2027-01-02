@@ -1,0 +1,3 @@
+fn id(b: [u8]) -> [u8] from { b } { b }
+fn pick(a: [u8], b: [u8]) -> [u8] from { a } { id(b) }
+pub fn main() -> u8 { let a: Vec<u8> = [42, 2]; let b: Vec<u8> = [7]; pick(a, b)[0] }

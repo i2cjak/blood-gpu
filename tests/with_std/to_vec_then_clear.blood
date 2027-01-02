@@ -1,0 +1,10 @@
+// The list is emptied after the copy.
+
+fn find(i: u64) -> Vec<str> { let t: str = "a text that is long enough for the heap"
+ let v: Vec<str> = [t.clone()]
+ let h = v.view_of()
+ let out = h[i..1].to_vec()
+ v.clear()
+ out }
+fn main() -> u8 { let r = find(0u64)
+ if r.len() == 1 && r[0].len() > 30u64 { 42 } else { 1 } }

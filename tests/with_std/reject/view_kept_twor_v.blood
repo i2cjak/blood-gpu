@@ -1,0 +1,19 @@
+struct R { a: Vec<u64>, n: u64 }
+struct Q { a: Vec<u64>, n: u64 }
+struct G<T> { x: T, n: u64 }
+fn see(r: R) -> view R { r }
+fn seq(r: Q) -> view Q { r }
+fn two(mut v: Vec<view R>, mut w: Vec<view Q>, move r: view R) { v.push(move r) }
+fn twor(move r: view R, mut w: Vec<view Q>, mut v: Vec<view R>) { v.push(move r) }
+fn cnt(mut v: Vec<view R>, move r: view Q) -> u64 { r.n }
+fn cntr(move r: view Q, mut v: Vec<view R>) -> u64 { r.n }
+fn lent(mut v: Vec<view R>, r: R) -> u64 { r.n + v.len() }
+fn lentv(mut v: Vec<view R>, r: Vec<view R>) -> u64 { r[0].n + v.len() }
+fn lents(mut v: Vec<view R>, s: [u8]) -> u64 { s.len() + v.len() }
+fn sl(mut v: Vec<view [u8]>, s: view [u8]) { v.push(s) }
+fn slr(s: view [u8], mut v: Vec<view [u8]>) { v.push(s) }
+fn slm(mut v: Vec<view [u8]>, mut w: Vec<view [u8]>) { v.push(w[0]) }
+fn mm(mut v: Vec<view R>, mut w: Vec<view Q>) { let n = w.len(); v.truncate(n) }
+fn own(mut v: Vec<view R>, move r: R) -> u64 { r.n + v.len() }
+fn nn<T>(mut v: Vec<T>, mut n: Vec<u64>) { n.push(v.len()) }
+pub fn main() -> u8 { let a = R { a: [1u64], n: 42u64 }; let b = R { a: [1u64], n: 42u64 }; let q = Q { a: [1u64], n: 42u64 }; let v: Vec<view R> = [see(b)]; let w: Vec<view Q> = [seq(q)]; twor(see(a), mut w, mut v); a.n = 1u64; v[0].n.to_u8() }

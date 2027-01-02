@@ -1,0 +1,7 @@
+// GAP: a record that is not linear leaves the loop and shows a list that ends there. Blood: view_escapes
+struct Rec { src: [u8], n: u64 }
+fn rec(b: [u8]) -> Rec from { b } { Rec { src: b, n: 39u64 } }
+pub fn main() -> u8 {
+ let d: Rec = loop { let u: Vec<u8> = [1, 2, 3]
+  break rec(u) }
+ (d.src.len() + d.n).to_u8() }

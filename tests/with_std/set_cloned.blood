@@ -1,0 +1,7 @@
+// A cloned text that goes into a set of the caller is no view of the local it was cloned from.
+fn f(mut out: Vec<str>, mut seen: std.BTreeSet<str>, token: view str) { if seen.contains(token) { return }
+ let owned = token.to_owned()
+ let _ = seen.insert(owned.clone())
+ out.push(move owned) }
+fn main() -> u8 { let o: Vec<str> = []; let s: std.BTreeSet<str> = std.BTreeSet.new()
+ f(mut o, mut s, "ab"); f(mut o, mut s, "ab"); if o.len() == 1 { 42 } else { 1 } }

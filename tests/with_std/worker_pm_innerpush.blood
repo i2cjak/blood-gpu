@@ -1,0 +1,10 @@
+fn look<T>(x: T) -> () {}
+struct H { n: u64, c: std.cell.Cell<u64> }
+struct V { s: view str }
+fn call(f: fn(u64) -> u64) -> u64 { f(1u64) }
+fn step(n: u64) -> u64 needs { std.tasks.Tasks } {
+    let v = std.tasks.par_map<u64, u64>([1u64], |k: u64| -> u64 { let t: Vec<u64> = []
+ t.push(k)
+ t.len() + n }); v[0]
+}
+pub fn main() -> u8 { 42u8 }

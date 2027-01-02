@@ -1,0 +1,14 @@
+struct Col { name: str, n: u64 }
+struct Tab { root: u64, cols: Vec<Col>, nums: Vec<u64> }
+struct Cat { tabs: Vec<Tab> }
+struct Row { root: u64, s: [u64] }
+struct See { root: u64, c: view Col }
+fn mk() -> Cat { Cat { tabs: [Tab { root: 40, cols: [Col { name: "a", n: 1 }], nums: [1, 2] }] } }
+fn eat(move c: Cat) -> u64 { c.tabs[0].root }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+pub fn main() -> u8 { let cat = mk()
+ let table = cat.tabs[0]
+ let r = See { root: table.root, c: table.cols[0] }
+ let q = move r
+ let k = eat(move cat)
+ (q.root + q.c.n + 1).to_u8() }

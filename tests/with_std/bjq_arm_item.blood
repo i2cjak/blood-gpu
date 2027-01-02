@@ -1,0 +1,17 @@
+enum Val { Null, Str { value: str }, Many { items: Vec<u64> } }
+enum Node { Zero, Field { name: str, on: bool }, Lit { value: Val }, Obj { entries: Vec<u64> }, Num { n: u64 }, Deep { inner: Vec<Val> } }
+struct Ast { nodes: Vec<Node>, depth: u64 }
+fn grown(mut a: Ast, n: u64) -> u64 {
+    a.nodes.push(Node.Zero)
+    n
+}
+fn run(mut ast: Ast, i: u64) -> u64 {
+    match ast.nodes[i] {
+        .Obj { entries } => grown(mut ast, entries[0]),
+        _ => 0,
+    }
+}
+pub fn main() -> u8 {
+    let t = Ast { nodes: [Node.Obj { entries: [42u64, 7] }], depth: 0 }
+    run(mut t, 0).to_u8()
+}

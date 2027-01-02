@@ -1,0 +1,12 @@
+struct Pair<T> { a: T, b: u64 }
+enum Ch<T> { One(T), Two(T, u64), No }
+fn make<T: std.Portable>() -> std.sync.Channel<Pair<T>> { std.sync.Channel.new<Pair<T>>(2) }
+fn main() -> u8 {
+ let c = make<u64>()
+ let _ = c.send(Pair { a: 10, b: 11 })
+ let _ = c.send(Pair { a: 20, b: 1 })
+ let n: u64 = 0
+ while c.try_recv() is .Ok(got) { n += got.a + got.b }
+ c.release()
+ n.to_u8()
+}

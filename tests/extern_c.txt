@@ -40,6 +40,7 @@ struct Wide { code: i64 }
 @repr(C) @derive(Copy) struct HasThin { a: Thin }
 @repr(C) @derive(Copy) struct Mix { a: ThinF, b: [H; 2] }
 @repr(transparent) linear struct LinH { priv raw: u64 }
+@repr(C) @derive(Copy) struct HasSimd { a: simd<f32, 4> }
 ---
 fn a() = "zz_a"
 fn a(x: [f64]) -> f64 = "zz_a"
@@ -569,6 +570,42 @@ fn a(x: Option<std.ffi.CFn<fn(Plain) -> Plain>>) = "zz_a"
 fn a() -> std.ffi.CFn<fn(Plain) -> Plain> = "zz_a"
 fn a() -> Option<std.ffi.CFn<fn(Plain) -> Plain>> = "zz_a"
 fn a(x: u64, ...y: std.ffi.CFn<fn(Plain) -> Plain>) = "zz_a"
+fn a(x: u64, y: LinH) = "zz_a"
+fn a(move x: LinH) = "zz_a"
+fn a(x: Option<LinH>) = "zz_a"
+fn a(x: u64, ...y: LinH) = "zz_a"
+fn a(x: std.ffi.Ptr<LinH>) = "zz_a"
+fn a(mut x: [simd<f32, 4>]) = "zz_a"
+fn a(@ptr x: [simd<f32, 4>]) = "zz_a"
+fn a(x: [[simd<f32, 4>; 2]]) = "zz_a"
+fn a(x: [simd<u8, 2>]) = "zz_a"
+fn a(x: [simd<f32, 2>]) = "zz_a"
+fn a(x: [simd<u64, 2>]) = "zz_a"
+fn a(x: [simd<f16, 8>]) = "zz_a"
+fn a(x: [simd<i64, 4>]) = "zz_a"
+fn a(x: [simd<u8, 32>]) = "zz_a"
+fn a(x: [simd<bool, 4>]) = "zz_a"
+fn a(x: std.ffi.Ptr<simd<f32, 4>>) = "zz_a"
+fn a(x: [simd<f32, 4>; 2]) = "zz_a"
+fn a(x: HasSimd) = "zz_a"
+fn a(x: [HasSimd]) = "zz_a"
+fn a() -> HasSimd = "zz_a"
+fn a(x: Option<std.ffi.CSize>) = "zz_a"
+fn a(x: Option<HasSize>) = "zz_a"
+fn a(x: std.ffi.CFn<|u64| -> u64>) = "zz_a"
+fn a(x: std.ffi.CFn<fn(LinH)>) = "zz_a"
+fn a(x: std.ffi.CFn<fn(mut LinH)>) = "zz_a"
+fn a(x: std.ffi.CFn<fn(move LinH)>) = "zz_a"
+fn a(x: std.ffi.CFn<fn(Option<LinH>)>) = "zz_a"
+fn a(x: std.ffi.CFn<fn([simd<f32, 4>])>) = "zz_a"
+fn a(x: std.ffi.CFn<fn(HasSimd)>) = "zz_a"
+fn a(x: std.ffi.CFn<fn(mut HasSimd)>) = "zz_a"
+fn a(x: std.ffi.CFn<fn(simd<f32, 4>)>) = "zz_a"
+fn a(x: std.ffi.CFn<fn(Option<std.ffi.CSize>)>) = "zz_a"
+fn a(x: std.ffi.CFn<fn(Option<Above>)>) = "zz_a"
+fn a(x: std.ffi.CFn<fn(std.ffi.CSize)>) = "zz_a"
+fn a(x: std.ffi.CFn<fn() -> LinH>) = "zz_a"
+fn a(x: std.ffi.CFn<fn() -> Option<LinH>>) = "zz_a"
 ---
 f: fn(f64, mut Above), mut c: Above | fn cb(x: f64, mut a: Above) { a.count += 1 } | cb, mut c
 f: fn(f64, mut Above), mut c: Above | fn cb(x: f64, mut a: Above) { a.count += 1 } | fn(x, mut a) { a.count += 1 }, mut c
@@ -624,3 +661,15 @@ f: fn(f64, mut Above), mut c: Above | fn cb(x: f64, mut a: Above) { } | if n == 
 f: fn(f64, mut Above), mut c: Above | fn cb(x: f64, mut a: Above) { } | (cb), mut c
 f: fn(f64, mut Above), mut c: Above | fn cb(x: f64, mut a: Above) { } | { x, mut a => a.count += n }, mut c
 f: fn(f64, mut Above), n: u64, mut c: Above, m: u64 | fn cb(x: f64, mut a: Above) { } | cb, n, mut c, n
+f: |u64| -> u64 | fn cb(x: u64) -> u64 { x } | cb
+f: |u64| -> u64 | fn cb(x: u64) -> u64 { x } | { x => x + 1 }
+f: fn(u64) -> u64 | fn cb(x: u64) -> u64 { x } | { x => x + 1 }
+f: |u64| -> u64 | fn cb(x: u64) -> u64 { x } | { x => x + n }
+f: fn(LinH) | fn cb(x: LinH) { } | cb
+f: fn([simd<f32, 4>]) | fn cb(x: [simd<f32, 4>]) { } | cb
+f: |u64| -> u64 | fn cb(x: u64) -> u64 { x } | { x => x + v[0] } | let v: Vec<u64> = [n]
+f: fn(u64) -> u64 | fn cb(x: u64) -> u64 { x } | { x => x + n }
+f: fn(u64) -> u64 | fn cb(x: u64) -> u64 needs { S } { x } | cb
+f: |u64| -> u64 | fn cb(x: u64) -> u64 needs { S } { x } | cb
+f: fn(u64) -> u64 | fn cb(x: u64) -> u64 needs { S } { x } | { x => cb(x) }
+f: |u64| -> u64 | fn cb(x: u64) -> u64 needs { S } { x } | { x => cb(x) }

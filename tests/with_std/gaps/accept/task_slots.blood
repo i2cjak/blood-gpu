@@ -1,0 +1,79 @@
+// GAP: std.tasks.all_n is refused: par_slot_buf_into_vec in std returns a local Vec<T> out of an arm while T is open. Without
+// that refusal this program compiles but crashes, for a reason not yet known.
+struct Row { xs: Vec<u64> }
+fn row(i: u64) -> Row {
+    let xs: Vec<u64> = [i, i + 1]
+    Row { xs }
+}
+fn check(n: u64) -> u8 needs { std.tasks.Tasks } {
+    let r1 = std.tasks.all_n<u8, u64>(n, 4) { i =>
+        Result<u8, u64>.Ok { value: i.to_u8() }
+    }
+    match move r1 {
+        .Err(_) => return 1
+        .Ok(v) => {
+            if v.len() != n || (n > 1 && v.cap() != n) { return 1 }
+            // The adopted buffer is full. Grow it before checking the word stride.
+            v.push(251u8)
+            if v.len() != n + 1 || v[n] != 251u8 { return 1 }
+            for i in 0..n { if v[i] != i.to_u8() { return 1 } }
+        }
+    }
+    let r2 = std.tasks.all_n<u64, u64>(n, 4) { i =>
+        Result<u64, u64>.Ok { value: 0x100000000u64 + i }
+    }
+    match r2 {
+        .Err(_) => return 2
+        .Ok(v) => {
+            if v.len() != n { return 2 }
+            for i in 0..n { if v[i] != 0x100000000u64 + i { return 2 } }
+        }
+    }
+    let r3 = std.tasks.all_n<str, u64>(n, 4) { i =>
+        Result<str, u64>.Ok { value: "the item with index $i and trailing text" }
+    }
+    match r3 {
+        .Err(_) => return 3
+        .Ok(v) => {
+            if v.len() != n { return 3 }
+            for i in 0..n { if v[i] != "the item with index $i and trailing text" { return 3 } }
+        }
+    }
+    let r4 = std.tasks.all_n<Row, u64>(n, 4) { i =>
+        Result<Row, u64>.Ok { value: row(i) }
+    }
+    match r4 {
+        .Err(_) => return 4
+        .Ok(v) => {
+            if v.len() != n { return 4 }
+            for i in 0..n { if v[i].xs.len() != 2 || v[i].xs[0] != i || v[i].xs[1] != i + 1 { return 4 } }
+        }
+    }
+    let r5 = std.tasks.all_n<(), u64>(n, 4) { i =>
+        Result<(), u64>.Ok { value: () }
+    }
+    match r5 {
+        .Err(_) => return 5
+        .Ok(v) => {
+            if v.len() != n { return 5 }
+        }
+    }
+    42
+}
+fn main() -> u8 {
+    provide { std.tasks.PoolTasks } {
+        if check(0) != 42 { return 6 }
+        if check(1) != 42 { return 7 }
+        let many = check(73)
+        if many != 42 { return many }
+        // Fail beyond the first 64 completion bits with owned vectors in prior slots.
+        let failed = std.tasks.all_n<Row, u64>(141, 4) { i =>
+            if i == 70 { Result<Row, u64>.Err { error: i } }
+            else { Result<Row, u64>.Ok { value: row(i) } }
+        }
+        match failed {
+            .Err(i) => if i == 70 { 42 } else { 8 }
+            .Ok(_) => 9
+        }
+    }
+}

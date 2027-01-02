@@ -1,0 +1,11 @@
+// a struct that is not marked linear holds a linear value and is dropped
+linear struct Fd { n: u8 }
+fn close(move fd: Fd) { let Fd { .. } = move fd }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { buf: str, dest: Dest, used: u8 }
+struct Two { a: Dest, b: Dest }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn sink() -> Sink { Sink { buf: "", dest: mk(), used: 1 } }
+fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
+fn f(move s: Sink) -> u8 { s.used + 41 }
+pub fn main() -> u8 { f(move sink()) }

@@ -1,0 +1,19 @@
+// A linear record in a struct or a tuple inside the payload of an enum is opened while another owned part is moved on.
+linear struct Held { n: u8 }
+fn mk() -> Held { Held { n: 7 } }
+fn end(move h: Held) -> u8 { let Held { n } = h; n }
+struct Pr { a: Held, b: Held }
+struct Pk { a: Held, k: u8 }
+struct Pv { a: Held, v: Vec<u8> }
+fn eat(move v: Vec<u8>) -> u8 { v[0] }
+fn two() -> Option<Pr> { .Some(Pr { a: mk(), b: mk() }) }
+fn vec() -> Option<Pv> { .Some(Pv { a: mk(), v: [1] }) }
+fn pair() -> Option<(Held, Held)> { .Some((mk(), mk())) }
+fn res() -> Result<Pk, Held> { .Ok(Pk { a: mk(), k: 1 }) }
+fn by_match() -> u8 { match move two() { .Some(Pr { a: Held { n }, b }) => n + end(move b), .None => 1 } }
+fn by_vec() -> u8 { match move vec() { .Some(Pv { a: Held { n }, v }) => n + eat(move v), .None => 1 } }
+fn by_tuple() -> u8 { match move pair() { .Some((Held { n }, b)) => n + end(move b), .None => 1 } }
+fn by_is() -> u8 { if move two() is .Some(Pr { a: Held { n }, b }) { n + end(move b) } else { 1 } }
+fn by_else() -> u8 { let .Some(Pr { a: Held { n }, b }) = move two() else { return 1 }; n + end(move b) }
+fn by_result() -> u8 { match move res() { .Ok(Pk { a: Held { n }, k }) => n + k, .Err(h) => end(move h) } }
+pub fn main() -> u8 { by_match() + by_vec() + by_tuple() + by_is() + by_else() + by_result() - 30 }

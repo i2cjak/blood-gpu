@@ -1,0 +1,7 @@
+trait T { fn a(x: Self) -> u64 }
+struct P { x: u64 }
+impl T for P {
+    @budget(: 5)
+    fn a(x: P) -> u64 { 1 }
+}
+pub fn main() -> u8 { 42 }

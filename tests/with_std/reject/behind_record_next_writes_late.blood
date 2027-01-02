@@ -1,0 +1,6 @@
+struct W { dst: [u8], at: u64 }
+fn W.see(mut w: W) -> [u8] { w.at += 1; w.dst[w.at - 1..w.at] }
+fn two() -> Vec<u8> { [40u8, 2u8] }
+fn W.next(mut w: W) -> Option<[u8]> { if w.at >= w.dst.len { return .None }; w.at += 1; if w.at == 2 { w.dst[0] = 1u8 }; .Some(w.dst[w.at - 1..w.at]) }
+fn g(mut raw: [u8]) -> u8 { let w = W { dst: raw, at: 0 }; let .Some(a) = w.next() else { return 1 }; let .Some(b) = w.next() else { return 2 }; a[0] + b[0] + 39 }
+pub fn main() -> u8 { let v = two(); g(mut v[..]) }

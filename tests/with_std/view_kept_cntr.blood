@@ -1,0 +1,7 @@
+struct R { a: Vec<u64>, n: u64 }
+struct Q { a: Vec<u64>, n: u64 }
+struct G<T> { x: T, n: u64 }
+fn see(r: R) -> view R { r }
+fn seq(r: Q) -> view Q { r }
+fn cntr(move r: view Q, mut v: Vec<view R>) -> u64 { r.n }
+fn main() -> u8 { let a = R { a: [1u64], n: 42u64 }; let b = R { a: [1u64], n: 42u64 }; let q = Q { a: [1u64], n: 42u64 }; let v: Vec<view R> = [see(b)]; let w: Vec<view Q> = [seq(q)]; let k = cntr(seq(q), mut v); q.n = 1u64; v[0].n.to_u8() }

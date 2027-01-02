@@ -1,0 +1,5 @@
+// GAP: f gives a view of its parameter back through a local name. Blood reports view_escapes. The list belongs to main, so no freed memory is read.
+struct R { x: Vec<u64> }
+fn list(a: R) -> [u64] { a.x[..] }
+fn f(a: R) -> [u64] { let x = a; list(x) }
+pub fn main() -> u8 { let a = R { x: [42, 1] }; f(a)[0].to_u8() }

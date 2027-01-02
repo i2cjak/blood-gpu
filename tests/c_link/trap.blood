@@ -1,0 +1,11 @@
+namespace trap
+
+extern service T { fn go(n: i64, f: fn(i64) -> i64) -> i64 = "t_go" }
+fn inverse(n: i64) -> i64 { 100 / n }
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { T } {
+        std.sys.Stdio.write_out("before\n")?
+        let r = T.go(3, inverse)
+        std.sys.Stdio.write_out("after ${r}\n")?
+    }
+}

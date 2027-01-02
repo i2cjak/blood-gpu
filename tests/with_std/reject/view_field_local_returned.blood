@@ -1,0 +1,7 @@
+struct Nd { k: u64 }
+struct Ty { nodes: Vec<Nd> }
+struct Deps { sigs: Vec<Ty> }
+fn Deps.sv(d: Deps, i: u64) -> view Ty from { d } { d.sigs[i] }
+struct Sc { deps: view Deps, n: u64 }
+fn at() -> view Nd { let d = Deps { sigs: [Ty { nodes: [Nd { k: 42 }] }] }; let sc = Sc { deps: d, n: 0 }; let s = sc.deps.sv(0); s.nodes[0] }
+pub fn main() -> u8 { at().k.to_u8() }

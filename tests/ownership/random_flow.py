@@ -368,18 +368,32 @@ def same_error(source, said, line, rule, names, first):
     return bool(LEAVES.match(text)) or any(re.search(rf"\b{n}\b", text) for n in names)
 
 
-def answers(binary, folder, count):
-    server = sp.Popen([binary, "--server"], text=True, stdin=sp.PIPE, stdout=sp.PIPE, stderr=sp.STDOUT)
-    out = []
+CRASHED = "no answer"
+
+
+def answers(binary, folder, count, first=0):
+    """What the compiler says about each program. One that crashes it gets no answer, and a new server goes on."""
+    start = lambda: sp.Popen([binary, "--server"], text=True, stdin=sp.PIPE, stdout=sp.PIPE, stderr=sp.STDOUT)
+    server = start()
+    out, crashes = [], 0
     for i in range(count):
         server.stdin.write(f"{folder}/{Path(binary).name}.out\t{folder}/{i}.blood\n")
         server.stdin.flush()
-        said = []
+        said, heard = [], ""
         while not (line := server.stdout.readline()).strip().isdigit():
             if not line:
-                sys.exit(f"{binary} died at program {i}: {said}")
+                break
+            heard = line.strip()
             if m := re.search(r"(\S[^:]*?) at (?:byte|token) \d+.*", line):
                 said.append(m.group(0).strip())
+        if not line:
+            crashes += 1
+            print(f"CRASH program {first + i}: {Path(binary).name} ended with {server.wait()}, last said {heard!r}", flush=True)
+            if crashes == 20:
+                sys.exit(f"{binary} crashed 20 times")
+            out.append(CRASHED)
+            server = start()
+            continue
         out.append("accept" if line.strip() == "0" else " ".join(said) or "refused")
     server.stdin.close()
     server.wait()
@@ -406,17 +420,21 @@ def main():
         for i, p in enumerate(programs):
             Path(folder, f"{i}.blood").write_text(p.text)
         # One after the other: a slot of bench/gpu.sh has room for one compiler.
-        old, new = map(lambda b: json.loads(Path(b).read_text()) if b.endswith(".json") else answers(b, folder, a.count), (a.old, a.new))
+        old, new = map(lambda b: json.loads(Path(b).read_text()) if b.endswith(".json") else answers(b, folder, a.count, a.first), (a.old, a.new))
     if a.save:
         Path(a.save).write_text(json.dumps(new))
     kinds = collections.Counter(re.sub(r" at .*", "", x) for x in new)
     print(f"{a.count} programs from {a.first}, seed {a.seed}, {sum(p.injected is not None for p in programs)} with an error put in; new says {dict(kinds.most_common())}")
-    differ = [i for i in range(a.count) if old[i] != new[i]]
+    # Without an answer there is nothing to compare. The run fails if NEW gave none.
+    crashed = [i for i in range(a.count) if CRASHED in (old[i], new[i])]
+    lost = sum(new[i] == CRASHED for i in crashed)
+    differ = [i for i in range(a.count) if old[i] != new[i] and i not in crashed]
     if a.count_only:
         print(f"{len(differ)} differences", collections.Counter((old[i] == "accept", new[i] == "accept") for i in differ).most_common())
-        return
+        print(f"{len(crashed)} without an answer, {lost} of them from NEW")
+        sys.exit(lost > 0)
     rng = random.Random(a.seed + a.first)
-    same = sorted(rng.sample([i for i in range(a.count) if old[i] == new[i]], min(a.sample, a.count - len(differ))))
+    same = sorted(rng.sample([i for i in range(a.count) if old[i] == new[i] and i not in crashed], min(a.sample, a.count - len(differ) - len(crashed))))
     with ThreadPoolExecutor(6) as pool:
         said = dict(zip(differ + same, pool.map(lambda i: blood(programs[i].text), differ + same)))
     bad = unsure = 0
@@ -435,8 +453,8 @@ def main():
     off = [i for i in same if (new[i] == "accept") != (said[i][0] == "accept")]
     for i in off[:20]:
         print(f"both differ from Blood on program {a.first + i}: {new[i]!r}, Blood {said[i][0]} {said[i][1][:1]}, put in: {programs[i].injected}")
-    print(f"{len(differ)} differences, {bad} not explained, {unsure} where Blood failed in its lowering; {len(same) - len(off)}/{len(same)} of a sample agree with Blood")
-    sys.exit(bad > 0)
+    print(f"{len(differ)} differences, {bad} not explained, {unsure} where Blood failed in its lowering; {len(same) - len(off)}/{len(same)} of a sample agree with Blood; {len(crashed)} without an answer, {lost} of them from NEW")
+    sys.exit(bad > 0 or lost > 0)
 
 
 if __name__ == "__main__":

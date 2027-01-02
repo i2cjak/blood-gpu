@@ -1,0 +1,3 @@
+fn id<T>(v: T) -> T { v }
+fn main() -> u8 { let s: str = id("ab")
+ (s.len() + 40).to_u8() }

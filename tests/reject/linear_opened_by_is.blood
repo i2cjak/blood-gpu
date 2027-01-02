@@ -1,0 +1,4 @@
+// A linear record is opened in the payload of an enum by `is`, and nothing else is given away. Blood: linear_not_consumed
+linear struct Held { n: u64 }
+fn mk() -> Option<Held> { .Some(Held { n: 1 }) }
+pub fn main() -> u8 { if move mk() is .Some(Held { n }) { n.to_u8() + 41 } else { 1 } }

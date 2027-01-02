@@ -1,0 +1,21 @@
+// Made where the types are known, used and dropped in generic code.
+fn take<T: std.Portable, E: std.Portable>(c: std.sync.Channel<std.Result<(T, u64), E>>) -> u64 { let n: u64 = 0
+ while c.try_recv() is .Ok(got) { match move got { .Ok(p) => { n += p.1 }, .Err(_) => { n += 1 } } }
+ n }
+fn put<T: std.Portable, E: std.Portable>(c: std.sync.Channel<std.Result<(T, u64), E>>, move x: T, move e: E) { let _ = c.send(.Ok((move x, 7)))
+ let _ = c.send(.Err(move e)) }
+fn end<T: std.Portable, E: std.Portable>(move c: std.sync.Channel<std.Result<(T, u64), E>>) { c.release() }
+fn round(i: u64) -> u64 {
+ let c = std.sync.Channel.unbounded<std.Result<(Vec<u64>, u64), str>>()
+ let _ = c.send(.Ok(([i, i], 5)))
+ put<Vec<u64>, str>(c, [1, 2, i], "e${i}")
+ let n = take<Vec<u64>, str>(c)
+ put<Vec<u64>, str>(c, [3, i], "left${i}")
+ if c.try_recv() is .Ok(got) { match move got { .Ok(p) => { n += p.0[0] + p.0[1] - i + p.1 }, .Err(_) => {} } }
+ put<Vec<u64>, str>(c, [9], "more")
+ end<Vec<u64>, str>(move c)
+ n
+}
+fn main() -> u8 { let sum: u64 = 0
+ for i in 0..500 { sum += round(i) }
+ if sum == 11500 { 42 } else { 1 } }

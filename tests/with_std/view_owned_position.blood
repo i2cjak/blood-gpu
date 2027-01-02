@@ -1,0 +1,4 @@
+enum R { Wrong(view str), No }
+fn f(r: R) -> str { match r { .Wrong(a) => a.to_owned(), .No => "" } }
+pub fn main() -> u8 { let s: str = "abc".clone()
+ if f(.Wrong(s)) == "abc" { 42 } else { 1 } }

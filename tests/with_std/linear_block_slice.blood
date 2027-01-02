@@ -1,0 +1,11 @@
+linear struct Doc { src: [u8], n: u64 }
+fn over(b: [u8]) -> Doc from { b } { Doc { src: b, n: 39u64 } }
+fn done(move d: Doc) -> u64 { let Doc { src, n } = move d
+ src.len() + n }
+linear struct Txt { s: str, n: u64 }
+fn txt(move s: str) -> Txt { Txt { s, n: 39u64 } }
+fn read(move d: Txt) -> u64 { let Txt { s, n } = move d
+ s.len() + n }
+pub fn main() -> u8 { let t: Vec<u8> = [1, 2, 3, 4]
+ let d: Doc = { let s: [u8] = t[..]; let r = s[1..4]; over(r) }
+ done(move d).to_u8() }

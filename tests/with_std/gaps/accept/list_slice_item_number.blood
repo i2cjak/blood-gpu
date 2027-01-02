@@ -1,0 +1,10 @@
+// Blood returns 42. One loop over a slice of a list whose items show an array, and only a number is written.
+struct H { s: [u8], n: u8 }
+pub fn main() -> u8 {
+    let q: [u8; 2] = [42, 1]
+    let l: Vec<H> = []
+    l.push(H { s: q, n: 0 })
+    let v = l.view_of_mut()
+    for h in mut v { h.n = 1 }
+    l[0].s[0]
+}

@@ -1,0 +1,5 @@
+linear struct Fd { n: u64 }
+fn shut(move f: Fd) -> u64 { let Fd { n } = move f
+ n }
+fn lose(move f: Fd) -> u64 { 42 }
+fn main() -> u8 { lose(Fd { n: 1 }).to_u8() }

@@ -1,0 +1,10 @@
+// As to_vec_views, where the slice shows a second list when it is copied.
+
+fn find(i: u64) -> Vec<view str> { let t: str = "a text that is long enough for the heap"
+ let a: Vec<view str> = [t]
+ let b: Vec<view str> = [t]
+ let h = a.view_of()
+ h = b.view_of()
+ h[i..1].to_vec() }
+fn main() -> u8 { let r = find(0u64)
+ if r.len() == 1 && r[0].len() > 30u64 { 42 } else { 1 } }

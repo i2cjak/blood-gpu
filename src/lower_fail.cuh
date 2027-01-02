@@ -172,12 +172,12 @@ D __noinline__ int Lower::fallback(Node v,int want,int own){
  emit(Load,err);int fine=emit(Zero);emit(Drop);pending=base;
  owning=own;lower(v.b,ty);patch(fine);return ty;}
  int kind=types.kind(ty);if(kind!=OptionOf&&kind!=ResultOf){fail(9,v.pos);return Bottom;}
- int id=bind(-1,ty);emit(Store,id);pending=base;
+ bool kept=false;int id=bind(-1,ty);emit(Store,id);pending=base;
  emit(Load,id);emit(Field,0);int zero=emit(Zero),end;ty=types.a(ty);
  // Some is variant 1, Ok is variant 0.
- if(kind==ResultOf){owning=own;lower(v.b,ty);end=emit(Jump);patch(zero);emit(Load,id);emit(Field,1);if(v.ty==ChosenArm)cloneArm(ty,v.pos);}
- else{emit(Load,id);emit(Field,1);if(v.ty==ChosenArm)cloneArm(ty,v.pos);end=emit(Jump);patch(zero);owning=own;lower(v.b,ty);}
- patch(end);return ty;}
+ if(kind==ResultOf){owning=own;lower(v.b,ty);kept=lent==h->no;end=emit(Jump);patch(zero);emit(Load,id);emit(Field,1);if(v.ty==ChosenArm)cloneArm(ty,v.pos);}
+ else{emit(Load,id);emit(Field,1);if(v.ty==ChosenArm)cloneArm(ty,v.pos);end=emit(Jump);patch(zero);owning=own;lower(v.b,ty);kept=lent==h->no;}
+ patch(end);lend(kept);return ty;}
 D __noinline__ int Lower::attemptBlock(Node v,int want,int own){
  int old=live,base=pending,x=v.pos,slot=bind(-1,U64),errors,err;
  bool some=!v.c&&types.kind(want)==OptionOf; // such a try drops the error, whichever it is
@@ -221,6 +221,7 @@ D __noinline__ void Lower::cover(int arms,int row,int x){
  if(!left()){fail(4,a.pos);return;}
  for(int p=many?node(a.b).a:a.b;p;p=many?node(p).next:0){
  Node&q=node(p);
+ if(q.op==PatBind&&q.c){fail(4,q.pos);return;} // a const is no error
  if(q.op==PatWild||q.op==PatBind){
  int rest=0;for(int j=n-1;j>=0;j--)if(open[j])rest=types.make(Cons,error[j],rest);
  q.ty=rest;

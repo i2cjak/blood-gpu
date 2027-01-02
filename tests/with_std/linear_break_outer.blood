@@ -1,0 +1,10 @@
+// A name in the loop may show a list outside of it, next to lists of the loop that the value does not show.
+linear struct Doc { src: [u8], n: u64 }
+fn over(b: [u8]) -> Doc from { b } { Doc { src: b, n: 39u64 } }
+fn done(move d: Doc) -> u64 { let Doc { src, n } = move d
+ src.len() + n }
+pub fn main() -> u8 { let t: Vec<u8> = [1, 2, 3]
+ let d: Doc = loop { let u: Vec<u8> = [4, 5]
+  let e = if u.len() == 2 { over(t) } else { over(t) }
+  break e }
+ done(move d).to_u8() }

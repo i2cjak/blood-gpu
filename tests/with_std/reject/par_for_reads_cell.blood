@@ -1,0 +1,9 @@
+// A callback of par_for may not read a Cell of the caller.
+fn step(p: std.cell.Cell<u64>) -> u64 needs { std.tasks.Tasks } {
+    std.tasks.par_for<u64>([1u64], |k: u64| { let _ = p.get() + k }); 42u64
+}
+fn main() -> u8 {
+    let p: std.cell.Cell<u64> = std.cell.Cell.new<u64>(42u64)
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }
+    n.to_u8()
+}

@@ -1,0 +1,15 @@
+// GAP: Blood accepts this, own refuses it, as older builds do.
+struct R { n: u8, s: [u8] }
+fn mv(move v: Vec<std.tasks.Task<u8, std.tasks.NoError>>, mut r: R) needs { std.tasks.Tasks } { for t in move v { r.n += t.join_ok() } }
+fn run() -> u8 needs { std.tasks.Tasks } {
+let x: Vec<u8> = [42u8]
+let n = 0u8
+let b: Vec<u8> = [1u8]
+let r = R { n: 0u8, s: b.view_of() }
+scope { let v: Vec<std.tasks.Task<u8, std.tasks.NoError>> = []
+v.push(fork { x[0] })
+mv(move v, mut r) }
+n = r.n
+n
+}
+fn main() -> u8 { provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { run() } }

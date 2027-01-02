@@ -1,0 +1,13 @@
+struct H { s: [u64], n: u64 }
+struct V { s: [u64], v: Vec<u64> }
+fn mk(x: [u64]) -> H from { x } { H { s: x, n: 0u64 } }
+fn mv(x: [u64]) -> V from { x } { V { s: x, v: [] } }
+fn f(b: Vec<u64>) -> H from { b } {
+ let a: Vec<u64> = [1]
+ let h = mk(a)
+ if b.len() == 3 { h.s = b[..] }
+ h }
+pub fn main() -> u8 {
+ let b: Vec<u64> = [40, 2]
+ if f(b).s.len() == 2 { 42 } else { 1 }
+}

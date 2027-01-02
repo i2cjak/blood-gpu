@@ -1,0 +1,8 @@
+// std has an impl of Eq for every Option. One for Option<P> beside it overlaps, so no Option can be compared.
+struct P { a: u8 }
+impl std.Eq for Option<P> { fn eq(a: Self, b: Self) -> bool { true } }
+pub fn main() -> u8 {
+    let a = Option.Some(1u64)
+    let b = Option.Some(2u64)
+    if a == b { 1 } else { 2 }
+}

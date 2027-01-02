@@ -1,0 +1,7 @@
+fn bump(mut n: u64) { n += 5 }
+pub fn main() -> u8 {
+    let r = 0..4
+    let sum = 0u64
+    for i in r { bump(mut i); sum += i }
+    sum.to_u8()
+}

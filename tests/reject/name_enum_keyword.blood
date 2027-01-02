@@ -1,0 +1,2 @@
+enum fn { A }
+pub fn main() -> u8 { 42 }

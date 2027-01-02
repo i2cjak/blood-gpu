@@ -1,0 +1,5 @@
+// A string beside a part aligned to 16 bytes.
+@align(16)
+struct Wide { a: u64 }
+enum Text { A { s: str }, B { w: Wide } }
+pub fn main() -> u8 { if std.mem.size_of<Text>() == 32 { 42 } else { 1 } }

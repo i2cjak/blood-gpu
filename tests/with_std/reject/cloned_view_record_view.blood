@@ -1,0 +1,8 @@
+struct H { v: view str, n: u64 }
+fn find(n: u64) -> Option<H> { let t = "a text that is long enough for the heap $n"
+ let v: Vec<H> = [H { v: t, n: 1 }]
+ v.get_view(0).cloned() }
+fn other(n: u64) -> str { "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX$n" }
+pub fn main() -> u8 { let a = find(7)
+ let b = other(7); let c = other(8); let d = other(9)
+ match a { .Some(s) => if s.v == "a text that is long enough for the heap 7" { 42 } else { (b.len() + c.len() + d.len()).to_u8() }, .None => 1 } }

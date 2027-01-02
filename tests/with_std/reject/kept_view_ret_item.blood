@@ -1,0 +1,6 @@
+struct L { a: view str, k: u8 }
+struct N { t: str, n: u8 }
+fn f() -> L { let p: Vec<str> = ["ab".clone()]
+ for s in p { return L { a: s, k: 1 } }
+ L { a: "q", k: 2 } }
+pub fn main() -> u8 { f().k }

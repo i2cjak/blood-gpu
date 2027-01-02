@@ -1,0 +1,2 @@
+pub const u64.MAX: u64 = 42;
+pub fn main() -> u8 { u64.MAX.to_u8() }

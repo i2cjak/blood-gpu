@@ -1,0 +1,7 @@
+// Blood takes no value with a view in it out of a list.
+struct S { s: [u8], n: u64, k: Vec<u64> }
+fn mk(s: [u8], n: u64) -> S { S { s, n, k: [n] } }
+fn grab(mut v: Vec<S>) -> S { v.swap_remove(0) ?? mk("", 0) }
+fn main() -> u8 { let b: Vec<u8> = [42u8]
+ let v: Vec<S> = [mk(b[..], 1)]
+ let x = grab(mut v); v.clear(); x.s[0] }

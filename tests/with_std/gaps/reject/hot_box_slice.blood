@@ -1,0 +1,4 @@
+// GAP: A box outlives the frame, so Blood refuses a slice in its value (std.Storable). That is not looked at yet.
+struct Part { bytes: [u8] }
+fn look(h: u64) -> u64 { std.hot.box_take<Part>(h).bytes.len }
+pub fn main() -> u8 { if std.os.target_os() == 7u8 { look(0).to_u8() } else { 42 } }

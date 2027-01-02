@@ -1,0 +1,6 @@
+fn read(s: str) -> u64 fails { std.json.Bad } {
+ let doc: std.json.Doc = std.json.Doc.parse(s)?
+ let root: std.json.DocNode = doc.root()
+ match root.get("n") { .Some(n) => n.as_u64() ?? 2u64, .None => 3u64 } }
+pub fn main() -> u8 { let v: u64 = try { read("{\"n\": 42}")? } catch { std.json.Bad { .. } => 1u64, }
+ v.to_u8() }

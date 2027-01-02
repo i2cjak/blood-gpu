@@ -1,0 +1,14 @@
+// Calls in a quote that a program builds by itself: a function of a trait, and one by its definition.
+fn method(mut b: std.meta.Builder, t: std.meta.Def, x: std.meta.Expr) -> std.meta.Expr { quote { $t.size($x) } }
+fn named(mut b: std.meta.Builder, t: std.meta.Def, n: str, x: std.meta.Expr) -> std.meta.Expr { quote { $t.$n($x, 2) } }
+fn plain(mut b: std.meta.Builder, f: std.meta.Def, x: std.meta.Expr) -> std.meta.Expr { quote { $f($x) } }
+pub fn main() -> u8 {
+    let d = std.meta.Def { id: 7 }
+    let b = std.meta.builder(std.meta.Schema { target: d, trait_def: d, defs: [], types: [], implemented: [], uses: [] })
+    let x = std.meta.param(mut b, 0)
+    let m = method(mut b, d, x)
+    let n = named(mut b, d, "other", x)
+    let p = plain(mut b, d, x)
+    if m.id == 0 || n.id <= m.id || p.id <= n.id || p.id >= b.exprs.len() { return 1 }
+    42
+}

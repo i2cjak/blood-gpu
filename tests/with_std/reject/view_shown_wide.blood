@@ -1,0 +1,170 @@
+struct P0 { n: Vec<u8> }
+struct P1 { n: Vec<u16> }
+struct P2 { n: Vec<u32> }
+struct P3 { n: Vec<u64> }
+struct P4 { n: Vec<u8> }
+struct P5 { n: Vec<u16> }
+struct P6 { n: Vec<u32> }
+struct P7 { n: Vec<u64> }
+struct P8 { n: Vec<u8> }
+struct P9 { n: Vec<u16> }
+struct P10 { n: Vec<u32> }
+struct P11 { n: Vec<u64> }
+struct P12 { n: Vec<u8> }
+struct P13 { n: Vec<u16> }
+struct P14 { n: Vec<u32> }
+struct P15 { n: Vec<u64> }
+struct P16 { n: Vec<u8> }
+struct P17 { n: Vec<u16> }
+struct P18 { n: Vec<u32> }
+struct P19 { n: Vec<u64> }
+struct P20 { n: Vec<u8> }
+struct P21 { n: Vec<u16> }
+struct P22 { n: Vec<u32> }
+struct P23 { n: Vec<u64> }
+struct P24 { n: Vec<u8> }
+struct P25 { n: Vec<u16> }
+struct P26 { n: Vec<u32> }
+struct P27 { n: Vec<u64> }
+struct P28 { n: Vec<u8> }
+struct P29 { n: Vec<u16> }
+struct P30 { n: Vec<u32> }
+struct P31 { n: Vec<u64> }
+struct P32 { n: Vec<u8> }
+struct P33 { n: Vec<u16> }
+struct P34 { n: Vec<u32> }
+struct P35 { n: Vec<u64> }
+struct P36 { n: Vec<u8> }
+struct P37 { n: Vec<u16> }
+struct P38 { n: Vec<u32> }
+struct P39 { n: Vec<u64> }
+struct P40 { n: Vec<u8> }
+struct P41 { n: Vec<u16> }
+struct P42 { n: Vec<u32> }
+struct P43 { n: Vec<u64> }
+struct P44 { n: Vec<u8> }
+struct P45 { n: Vec<u16> }
+struct P46 { n: Vec<u32> }
+struct P47 { n: Vec<u64> }
+struct P48 { n: Vec<u8> }
+struct P49 { n: Vec<u16> }
+struct P50 { n: Vec<u32> }
+struct P51 { n: Vec<u64> }
+struct P52 { n: Vec<u8> }
+struct P53 { n: Vec<u16> }
+struct P54 { n: Vec<u32> }
+struct P55 { n: Vec<u64> }
+struct P56 { n: Vec<u8> }
+struct P57 { n: Vec<u16> }
+struct P58 { n: Vec<u32> }
+struct P59 { n: Vec<u64> }
+struct P60 { n: Vec<u8> }
+struct P61 { n: Vec<u16> }
+struct P62 { n: Vec<u32> }
+struct P63 { n: Vec<u64> }
+struct P64 { n: Vec<u8> }
+struct P65 { n: Vec<u16> }
+struct P66 { n: Vec<u32> }
+struct P67 { n: Vec<u64> }
+struct P68 { n: Vec<u8> }
+struct P69 { n: Vec<u16> }
+struct P70 { n: Vec<u32> }
+struct P71 { n: Vec<u64> }
+struct P72 { n: Vec<u8> }
+struct P73 { n: Vec<u16> }
+struct P74 { n: Vec<u32> }
+struct P75 { n: Vec<u64> }
+struct P76 { n: Vec<u8> }
+struct P77 { n: Vec<u16> }
+struct P78 { n: Vec<u32> }
+struct P79 { n: Vec<u64> }
+struct P80 { n: Vec<u8> }
+struct P81 { n: Vec<u16> }
+struct P82 { n: Vec<u32> }
+struct P83 { n: Vec<u64> }
+struct P84 { n: Vec<u8> }
+struct P85 { n: Vec<u16> }
+struct P86 { n: Vec<u32> }
+struct P87 { n: Vec<u64> }
+struct P88 { n: Vec<u8> }
+struct P89 { n: Vec<u16> }
+struct P90 { n: Vec<u32> }
+struct P91 { n: Vec<u64> }
+struct P92 { n: Vec<u8> }
+struct P93 { n: Vec<u16> }
+struct P94 { n: Vec<u32> }
+struct P95 { n: Vec<u64> }
+struct P96 { n: Vec<u8> }
+struct P97 { n: Vec<u16> }
+struct P98 { n: Vec<u32> }
+struct P99 { n: Vec<u64> }
+struct P100 { n: Vec<u8> }
+struct P101 { n: Vec<u16> }
+struct P102 { n: Vec<u32> }
+struct P103 { n: Vec<u64> }
+struct P104 { n: Vec<u8> }
+struct P105 { n: Vec<u16> }
+struct P106 { n: Vec<u32> }
+struct P107 { n: Vec<u64> }
+struct P108 { n: Vec<u8> }
+struct P109 { n: Vec<u16> }
+struct P110 { n: Vec<u32> }
+struct P111 { n: Vec<u64> }
+struct P112 { n: Vec<u8> }
+struct P113 { n: Vec<u16> }
+struct P114 { n: Vec<u32> }
+struct P115 { n: Vec<u64> }
+struct P116 { n: Vec<u8> }
+struct P117 { n: Vec<u16> }
+struct P118 { n: Vec<u32> }
+struct P119 { n: Vec<u64> }
+struct P120 { n: Vec<u8> }
+struct P121 { n: Vec<u16> }
+struct P122 { n: Vec<u32> }
+struct P123 { n: Vec<u64> }
+struct P124 { n: Vec<u8> }
+struct P125 { n: Vec<u16> }
+struct P126 { n: Vec<u32> }
+struct P127 { n: Vec<u64> }
+struct P128 { n: Vec<u8> }
+struct P129 { n: Vec<u16> }
+struct P130 { n: Vec<u32> }
+struct P131 { n: Vec<u64> }
+struct P132 { n: Vec<u8> }
+struct P133 { n: Vec<u16> }
+struct P134 { n: Vec<u32> }
+struct P135 { n: Vec<u64> }
+struct P136 { n: Vec<u8> }
+struct P137 { n: Vec<u16> }
+struct P138 { n: Vec<u32> }
+struct P139 { n: Vec<u64> }
+struct P140 { n: Vec<u8> }
+struct P141 { n: Vec<u16> }
+struct P142 { n: Vec<u32> }
+struct P143 { n: Vec<u64> }
+struct P144 { n: Vec<u8> }
+struct P145 { n: Vec<u16> }
+struct P146 { n: Vec<u32> }
+struct P147 { n: Vec<u64> }
+struct P148 { n: Vec<u8> }
+struct P149 { n: Vec<u16> }
+struct PL { s: [u8] }
+struct G0 { p0: Vec<P0>, p1: Vec<P1>, p2: Vec<P2>, p3: Vec<P3>, p4: Vec<P4>, p5: Vec<P5>, p6: Vec<P6>, p7: Vec<P7>, p8: Vec<P8>, p9: Vec<P9> }
+struct G1 { p10: Vec<P10>, p11: Vec<P11>, p12: Vec<P12>, p13: Vec<P13>, p14: Vec<P14>, p15: Vec<P15>, p16: Vec<P16>, p17: Vec<P17>, p18: Vec<P18>, p19: Vec<P19> }
+struct G2 { p20: Vec<P20>, p21: Vec<P21>, p22: Vec<P22>, p23: Vec<P23>, p24: Vec<P24>, p25: Vec<P25>, p26: Vec<P26>, p27: Vec<P27>, p28: Vec<P28>, p29: Vec<P29> }
+struct G3 { p30: Vec<P30>, p31: Vec<P31>, p32: Vec<P32>, p33: Vec<P33>, p34: Vec<P34>, p35: Vec<P35>, p36: Vec<P36>, p37: Vec<P37>, p38: Vec<P38>, p39: Vec<P39> }
+struct G4 { p40: Vec<P40>, p41: Vec<P41>, p42: Vec<P42>, p43: Vec<P43>, p44: Vec<P44>, p45: Vec<P45>, p46: Vec<P46>, p47: Vec<P47>, p48: Vec<P48>, p49: Vec<P49> }
+struct G5 { p50: Vec<P50>, p51: Vec<P51>, p52: Vec<P52>, p53: Vec<P53>, p54: Vec<P54>, p55: Vec<P55>, p56: Vec<P56>, p57: Vec<P57>, p58: Vec<P58>, p59: Vec<P59> }
+struct G6 { p60: Vec<P60>, p61: Vec<P61>, p62: Vec<P62>, p63: Vec<P63>, p64: Vec<P64>, p65: Vec<P65>, p66: Vec<P66>, p67: Vec<P67>, p68: Vec<P68>, p69: Vec<P69> }
+struct G7 { p70: Vec<P70>, p71: Vec<P71>, p72: Vec<P72>, p73: Vec<P73>, p74: Vec<P74>, p75: Vec<P75>, p76: Vec<P76>, p77: Vec<P77>, p78: Vec<P78>, p79: Vec<P79> }
+struct G8 { p80: Vec<P80>, p81: Vec<P81>, p82: Vec<P82>, p83: Vec<P83>, p84: Vec<P84>, p85: Vec<P85>, p86: Vec<P86>, p87: Vec<P87>, p88: Vec<P88>, p89: Vec<P89> }
+struct G9 { p90: Vec<P90>, p91: Vec<P91>, p92: Vec<P92>, p93: Vec<P93>, p94: Vec<P94>, p95: Vec<P95>, p96: Vec<P96>, p97: Vec<P97>, p98: Vec<P98>, p99: Vec<P99> }
+struct G10 { p100: Vec<P100>, p101: Vec<P101>, p102: Vec<P102>, p103: Vec<P103>, p104: Vec<P104>, p105: Vec<P105>, p106: Vec<P106>, p107: Vec<P107>, p108: Vec<P108>, p109: Vec<P109> }
+struct G11 { p110: Vec<P110>, p111: Vec<P111>, p112: Vec<P112>, p113: Vec<P113>, p114: Vec<P114>, p115: Vec<P115>, p116: Vec<P116>, p117: Vec<P117>, p118: Vec<P118>, p119: Vec<P119> }
+struct G12 { p120: Vec<P120>, p121: Vec<P121>, p122: Vec<P122>, p123: Vec<P123>, p124: Vec<P124>, p125: Vec<P125>, p126: Vec<P126>, p127: Vec<P127>, p128: Vec<P128>, p129: Vec<P129> }
+struct G13 { p130: Vec<P130>, p131: Vec<P131>, p132: Vec<P132>, p133: Vec<P133>, p134: Vec<P134>, p135: Vec<P135>, p136: Vec<P136>, p137: Vec<P137>, p138: Vec<P138>, p139: Vec<P139> }
+struct G14 { p140: Vec<P140>, p141: Vec<P141>, p142: Vec<P142>, p143: Vec<P143>, p144: Vec<P144>, p145: Vec<P145>, p146: Vec<P146>, p147: Vec<P147>, p148: Vec<P148>, p149: Vec<P149>, z: PL }
+struct Z { g0: Option<G0>, g1: Option<G1>, g2: Option<G2>, g3: Option<G3>, g4: Option<G4>, g5: Option<G5>, g6: Option<G6>, g7: Option<G7>, g8: Option<G8>, g9: Option<G9>, g10: Option<G10>, g11: Option<G11>, g12: Option<G12>, g13: Option<G13>, g14: Option<G14>, n: u64 }
+fn big(d: [u8]) -> Z { Z { g0: .None, g1: .None, g2: .None, g3: .None, g4: .None, g5: .None, g6: .None, g7: .None, g8: .None, g9: .None, g10: .None, g11: .None, g12: .None, g13: .None, g14: .None, n: d.len() + 40u64 } }
+fn make() -> Z { let d: Vec<u8> = [40u8, 2u8]; big(d.view_of()) }
+fn main() -> u8 { make().n.to_u8() }

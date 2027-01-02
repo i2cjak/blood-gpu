@@ -1,0 +1,5 @@
+// There is an impl for three items only.
+trait Label { fn label(x: Self) -> u8 }
+impl Label for [u8; 3] { fn label(x: Self) -> u8 { 1 } }
+pub fn main() -> u8 { let a: [u8; 2] = [1, 2]
+ Label.label(a) }

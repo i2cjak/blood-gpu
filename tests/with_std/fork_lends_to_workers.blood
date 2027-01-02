@@ -1,0 +1,23 @@
+// As in bdu: a struct of locks is lent to a fork, whose workers lend it on, while the caller uses it too.
+struct Prog { files: std.sync.Atomic<u64>, last: std.sync.Mutex<u64> }
+fn work(k: u64, p: Prog) -> u64 {
+    let _ = p.files.fetch_add(k, std.sync.Ordering.AcqRel)
+    std.sync.Mutex.with<u64, ()>(p.last, |mut v: u64| { v += 1u64 })
+    k
+}
+fn step(p: Prog) -> u64 needs { std.tasks.Tasks } {
+    let sum = 0u64
+    scope {
+        let t: std.tasks.Task<Vec<u64>, std.tasks.NoError> = fork { std.tasks.run_workers<u64>(4u64, |k: u64| -> u64 { work(k, p) }) }
+        sum += work(10u64, p)
+        for x in move std.tasks.Task.join_ok<Vec<u64>>(move t) { sum += x }
+    }
+    sum
+}
+fn main() -> u8 {
+    let p = Prog { files: std.sync.Atomic.new<u64>(5u64), last: std.sync.Mutex.new<u64>(0u64) }
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }
+    let t = p.files.load(std.sync.Ordering.Acquire)
+    let Prog { last, .. } = move p
+    (n + t + std.sync.Mutex.into_inner<u64>(move last)).to_u8()
+}

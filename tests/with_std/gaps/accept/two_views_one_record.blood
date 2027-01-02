@@ -1,0 +1,13 @@
+// GAP: two views of one record by name, the first read after the second was made. own refuses it, as older builds do.
+struct R { s: str, n: u64 }
+fn mk(n: u64) -> R { R { s: "x", n: n } }
+fn look(r: R) -> u64 { r.n }
+fn f(c: u64) -> u64 {
+ let r = mk(c)
+ let t = 0u64
+ let v0: view R = r
+ let v1: view R = r
+ t = t + look(v0)
+ t = t + look(v1)
+ t }
+pub fn main() -> u8 { if f(1u64) == 2u64 { 42u8 } else { 1u8 } }

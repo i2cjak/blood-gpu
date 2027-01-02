@@ -1,0 +1,12 @@
+struct N { v: u8 }
+struct P { x: u8, y: u8 }
+struct O { p: P, tag: u8 }
+struct B { s: str, n: u8 }
+struct V { r: view str, n: u8 }
+struct W { p: view P, k: u8 }
+struct G<T> { a: T, b: u8 }
+fn bump(mut n: u8) { n += 3 }
+fn make() -> Vec<u8> { [2u8, 3u8] }
+fn recs() -> Vec<N> { [N { v: 2 }] }
+fn go(p: [P; 1]) -> u8 { for P { x, y } in mut p { x += 10 }; p[0].x }
+pub fn main() -> u8 { go([P { x: 1, y: 2 }]) }

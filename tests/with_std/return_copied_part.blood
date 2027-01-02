@@ -1,0 +1,47 @@
+@derive(Copy)
+struct C { a: u8, b: u8 }
+@derive(Copy)
+enum K { A, B(u8) }
+struct H { p: (u8, u8), c: C, s: str, v: Vec<u8> }
+fn number(x: u8) -> u8 { let w: Vec<u8> = [x]
+ let a = w[..]
+ return a[0] }
+fn tail(x: u8) -> u8 { let w: Vec<u8> = [x, 2]
+ let a = w[..]
+ let b = a[1..]
+ b[0] }
+fn array(x: u8) -> u8 { let w = [x, 2u8]
+ let a = w[..]
+ a[1] }
+fn in_loop(x: u8) -> u8 { for i in 0..2 { let w: Vec<u8> = [x]
+ let a = w[..]
+ return a[0] }
+ 9 }
+fn truth() -> bool { let w: Vec<bool> = [true]
+ let a = w[..]
+ a[0] }
+fn pair(x: u8) -> (u8, u8) { let w: Vec<(u8, u8)> = [(x, 2)]
+ let a = w[..]
+ return a[0] }
+fn record(x: u8) -> C { let w: Vec<C> = [C { a: x, b: 2 }]
+ let a = w[..]
+ return a[0] }
+fn choice(x: u8) -> K { let w: Vec<K> = [.B(x)]
+ let a = w[..]
+ return a[0] }
+fn made(x: u8) -> Vec<H> { [H { p: (x, 1), c: C { a: x, b: 2 }, s: "q", v: [x] }] }
+fn field_pair(x: u8) -> (u8, u8) { let w = made(x)
+ let a = w[..]
+ return a[0].p }
+fn field_record(x: u8) -> C { let w = made(x)
+ let a = w[..]
+ return a[0].c }
+pub fn main() -> u8 {
+ let n = number(1) + tail(1) + array(1) + in_loop(3)
+ if !truth() || n != 8 { return 1 }
+ let p = pair(4)
+ let c = record(5)
+ let k = match choice(6) { .B(x) => x, .A => 0 }
+ let q = field_pair(7)
+ let r = field_record(7)
+ n + p.0 + p.1 + c.a + k + q.0 + q.1 + r.b + 7 }

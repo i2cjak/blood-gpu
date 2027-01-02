@@ -1,0 +1,5 @@
+fn ab<T>(f: fn(u64) -> T) -> T { f(21) }
+service S { fn s() -> u64 }
+layer L: S { fn s() -> u64 { 2 } }
+fn cb(x: u64) -> u64 needs { S } { x * S.s() }
+pub fn main() -> u8 { provide { L } { ab(cb).to_u8() } }

@@ -1,0 +1,17 @@
+// A line break separates type parameters as a comma does, but not behind a bound that goes on.
+struct Pair<A
+    B> { a: A, b: B }
+struct Held<T: std.Copy = u64> { v: T }
+enum Either<A, B = [u64; 3],> { Left(A), Right(B) }
+fn first<A: std.Copy
+    B: std.Copy
+    + std.Eq
+    C>(a: A, b: B, move c: C) -> A { a }
+fn lax<T: ?Discard>(move a: T) -> T { a }
+pub fn main() -> u8 {
+    let p: Pair<u64, u8> = Pair { a: 40, b: 2u8 }
+    let h: Held<u8> = Held { v: p.b }
+    let e: Either<u8, u64> = Either.Left(1u8)
+    let n = match e { .Left(x) => x, .Right(_) => 0u8 }
+    (first(p.a, h.v, 7u64) + lax(1u64)).to_u8() + n
+}

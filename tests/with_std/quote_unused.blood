@@ -1,0 +1,5 @@
+// A program may hold functions that build quotes only a deriver can evaluate, as long as main reaches none of them.
+fn typed(mut b: std.meta.Builder) -> std.meta.Expr { quote { let n: u64 = 1; n } }
+fn through(mut b: std.meta.Builder) -> std.meta.Expr { typed(mut b) }
+fn small(mut b: std.meta.Builder) -> std.meta.Expr { quote { 0u8 } }
+pub fn main() -> u8 { 42 }

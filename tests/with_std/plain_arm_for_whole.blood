@@ -1,0 +1,25 @@
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+struct NN { s: S, k: u8 }
+fn on() -> Option<NN> { .Some(NN { s: mk(), k: 2 }) }
+fn ot() -> Option<(S, u8)> { .Some((mk(), 2)) }
+fn tt() -> ((S, u8), u8) { ((mk(), 2), 3) }
+fn vs() -> Vec<S> { [mk(), mk()] }
+struct V { f: Fd, g: Fd }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 2 } } }
+fn eatn(move n: NN) { eat(move n.s) }
+pub fn main() -> u8 { let v = vs()
+ for s in move v { eat(move s) }
+ 42 }

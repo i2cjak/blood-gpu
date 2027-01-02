@@ -1,0 +1,14 @@
+// The return leaves the closure, not the function.
+extern service Win {
+    @target(os: "windows")
+    priv fn tick(h: u64) -> u32 = "GetTickThing"
+}
+struct Bad { n: u8 }
+fn run(h: u64) -> u8 needs { Win } {
+    if std.os.target() != .Windows {
+        let f: fn(u64) -> u64 = |x: u64| -> u64 { return x }
+        let _ = f(h)
+    }
+    Win.tick(h).to_u8()
+}
+pub fn main() -> u8 { provide { Win } { run(1) } }

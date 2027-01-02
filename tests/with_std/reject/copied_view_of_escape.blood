@@ -1,0 +1,8 @@
+struct Name { v: Vec<u8> }
+@derive(Copy)
+struct L { a: view Name }
+fn f() -> L { let s = Name { v: [21] }
+ let l = L { a: s }
+ let m = l
+ m }
+pub fn main() -> u8 { f().a.v[0] }

@@ -1,0 +1,13 @@
+struct H { s: [u64], n: u64 }
+struct G { s: [u64], t: [u64] }
+fn see(x: Vec<u64>) -> [u64] from { x } { x.view_of() }
+fn mk(x: [u64]) -> H from { x } { H { s: x, n: 0u64 } }
+fn two(x: [u64], y: [u64]) -> G from { x, y } { G { s: x, t: y } }
+pub fn main() -> u8 {
+ let a: Vec<u64> = [1, 40, 2]
+ let b: Vec<u64> = [40, 2]
+ let h = two(b, a)
+ h.s = b[..]
+ a = []
+ (h.t[1] + h.t[2]).to_u8()
+}

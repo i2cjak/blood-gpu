@@ -26,11 +26,15 @@ template<class F> D void references(Job&g,int base,int i,F emit){
  own=own&&p==first&&d.tag!=Enum; // T.name is no path to a declaration
  above=q;last=p;q.add(c,p);p+=2;}}}
 // Fills spans[i]={offset,count} into refs and positions (source bytes) for all items. used must be
-// zero. room of one entry per token always suffices.
-KERNEL void refer(Job g,int base,int2*spans,int*refs,int*positions,int*used,int room){
+// zero. An item takes one entry per token of its own, which leaves gaps but saves reading it twice. Only a function can
+// lie inside another item, so a room of two entries per token always suffices. The items from `derived` on have the text
+// of the type they were derived for. Whatever that names is asked for by the type itself, so they take none.
+KERNEL void refer(Job g,int base,int derived,int2*spans,int*refs,int*positions,int*used,int room){
  INDEX+g.base;if(i>=g.r->nf)return;
- int n=0;references(g,base,i,[&](int,int){n++;});
- int at=n?atomicAdd(used,n):0;
- if(at<0||at>room-n){spans[i]={0,0};g.r->reduce(8,g.t[g.d[i].name].pos);return;}
- spans[i]={at,n};
- references(g,base,i,[&](int j,int x){refs[at]=j;positions[at++]=g.t[x].pos;});}
+ if(i>=derived){spans[i]={0,0};return;}
+ int most=max(g.d[i].end-g.d[i].begin,0),from=most?atomicAdd(used,most):0,at=from;
+ if(at<0||at>room-most){spans[i]={0,0};g.r->reduce(8,g.t[g.d[i].name].pos);return;}
+ references(g,base,i,[&](int j,int x){
+ if(at-from>=most){g.r->reduce(8,g.t[x].pos);return;} // the next entry is another item's
+ refs[at]=j;positions[at++]=g.t[x].pos;});
+ spans[i]={from,at-from};}

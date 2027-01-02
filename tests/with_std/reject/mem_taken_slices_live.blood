@@ -1,0 +1,12 @@
+struct See { t: [u8], n: u64 }
+fn pick<T>(mut p: T, move x: T) -> T { let old = move p
+ p = move x
+ old }
+fn main() -> u8 { let a: Vec<u8> = [42, 2]
+ let b: Vec<u8> = [1]
+ let v: Vec<See> = [See { t: a[..], n: 1 }]
+ let out: u8 = 0
+ for s in mut v { let t = pick<See>(mut s, See { t: b[..], n: 2 })
+  a = [7, 7]
+  out = t.t[0] }
+ out }

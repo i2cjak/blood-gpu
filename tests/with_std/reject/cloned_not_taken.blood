@@ -1,0 +1,6 @@
+// Without `.cloned()` the view of the local list leaves the function.
+fn find(i: u64) -> Option<view str> {
+    let v: Vec<str> = ["abc"]
+    v.get_view(i)
+}
+fn main() -> u8 { match find(0) { .Some(s) => 42, .None => 2 } }

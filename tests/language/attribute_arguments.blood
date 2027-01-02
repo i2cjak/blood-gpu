@@ -1,0 +1,41 @@
+// Every form of an argument that Blood takes before a declaration other than a struct.
+struct P { x: u64 }
+@inline(always,)
+fn a() -> u64 { 1 }
+@inline((always))
+@overflow(wrap)
+@budget(max_steps: 1_000, max_heap_allocs: (5),)
+pub fn b() -> u64 { 2 }
+@budget(
+    max_heap_allocs: 18446744073709551615
+    runtime: false
+)
+fn c() -> u64 { 3 }
+@cold()
+fn d() -> u64 { 4 }
+@budget(runtime: (true), max_heap_allocs: 50)
+fn e() -> u64 { 5 }
+@budget(max_steps: 50)
+const K: u64 = 6
+@budget(max_buffer_copies: 0)
+fn g() -> u64 { 7 }
+service S {
+    @T
+    fn get() -> u64
+}
+layer L: S {
+    @budget(max_steps: 50)
+    fn get() -> u64 { 8 }
+}
+trait T { fn t(x: Self) -> u64 }
+impl T for P {
+    @inline((never))
+    @budget(max_heap_allocs: 50)
+    fn t(x: P) -> u64 { x.x }
+}
+@timeout(ms: 500)
+test "limits" { }
+pub fn main() -> u8 {
+    let s = provide { L } { S.get() }
+    (a() + b() + c() + d() + e() + K + g() + s + P { x: 6 }.t()).to_u8()
+}

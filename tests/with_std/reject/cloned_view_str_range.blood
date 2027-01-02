@@ -1,0 +1,4 @@
+fn find(n: u64) -> Option<str> { let t = "a text that is long enough for the heap $n"
+ let v: Vec<view str> = [t[0..39]]
+ v.get_view(0).cloned() }
+fn main() -> u8 { match find(7) { .Some(s) => (s.len() + 3).to_u8(), .None => 1 } }

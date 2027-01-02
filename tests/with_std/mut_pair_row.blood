@@ -1,0 +1,70 @@
+// Each call gets two `mut` slices, so each could show what the other does. A row of such calls stays small.
+fn mark(at: u64, mut a: [u32], mut b: [u32]) {
+    a[at] = a[at] + 1u32
+    b[at] = a[at] + b[at]
+}
+
+fn run(mut x: Vec<u32>, mut y: Vec<u32>) -> u32 {
+    let a: [u32] = x.slice_mut(0, 48)
+    let b: [u32] = y.slice_mut(0, 48)
+    mark(0u64, mut a, mut b)
+    mark(1u64, mut a, mut b)
+    mark(2u64, mut a, mut b)
+    mark(3u64, mut a, mut b)
+    mark(4u64, mut a, mut b)
+    mark(5u64, mut a, mut b)
+    mark(6u64, mut a, mut b)
+    mark(7u64, mut a, mut b)
+    mark(8u64, mut a, mut b)
+    mark(9u64, mut a, mut b)
+    mark(10u64, mut a, mut b)
+    mark(11u64, mut a, mut b)
+    mark(12u64, mut a, mut b)
+    mark(13u64, mut a, mut b)
+    mark(14u64, mut a, mut b)
+    mark(15u64, mut a, mut b)
+    mark(16u64, mut a, mut b)
+    mark(17u64, mut a, mut b)
+    mark(18u64, mut a, mut b)
+    mark(19u64, mut a, mut b)
+    mark(20u64, mut a, mut b)
+    mark(21u64, mut a, mut b)
+    mark(22u64, mut a, mut b)
+    mark(23u64, mut a, mut b)
+    mark(24u64, mut a, mut b)
+    mark(25u64, mut a, mut b)
+    mark(26u64, mut a, mut b)
+    mark(27u64, mut a, mut b)
+    mark(28u64, mut a, mut b)
+    mark(29u64, mut a, mut b)
+    mark(30u64, mut a, mut b)
+    mark(31u64, mut a, mut b)
+    mark(32u64, mut a, mut b)
+    mark(33u64, mut a, mut b)
+    mark(34u64, mut a, mut b)
+    mark(35u64, mut a, mut b)
+    mark(36u64, mut a, mut b)
+    mark(37u64, mut a, mut b)
+    mark(38u64, mut a, mut b)
+    mark(39u64, mut a, mut b)
+    mark(40u64, mut a, mut b)
+    mark(41u64, mut a, mut b)
+    mark(42u64, mut a, mut b)
+    mark(43u64, mut a, mut b)
+    mark(44u64, mut a, mut b)
+    mark(45u64, mut a, mut b)
+    mark(46u64, mut a, mut b)
+    mark(47u64, mut a, mut b)
+    return b[47] + a[3]
+}
+
+fn main() -> u8 {
+    let x: Vec<u32> = []
+    let y: Vec<u32> = []
+    for i in 0..48 {
+        x.push(3u32)
+        y.push(2u32)
+    }
+    if run(mut x, mut y) != 10u32 { return 1u8 }
+    return 42u8
+}

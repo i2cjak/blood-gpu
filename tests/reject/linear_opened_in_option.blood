@@ -1,0 +1,4 @@
+// A linear record is taken apart inside the payload of an enum, and no other owned part is given away. Blood: linear_not_consumed
+linear struct Held { n: u64 }
+fn mk() -> Option<Held> { .Some(Held { n: 1 }) }
+pub fn main() -> u8 { match move mk() { .Some(Held { .. }) => 42, .None => 1 } }

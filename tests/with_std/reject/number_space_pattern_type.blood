@@ -1,0 +1,2 @@
+pub fn main() -> u8 { let n: u64 = 255
+ match n { u8.MAX => 1, _ => 2 } }

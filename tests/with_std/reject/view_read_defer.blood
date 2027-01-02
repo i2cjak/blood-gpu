@@ -1,0 +1,12 @@
+fn mk() -> Vec<u64> { let r: Vec<u64> = Vec.with_capacity<u64>(1)
+ r.push(7)
+ r }
+fn tot(v: [u64]) -> u64 { v[0] }
+fn eat(move r: Vec<u64>) -> u64 { r.len() }
+fn two(mut r: Vec<u64>, a: u64, b: u64) -> u64 { r.push(a + b)
+ r[1] }
+struct S { v: [u64], n: u64 }
+fn main() -> u8 { let r = mk()
+ let v: [u64] = r.view_of()
+ (two(mut r, { defer r.push(3)
+ 1 }, v.len)).to_u8() }

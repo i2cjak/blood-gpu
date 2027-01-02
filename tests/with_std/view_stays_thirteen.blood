@@ -1,0 +1,9 @@
+struct R { a: Vec<u64>, n: u64 }
+struct H { x: view R, y: view R, n: u64 }
+fn see(r: R) -> view R { r }
+fn mk() -> R { R { a: [1u64], n: 42u64 } }
+fn h2(r: R) -> H { H { x: see(r), y: see(r), n: 0u64 } }
+fn cp<T: std.Copy>(r: T) -> T { r }
+fn thirteen<T: std.Copy>(a: T, b: T, c: T, d: T, e: T, f: T, g: T, h: T, i: T, j: T, k: T, l: T, m: T) -> T { m }
+fn f(s: [u64]) -> [u64] { thirteen<[u64]>(s, s, s, s, s, s, s, s, s, s, s, s, s) }
+pub fn main() -> u8 { let b = mk(); let h = h2(b); let q: Vec<u64> = [42u64]; let w = f(q); (w[0]).to_u8() }

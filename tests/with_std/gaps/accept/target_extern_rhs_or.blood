@@ -1,0 +1,12 @@
+// GAP: The right side of || never runs when the left one holds on Linux. Only && is looked at there.
+extern service Win {
+    @target(os: "windows")
+    fn close_handle(h: u64) -> i32 = "CloseHandle";
+}
+fn f(p: u64) -> u64 needs { Win } {
+    if std.os.target_os() != 2u8 || Win.close_handle(p) == 0 { return 42 }
+    1
+}
+pub fn main() -> u8 {
+    provide { Win } { f(0).to_u8() }
+}

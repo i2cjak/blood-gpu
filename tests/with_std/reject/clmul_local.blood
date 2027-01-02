@@ -1,0 +1,2 @@
+fn local_mul(a: u64, b: u64) -> u64 = @intrinsic("clmul_u64");
+fn main() -> u8 { local_mul(3, 5).to_u8() }

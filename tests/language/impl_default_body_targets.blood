@@ -1,0 +1,4 @@
+trait D { fn one(a: Self) -> u64; fn two(a: Self) -> u64 { a.one() + 1 } }
+impl D for Option<u8> { fn one(_a: Self) -> u64 { 1u64 } }
+impl D for Option<u64> { fn one(_a: Self) -> u64 { 2u64 } }
+pub fn main() -> u8 { (Option.Some(1u8).two() + Option.Some(1u64).two() * 10).to_u8() }

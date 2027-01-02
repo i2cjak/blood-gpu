@@ -1,0 +1,65 @@
+linear struct Guard { armed: u8 }
+struct P { guard: Guard, x: u64 }
+fn Guard.done(move g: Guard) { let Guard { armed: _ } = g }
+fn off(move p: P) -> u64 { let P { guard, x } = p
+    guard.done()
+    x }
+fn read(n: u64) -> Option<P> { if n == 0 { return .None }
+    .Some(P { guard: Guard { armed: 1 }, x: n }) }
+struct Bad { n: u64 }
+enum E { One(P), No }
+struct G<T> { guard: Guard, v: T }
+fn wrap(n: u64) -> E { match read(n) { .Some(v) => E.One(move v), .None => E.No } }
+fn make<T>(n: u64, move v: T) -> Option<G<T>> { if n == 0 { return .None }
+    .Some(G { guard: Guard { armed: 1 }, v: move v }) }
+fn wipe(mut b: [u8]) { std.mem.volatile_zero(mut b) }
+fn call(n: u64) -> u64 { let q: P = match read(n) {
+        .Some(value) => value
+        .None => return 7
+    }
+    off(move q) }
+fn local(n: u64) -> u64 { let o = read(n)
+    let q: P = match o {
+        .Some(value) => value
+        .None => return 7
+    }
+    off(move q) }
+fn either(n: u64) -> u64 { let q: P = match read(n) {
+        .Some(value) => if n > 5 { value } else { value }
+        .None => return 7
+    }
+    off(move q) }
+fn payload(n: u64) -> u64 { let q: P = match wrap(n) {
+        .One(value) => value
+        .No => return 7
+    }
+    off(move q) }
+fn generic(n: u64) -> u64 { let q = match make<u64>(n, n) {
+        .Some(value) => value
+        .None => return 7
+    }
+    let G { guard, v } = q
+    guard.done()
+    v }
+// As in pkg/tls/ecdsa.blood: the error path wipes what the caller lent.
+fn into(n: u64, mut out: [u8]) -> u64 fails { Bad } { let q: P = match read(n) {
+        .Some(value) => value
+        .None => {
+            wipe(mut out)
+            fail Bad { n: 7 }
+        }
+    }
+    off(move q) }
+fn wiped(n: u64) -> u64 { let b: [u8; 4] = [9; 4]
+    let r = try { into(n, mut b)? } catch { Bad { n } => n }
+    for x in b { if (x == 0) != (n == 0) { return 1 } }
+    r }
+pub fn main() -> u8 { let n = 42u64.black_box()
+    let z = 0u64.black_box()
+    if call(n) != 42 || call(z) != 7 { return 1 }
+    if local(n) != 42 || local(z) != 7 { return 2 }
+    if either(n) != 42 || either(z) != 7 { return 3 }
+    if payload(n) != 42 || payload(z) != 7 { return 4 }
+    if generic(n) != 42 || generic(z) != 7 { return 5 }
+    if wiped(n) != 42 || wiped(z) != 7 { return 6 }
+    42 }

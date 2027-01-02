@@ -1,0 +1,39 @@
+// The numbers, texts and words that the attributes of a test and a prop take, at their limits, and what an attribute
+// may name. A service and its operations may name a declaration of any kind, with any arguments.
+@timeout(ms: (5))
+@tag("a-_9", "-")
+@tag("a")
+test "both tags" { }
+@timeout(secs: 18_446_744_073_709_551,)
+@skip(("a"),)
+test "longest" { }
+@timeout(ms: 18446744073709551615)
+@skip(r"a")
+@tag("a"
+    "b")
+test "longest in ms" { }
+@timeout(ms: 05)
+@skip("$$x costs $5")
+test "zero in front" { }
+@seed((18446744073709551615))
+@trials((1_000_000))
+prop "most"(x: u64) { assert x == x }
+@seed(0)
+@trials(1)
+prop "least"(x: u64) { assert x == x }
+struct Lab { n: u64 = 0 }
+@Lab(n: r"a $x")
+struct S { @S.T x: u64 }
+struct S.T { }
+enum Kind { A }
+const Limit: u64 = 1
+fn free() { }
+@Lab(n: 5)
+@Kind
+@Limit(5)
+service V {
+    @free
+    @Lab
+    fn a() -> u64
+}
+pub fn main() -> u8 { 42 }

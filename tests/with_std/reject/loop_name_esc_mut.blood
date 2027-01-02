@@ -1,0 +1,8 @@
+struct R { s: [u8], n: u8 }
+fn tk<T>(mut l: Vec<T>) -> Option<T> { try { .Some(l.pop()?) } catch { std.NotFound {} => .None } }
+fn f() -> Option<R> { let b: Vec<u8> = [42u8]
+ let ls: Vec<Vec<R>> = [[R { s: b[..], n: 1 }]]
+ for l in mut ls { let c = tk(mut l)
+ return move c }
+ .None }
+fn main() -> u8 { match f() { .Some(r) => r.s[0], .None => 1u8 } }

@@ -1,0 +1,8 @@
+struct L { a: view str, k: u8 }
+fn wrap(s: str) -> L { L { a: s, k: 2 } }
+pub fn main() -> u8 { let n = 0u8
+ for i in 0..2 { let s: str = "ab".clone()
+  let out: Vec<L> = []
+  out.push(wrap(s))
+  n += out[0].a.len().to_u8() }
+ n + 38 }

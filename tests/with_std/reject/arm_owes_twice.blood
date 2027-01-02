@@ -1,0 +1,15 @@
+linear struct Guard { armed: u8 }
+struct P { guard: Guard, x: u64 }
+fn Guard.done(move g: Guard) { let Guard { armed: _ } = g }
+fn off(move p: P) -> u64 { let P { guard, x } = p
+    guard.done()
+    x }
+fn read(n: u64) -> Option<P> { if n == 0 { return .None }
+    .Some(P { guard: Guard { armed: 1 }, x: n }) }
+fn f(n: u64) -> u64 { let q: P = match read(n) {
+        .Some(value) => value
+        .None => return 7
+    }
+    let a = off(move q)
+    a + off(move q) - n }
+pub fn main() -> u8 { if f(42u64.black_box()) == 42 { 42 } else { 1 } }

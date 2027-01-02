@@ -1,0 +1,8 @@
+struct R { a: Vec<u64>, n: u64 }
+fn mk(n: u64) -> R { R { a: [n], n } }
+fn g(move l: Vec<Option<R>>) -> Vec<R> { let out: Vec<R> = []
+ for c in mut l { let t = std.mem.replace(mut c, .None)
+ out.push(match move t { .Some(v) => move v, .None => mk(0u64) }) }
+ out }
+pub fn main() -> u8 { let o = g([.Some(mk(40u64)), .None, .Some(mk(2u64))])
+ (o[0].n + o[1].n + o[2].n).to_u8() }

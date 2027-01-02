@@ -1,0 +1,8 @@
+// want 42
+struct Own { a: str, n: u64 }
+fn at<K, V>(m: [V], k: K) -> view V from { m } { let _ = k
+ m[0] }
+fn f(xs: [Own]) -> view Own from { xs } { let key: str = "local key that is long enough for the heap"
+ at(xs, key) }
+pub fn main() -> u8 { let xs: Vec<Own> = [Own { a: "x", n: 42 }]
+ f(xs).n.to_u8() }

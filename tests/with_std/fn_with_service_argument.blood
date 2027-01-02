@@ -1,0 +1,39 @@
+// A function that needs services goes straight into a call. It keeps the providers of that place.
+service S { fn s() -> u64 }
+service T { fn t() -> u64 }
+layer Two: S { fn s() -> u64 { 2 } }
+layer Nine: S { fn s() -> u64 { 9 } }
+layer Held(n: u64): T { fn t() -> u64 { n } }
+struct Cell { n: u64 }
+fn twice(x: u64) -> u64 needs { S } { x * S.s() }
+fn both(x: u64) -> u64 needs { S, T } { x * S.s() + T.t() }
+fn change(mut c: Cell) needs { S } { c.n = c.n * S.s() }
+fn checked(x: u64) -> u64 needs { S } fails { NotFound } {
+    if x == 0 { fail NotFound {} }
+    x * S.s()
+}
+fn apply(f: |u64| -> u64, x: u64) -> u64 { f(x) }
+fn hidden(f: |u64| -> u64) -> u64 { provide { Nine } { f(21) + S.s() } }
+fn lend(f: |mut Cell|) -> u64 { let c = Cell { n: 21 }
+    f(mut c)
+    f(mut c)
+    c.n }
+fn risky(f: |u64| -> u64 fails E, x: u64) -> u64 fails E { f(x)? }
+fn inner() -> u64 needs { S } { apply(twice, 4) }
+@inline
+fn spliced(f: |u64| -> u64) -> u64 { f(11) }
+pub fn main() -> u8 {
+    provide { Two, Held(20) } {
+        if apply(twice, 21) != 42 { return 1 }
+        if apply(both, 11) != 42 { return 2 }
+        if hidden(twice) != 51 { return 3 }
+        if lend(change) != 84 { return 4 }
+        if inner() != 8 { return 5 }
+        if spliced(twice) != 22 { return 6 }
+        if apply({ x => apply(twice, x) + x }, 3) != 9 { return 7 }
+        let good = try { risky(checked, 4)? } catch { _ => 0 }
+        let bad = try { risky(checked, 0)? } catch { _ => 1 }
+        if good != 8 || bad != 1 { return 8 }
+        42
+    }
+}

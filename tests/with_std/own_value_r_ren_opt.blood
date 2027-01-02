@@ -1,0 +1,12 @@
+struct H { s: [u8], n: u64 }
+struct D { s: [u8], t: [u8] }
+struct N { h: H, n: u64 }
+struct V { s: [u8], v: Vec<u8> }
+struct G<T> { s: [u8], v: Vec<T> }
+fn mk(b: [u8]) -> H from { b } { H { s: b, n: 1 } }
+fn wrap(h: H) -> H from { h } { H { s: h.s, n: 2 } }
+fn mv(b: [u8]) -> V from { b } { V { s: b, v: [40u8, 2u8] } }
+fn gen<T>(b: [u8], move v: Vec<T>) -> G<T> from { b } { G<T> { s: b, v: move v } }
+fn tl() -> Vec<u8> { [1u8, 1u8] }
+fn g(b: [u8], c: bool) -> Option<[u8]> from { b } { let a = tl(); let h: Option<[u8]> = .Some(a[..]); h = .Some(b); h }
+pub fn main() -> u8 { let v: Vec<u8> = [40u8, 2u8]; let h = g(v[..], false); match h { .Some(x) => x[0] + 2, .None => 1 } }

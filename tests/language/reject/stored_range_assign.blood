@@ -1,0 +1,6 @@
+pub fn main() -> u8 {
+    let r = 0..4
+    let sum = 0u64
+    for i in r { i = i + 5; sum += i }
+    sum.to_u8()
+}

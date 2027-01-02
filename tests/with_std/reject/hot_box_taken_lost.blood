@@ -1,0 +1,6 @@
+// What box_take hands out is still linear: it must go back into the box or be closed.
+fn look(h: u64) -> u64 {
+    let d: std.sys.ReadPipeChild = std.hot.box_take<std.sys.ReadPipeChild>(h)
+    1
+}
+pub fn main() -> u8 { if std.os.target_os() == 7u8 { look(0).to_u8() } else { 42 } }

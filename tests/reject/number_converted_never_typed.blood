@@ -1,0 +1,9 @@
+// No use tells its type.
+fn by(x: u8) -> u8 { x }
+fn wd(x: u16) -> u16 { x }
+fn run(c: bool) -> u8 {
+    let p = if c { 7 } else { 1 }
+    let w: u8 = p.to_u8()
+    w
+}
+pub fn main() -> u8 { run(true) }

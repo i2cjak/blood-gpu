@@ -1,0 +1,11 @@
+struct F { a: Vec<u8>, b: Vec<u8> }
+fn slab(f: F, i: u64) -> Option<[u8]> { if i == 0 { .Some(f.a) } else if i == 1 { .Some(f.b) } else { .None } }
+fn head(f: F, i: u64, n: u64, mut out: Vec<u8>) { out.push((i + n).to_u8()) }
+fn F.seg(f: F, i: u64, mut h: Vec<u8>) -> Option<[u8]> from { f } { h.clear(); let s = slab(f, i)?; head(f, i, s.len(), mut h); .Some(s) }
+fn size(f: F) -> Option<u64> { let h: Vec<u8> = []
+ let .Some(s0) = f.seg(0, mut h) else { return .None }
+ let n = 0u64.saturating_add(h.len()).saturating_add(s0.len())
+ let i = 1u64
+ while f.seg(i, mut h) is .Some(s) { n += h.len() + s.len(); i += 1 }
+ .Some(n) }
+pub fn main() -> u8 { if size(F { a: [1, 2], b: [3] }) == .Some(5) { 42 } else { 1 } }

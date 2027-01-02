@@ -1,0 +1,1 @@
+pub fn main() -> u8 { if i32.MIN < 0 && i64.MAX > 0 { 42 } else { 1 } }

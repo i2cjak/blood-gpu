@@ -1,0 +1,3 @@
+struct S { v: Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<u64>>>>>>>>>>>>>>>>>>>>>>>>>>, n: u64 }
+fn make(r: Vec<u64>) -> S { S { v: .None, n: r.len() } }
+pub fn main() -> u8 { let r: Vec<u64> = [1u64]; let t = make(r); r.push(2u64); (t.n + 41u64).to_u8() }

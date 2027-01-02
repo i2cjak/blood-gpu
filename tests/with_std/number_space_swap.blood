@@ -1,0 +1,1 @@
+pub fn main() -> u8 { if u32.swap_bytes(0x01000000u32) == 1 { 42 } else { 1 } }

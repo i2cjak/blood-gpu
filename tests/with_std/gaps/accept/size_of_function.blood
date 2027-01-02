@@ -1,0 +1,4 @@
+// The size of a type that holds a function value. Blood says 24; using such an enum works here as well.
+pub enum Held { A(fn(u64) -> u64), N }
+pub fn main() -> u8 { if std.mem.size_of<Held>() != 24 { return 1 }
+    42 }

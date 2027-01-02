@@ -1,0 +1,10 @@
+// As quote_block_let, with a function between main and the one that holds the quote.
+fn typed(mut b: std.meta.Builder) -> std.meta.Expr { quote { let n: u64 = 1; n } }
+fn through(mut b: std.meta.Builder) -> std.meta.Expr { typed(mut b) }
+pub fn main() -> u8 {
+    let d = std.meta.Def { id: 7 }
+    let b = std.meta.builder(std.meta.Schema { target: d, trait_def: d, defs: [], types: [], implemented: [], uses: [] })
+    let e = through(mut b)
+    if e.id >= b.exprs.len() { return 1 }
+    42
+}

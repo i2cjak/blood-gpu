@@ -1,0 +1,16 @@
+fn idt<T>(move r: T) -> T { move r }
+fn first<T, U>(move x: T, move y: U) -> T { let _ = move y; move x }
+fn see(s: str) -> view str { s }
+struct R { a: Vec<u64>, n: u64 }
+fn sr(r: R) -> view R { r }
+struct A { s: [u64] }
+fn pack(d: [u64]) -> A { A { s: d } }
+fn mk(n: u64) -> Vec<u64> { [n] }
+fn cp<T: std.Copy>(r: T) -> T { r }
+fn cl<T: std.Clone>(r: T) -> T { r.clone() }
+fn fst<T: std.Copy>(r: Vec<T>) -> T { r[0] }
+struct G<T> { x: T, n: u64 }
+fn gx<T: std.Copy>(r: G<T>) -> T { r.x }
+fn wrapc<T: std.Copy>(r: T) -> G<T> { G { x: r, n: 42u64 } }
+fn firstb<T>(move x: T, y: Vec<u8>) -> T { move x }
+fn main() -> u8 { let a = R { a: [1u64], n: 42u64 }; let b = a.a.clone(); let r = cl<Vec<u64>>(a.a); a.a.clear(); (r[0] + 41u64).to_u8() }

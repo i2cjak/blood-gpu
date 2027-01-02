@@ -1,0 +1,8 @@
+struct R { a: Vec<u64>, n: u64 }
+struct P { n: u64, k: u64 }
+fn see(r: R) -> view R { r }
+fn vs(r: Vec<u64>) -> [u64] { r[0..1] }
+fn first<T: std.Copy>(r: [T]) -> T { r[0] }
+fn list<T: std.Clone>(r: [T]) -> Vec<T> { r.to_vec() }
+fn len<T>(r: [T]) -> Option<u64> { .Some(r.len()) }
+pub fn main() -> u8 { let s: Vec<u64> = [42u64, 2u64, 3u64]; let v: Vec<R> = [R { a: [1u64], n: 42u64 }]; let t = v[0..1].to_vec(); v.clear(); t[0].n.to_u8() }

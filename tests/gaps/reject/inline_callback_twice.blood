@@ -1,0 +1,6 @@
+// GAP: a closure parameter used at two places of an @inline function. Blood: block_expand, here it runs twice
+@inline
+fn lock(a: u64, body: |u64| -> u64) -> u64 { let s = body(a)
+    s + body(a) }
+fn send(a: u64, move val: str) -> u64 { lock(a, { q => val.len() }) }
+pub fn main() -> u8 { (send(3, "a") * 21).to_u8() }

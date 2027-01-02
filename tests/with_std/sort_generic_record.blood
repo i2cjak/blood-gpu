@@ -1,0 +1,23 @@
+// sort_unstable asks which type it sorts. Here that is a record with a type parameter of the caller.
+struct Keyed<K> { key: K, at: u64 }
+impl<K: std.Eq> std.Eq for Keyed<K> { fn eq(a: Self, b: Self) -> bool { a.key == b.key } }
+impl<K: std.Ord> std.Ord for Keyed<K> {
+    fn cmp(a: Self, b: Self) -> std.Ordering { std.Ord.cmp(a.key, b.key) }
+    fn unordered(a: Self) -> bool { std.Ord.unordered(a.key) }
+}
+fn order<K: std.Ord + std.Copy>(xs: [K]) -> Vec<u64> {
+    let v: Vec<Keyed<K>> = Vec.new<Keyed<K>>()
+    for i in 0u64..xs.len { v.push(Keyed<K> { key: xs[i], at: i }) }
+    v.sort_unstable()
+    let out: Vec<u64> = Vec.new<u64>()
+    for i in 0u64..v.len() { out.push(v[i].at) }
+    out
+}
+fn outer<K: std.Ord + std.Copy>(xs: [K]) -> Vec<u64> { order<K>(xs) }
+pub fn main() -> u8 {
+    let a = outer<i32>([5, 9, 2])
+    if a[0] != 2u64 || a[1] != 0u64 || a[2] != 1u64 { return 1u8; }
+    let b = outer<u8>([20, 30, 10, 40])
+    if b[0] != 2u64 || b[1] != 0u64 || b[2] != 1u64 || b[3] != 3u64 { return 2u8; }
+    42u8
+}

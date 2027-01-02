@@ -1,0 +1,12 @@
+// Blood returns 42. The loops run over a slice of the list, and the second one stores what the list shows by then.
+struct H { s: [u8], n: u8 }
+pub fn main() -> u8 {
+    let q: Vec<u8> = [42, 1]
+    let p: Vec<u8> = [7]
+    let l: Vec<H> = []
+    l.push(H { s: p[..], n: 1 })
+    let v = l.view_of_mut()
+    for h in mut v { h.s = q[0..] }
+    for h in mut v { h.s = q[0..] }
+    l[0].s[0]
+}

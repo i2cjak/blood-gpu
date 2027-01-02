@@ -1,0 +1,16 @@
+struct R { a: Vec<u64>, n: u64 }
+struct H { b: [u8], n: u64 }
+struct W { x: view R, n: u64 }
+struct B { b: view [u8], n: u64 }
+fn see(r: R) -> view R { r }
+fn mk() -> R { R { a: [1u64], n: 42u64 } }
+fn hh2(mut h: H, mut g: H) { h.b = g.b }
+fn ww(mut h: W, mut g: W) { h.n = g.n }
+fn bb(mut h: B, mut g: B) { h.n = g.n }
+fn vs(mut h: Vec<[u8]>, mut g: Vec<[u8]>) { let n = h.len() }
+fn mh(mut h: H, move g: H) { h.n = g.n }
+fn mh2(mut h: H, move g: H) { h.b = g.b }
+fn hm(move g: H, mut h: H) { h.n = g.n }
+fn hw(mut h: W, mut g: Vec<view R>) { let n = g.len() }
+fn wv(mut h: Vec<view R>, mut g: W) { let n = g.n }
+pub fn main() -> u8 { let c: Vec<u8> = [42u8]; let b: Vec<u8> = [7u8]; let h = H { b: c[..], n: 0u64 }; let g = H { b: b[..], n: 1u64 }; hh2(mut h, mut g); b[0] = 9u8; h.b[0] }

@@ -1,0 +1,10 @@
+// Only a number beside the view is read while its owner lives. Blood refuses it all the same.
+struct L { a: view R, k: u64 }
+struct R { v: Vec<u64>, n: u64 }
+fn mk(n: u64) -> R { R { v: [n], n } }
+pub fn main() -> u8 { let q = mk(1u64)
+ let out: L = L { a: q, k: 42 }
+ let r = out.k
+ for i in 0u64..2u64 { let s = mk(i)
+ out = L { a: s, k: 1 } }
+ r.to_u8() }

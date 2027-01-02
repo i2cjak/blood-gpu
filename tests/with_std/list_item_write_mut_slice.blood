@@ -1,0 +1,11 @@
+// Blood returns 42. The list shows a slice that may be written, so an item of it may write it too.
+struct H { s: [u8], n: u8 }
+fn fill(mut q: [u8]) {
+    let l: Vec<H> = [H { s: q, n: 0 }]
+    for h in mut l { h.s[0] = 42 }
+}
+pub fn main() -> u8 {
+    let q: [u8; 2] = [41, 1]
+    fill(mut q)
+    q[0]
+}

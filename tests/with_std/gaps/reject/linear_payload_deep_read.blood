@@ -1,0 +1,9 @@
+// GAP: a linear record in a struct inside the payload of an enum is opened while the other owned part is only read. Blood: linear_not_consumed
+linear struct Held { n: u8 }
+fn mk() -> Held { Held { n: 42 } }
+fn end(move h: Held) -> u8 { let Held { n } = h; n }
+struct Pv { a: Held, v: Vec<u8> }
+fn eat(move v: Vec<u8>) -> u8 { v[0] }
+fn oo() -> Option<Pv> { .Some(Pv { a: mk(), v: [1] }) }
+pub fn main() -> u8 { match move oo() { .Some(Pv { a: Held { n }, v }) => n + v[0] - 1, .None => 1 } }
+

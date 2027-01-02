@@ -1,0 +1,14 @@
+// As with_std/loop_view_pattern_behind_and, but v itself is read after the change.
+struct G { d: Option<str>, has: bool }
+fn main() -> u8 {
+    let g: Vec<G> = [G { d: .Some("x"), has: true }]
+    let n: u8 = 40
+    for i in 0..2 {
+        let m: Option<str> = .Some("y")
+        let v: G = g[0]
+        if v.d is .Some(f) && m is .Some(q) && f != q { n += 0 }
+        if m is .None { g[0].has = false }
+        if v.has { n += 1 }
+    }
+    n
+}

@@ -1,0 +1,4 @@
+@skip("a")
+@skip("b")
+test "a" { }
+pub fn main() -> u8 { 42 }

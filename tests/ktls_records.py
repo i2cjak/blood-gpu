@@ -87,8 +87,6 @@ if __name__ == '__main__':
         output = Path(folder) / 'program'
         if sys.argv[1] == '--blood':
             V.package(Path(folder), {'main.blood': SOURCE.read_bytes()})
-            package = Path(folder) / 'package.blood'
-            package.write_text(package.read_text().replace('Package {', 'Package { ffi: Ffi {},', 1))
             for mode, name in (('dev', 'cpu_dev'), ('release', 'cpu_release')):
                 built = V.run(V.oracle(db=f'store_{mode}', mode=mode), folder, False)
                 assert not built.returncode, built.stderr.decode(errors='replace')

@@ -1,0 +1,9 @@
+struct R { a: Vec<u64>, n: u64 }
+fn mk(n: u64) -> R { R { a: [n], n } }
+struct P { r: Option<R>, k: u64 }
+fn g(mut p: P) -> u64 { let o: Option<R> = std.mem.replace(mut p.r, .None)
+ let .Some(r) = move o else { return 0 }
+ p.k = 1u64
+ r.n + p.k }
+pub fn main() -> u8 { let p = P { r: .Some(mk(41u64)), k: 0 }
+ g(mut p).to_u8() }

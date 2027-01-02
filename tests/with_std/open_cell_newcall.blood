@@ -1,0 +1,5 @@
+// A type around a type parameter whose layout is only known at the caller: the channel gets a cell of one word (pkg/cache/loading.blood).
+fn make<V: std.Portable + std.Shareable, E: std.Portable>() -> std.sync.Channel<std.Result<std.sync.Shared<V>, E>> {
+    std.sync.Channel.new<std.Result<std.sync.Shared<V>, E>>(1)
+}
+pub fn main() -> u8 { let c = make<u64, str>(); std.sync.Channel.close_drain(move c, { move r => match move r { .Ok(v) => { std.sync.Shared.release(move v) }, .Err(_) => {} } }); 42 }

@@ -1,0 +1,2 @@
+struct A { @align(3) a: u8 }
+fn main() -> u8 { 42 }

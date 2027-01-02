@@ -1,0 +1,17 @@
+// A worker reads plain owners of the caller: a Vec, arrays and text in structs and tuples.
+struct In { a: [u64; 2], s: str }
+struct Box<T> { a: (u64, In), v: Vec<T>, o: Option<str>, t: std.sync.Atomic<u64> }
+fn step(p: Box<str>) -> u64 needs { std.tasks.Tasks } {
+    let r = 0u64
+    scope {
+        let t: std.tasks.Task<u64, std.tasks.NoError> = fork { p.v[1].len() + p.a.1.a[1] + p.a.0 + p.v.len() + p.a.1.s.len() + p.t.load(std.sync.Ordering.Acquire) + 2u64 }
+        r = std.tasks.Task.join_ok<u64>(move t)
+    }
+    r
+}
+fn main() -> u8 {
+    let p: Box<str> = Box<str> { a: (1u64, In { a: [4u64, 5u64], s: "ab" }), v: ["x", "yz"], o: .Some("q"), t: std.sync.Atomic.new<u64>(28u64) }
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }
+    
+    n.to_u8()
+}

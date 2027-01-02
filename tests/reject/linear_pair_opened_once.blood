@@ -1,0 +1,9 @@
+// No enum stands above the struct: a linear record in it is not opened. Blood: linear_not_consumed
+linear struct Held { n: u8 }
+fn mk() -> Held { Held { n: 42 } }
+fn end(move h: Held) -> u8 { let Held { n } = h; n }
+struct Pr { a: Held, b: Held }
+fn o() -> Pr { Pr { a: mk(), b: mk() } }
+fn oo() -> Option<Pr> { .Some(o()) }
+pub fn main() -> u8 { let Pr { a: Held { n }, b } = o(); n + end(move b) - 42 }
+

@@ -1,0 +1,7 @@
+// The same signature, but only a number is stored.
+struct R { a: Vec<u64>, n: u64 }
+struct H { b: [u8], n: u64 }
+struct W { x: view R, n: u64 }
+struct B { b: view [u8], n: u64 }
+fn mh(mut h: H, move g: H) { h.n = g.n }
+fn main() -> u8 { let c: Vec<u8> = [42u8]; let b: Vec<u8> = [7u8]; let h = H { b: c[..], n: 0u64 }; let g = H { b: b[..], n: 1u64 }; mh(mut h, move g); b[0] = 9u8; h.b[0] }

@@ -1,0 +1,8 @@
+linear struct Held { n: u8 }
+fn mk() -> Held { Held { n: 42 } }
+fn end(move h: Held) -> u8 { let Held { n } = h; n }
+linear struct Bo<T> { v: T }
+enum In { A(Bo<u8>), B }
+fn o() -> In { .A(Bo { v: 42u8 }) }
+pub fn main() -> u8 { match move o() { .A(Bo { v }) => v, .B => 2 } }
+

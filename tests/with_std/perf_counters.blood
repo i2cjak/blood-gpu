@@ -1,0 +1,44 @@
+// The values differ from Blood's, see docs/parity.md. What they have to do is the same.
+fn fill(n: u64) -> Vec<u64> {
+    let v: Vec<u64> = Vec.new()
+    for i in 0u64..n { v.push(i) }
+    v
+}
+// Nothing that it makes is left when it returns, but it counts.
+fn sum(n: u64) -> u64 {
+    let v = fill(n)
+    let s = 0u64
+    for x in v { s = s + x }
+    s
+}
+pub fn main() -> u8 {
+    let t = std.perf.now_ns()
+    let a = std.perf.heap_allocs()
+    let b = std.perf.heap_bytes()
+    let c = std.perf.buffer_copies()
+    if a > 1000 || b > 100000000 { return 1 }
+    let v = fill(100)
+    let a1 = std.perf.heap_allocs()
+    let b1 = std.perf.heap_bytes()
+    if a1 <= a || b1 < b + 800 { return 2 }
+    let w = v.clone()
+    if std.perf.buffer_copies() <= c || std.perf.heap_bytes() < b1 + 800 { return 3 }
+    if w[99] + v[1] != 100 { return 4 }
+    let a2 = std.perf.heap_allocs()
+    let b2 = std.perf.heap_bytes()
+    let s = 0u64
+    for _ in 0u64..1000u64 { s = s + sum(200) }
+    if s != 19900000 { return 5 }
+    if std.perf.heap_allocs() < a2 + 1000 { return 6 }
+    if std.perf.heap_bytes() < b2 + 1600000 { return 7 }
+    let text = "n"
+    for i in 0u64..50u64 { text = "${text}${i}" }
+    if text.len != 91 || std.perf.heap_allocs() < a2 + 1050 { return 8 }
+    let span = std.perf.Span.begin()
+    let x = fill(64)
+    let d = span.end()
+    if x.len() != 64 || d.allocs == 0 || d.heap_bytes < 512 { return 9 }
+    if std.perf.thread_id() == 0 || std.perf.thread_id() != std.perf.thread_id() { return 10 }
+    if std.perf.steps() != 0 || t == 0 || std.perf.now_ns() < t { return 11 }
+    42
+}

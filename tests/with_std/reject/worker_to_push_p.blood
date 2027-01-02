@@ -1,0 +1,10 @@
+// The body of with_timeout may not push to a list of the caller.
+fn step(n: u64) -> u64 needs { std.tasks.Tasks } {
+    let a: Vec<u64> = []
+    let r = try { with_timeout(std.time.seconds(1)) { a.push(n)
+        1u64 } } catch { std.tasks.Timeout { .. } => 0u64 }
+    r + a.len() + n
+}
+pub fn main() -> u8 {
+    provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(41) }.to_u8()
+}

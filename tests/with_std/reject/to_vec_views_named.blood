@@ -1,0 +1,10 @@
+// As to_vec_views, with a name for every step.
+
+fn find(i: u64) -> Vec<view str> { let t: str = "a text that is long enough for the heap"
+ let v: Vec<view str> = [t]
+ let h = v.view_of()
+ let g = h[i..1]
+ let out = g.to_vec()
+ out }
+fn main() -> u8 { let r = find(0u64)
+ if r.len() == 1 && r[0].len() > 30u64 { 42 } else { 1 } }

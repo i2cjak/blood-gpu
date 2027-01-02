@@ -1,0 +1,6 @@
+@derive(nope.Default)
+struct Pair { a: u8, b: u8 }
+fn main() -> u8 {
+    let p = Pair { a: 20u8, b: 22u8 }
+    p.a + p.b
+}

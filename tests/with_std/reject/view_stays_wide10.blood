@@ -1,0 +1,117 @@
+struct R { a: Vec<u64>, n: u64 }
+struct W { x: view R, n: u64 }
+fn see(r: R) -> view R { r }
+fn mk() -> R { R { a: [1u64], n: 42u64 } }
+struct D0_0 { v: u64 }
+struct D0_1 { v: u64 }
+struct D0_2 { v: u64 }
+struct D0_3 { v: u64 }
+struct D0_4 { v: u64 }
+struct D0_5 { v: u64 }
+struct D0_6 { v: u64 }
+struct D0_7 { v: u64 }
+struct D0_8 { v: u64 }
+struct D0_9 { v: u64 }
+struct T0 { p0: D0_0, p1: D0_1, p2: D0_2, p3: D0_3, p4: D0_4, p5: D0_5, p6: D0_6, p7: D0_7, p8: D0_8, p9: D0_9 }
+struct D1_0 { v: u64 }
+struct D1_1 { v: u64 }
+struct D1_2 { v: u64 }
+struct D1_3 { v: u64 }
+struct D1_4 { v: u64 }
+struct D1_5 { v: u64 }
+struct D1_6 { v: u64 }
+struct D1_7 { v: u64 }
+struct D1_8 { v: u64 }
+struct D1_9 { v: u64 }
+struct T1 { p0: D1_0, p1: D1_1, p2: D1_2, p3: D1_3, p4: D1_4, p5: D1_5, p6: D1_6, p7: D1_7, p8: D1_8, p9: D1_9 }
+struct D2_0 { v: u64 }
+struct D2_1 { v: u64 }
+struct D2_2 { v: u64 }
+struct D2_3 { v: u64 }
+struct D2_4 { v: u64 }
+struct D2_5 { v: u64 }
+struct D2_6 { v: u64 }
+struct D2_7 { v: u64 }
+struct D2_8 { v: u64 }
+struct D2_9 { v: u64 }
+struct T2 { p0: D2_0, p1: D2_1, p2: D2_2, p3: D2_3, p4: D2_4, p5: D2_5, p6: D2_6, p7: D2_7, p8: D2_8, p9: D2_9 }
+struct D3_0 { v: u64 }
+struct D3_1 { v: u64 }
+struct D3_2 { v: u64 }
+struct D3_3 { v: u64 }
+struct D3_4 { v: u64 }
+struct D3_5 { v: u64 }
+struct D3_6 { v: u64 }
+struct D3_7 { v: u64 }
+struct D3_8 { v: u64 }
+struct D3_9 { v: u64 }
+struct T3 { p0: D3_0, p1: D3_1, p2: D3_2, p3: D3_3, p4: D3_4, p5: D3_5, p6: D3_6, p7: D3_7, p8: D3_8, p9: D3_9 }
+struct D4_0 { v: u64 }
+struct D4_1 { v: u64 }
+struct D4_2 { v: u64 }
+struct D4_3 { v: u64 }
+struct D4_4 { v: u64 }
+struct D4_5 { v: u64 }
+struct D4_6 { v: u64 }
+struct D4_7 { v: u64 }
+struct D4_8 { v: u64 }
+struct D4_9 { v: u64 }
+struct T4 { p0: D4_0, p1: D4_1, p2: D4_2, p3: D4_3, p4: D4_4, p5: D4_5, p6: D4_6, p7: D4_7, p8: D4_8, p9: D4_9 }
+struct D5_0 { v: u64 }
+struct D5_1 { v: u64 }
+struct D5_2 { v: u64 }
+struct D5_3 { v: u64 }
+struct D5_4 { v: u64 }
+struct D5_5 { v: u64 }
+struct D5_6 { v: u64 }
+struct D5_7 { v: u64 }
+struct D5_8 { v: u64 }
+struct D5_9 { v: u64 }
+struct T5 { p0: D5_0, p1: D5_1, p2: D5_2, p3: D5_3, p4: D5_4, p5: D5_5, p6: D5_6, p7: D5_7, p8: D5_8, p9: D5_9 }
+struct D6_0 { v: u64 }
+struct D6_1 { v: u64 }
+struct D6_2 { v: u64 }
+struct D6_3 { v: u64 }
+struct D6_4 { v: u64 }
+struct D6_5 { v: u64 }
+struct D6_6 { v: u64 }
+struct D6_7 { v: u64 }
+struct D6_8 { v: u64 }
+struct D6_9 { v: u64 }
+struct T6 { p0: D6_0, p1: D6_1, p2: D6_2, p3: D6_3, p4: D6_4, p5: D6_5, p6: D6_6, p7: D6_7, p8: D6_8, p9: D6_9 }
+struct D7_0 { v: u64 }
+struct D7_1 { v: u64 }
+struct D7_2 { v: u64 }
+struct D7_3 { v: u64 }
+struct D7_4 { v: u64 }
+struct D7_5 { v: u64 }
+struct D7_6 { v: u64 }
+struct D7_7 { v: u64 }
+struct D7_8 { v: u64 }
+struct D7_9 { v: u64 }
+struct T7 { p0: D7_0, p1: D7_1, p2: D7_2, p3: D7_3, p4: D7_4, p5: D7_5, p6: D7_6, p7: D7_7, p8: D7_8, p9: D7_9 }
+struct D8_0 { v: u64 }
+struct D8_1 { v: u64 }
+struct D8_2 { v: u64 }
+struct D8_3 { v: u64 }
+struct D8_4 { v: u64 }
+struct D8_5 { v: u64 }
+struct D8_6 { v: u64 }
+struct D8_7 { v: u64 }
+struct D8_8 { v: u64 }
+struct D8_9 { v: u64 }
+struct T8 { p0: D8_0, p1: D8_1, p2: D8_2, p3: D8_3, p4: D8_4, p5: D8_5, p6: D8_6, p7: D8_7, p8: D8_8, p9: D8_9 }
+struct D9_0 { v: u64 }
+struct D9_1 { v: u64 }
+struct D9_2 { v: u64 }
+struct D9_3 { v: u64 }
+struct D9_4 { v: u64 }
+struct D9_5 { v: u64 }
+struct D9_6 { v: u64 }
+struct D9_7 { v: u64 }
+struct D9_8 { v: u64 }
+struct D9_9 { v: u64 }
+struct T9 { p0: D9_0, p1: D9_1, p2: D9_2, p3: D9_3, p4: D9_4, p5: D9_5, p6: D9_6, p7: D9_7, p8: D9_8, p9: D9_9 , w: W }
+struct H { f0: T0, f1: T1, f2: T2, f3: T3, f4: T4, f5: T5, f6: T6, f7: T7, f8: T8, f9: T9 }
+fn ww(mut h: H, mut g: W) { h.f9.w.x = g.x }
+pub fn main() -> u8 { let a = mk(); let d = mk(); let h = H { f0: T0 { p0: D0_0 { v: 0u64 }, p1: D0_1 { v: 0u64 }, p2: D0_2 { v: 0u64 }, p3: D0_3 { v: 0u64 }, p4: D0_4 { v: 0u64 }, p5: D0_5 { v: 0u64 }, p6: D0_6 { v: 0u64 }, p7: D0_7 { v: 0u64 }, p8: D0_8 { v: 0u64 }, p9: D0_9 { v: 0u64 } }, f1: T1 { p0: D1_0 { v: 0u64 }, p1: D1_1 { v: 0u64 }, p2: D1_2 { v: 0u64 }, p3: D1_3 { v: 0u64 }, p4: D1_4 { v: 0u64 }, p5: D1_5 { v: 0u64 }, p6: D1_6 { v: 0u64 }, p7: D1_7 { v: 0u64 }, p8: D1_8 { v: 0u64 }, p9: D1_9 { v: 0u64 } }, f2: T2 { p0: D2_0 { v: 0u64 }, p1: D2_1 { v: 0u64 }, p2: D2_2 { v: 0u64 }, p3: D2_3 { v: 0u64 }, p4: D2_4 { v: 0u64 }, p5: D2_5 { v: 0u64 }, p6: D2_6 { v: 0u64 }, p7: D2_7 { v: 0u64 }, p8: D2_8 { v: 0u64 }, p9: D2_9 { v: 0u64 } }, f3: T3 { p0: D3_0 { v: 0u64 }, p1: D3_1 { v: 0u64 }, p2: D3_2 { v: 0u64 }, p3: D3_3 { v: 0u64 }, p4: D3_4 { v: 0u64 }, p5: D3_5 { v: 0u64 }, p6: D3_6 { v: 0u64 }, p7: D3_7 { v: 0u64 }, p8: D3_8 { v: 0u64 }, p9: D3_9 { v: 0u64 } }, f4: T4 { p0: D4_0 { v: 0u64 }, p1: D4_1 { v: 0u64 }, p2: D4_2 { v: 0u64 }, p3: D4_3 { v: 0u64 }, p4: D4_4 { v: 0u64 }, p5: D4_5 { v: 0u64 }, p6: D4_6 { v: 0u64 }, p7: D4_7 { v: 0u64 }, p8: D4_8 { v: 0u64 }, p9: D4_9 { v: 0u64 } }, f5: T5 { p0: D5_0 { v: 0u64 }, p1: D5_1 { v: 0u64 }, p2: D5_2 { v: 0u64 }, p3: D5_3 { v: 0u64 }, p4: D5_4 { v: 0u64 }, p5: D5_5 { v: 0u64 }, p6: D5_6 { v: 0u64 }, p7: D5_7 { v: 0u64 }, p8: D5_8 { v: 0u64 }, p9: D5_9 { v: 0u64 } }, f6: T6 { p0: D6_0 { v: 0u64 }, p1: D6_1 { v: 0u64 }, p2: D6_2 { v: 0u64 }, p3: D6_3 { v: 0u64 }, p4: D6_4 { v: 0u64 }, p5: D6_5 { v: 0u64 }, p6: D6_6 { v: 0u64 }, p7: D6_7 { v: 0u64 }, p8: D6_8 { v: 0u64 }, p9: D6_9 { v: 0u64 } }, f7: T7 { p0: D7_0 { v: 0u64 }, p1: D7_1 { v: 0u64 }, p2: D7_2 { v: 0u64 }, p3: D7_3 { v: 0u64 }, p4: D7_4 { v: 0u64 }, p5: D7_5 { v: 0u64 }, p6: D7_6 { v: 0u64 }, p7: D7_7 { v: 0u64 }, p8: D7_8 { v: 0u64 }, p9: D7_9 { v: 0u64 } }, f8: T8 { p0: D8_0 { v: 0u64 }, p1: D8_1 { v: 0u64 }, p2: D8_2 { v: 0u64 }, p3: D8_3 { v: 0u64 }, p4: D8_4 { v: 0u64 }, p5: D8_5 { v: 0u64 }, p6: D8_6 { v: 0u64 }, p7: D8_7 { v: 0u64 }, p8: D8_8 { v: 0u64 }, p9: D8_9 { v: 0u64 } }, f9: T9 { p0: D9_0 { v: 0u64 }, p1: D9_1 { v: 0u64 }, p2: D9_2 { v: 0u64 }, p3: D9_3 { v: 0u64 }, p4: D9_4 { v: 0u64 }, p5: D9_5 { v: 0u64 }, p6: D9_6 { v: 0u64 }, p7: D9_7 { v: 0u64 }, p8: D9_8 { v: 0u64 }, p9: D9_9 { v: 0u64 } , w: W { x: see(d), n: 0u64 } } }; let g = W { x: see(a), n: 0u64 }; ww(mut h, mut g); a.n = 1u64; h.f9.w.x.n.to_u8() }

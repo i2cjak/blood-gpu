@@ -1,0 +1,12 @@
+// A quote with the name of a constant, and nothing spliced in.
+const ANSWER: u64 = 42
+fn derive_t(s: std.meta.Schema) -> std.meta.DerivePlan {
+    let b = std.meta.builder(s)
+    let e = quote { ANSWER + 0 }
+    std.meta.emit_one(b, "val", std.meta.OverflowMode.Default, e)
+}
+@deriver(derive_t)
+trait T { fn val(x: Self) -> u64; }
+@derive(T)
+struct S { x: u64 }
+pub fn main() -> u8 { T.val(S { x: 1 }).to_u8() }

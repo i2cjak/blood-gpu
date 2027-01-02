@@ -1,0 +1,9 @@
+// GAP: a function returns a record with a [T] field that shows its argument, and a copy of that field does not show it; Blood reports view_escapes
+struct T { s: [u8], k: u64 }
+struct S { q: [u8], n: u64 }
+fn mk(b: [u8]) -> T from { b } { T { s: b, k: 39u64 } }
+fn out() -> S { let t: Vec<u8> = [1, 2]
+ let p = mk(t)
+ S { q: p.s, n: p.k } }
+pub fn main() -> u8 { let s = out()
+ (s.q.len() + s.n).to_u8() }

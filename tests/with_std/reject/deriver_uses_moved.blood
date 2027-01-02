@@ -1,0 +1,15 @@
+// A deriver that reads a list it has given away. Its code would run, and the program is refused all the same.
+fn taken(move all: std.Vec<u64>) -> u64 { all.len() }
+fn derive_t(s: std.meta.Schema) -> std.meta.DerivePlan {
+    let b = std.meta.builder(s)
+    let all: std.Vec<u64> = [1, 2]
+    let n = taken(move all)
+    n = all.len()
+    let e = quote { $n + 40 }
+    std.meta.emit_one(b, "val", std.meta.OverflowMode.Default, e)
+}
+@deriver(derive_t)
+trait T { fn val(x: Self) -> u64; }
+@derive(T)
+struct S { x: u64 }
+pub fn main() -> u8 { T.val(S { x: 1 }).to_u8() }

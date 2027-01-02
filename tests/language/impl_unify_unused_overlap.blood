@@ -1,0 +1,13 @@
+trait A { fn a(x: Self) -> u64; }
+impl<T> A for Option<T> { fn a(_x: Self) -> u64 { 1u64 } }
+impl A for Option<u8> { fn a(_x: Self) -> u64 { 2u64 } }
+
+trait B { fn b(x: Self) -> u64; }
+impl<T> B for (u8, T) { fn b(_x: Self) -> u64 { 1u64 } }
+impl<T> B for (T, u8) { fn b(_x: Self) -> u64 { 2u64 } }
+
+trait C { fn c(x: Self) -> u64; }
+impl<T> C for (T, T) { fn c(_x: Self) -> u64 { 1u64 } }
+impl C for (u8, u8) { fn c(_x: Self) -> u64 { 2u64 } }
+
+pub fn main() -> u8 { 0u8 }

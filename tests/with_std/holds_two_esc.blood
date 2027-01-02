@@ -1,0 +1,9 @@
+struct Box<T> { x: T }
+struct Two<A, B> { a: Box<A>, b: Box<B> }
+struct Node<T> { v: T, kids: Vec<Node<T>> }
+struct Num { n: u64, kids: Vec<Num> }
+struct Plain { v: Box<u64>, o: Option<Box<u64>> }
+struct Shows { v: Box<[u8]>, n: u64 }
+fn make(r: Vec<u8>) -> Two<u64, u8> { Two { a: Box { x: r.len() }, b: Box { x: 1u8 } } }
+fn out() -> Two<u64, u8> { let r: Vec<u8> = [1u8]; make(r) }
+pub fn main() -> u8 { let t = out(); let n = t.a.x; (n + 41u64).to_u8() }

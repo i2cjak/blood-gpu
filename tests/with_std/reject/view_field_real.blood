@@ -1,0 +1,7 @@
+linear struct Fd { n: u64 }
+fn shut(move f: Fd) -> u64 { let Fd { n } = move f
+ n }
+struct R { f: Option<Fd>, n: u64 }
+fn go(r: R) -> u64 { r.n }
+fn main() -> u8 { let d = Fd { n: 41 }
+ go(R { f: .Some(d), n: 42 }).to_u8() }

@@ -1,0 +1,48 @@
+// The size and the alignment of vectors, in records and through a type parameter.
+struct A { a: simd<u16, 8>, b: u8 }
+struct B { x: u8, v: simd<f32, 4>, w: [simd<u8, 32>; 2] }
+struct C { a: u8, b: simd<bool, 16>, c: simd<u8, 2> }
+struct One<T> { v: T }
+struct Byte2 { v: simd<u8, 2> }
+struct Byte16 { v: simd<u8, 16> }
+struct Byte32 { v: simd<u8, 32> }
+struct Short8 { v: simd<u16, 8> }
+struct Short16 { v: simd<i16, 16> }
+struct Short64 { v: simd<i16, 64> }
+struct Wide8 { v: simd<f64, 8> }
+struct Wide64 { v: simd<f64, 64> }
+struct Bool2 { v: simd<bool, 2> }
+struct Bool64 { v: simd<bool, 64> }
+struct Pair { v: (u8, simd<u8, 32>) }
+struct Maybe8 { v: Option<simd<u16, 8>> }
+struct Maybe16 { v: Option<simd<bool, 16>> }
+struct Maybe32 { v: Option<simd<u8, 32>> }
+fn both<T>() -> u64 { std.mem.size_of<T>() * 1000 + std.mem.align_of<T>() }
+fn same<T>(_v: T) -> u64 { both<T>() }
+pub fn main() -> u8 {
+    if std.mem.size_of<Short8>() != 16 { return 1 }
+    if std.mem.align_of<Short8>() != 16 { return 2 }
+    if both<Byte2>() != 2002 { return 3 }
+    if both<Byte16>() != 16016 { return 4 }
+    if both<Byte32>() != 32001 { return 5 }
+    if both<Short16>() != 32016 { return 6 }
+    if both<Short64>() != 128002 { return 7 }
+    if both<Wide8>() != 64016 { return 8 }
+    if both<Wide64>() != 512008 { return 9 }
+    if both<Bool2>() != 2001 { return 10 }
+    if both<Bool64>() != 64001 { return 11 }
+    if both<A>() != 32016 { return 12 }
+    if both<B>() != 96016 { return 13 }
+    if both<C>() != 20002 { return 14 }
+    if both<Pair>() != 33001 { return 15 }
+    // No lane pattern is unused, so None needs a tag, also beside lanes of bool.
+    if both<Maybe8>() != 32016 { return 16 }
+    if both<Maybe16>() != 17001 { return 17 }
+    if both<Maybe32>() != 33001 { return 18 }
+    // The vector itself as the type argument.
+    let words: [u32; 4] = [1, 2, 3, 4]
+    let v: simd<u32, 4> = std.simd.u32x4.from_array(words)
+    if same(v) != 16016 { return 19 }
+    if same(One { v }) != 16016 { return 20 }
+    42
+}

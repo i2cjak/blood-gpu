@@ -1,0 +1,9 @@
+// As to_vec_views, out of a list in a record.
+struct S { log: Vec<view str> }
+fn S.hist(s: S) -> [view str] from { s } { s.log.view_of() }
+fn find(i: u64) -> Vec<view str> { let t: str = "a text that is long enough for the heap"
+ let s = S { log: [t] }
+ let h = s.hist()
+ h[i..1].to_vec() }
+fn main() -> u8 { let r = find(0u64)
+ if r.len() == 1 && r[0].len() > 30u64 { 42 } else { 1 } }

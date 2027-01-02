@@ -41,7 +41,7 @@ template<class L> D __noinline__ int vecLiteral(L&l,int first,int want,int elem)
  if(elem<0){l.emit(BufOp,BufNew);return want;}
  // Vec itself is not linear. Even [] must trigger the ownership pass
  // for a task list, which must be drained on every path.
- if(l.linear(elem))l.h->owns=1;
+ if(l.owes(elem))l.h->owns=1;
  int count=0;
  for(int j=first;j&&!l.r->error;j=l.node(j).next){
    l.consume(j,elem);count++;

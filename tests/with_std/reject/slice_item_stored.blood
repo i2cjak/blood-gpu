@@ -1,0 +1,5 @@
+// Refused for another reason so far: g gets a slice of a list whose items show something. That g stores an item of y in a is
+// not seen, see gaps/reject/stored_item_source_ended
+fn f(mut a: [[u8]], b: [[u8]]) { a[0] = b[0] }
+fn g(mut a: [[u8]]) -> u64 { let n: Vec<u8> = [42u8]; let y: Vec<[u8]> = [n[..]]; f(mut a, y); 42 }
+fn main() -> u8 { let q: Vec<u8> = [97u8, 98u8]; let x: Vec<[u8]> = [q[..], q[..]]; let s = x.slice_mut(0, 2); g(mut s).to_u8() }

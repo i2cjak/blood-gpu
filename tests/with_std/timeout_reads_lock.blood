@@ -1,0 +1,11 @@
+// The body of with_timeout may read a lock of the caller.
+fn step(p: std.sync.Mutex<u64>) -> u64 needs { std.tasks.Tasks } {
+    let r = try { with_timeout(std.time.seconds(1)) { std.sync.Mutex.with<u64, u64>(p, |mut v: u64| -> u64 { v }) } } catch { std.tasks.Timeout { .. } => 0u64 }
+    r
+}
+fn main() -> u8 {
+    let p: std.sync.Mutex<u64> = std.sync.Mutex.new<u64>(42u64)
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }
+    let _ = std.sync.Mutex.into_inner<u64>(move p)
+    n.to_u8()
+}

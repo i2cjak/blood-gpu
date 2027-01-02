@@ -1,0 +1,11 @@
+// GAP: a value that holds a view is taken apart by a pattern, which is refused. Blood accepts it.
+linear struct Doc { src: [u8], n: u64 }
+linear struct Box2 { d: Doc, m: u64 }
+fn over(b: [u8]) -> Doc from { b } { Doc { src: b, n: 2u64 } }
+fn wrap(b: [u8]) -> Box2 from { b } { Box2 { d: over(b), m: 38u64 } }
+fn done(move d: Doc) -> u64 { let Doc { src, n } = move d
+ src.len() + n }
+pub fn main() -> u8 { let t: Vec<u8> = [1, 2]
+ let p = wrap(t)
+ let Box2 { d, m } = move p
+ (done(move d) + m).to_u8() }

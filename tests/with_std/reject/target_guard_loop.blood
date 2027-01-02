@@ -1,0 +1,12 @@
+// The break leaves the loop, and the call comes after the loop.
+extern service Win {
+    @target(os: "windows")
+    priv fn tick(h: u64) -> u32 = "GetTickThing"
+}
+fn run(h: u64) -> u8 needs { Win } {
+    loop {
+        if std.os.target() != .Windows { break }
+    }
+    Win.tick(h).to_u8()
+}
+pub fn main() -> u8 { provide { Win } { run(1) } }

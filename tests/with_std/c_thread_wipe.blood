@@ -1,0 +1,50 @@
+extern service T {
+    @c_symbol("ct_wipe")
+    fn body() -> std.ffi.CFn<fn(u64) -> u64>;
+    fn create(mut tid: u64, attr: Option<std.ffi.Ptr<u8>>, start: std.ffi.CFn<fn(u64) -> u64>, arg: u64) -> i32 = "pthread_create";
+    fn join(tid: u64, ret: Option<std.ffi.Ptr<u8>>) -> i32 = "pthread_join";
+    fn self_id() -> u64 = "pthread_self";
+    fn kill_thread(tid: u64, sig: i32) -> i32 = "pthread_kill";
+}
+extern service C {
+    fn event(start: u32, flags: i32) -> i32 = "eventfd";
+    fn read(fd: i32, mut to: [u8]) -> i64 = "read";
+    fn write(fd: i32, from: [u8]) -> i64 = "write";
+}
+// Each push that grows goes through the routine that clears the block it leaves.
+fn work(seed: u64, rounds: u64) -> u64 {
+    let sum = 0u64
+    for j in 0..rounds / 1000 {
+        let v: Vec<u8> = []
+        for q in 0..1000u64 { v.push(((seed + j + q) % 251).to_u8()) }
+        sum += v[999].to_u64() + v[500].to_u64() + v.len()
+        std.crypto.Wipe.wipe_in_place(mut v)
+    }
+    sum
+}
+@c_fn("ct_wipe")
+pub fn ct_wipe(arg: u64) -> u64 {
+    provide { C } {
+        let sum = work(7, 200_000)
+        let b: [u8; 8] = [0u8; 8]
+        b[0] = if sum == work(7, 200_000) { 1u8 } else { 9u8 }
+        b[1] = (sum % 251).to_u8()
+        let _ = C.write(arg.to_i32(), b[0..8])
+        0u64
+    }
+}
+pub fn main() -> u8 {
+    provide { T, C } {
+        let fd = C.event(0u32, 0i32)
+        let tid: u64 = 0u64
+        if T.create(mut tid, .None, T.body(), fd.to_u64()) != 0i32 { return 1 }
+        let mine = work(7, 300_000)
+        if mine != work(7, 300_000) { return 5 }
+        let got: [u8; 8] = [0u8; 8]
+        if C.read(fd, mut got[0..8]) != 8i64 { return 2 }
+        if T.join(tid, .None) != 0i32 { return 3 }
+        if got[0] != 1u8 { return 4 }
+        if got[1].to_u64() != work(7, 200_000) % 251 { return 6 }
+        42
+    }
+}

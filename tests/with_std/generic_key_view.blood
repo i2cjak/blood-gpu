@@ -1,0 +1,9 @@
+// want 42
+struct Own { a: str, n: u64 }
+fn at<K, V>(m: [V], k: K) -> view V from { m } { let _ = k
+ m[0] }
+pub fn main() -> u8 { let xs: Vec<Own> = [Own { a: "x", n: 40 }]
+ let key: Vec<str> = ["a", "b"]
+ let y = at(xs, key)
+ key.push("c")
+ (y.n + key.len() - 1).to_u8() }

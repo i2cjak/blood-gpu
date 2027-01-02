@@ -1,0 +1,9 @@
+// A `view T` goes in and a `view T` comes back, so the result shows the local list.
+fn same<T>(o: Option<view T>) -> Option<view T> { o }
+
+fn find(i: u64) -> Option<view str> {
+    let v: Vec<str> = ["abc"]
+    same(v.get_view(i))
+}
+
+fn main() -> u8 { match find(0) { .Some(s) => 42, .None => 2 } }

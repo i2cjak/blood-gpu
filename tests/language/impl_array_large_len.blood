@@ -1,0 +1,4 @@
+trait Tag { fn tag(a: Self) -> u64; }
+impl<T> Tag for [T; 1] { fn tag(_a: Self) -> u64 { 10u64 } }
+impl<T> Tag for [T; 33554433] { fn tag(_a: Self) -> u64 { 12u64 } }
+pub fn main() -> u8 { [1u8].tag().to_u8() }

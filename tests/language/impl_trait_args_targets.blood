@@ -1,0 +1,4 @@
+trait C<R> { fn conv(a: Self) -> R; }
+impl C<u8> for Option<u8> { fn conv(_a: Self) -> u8 { 3u8 } }
+impl C<u64> for Option<u64> { fn conv(_a: Self) -> u64 { 4u64 } }
+pub fn main() -> u8 { (Option.Some(1u8).conv().to_u64()).to_u8() }

@@ -1,0 +1,9 @@
+// A quote with a local is written by the deriver machine; a program's own code cannot build it yet.
+fn q(mut b: std.meta.Builder) -> std.meta.Expr { quote { let n: u64 = 1; n } }
+pub fn main() -> u8 {
+    let d = std.meta.Def { id: 7 }
+    let b = std.meta.builder(std.meta.Schema { target: d, trait_def: d, defs: [], types: [], implemented: [], uses: [] })
+    let e = q(mut b)
+    if e.id >= b.exprs.len() { return 1 }
+    42
+}

@@ -1,0 +1,10 @@
+// The same when the value has a name in the loop.
+linear struct Doc { src: [u8], n: u64 }
+fn over(b: [u8]) -> Doc from { b } { Doc { src: b, n: 39u64 } }
+fn done(move d: Doc) -> u64 { let Doc { src, n } = move d
+ src.len() + n }
+pub fn main() -> u8 {
+ let d: Doc = loop { let u: Vec<u8> = [1, 2, 3]
+  let e = over(u)
+  break e }
+ done(move d).to_u8() }

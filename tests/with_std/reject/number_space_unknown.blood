@@ -1,0 +1,1 @@
+pub fn main() -> u8 { u64.NOPE.to_u8() }

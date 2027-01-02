@@ -1,0 +1,9 @@
+pub fn main() -> u8 {
+ let xs: Vec<u8> = [42u8,13u8]
+ let src: [u8] = xs.view_of()
+ let lex_src: [u8] = if src.len() > 1 { src[0..1] } else { src }
+ src = lex_src
+ let y = move xs
+ let n = lex_src[0]
+ n
+}

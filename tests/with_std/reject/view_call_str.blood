@@ -1,0 +1,4 @@
+struct A { s: view str }
+fn pack(d: str) -> A { A { s: d } }
+fn make(n: u64) -> A { let d = "ab${n}cdefghijklmnopqrstuvwxyz0123"; pack(d.trim()) }
+fn main() -> u8 { let a = make(4u64); if a.s.len() > 3u64 { 42u8 } else { 1u8 } }

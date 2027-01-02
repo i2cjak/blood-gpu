@@ -1,0 +1,8 @@
+trait Port { fn put(mut p: Self, s: [u8]); fn get(p: Self) -> u8; }
+struct K { n: u8 }
+impl Port for K { fn put(mut p: K, s: [u8]) { p.n = s[0] }
+ fn get(p: K) -> u8 { p.n } }
+struct B<P> { p: P }
+fn wr<P: Port>(move b: B<P>, s: [u8]) -> B<P> { b.p.put(s); b }
+fn run<P: Port>(move b: B<P>) -> B<P> { let o: Vec<u8> = [42u8]; let c = wr<P>(move b, o[..]); c }
+fn main() -> u8 { run<K>(B<K> { p: K { n: 1 } }).p.get() }

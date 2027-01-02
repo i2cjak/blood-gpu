@@ -1,0 +1,2 @@
+fn count() -> u64 = @intrinsic("heap_allocs");
+pub fn main() -> u8 { if count() < 1000000 { 42 } else { 1 } }

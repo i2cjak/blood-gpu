@@ -1,0 +1,4 @@
+fn h(mut a: [u64], mut b: [u64]) { a = b }
+fn f(mut a: [u64], mut b: [u64]) { h(mut a, mut b) }
+fn g(mut a: [u64]) -> u64 { let y: Vec<u64> = [42, 3]; let t = y.slice_mut(0, 2); f(mut a, mut t); 42 }
+fn main() -> u8 { let x: Vec<u64> = [7, 42]; let s = x.slice_mut(0, 2); g(mut s).to_u8() }

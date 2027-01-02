@@ -1,0 +1,7 @@
+// What a mut record shows leaves the place behind it to be read.
+struct Cur { src: [u8], at: u64 }
+fn Cur.key(mut c: Cur) -> Option<[u8]> { if c.at >= c.src.len { return .None }; c.at += 1; .Some(c.src[c.at - 1..c.at]) }
+fn Cur.part(mut c: Cur) -> [u8] { c.at += 1; c.src[c.at - 1..c.at] }
+fn use(a: [u8], n: u64) -> u64 { a.len + n }
+fn g(raw: [u8]) -> u64 { let p = Cur { src: raw, at: 0 }; let s = 0u64; while true { let .Some(k) = p.key() else { break }; s += use(raw, k.len) }; s }
+fn main() -> u8 { let v: Vec<u8> = [1u8, 2u8]; (g(v[..]) + 36).to_u8() }

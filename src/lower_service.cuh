@@ -166,6 +166,8 @@ D int Lower::build(int l,int args,int x){
 // nobody calls.
 D __noinline__ void Lower::standard(int s,int level){
  for(int j=0;j<live;j++){Local&v=h->locals[scope[j]];if(v.name==-1&&v.ty==Named+s)return;}
+ // The host provides a service of C functions of std. One of the program needs its own `provide`.
+ if(s<base&&d[s].ops&&d[s+1].intrinsic){emit(Push);emit(Store,bind(-1,Named+s));return;}
  int l=d[s].arity?d[s].params[0]:-1;
  if(l<0||d[l].tag!=Layer||d[l].count||d[l].slot||d[l].cleans||d[l].fails||level>=MaxNeeds){fail(9,self->name);return;}
  for(int j=0;j<d[l].needs&&!r->error;j++)standard(d[l].need[j],level+1);

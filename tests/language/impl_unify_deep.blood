@@ -1,0 +1,17 @@
+struct W<T> { x: T }
+trait Num { fn num(a: Self) -> u64; }
+impl<T> Num for W<T> { fn num(_a: Self) -> u64 { 1u64 } }
+impl<T> Num for Option<T> { fn num(_a: Self) -> u64 { 2u64 } }
+
+trait Deep { fn mark(a: Self) -> u64; }
+impl<T> Deep for Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<T>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> {
+    fn mark(_a: Self) -> u64 { 5u64 }
+}
+
+pub fn main() -> u8 {
+    let o30: Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<u8>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> = Option.None;
+    let w30: W<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<Option<u8>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> = W { x: Option.None };
+    let t16: W<(u8,u8,u8,u8,u8,u8,u8,u8,u8,u8,u8,u8,u8,u8,u8,(u8,u8,u8,u8,u8,u8,u8,u8,u8,u8,u8,u8,u8,u8,u8,u64))> =
+        W { x: (0u8,0u8,0u8,0u8,0u8,0u8,0u8,0u8,0u8,0u8,0u8,0u8,0u8,0u8,0u8,(0u8,0u8,0u8,0u8,0u8,0u8,0u8,0u8,0u8,0u8,0u8,0u8,0u8,0u8,0u8,0u64)) };
+    (o30.mark() + o30.num() + w30.num() + t16.num()).to_u8()
+}

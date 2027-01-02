@@ -1,0 +1,10 @@
+enum Name { Dns(str), Ip4 }
+@derive(Copy)
+enum L { A(view Name), B(view str) }
+fn push(leaf: Option<L>) -> u64 { if leaf is .Some(n) { match n { .A(.Dns(s)) => s.len()
+ .A(.Ip4) => 4
+ .B(s) => 1 } } else { 0 } }
+fn w(name: L) -> u64 { push(.Some(name)) }
+pub fn main() -> u8 { let s = Name.Dns("ab".clone())
+ let n = w(.A(s)) + w(.A(s))
+ if n == 4 { 42 } else { 1 } }

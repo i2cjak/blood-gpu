@@ -1,0 +1,4 @@
+struct V { s: [u8], n: u64 }
+fn g(p: [u8], t: [u8; 4]) -> V { V { s: p, n: 2 } }
+fn f(p: [u8]) -> V { let t: [u8; 4] = [1u8, 2u8, 3u8, 4u8]; g(p, t) }
+fn main() -> u8 { let b: Vec<u8> = [42u8]; let v = f(b[..]); v.s[0] }

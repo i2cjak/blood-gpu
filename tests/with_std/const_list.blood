@@ -1,0 +1,174 @@
+// A constant keeps its value when a list taken from it grows or changes. Each part runs twice, so that the second
+// round would see what the first one left behind.
+struct Rec { k: u64, v: Vec<u64> }
+struct Deep { rows: Vec<Rec>, o: Option<Vec<u64>> }
+struct Flat { k: u64, j: u64 }
+const LIST: Vec<u64> = [21, 22, 23]
+const TWO: Vec<u64> = LIST
+const REC: Rec = Rec { k: 1, v: [5, 6, 7] }
+const OTHER: Rec = Rec { k: 2, v: [30, 31, 32] }
+const DEEP: Deep = Deep { rows: [Rec { k: 1, v: [8, 9] }], o: Option.Some([3, 4]) }
+const FLAT: Flat = Flat { k: 1, j: 2 }
+const ARR: [u64; 3] = [1, 2, 3]
+const ROWS: Vec<Vec<u64>> = [[1, 2], [3]]
+const PAIR: (Vec<u64>, u64) = ([1, 2], 3)
+
+fn same(xs: [u64], ys: [u64]) -> bool {
+    if xs.len() != ys.len() { return false }
+    for i in 0u64..xs.len() { if xs[i] != ys[i] { return false } }
+    true
+}
+fn give() -> Vec<u64> { LIST }
+
+fn grown() -> bool {
+    let v = LIST
+    for i in 0u64..50u64 { v.push(i) }
+    v.len() == 53 && v[0] == 21 && v[52] == 49 && same(LIST, [21, 22, 23])
+}
+fn item_set() -> bool {
+    let v = LIST
+    v[0] = v[0] + 1
+    same(v, [22, 22, 23]) && same(LIST, [21, 22, 23])
+}
+fn in_field() -> bool {
+    let r = Rec { k: 1, v: LIST }
+    r.v.push(4)
+    same(r.v, [21, 22, 23, 4]) && same(LIST, [21, 22, 23])
+}
+fn returned() -> bool {
+    let v = give()
+    v.push(4)
+    same(v, [21, 22, 23, 4]) && same(LIST, [21, 22, 23])
+}
+fn assigned() -> bool {
+    let v: Vec<u64> = []
+    v = LIST
+    v.push(1)
+    same(v, [21, 22, 23, 1]) && same(LIST, [21, 22, 23])
+}
+fn from_another() -> bool {
+    let v = TWO
+    v.push(1)
+    same(v, [21, 22, 23, 1]) && same(TWO, [21, 22, 23]) && same(LIST, [21, 22, 23])
+}
+fn record() -> bool {
+    let r = REC
+    r.k = r.k + 1
+    r.v.push(3)
+    r.k == 2 && REC.k == 1 && same(r.v, [5, 6, 7, 3]) && same(REC.v, [5, 6, 7])
+}
+fn flat() -> bool {
+    let r = FLAT
+    r.k = r.k + 1
+    let a = ARR
+    a[1] = a[1] + 1
+    r.k == 2 && FLAT.k == 1 && a[1] == 3 && ARR[1] == 2
+}
+fn nested() -> bool {
+    let v = ROWS
+    v[0].push(9)
+    same(v[0], [1, 2, 9]) && same(ROWS[0], [1, 2]) && same(ROWS[1], [3])
+}
+fn tuple() -> bool {
+    let (a, b) = PAIR
+    a.push(b)
+    same(a, [1, 2, 3]) && same(PAIR.0, [1, 2])
+}
+fn pattern() -> bool {
+    let Rec { k, v } = REC
+    v.push(k)
+    same(v, [5, 6, 7, 1]) && same(REC.v, [5, 6, 7])
+}
+fn field() -> bool {
+    let v = REC.v
+    v.push(4)
+    same(v, [5, 6, 7, 4]) && same(REC.v, [5, 6, 7])
+}
+fn row() -> bool {
+    let v = ROWS[0]
+    v.push(4)
+    same(v, [1, 2, 4]) && same(ROWS[0], [1, 2])
+}
+fn field_of_item() -> bool {
+    let v = DEEP.rows[0].v
+    v.push(4)
+    same(v, [8, 9, 4]) && same(DEEP.rows[0].v, [8, 9])
+}
+fn in_option() -> bool {
+    let o = DEEP.o
+    let got = false
+    match move o {
+        .Some(x) => {
+            let w = x
+            w.push(5)
+            got = same(w, [3, 4, 5])
+        },
+        .None => {},
+    }
+    match DEEP.o {
+        .Some(v) => got && same(v, [3, 4]),
+        .None => false,
+    }
+}
+fn field_of_if(c: bool) -> bool {
+    let v = (if c { REC } else { OTHER }).v
+    v.push(4)
+    let first = if c { 5u64 } else { 30u64 }
+    v[0] == first && v.len() == 4 && same(REC.v, [5, 6, 7]) && same(OTHER.v, [30, 31, 32])
+}
+fn field_of_match(n: u64) -> bool {
+    let v = (match n { 0 => REC, 1 => OTHER, _ => REC }).v
+    v.push(4)
+    let first = if n == 1 { 30u64 } else { 5u64 }
+    v[0] == first && v.len() == 4 && same(REC.v, [5, 6, 7]) && same(OTHER.v, [30, 31, 32])
+}
+fn field_of_default() -> bool {
+    let o: Option<Rec> = Option.None
+    let v = (o ?? REC).v
+    v.push(4)
+    v.len() == 4 && same(REC.v, [5, 6, 7])
+}
+fn whole_arm(n: u64) -> bool {
+    let v = match n { 0 => LIST, _ => TWO }
+    v.push(4)
+    same(v, [21, 22, 23, 4]) && same(LIST, [21, 22, 23]) && same(TWO, [21, 22, 23])
+}
+// The list would grow in memory that is given back when take returns.
+fn take(move v: Vec<u64>) -> u64 {
+    let w = v
+    w.push(5)
+    w.len() * 100 + w[3]
+}
+fn moved() -> bool {
+    for _ in 0u64..3u64 {
+        if take(move LIST) != 405 || !same(LIST, [21, 22, 23]) { return false }
+    }
+    true
+}
+
+pub fn main() -> u8 {
+    for round in 0u8..2u8 {
+        let at = round * 20
+        if !grown() { return at + 1 }
+        if !item_set() { return at + 2 }
+        if !in_field() { return at + 3 }
+        if !returned() { return at + 4 }
+        if !assigned() { return at + 5 }
+        if !from_another() { return at + 6 }
+        if !record() { return at + 7 }
+        if !flat() { return at + 8 }
+        if !nested() { return at + 9 }
+        if !tuple() { return at + 10 }
+        if !pattern() { return at + 11 }
+        if !field() { return at + 12 }
+        if !row() { return at + 13 }
+        if !field_of_item() { return at + 14 }
+        if !in_option() { return at + 15 }
+        if !moved() { return at + 16 }
+        if !field_of_if(true) || !field_of_if(false) { return at + 17 }
+        if !field_of_match(0) || !field_of_match(1) || !field_of_match(2) { return at + 18 }
+        if !field_of_default() { return at + 19 }
+        if !whole_arm(0) || !whole_arm(1) { return at + 20 }
+    }
+    42
+}

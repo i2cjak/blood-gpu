@@ -1,0 +1,10 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = move f
+ n }
+@derive(Copy)
+struct L { a: view Fd }
+fn g(l: L) -> Option<L> { .Some(l) }
+pub fn main() -> u8 { let s = Fd { n: 42 }
+ let k = match g(L { a: s }) { .Some(m) => m.a.n, .None => 1 }
+ let c = close(move s)
+ if c == k { k } else { 1 } }

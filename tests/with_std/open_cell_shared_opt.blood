@@ -1,0 +1,2 @@
+fn make<T: std.Portable + std.Shareable>(move x: T) -> std.sync.Shared<Option<(T, u64)>> { std.sync.Shared.new<Option<(T, u64)>>(.Some((move x, 2))) }
+fn main() -> u8 { let s = make<u64>(40); let n = s.with(|d: Option<(u64, u64)>| -> u64 { if d is .Some(p) { p.0 + p.1 } else { 0 } }); s.release(); n.to_u8() }

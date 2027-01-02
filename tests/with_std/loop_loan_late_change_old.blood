@@ -1,0 +1,10 @@
+pub fn main() -> u8 { let a: Vec<u8> = [42, 1]
+ let b: Vec<u8> = [42, 2]
+ let src = a[..]
+ let lex = src[0..1]
+ let n = 0u8
+ for i in 0u8..2 { lex = src[0..1]
+ n = lex[0]
+ src = b[..] }
+ a.push(1)
+ n }

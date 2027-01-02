@@ -1,0 +1,3 @@
+struct A { s: [u64] }
+fn same<T>(move x: T) -> T { x }
+fn main() -> u8 { let q: Vec<u64> = [42u64]; let a = same<A>(A { s: q.view_of() }); q.clear(); q.push(1u64); if a.s[0] == 42u64 { 42u8 } else { 1u8 } }

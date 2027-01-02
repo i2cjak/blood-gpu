@@ -1,0 +1,20 @@
+// a worker may not read a linear value of the program, nor a struct that holds one beside a lock.
+linear struct Key { n: u64 }
+fn Key.make(n: u64) -> Key { Key { n: n } }
+fn Key.close(move f: Key) { let Key { n: _ } = move f }
+fn Key.get(f: Key) -> u64 { f.n }
+struct Both { m: std.sync.Mutex<u64>, k: Key }
+fn step(p: Both) -> u64 needs { std.tasks.Tasks } {
+    let r = 0u64
+    scope {
+        let t: std.tasks.Task<u64, std.tasks.NoError> = fork { Key.get(p.k) }
+        r = std.tasks.Task.join_ok<u64>(move t)
+    }
+    r
+}
+fn main() -> u8 {
+    let p: Both = Both { m: std.sync.Mutex.new<u64>(1u64), k: Key.make(42u64) }
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }
+    let Both { m, k } = move p; k.close(); let _ = std.sync.Mutex.into_inner<u64>(move m)
+    n.to_u8()
+}

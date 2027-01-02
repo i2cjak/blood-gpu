@@ -1,0 +1,15 @@
+// A worker may read a Vec of the caller, but not change it.
+fn step(mut p: Vec<u64>) -> u64 needs { std.tasks.Tasks } {
+    let r = 0u64
+    scope {
+        let t: std.tasks.Task<u64, std.tasks.NoError> = fork { p.push(1u64); p.len() }
+        r = std.tasks.Task.join_ok<u64>(move t)
+    }
+    r
+}
+fn main() -> u8 {
+    let p: Vec<u64> = [40u64, 2u64]
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(mut p) }
+    
+    n.to_u8()
+}

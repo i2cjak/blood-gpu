@@ -1,0 +1,4 @@
+struct W<T> { s: [T] }
+fn pick(q: [u64], k: [u8], t: [u64]) -> W<u64> { W { s: q } }
+fn make(q: [u64], k: [u8], n: u64) -> W<u64> { let t: Vec<u64> = [1u64]; pick(q, k, t) }
+fn main() -> u8 { let q: Vec<u64> = [42u64]; let k: Vec<u8> = [42u8]; let a = make(q, k, 3u64); if a.s[0] == 42u64 { 42u8 } else { 1u8 } }

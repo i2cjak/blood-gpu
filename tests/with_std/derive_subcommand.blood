@@ -1,0 +1,23 @@
+// Subcommands, one with its own options, and the spec that describes them.
+@derive(cli.Command)
+enum Cmd {
+    /// Adds
+    Add { x: u64, y: u64 = 2 },
+    @cli.Command(alias: "ls")
+    List { all: bool = false },
+    Stop,
+}
+fn run(args: Vec<str>) -> u64 {
+    try {
+        let c = cli.parse_spec<Cmd>(cli.describe<Cmd>("tool"), args)?
+        match c { .Add { x, y } => x + y, .List { all } => if all { 200 } else { 100 }, .Stop => 7 }
+    } catch { cli.Usage { code, .. } => 1000 + code.to_u64() }
+}
+fn main() -> u8 {
+    if run(["add", "--x", "5"]) != 7 { return 1 }
+    if run(["add", "--x", "5", "--y", "9"]) != 14 { return 2 }
+    if run(["ls", "--all"]) != 200 { return 3 }
+    if run(["stop"]) != 7 { return 4 }
+    if run(["fly"]) != 1002 { return 5 }
+    42
+}

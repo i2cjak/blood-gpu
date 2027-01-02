@@ -1,0 +1,8 @@
+// GAP: a view of an item of a local list goes into a Box that leaves the function; Blood reports view_escapes
+struct Num { x: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+struct H { v: view Num, n: u64 }
+fn f() -> Box<H> { let t: Vec<Num> = [Num { x: 42 }]
+ let b = Box.new(H { v: t[0], n: 1 })
+ move b }
+pub fn main() -> u8 { f().view().n.to_u8() }

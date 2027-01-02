@@ -1,0 +1,8 @@
+fn keep<T: Clone>(o: Option<view T>) -> Option<T> { match o { .Some(x) => .Some(x.to_owned()), .None => .None } }
+fn find(n: u64) -> Option<view str> { let t = "a text that is long enough for the heap $n"
+ let v: Vec<view str> = [t]
+ keep(v.get_view(0)) }
+fn other(n: u64) -> str { "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX$n" }
+pub fn main() -> u8 { let a = find(7)
+ let b = other(7); let c = other(8); let d = other(9)
+ match a { .Some(s) => if s == "a text that is long enough for the heap 7" { 42 } else { (b.len() + c.len() + d.len()).to_u8() }, .None => 1 } }

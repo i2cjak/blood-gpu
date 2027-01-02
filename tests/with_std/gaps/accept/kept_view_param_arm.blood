@@ -1,0 +1,5 @@
+// GAP: Blood accepts this, own refuses it, as older builds do.
+struct L { a: view str, k: u8 }
+fn wrap(s: str) -> L { L { a: s, k: 2 } }
+fn go(p: view Option<str>) -> L { match p { .Some(s) => { let l = L { a: s, k: 1 }; return l }, .None => {} }; L { a: "q", k: 1 } }
+fn main() -> u8 { let n = 42u8; let p: Option<str> = .Some("ab${n}"); let l = go(p); if l.a.len() > 1u64 { 42u8 } else { 1u8 } }

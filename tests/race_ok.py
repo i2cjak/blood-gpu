@@ -76,15 +76,15 @@ BOUNDARIES = {
     'write_outer_loop_break': ('', 'for i in 0u8..2 { let k = race_ok { { for j in 0u8..3 { if j == 1 { break } }\n42u8 }, 42u8 }\nif k == 42 { break } }\n42u8', b''),
 }
 
-def main():
+def main(run=RUN, refuse=REFUSE, boundaries=BOUNDARIES):
     parser = argparse.ArgumentParser()
     parser.add_argument('--gpu', default='build/blood-gpu')
     parser.add_argument('--only', choices=['cpu', 'gpu'])
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(dir=V.BUILD) as work:
         jobs = {n: (PROGRAM.replace('BODY', body), expected)
-                for n, (body, expected) in {**RUN, **REFUSE}.items()}
-        for n, (extra, body, expected) in BOUNDARIES.items():
+                for n, (body, expected) in {**run, **refuse}.items()}
+        for n, (extra, body, expected) in boundaries.items():
             jobs[n] = (BOUNDARY.replace('EXTRA', extra).replace('BODY', body), expected)
         req = ''
         for name, (source, expected) in jobs.items():
@@ -109,7 +109,7 @@ def main():
                 if reply == '0':
                     got = V.observe(Path(work) / name / 'gpu')
                     assert got == (42, b'', jobs[name][1]), (name, got)
-        print('race_ok', args.only or 'cpu and gpu', len(jobs), 'passed')
+        print(Path(sys.argv[0]).stem, args.only or 'cpu and gpu', len(jobs), 'passed')
 
 
 if __name__ == '__main__':

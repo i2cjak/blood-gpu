@@ -1,0 +1,23 @@
+// A program builds a quote whose splices need something of the whole program: the heap counter, and a clone function.
+struct Tree { at: u64, parts: Vec<Tree> }
+fn counted(mut b: std.meta.Builder) -> std.meta.Expr { quote { $(std.perf.heap_allocs()) + 1u64 } }
+fn size(t: Tree) -> u64 {
+    let n = t.at
+    for p in t.parts { n += size(p) }
+    n
+}
+fn copied(mut b: std.meta.Builder, t: Tree) -> std.meta.Expr { quote { $(size(t.clone())) } }
+pub fn main() -> u8 {
+    let d = std.meta.Def { id: 7 }
+    let b = std.meta.builder(std.meta.Schema { target: d, trait_def: d, defs: [], types: [], implemented: [], uses: [] })
+    let leaf = Tree { at: 2, parts: [] }
+    let t = Tree { at: 40, parts: [leaf] }
+    let before = b.exprs.len()
+    let one = counted(mut b)
+    let two = copied(mut b, t)
+    if one.id == two.id || b.exprs.len() <= before { return 1 }
+    for e in b.exprs {
+        match e { std.meta.ExprNode.LitU64 { value } => { if value == 42 { return 42 } }, _ => {} }
+    }
+    2
+}

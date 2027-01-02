@@ -1,0 +1,8 @@
+// symbols: write
+// main may need the C functions of std without a provide, also beside a service with a default layer.
+fn empty() -> i64 needs { std.os.Libc } {
+    try { std.os.Libc.write(1i32, b"")? } catch { std.os.Errno { code } => 0i64 - code.to_i64() }
+}
+fn main() -> u8 needs { std.os.Libc, std.sys.Stdio, std.os.FdAtSys } {
+    if empty() == 0i64 && std.sys.pool_carrier_limit() > 0u64 { 42u8 } else { 1u8 }
+}

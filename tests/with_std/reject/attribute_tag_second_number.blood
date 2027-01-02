@@ -1,0 +1,3 @@
+@tag("a", 5)
+test "x" { }
+pub fn main() -> u8 { 42 }

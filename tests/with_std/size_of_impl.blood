@@ -1,0 +1,27 @@
+// An impl for a generic type that reaches another one of the same program, which asks for the size of the parameter.
+trait P { fn size(x: Self, mut n: u64); fn make(mut n: u64) -> Self }
+impl P for u64 { fn size(x: Self, mut n: u64) { n = n + x }  fn make(mut n: u64) -> u64 { n = n + 1; 5 } }
+struct L<T> { items: buf<T> }
+fn inner<T>(mut n: u64) -> buf<T> { n = n + std.mem.size_of<T>(); std.buf.new<T>() }
+fn all<T: P>(x: buf<T>, mut n: u64) {
+    n = n + std.mem.size_of<T>()
+    let xs: [T] = x.view_of()
+    for i in 0..x.len() { P.size(xs[i], mut n) }
+}
+impl<T: P> P for buf<T> {
+    fn size(x: Self, mut n: u64) { all(x, mut n) }
+    fn make(mut n: u64) -> buf<T> { inner(mut n) }
+}
+impl<T: P> P for L<T> {
+    fn size(x: Self, mut n: u64) { P.size(x.items, mut n) }
+    fn make(mut n: u64) -> L<T> { L { items: P.make(mut n) } }
+}
+pub fn main() -> u8 {
+    let b: buf<u64> = std.buf.new<u64>()
+    b.push(3)
+    b.push(4)
+    let n: u64 = 19
+    P.size(L { items: b }, mut n)
+    let l: L<u64> = P.make(mut n)
+    if l.items.len() == 0 { n.to_u8() } else { 1 }
+}

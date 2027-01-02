@@ -1,0 +1,4 @@
+fn ag<T>(f: |u64| -> T) -> T { f(21) }
+fn w(x: u64) -> u64 { 42 }
+pub fn main() -> u8 { let w = 3u64
+    ag(w).to_u8() }

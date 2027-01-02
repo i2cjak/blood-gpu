@@ -65,6 +65,14 @@ KERNEL void selectWorker(Job g,ReachList list,int*entry,int*queue,unsigned char*
 D void threadNops(Writer&w,int first,int end){
  for(int j=first;j<end;j++)w.put(j,0x90);
 }
+// Where the startup code calls main, or -1. Its last instructions are call main, mov edi,eax, mov eax,231, syscall.
+D int mainCall(Job&g){
+ int start=g.f[g.r->entry].start,call=Header-1;
+ while(call>=InitStub&&!g.out[call])call--;
+ call-=13;
+ if(call<InitStub||g.out[call]!=0xe8)return -1;
+ for(int j=0;j<4;j++)if(g.out[call+1+j]!=((start-call-5)>>(8*j)&255))return -1;
+ return call;}
 KERNEL void finishWorker(Job g,ReachList list,int*entry,const unsigned char*visited){
  if(g.r->error||!*entry)return;
  int blob=g.r->bytes;
@@ -102,13 +110,8 @@ KERNEL void finishWorker(Job g,ReachList list,int*entry,const unsigned char*visi
  int mainStart=g.f[g.r->entry].start;
  w.byte(0xe9);w.word(mainStart-w.n-4);
  int end=w.n;
- int call=Header-1;
- while(call>=InitStub&&!g.out[call])call--;
- // Final startup instructions are call main, mov edi,eax, mov eax,231, syscall.
- call-=13;
- if(call<InitStub||g.out[call]!=0xe8){g.error(InvalidCodeOffset,g.n);return;}
- for(int j=0;j<4;j++)if(g.out[call+1+j]!=((mainStart-call-5)>>(8*j)&255)){
-   g.error(InvalidCodeOffset,g.n);return;}
+ int call=mainCall(g);
+ if(call<0){g.error(InvalidCodeOffset,g.n);return;}
  w.patch(call+1,stub-call-5);
  for(int at=OverflowTrap;at<=EnsuresTrap;at+=at<ShiftTrap?64:80){
    if(g.out[at]!=0xb8||g.out[at+5]!=0xbf||g.out[at+10]!=0xbe||g.out[at+15]!=0xba){

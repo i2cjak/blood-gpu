@@ -1,0 +1,10 @@
+linear struct Fd { n: u64 }
+fn shut(move f: Fd) -> u64 { let Fd { n } = move f
+ n }
+enum V { A((view Fd, Fd)), B }
+fn go(r: V) -> u64 { 1 }
+fn main() -> u8 { let d = Fd { n: 41 }
+ let e = Fd { n: 1 }
+ let t = go(V.A((d, move e)))
+ let z = shut(move d)
+ (t + z).to_u8() }

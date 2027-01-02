@@ -1,0 +1,6 @@
+struct S { s: Vec<u8>, n: u64 }
+fn f(mut st: Vec<S>) -> u64 { loop { let fr: S = try { st.pop()? } catch { std.NotFound => break 0 }
+ if fr.n > 3 { break fr.n }
+ fr.n += 1
+ st.push(move fr) } }
+fn main() -> u8 { let v: Vec<S> = [S { s: [1u8], n: 2 }]; (f(mut v) + 38).to_u8() }

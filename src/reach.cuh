@@ -128,6 +128,7 @@ KERNEL void propagateFailures(ReachReverse rev,int base,const U*keys,const int*i
  }
 }
 
+#ifndef KERNELS_ELSEWHERE
 // Called once per cache build. refs is the number of std reference slots,
 // excluding program spans. Caller supplies errors[base] and blocked[base].
 inline void buildFailureMap(Job g,int base,ReachGraph graph,ReachChecks checks,int refs,U*blocked){
@@ -147,6 +148,7 @@ inline void buildFailureMap(Job g,int base,ReachGraph graph,ReachChecks checks,i
  GPU(cub::DeviceRadixSort::SortPairs(temp.get<char>(need),need,checks.errors,sorted,order,ids,base));
  propagateFailures<<<1,256>>>(rev,base,sorted,ids);
 }
+#endif
 
 // Request storage: ids[nf], count[1], seen[ceil(nf/32)]. Zero count and seen
 // per request. ids is first the frontier queue, then the sorted publication list.
@@ -206,7 +208,8 @@ KERNEL void followReferences(Job g,int base,ReachGraph graph,ReachList list,Reac
      int id=list.ids[j];
      if(checks.failed(g,id))continue;
      if(!g.d[id].hasBody()){if(!(g.d[id].flags&NeedClone))g.r->reduce(8,0);continue;}
-     if(g.d[id].flags&WorkerBinding)atomicOr(&g.r->features,ReachedWorker);
+     if(int asked=g.d[id].flags&(WorkerBinding|ReadsHeap|Wipes))
+       atomicOr(&g.r->features,(asked&WorkerBinding?ReachedWorker:0)|(asked&ReadsHeap?ReachedCounter:0)|(asked&Wipes?ReachedWipe:0));
      checks.check(g,base,id,0,1);
      if(g.d[id].tag==Layer){
        int ops=g.d[id].ops;

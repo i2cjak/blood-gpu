@@ -1,0 +1,3 @@
+fn f<T: std.Copy>(mut a: [T], mut b: [T]) { a[0] = b[0] }
+fn g(mut a: [u64]) -> u64 { let y: Vec<u64> = [42, 3]; let t = y.slice_mut(0, 2); f<u64>(mut a, mut t); a[0] }
+fn main() -> u8 { let x: Vec<u64> = [7, 42]; let s = x.slice_mut(0, 2); g(mut s).to_u8() }

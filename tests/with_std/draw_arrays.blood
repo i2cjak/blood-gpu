@@ -1,0 +1,14 @@
+// A tape draws arrays of the lengths that std has impls for, item by item.
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let draws: Vec<u64> = Vec.new()
+    for i in 0u64..64u64 { draws.push(i * 1000003 + 7) }
+    let tape = std.Tape.replaying(draws)
+    let a: [u8; 3] = std.Draw.draw(mut tape)
+    let b: [u64; 2] = std.Draw.draw(mut tape)
+    let c: [[u16; 1]; 4] = std.Draw.draw(mut tape)
+    let d: [bool; 8] = std.Draw.draw(mut tape)
+    std.sys.Stdio.eprintln("${a[0]} ${a[1]} ${a[2]} ${b[0]} ${b[1]}")
+    for x in c { std.sys.Stdio.eprintln("${x[0]}") }
+    for x in d { std.sys.Stdio.eprintln("${x}") }
+    42
+}

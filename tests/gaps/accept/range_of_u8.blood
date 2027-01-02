@@ -1,7 +1,0 @@
-// GAP: a range whose start is a u8; the end is a number without a type
-fn main() -> u8 {
-    let a: [u8; 3] = [1, 42, 3]
-    let i: u8 = 1
-    let s = a[i..3]
-    s[0]
-}

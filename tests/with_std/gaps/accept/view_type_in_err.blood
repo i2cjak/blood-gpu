@@ -1,0 +1,4 @@
+// GAP: Blood accepts this, own refuses it, as older builds do.
+fn pack(s: str) -> Result<u64, view str> { .Err(s) }
+fn make(s: view str) -> Result<u64, view str> { pack(s) }
+fn main() -> u8 { let n = 3u64; let q = "a${n}"; let a = make(q); if a is .Err(x) { if x.len() == 2u64 { 42u8 } else { 1u8 } } else { 1u8 } }

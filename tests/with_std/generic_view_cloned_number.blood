@@ -1,0 +1,5 @@
+fn find(i: u64) -> Option<u64> {
+    let v: Vec<u64> = [39]
+    v.get_view(i).cloned()
+}
+pub fn main() -> u8 { match find(0) { .Some(s) => if s == 39 { 42 } else { 1 }, .None => 2 } }

@@ -1,0 +1,5 @@
+service S {
+    @S
+    fn a() -> u64
+}
+pub fn main() -> u8 { 42 }

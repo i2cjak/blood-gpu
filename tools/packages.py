@@ -97,6 +97,8 @@ def parse_pkg_info(pb: pathlib.Path) -> dict:
         "entry": m_entry.group(1) if m_entry else None,
         "src": m_src.group(1) if m_src else ".",
         "deps": deps,
+        # Files that Blood never reads, such as programs it is meant to refuse. Written from the root of the workspace.
+        "unloaded": re.findall(r'"([^"]+)"', parse_bracket_block(txt, "unloaded")),
         "dir": pb.parent,
     }
 
@@ -125,6 +127,9 @@ def collect_pkg_files(info: dict, all_pkg_dirs: set[pathlib.Path]) -> list[pathl
                 break
             cur = cur.parent
         if skip or is_test_file(f, src_dir):
+            continue
+        rel = f.relative_to(REF_BLOOD) if f.is_relative_to(REF_BLOOD) else f
+        if any(rel.match(pattern) for pattern in info["unloaded"]):
             continue
         files.append(f)
     return files
@@ -160,6 +165,9 @@ def resolve_files(
         visit(d)
 
     own_files = collect_pkg_files(info, all_pkg_dirs)
+    # The manifests that name C code go behind the files, which blood-gpu compiles with the program.
+    info["manifests"] = [d / "package.blood" for d in [*(o["dir"] for o in order), info["dir"]]
+                         if "c_sources" in strip_comments((d / "package.blood").read_text(errors="replace"))]
     files = []
     seen_files = set()
     for dinfo in order:
@@ -442,11 +450,11 @@ def main():
             out_bin.unlink()
         is_lib = info["entry"] is None
         target = "--check" if is_lib else str(out_bin)
-        rc, msgs = run_req(proc, target, files)
+        rc, msgs = run_req(proc, target, files + info["manifests"])
         if rc is None or is_oom(proc, rc, msgs):
             proc.kill()
             proc = start_server(gpu, args.std.resolve())
-            rc, msgs = run_req(proc, target, files)
+            rc, msgs = run_req(proc, target, files + info["manifests"])
         if is_oom(proc, rc, msgs):
             proc.kill()
             print(f"{rel}: not enough memory, twice", file=sys.stderr)

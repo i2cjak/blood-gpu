@@ -1,0 +1,7 @@
+// An arm gives another owned part away, so a linear record in the payload may be taken apart.
+linear struct Held { n: u8 }
+fn mk() -> Held { Held { n: 42 } }
+fn end(move h: Held) -> u8 { let Held { n } = h; n }
+fn o() -> Result<Held, Held> { .Ok(mk()) }
+pub fn main() -> u8 { match move o() { .Ok(Held { n }) => n, .Err(h) => end(move h) } }
+

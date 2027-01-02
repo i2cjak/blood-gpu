@@ -1,0 +1,3 @@
+@derive(std.Default)
+struct Cli { n: u64, name: str, on: bool, list: Vec<u64>, opt: Option<u8> }
+fn main() -> u8 { let c: Cli = if true { std.Default.default() } else { Cli { n: 1, name: "", on: true, list: [], opt: .None } }; if c.n == 0 && c.name == "" && !c.on && c.list.len() == 0 && c.opt is .None { 42 } else { 1 } }

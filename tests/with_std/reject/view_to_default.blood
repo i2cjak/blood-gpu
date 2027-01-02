@@ -1,0 +1,7 @@
+struct A { s: [u8] }
+fn pack(d: [u8]) -> A { A { s: d } }
+fn opt(d: [u8]) -> Option<A> { if d.len() > 0u64 { .Some(A { s: d }) } else { .None } }
+fn two(d: [u8], n: u64) -> (A, u64) { (A { s: d }, n) }
+fn empty() -> A { A { s: b"xy" } }
+fn make() -> A { let d: Vec<u8> = [40u8, 2u8]; let a = opt(d) ?? empty(); a }
+fn main() -> u8 { let a = make(); if a.s[0] == 40u8 { 42u8 } else { 1u8 } }

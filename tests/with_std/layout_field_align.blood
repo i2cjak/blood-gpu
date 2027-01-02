@@ -1,0 +1,42 @@
+struct A0 { a: u8, @align(8) b: u8, c: u8 }
+struct A1 { @align(8) b: u8, a: u8, c: u8 }
+struct A2 { a: u8, c: u8, @align(8) b: u8 }
+struct A3 { a: u8, @align(8) b: u8, @align(16) c: u8, d: u8 }
+struct A4 { @align(8) b: u8, @align(8) a: u32, c: u32 }
+struct A5 { a: u8, @align(4) b: u64, c: u8 }
+struct A6 { a: u8, b: A0, c: u8 }
+struct A7 { a: u8, @align(16) b: A0, c: u8 }
+@repr(C) struct A8 { a: u8, @align(8) b: u8, c: u8 }
+@repr(C) struct A9 { @align(8) b: u8, a: u8, c: u8 }
+@repr(C) struct A10 { a: u8, c: u8, @align(8) b: u8 }
+@repr(C) struct A11 { a: u8, @align(8) b: u8, @align(16) c: u8, d: u8 }
+@repr(C) struct A12 { @align(8) b: u8, @align(8) a: u32, c: u32 }
+@repr(C) struct A13 { a: u8, @align(4) b: u64, c: u8 }
+@repr(C) struct A14 { a: u8, b: A0, c: u8 }
+@repr(C) struct A15 { a: u8, @align(16) b: A0, c: u8 }
+struct Ties { @align(8) a: u8, @align(8) b: u32, c: u16, d: u16, e: u16 }
+struct More { @align(8) a: u8, @align(8) b: u8 }
+struct Generic<T> { a: T, @align((8)) pub b: u8 }
+fn both<T>() -> u64 { std.mem.size_of<T>() * 1000 + std.mem.align_of<T>() }
+pub fn main() -> u8 {
+    if both<A0>() != 8008 { return 1 }
+    if both<A1>() != 8008 { return 2 }
+    if both<A2>() != 8008 { return 3 }
+    if both<A3>() != 16016 { return 4 }
+    if both<A4>() != 16008 { return 5 }
+    if both<A5>() != 16008 { return 6 }
+    if both<A6>() != 16008 { return 7 }
+    if both<A7>() != 16016 { return 8 }
+    if both<A8>() != 16008 { return 9 }
+    if both<A9>() != 8008 { return 10 }
+    if both<A10>() != 16008 { return 11 }
+    if both<A11>() != 32016 { return 12 }
+    if both<A12>() != 16008 { return 13 }
+    if both<A13>() != 24008 { return 14 }
+    if both<A14>() != 24008 { return 15 }
+    if both<A15>() != 32016 { return 16 }
+    if both<Ties>() != 16008 { return 17 }
+    if both<More>() != 16008 { return 18 }
+    if both<Generic<u32>>() != 8008 { return 19 }
+    42
+}

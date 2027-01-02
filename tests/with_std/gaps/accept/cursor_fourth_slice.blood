@@ -1,0 +1,11 @@
+struct W { dst: [u8], at: u64 }
+struct Four { a: [u8], b: [u8], c: [u8], dst: [u8], at: u64 }
+fn W.see(mut w: W) -> [u8] { w.at += 1; w.dst[w.at - 1..w.at] }
+fn W.only(mut w: W) { w.at += 1 }
+fn Four.see(mut w: Four) -> [u8] { w.at += 1; w.dst[w.at - 1..w.at] }
+fn Four.only(mut w: Four) { w.at += 1 }
+fn Four.wipe(mut w: Four) { w.dst[0] = 1u8 }
+fn both(mut a: [u8], mut b: [u8]) -> u8 { a[0] = 1u8; b[0] = 2u8; a[0] + b[0] }
+fn two() -> Vec<u8> { [40u8, 2u8] }
+fn g(mut raw: [u8], r: [u8]) -> u8 { let w = Four { a: r, b: r, c: r, dst: raw, at: 0 }; let a = w.see(); w.only(); a[0] + 2 }
+pub fn main() -> u8 { let v = two(); let u = two(); g(mut v[..], u[..]) }

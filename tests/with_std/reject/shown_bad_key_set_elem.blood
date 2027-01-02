@@ -1,0 +1,6 @@
+// What a mut record shows may not be written, nor may what it lies in. After a mut slice not even that may be read.
+struct Cur { src: [u8], at: u64 }
+fn Cur.key(mut c: Cur) -> Option<[u8]> { if c.at >= c.src.len { return .None }; c.at += 1; .Some(c.src[c.at - 1..c.at]) }
+fn Cur.part(mut c: Cur) -> [u8] { c.at += 1; c.src[c.at - 1..c.at] }
+fn use(a: [u8], n: u64) -> u64 { a.len + n }
+fn main() -> u8 { let v: Vec<u8> = [1u8, 2u8]; let p = Cur { src: v[..], at: 0 }; let .Some(k) = p.key() else { return 0 }; v[0] = 3u8; k[0] }

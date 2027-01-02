@@ -1,0 +1,20 @@
+// Two calls that differ only in their type argument, which nothing else tells. u64 and u8 exchanged would give 14.
+fn derive_size(s: std.meta.Schema) -> std.meta.DerivePlan {
+    let b = std.meta.builder(s)
+    let tr = s.trait_def
+    let fields = match std.meta.def_info(s, s.target).shape {
+        std.meta.DefShape.Struct { fields, .. } => fields,
+        _ => [],
+    }
+    let first = fields[0].ty
+    let second = fields[1].ty
+    let e = quote { $tr.size::<$first>() * 5 + $tr.size::<$second>() + $tr.size::<u8>() }
+    std.meta.emit_one(b, "size", std.meta.OverflowMode.Default, e)
+}
+@deriver(derive_size)
+trait Size { fn size() -> u64; }
+impl Size for u64 { fn size() -> u64 { std.mem.size_of<u64>() } }
+impl Size for u8 { fn size() -> u64 { std.mem.size_of<u8>() } }
+@derive(Size)
+struct S { x: u64, y: u8 }
+pub fn main() -> u8 { Size.size<S>().to_u8() }

@@ -1,0 +1,9 @@
+// A clone of a record that holds a view shows what the record did.
+struct Own { xs: Vec<u64> }
+struct See { o: view Own, k: u64 }
+fn find(i: u64) -> Option<See> {
+    let a = Own { xs: [42] }
+    let v: Vec<See> = [See { o: a, k: 1 }]
+    v.get_view(i).cloned()
+}
+fn main() -> u8 { match find(0) { .Some(s) => s.o.xs[0].to_u8(), .None => 2 } }

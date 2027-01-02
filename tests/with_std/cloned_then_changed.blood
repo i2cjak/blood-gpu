@@ -1,0 +1,9 @@
+// The list may change while the clone is in use.
+fn find(i: u64) -> Option<str> {
+    let v: Vec<str> = ["a value of more than twenty-three bytes"]
+    let r = v.get_view(i).cloned()
+    v.push("b")
+    if v.len() != 2 { return .None }
+    r
+}
+fn main() -> u8 { match find(0) { .Some(s) => if s.len() == 39 { 42 } else { 1 }, .None => 2 } }

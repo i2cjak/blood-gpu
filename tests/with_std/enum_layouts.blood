@@ -1,0 +1,225 @@
+// The sizes and alignments the reference compiler gives: where an enum keeps its tag inside a payload,
+// and where it does not. A wrong one is reported by the number of its group of eight, from 50.
+pub struct W2 { pub a: u64, pub b: u64 }
+pub struct S1 { pub s: str, pub k: u64 }
+pub struct B1 { pub b: bool, pub k: u64 }
+pub struct P8 { pub b: bool }
+pub enum Plain { A, B, C }
+pub struct HP { pub p: Plain, pub k: u64 }
+pub enum T1 { A(u64), B(u32) }
+pub enum T2 { A(u64), B(u64) }
+pub enum E0u { N, A(u64) }
+pub enum E0w { N, A(W2) }
+pub enum E0p { N, A(W2), B(u64) }
+pub enum E0s { N, A(str) }
+pub enum E0s2 { N, M, A(str) }
+pub enum E0ss { N, A(str), B(str) }
+pub enum E0su { N, A(str), B(u64) }
+pub enum E0b { N, A(bool) }
+pub enum E0b2 { N, A(B1) }
+pub enum E0b3 { N, M, A(B1) }
+pub enum E0S { N, A(S1) }
+pub enum E0us { N, A { k: u64, s: str } }
+pub enum E0pl { N, A(Plain) }
+pub enum E0hp { N, A(HP) }
+pub enum E0v { N, A(Vec<u8>) }
+pub enum E0o { N, A(Option<u64>) }
+pub enum E0os { N, A(Option<str>) }
+pub enum E0t { N, A(T1) }
+pub enum E0t2 { N, A(T1), B(u64) }
+pub enum Nt { A(T1), B(T2) }
+pub enum Nt1 { A(T1), B(u64) }
+pub enum Nt2 { A { k: u64, t: T1 }, B(u64) }
+pub enum Nt3 { A { t: T1, k: u64 }, B(u32) }
+pub enum Nt4 { A(T1), B(u8) }
+pub enum Nt5 { A(T1), B(bool), C(bool) }
+pub enum Nsu { A(str), B(u64) }
+pub enum Nss { A(str), B(str) }
+pub enum Nsv { A(str), B(Vec<u8>) }
+pub enum Nsb { A(str), B(bool) }
+pub enum Ns8 { A(str), B(u8) }
+pub enum Npl { A(Plain), B(u64) }
+pub enum Npp { A(Plain), B(Plain) }
+pub enum Npb { A(Plain), B(bool) }
+pub enum One { A(u64) }
+pub enum OneS { A(str) }
+pub enum Nos { A(Option<str>), B(u64) }
+pub enum Nou { A(Option<u64>), B(u64) }
+pub struct HT { pub t: T1, pub k: u32 }
+pub enum Nht { A(HT), B(u64) }
+pub enum E0ht { N, A(HT) }
+pub enum E0mix { N, A { x: u8, y: u64 }, B { s: str, t: T1 } }
+pub enum In0 { N, A(E0w) }
+pub enum In1 { A(E0w), B(u64) }
+pub enum In2 { A(E0s), B(u64) }
+pub enum In3 { N, A(E0s) }
+pub enum In4 { A(E0s), B(E0s) }
+pub struct W3 { pub a: u64, pub b: u64, pub c: u64 }
+pub struct NS { pub s: str }
+pub struct NN { pub s: NS }
+pub struct NP { pub p: Plain }
+pub struct NT { pub t: E0s }
+pub struct BB { pub a: bool, pub b: bool }
+pub struct EM { }
+pub struct SE { pub s: str, pub e: EM }
+pub enum N1 { A(str), B(W2) }
+pub enum N2 { A(str), B { a: u64, b: u64, c: u64 } }
+pub enum N3 { A(str), B { a: u64, b: u64 } }
+pub enum N4 { A(str), B(W3) }
+pub enum N5 { A(bool), B(u8) }
+pub enum N6 { A(bool), B(u16) }
+pub enum N7 { A(Plain), B { a: bool, b: bool } }
+pub enum N8 { A(str), B(u64), C(u64), N }
+pub enum N9 { N, A(NS) }
+pub enum N10 { A(NS), B(u64) }
+pub enum N11 { N, A(NN) }
+pub enum N12 { N, A(NP) }
+pub enum N13 { N, A(NT) }
+pub enum N14 { N, A(BB) }
+pub enum N15 { A(Option<str>), B(str) }
+pub enum N16 { A(Option<str>), B(Plain), C(u8) }
+pub enum N17 { N, A([u8]) }
+pub enum N18 { N, A((str, u64)) }
+pub enum N19 { N, A((bool, bool)) }
+pub enum N20 { N, A(f64) }
+pub enum N21 { N, A([bool; 2]) }
+pub enum N22 { N, A([str; 1]) }
+pub enum N23 { N, A { s: str, e: EM } }
+pub enum N24 { N, A(SE) }
+pub enum N25 { N, A(EM) }
+pub enum N26 { A(EM), B(str) }
+pub enum N27 { A(Vec<u8>), B(u64), C(bool) }
+pub enum N28 { N, A(buf<u8>) }
+pub enum N29 { A([u8]), B(u64) }
+pub enum N30 { A(Plain), N, M }
+pub enum N31 { A(Map<u64, u64>), N }
+pub enum N32 { A(Box<u64>), N }
+pub enum N33 { A(Box<u64>), B(u64) }
+pub enum N34 { A(str), B { a: u64, b: u64, c: bool } }
+pub enum N35 { A(str), B { b: bool } , C { a: u32, b: u64 } }
+pub enum N36 { A(str), B(BB), C(Plain) }
+pub enum N37 { A(Option<u64>), N }
+pub enum N38 { A(Option<bool>), N }
+pub enum N39 { A(bool), N, B(()) }
+pub enum X1 { A { x: u8, y: u64 }, N }
+pub enum X2 { A { x: u8, y: u32 }, B(u64) }
+pub enum X3 { A(str), B([u8]) }
+pub enum X4 { A([u8]), B(str) }
+pub enum X5 { A(Box<u64>), N, M, O, P }
+pub enum X6 { A([u8]), N, M, O, P, B(u64) }
+pub enum X7 { A([u8]), B([u8]) }
+pub enum X8 { A([u8]), B(W2) }
+pub enum X9 { A(Plain), N, B(()) }
+pub enum X10 { A(str), N, B(()) }
+pub enum X11 { A(bool), B(EM) }
+pub enum X12 { A(Vec<u8>), B(T1) }
+pub enum X13 { A(str), B(T1), C(u32), D(bool), E(E0u) }
+pub enum X14 { A(E0b), B(u64) }
+pub enum X15 { A(str), B(Box<u64>) }
+pub enum X16 { A(Box<u64>), B(EM) }
+pub enum X17 { A(Set<u64>), N }
+pub enum X18 { A { s: str }, B { k: u64 } }
+pub enum X19 { A(Option<Option<str>>), B(u64) }
+pub enum X20 { A(Option<[u8]>), B(u64) }
+pub enum X21 { A(Option<Box<u64>>), N }
+pub enum G0 { V0, V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, V24, V25, V26, V27, V28, V29, V30, V31, V32, V33, V34, V35, V36, V37, V38, V39, V40, V41, V42, V43, V44, V45, V46, V47, V48, V49, V50, V51, V52, V53, V54, V55, V56, V57, V58, V59, V60, V61, V62, V63, V64, V65, V66, V67, V68, V69, V70, V71, V72, V73, V74, V75, V76, V77, V78, V79, V80, V81, V82, V83, V84, V85, V86, V87, V88, V89, V90, V91, V92, V93, V94, V95, V96, V97, V98, V99, V100, V101, V102, V103, V104, V105, V106, V107, V108, V109, V110, V111, V112, V113, V114, V115, V116, V117, V118, V119, V120, V121, V122, V123, V124, V125, V126, V127, V128, V129, V130, V131, V132, V133, V134, V135, V136, V137, V138, V139, V140, V141, V142, V143, V144, V145, V146, V147, V148, V149, V150, V151, V152, V153, V154, V155, V156, V157, V158, V159, V160, V161, V162, V163, V164, V165, V166, V167, V168, V169, V170, V171, V172, V173, V174, V175, V176, V177, V178, V179, V180, V181, V182, V183, V184, V185, V186, V187, V188, V189, V190, V191, V192, V193, V194, V195, V196, V197, V198, V199, V200, V201, V202, V203, V204, V205, V206, V207, V208, V209, V210, V211, V212, V213, V214, V215, V216, V217, V218, V219, V220, V221, V222, V223, V224, V225, V226, V227, V228, V229, V230, V231, V232, V233, V234, V235, V236, V237, V238, V239, V240, V241, V242, V243, V244, V245, V246, V247, V248, V249 }
+pub enum X22 { A(G0), N, M }
+pub enum X23 { A(G0), V0, V1, V2, V3, V4, V5, V6 }
+pub enum X24 { A(X22), B, C, D, E }
+pub enum X25 { A(u32), N }
+pub enum X26 { A(E0w), N }
+pub struct GE { pub g: G0 }
+pub enum X27 { A(GE), V0, V1, V2, V3, V4, V5 }
+pub enum X28 { A(GE), V0, V1, V2, V3, V4 }
+pub enum X29 { N, A { e: EM, s: str } }
+pub enum X30 { A(()), B(()) }
+pub enum X31 { A(()), N }
+pub enum X32 { A(EM), B(Plain), N }
+pub enum X33 { A(Box<[u64; 4]>), B(bool) }
+pub struct X34 { pub o: Option<str>, pub b: bool }
+pub enum X35 { A(X34), N }
+pub enum X36 { A(ByteW), N }
+pub struct ByteW { pub b: u8 }
+pub struct SV { pub v: [u8], pub k: u32 }
+pub struct SW { pub v: [u8] }
+pub enum X37 { A(SV), N }
+pub enum X38 { A(SW), N }
+pub enum X39 { A(SW), B(u64) }
+pub enum X40 { A(Option<T1>), N }
+fn p0() -> bool { std.mem.size_of<W2>() == 16 && std.mem.align_of<W2>() == 8 && std.mem.size_of<S1>() == 32 && std.mem.align_of<S1>() == 8 && std.mem.size_of<B1>() == 16 && std.mem.align_of<B1>() == 8 && std.mem.size_of<P8>() == 1 && std.mem.align_of<P8>() == 1 && std.mem.size_of<Plain>() == 1 && std.mem.align_of<Plain>() == 1 && std.mem.size_of<HP>() == 16 && std.mem.align_of<HP>() == 8 && std.mem.size_of<T1>() == 16 && std.mem.align_of<T1>() == 8 && std.mem.size_of<T2>() == 16 && std.mem.align_of<T2>() == 8 }
+fn p1() -> bool { std.mem.size_of<E0u>() == 16 && std.mem.align_of<E0u>() == 8 && std.mem.size_of<E0w>() == 24 && std.mem.align_of<E0w>() == 8 && std.mem.size_of<E0p>() == 24 && std.mem.align_of<E0p>() == 8 && std.mem.size_of<E0s>() == 24 && std.mem.align_of<E0s>() == 8 && std.mem.size_of<E0s2>() == 24 && std.mem.align_of<E0s2>() == 8 && std.mem.size_of<E0ss>() == 32 && std.mem.align_of<E0ss>() == 8 && std.mem.size_of<E0su>() == 24 && std.mem.align_of<E0su>() == 8 && std.mem.size_of<E0b>() == 1 && std.mem.align_of<E0b>() == 1 }
+fn p2() -> bool { std.mem.size_of<E0b2>() == 24 && std.mem.align_of<E0b2>() == 8 && std.mem.size_of<E0b3>() == 24 && std.mem.align_of<E0b3>() == 8 && std.mem.size_of<E0S>() == 40 && std.mem.align_of<E0S>() == 8 && std.mem.size_of<E0us>() == 40 && std.mem.align_of<E0us>() == 8 && std.mem.size_of<E0pl>() == 1 && std.mem.align_of<E0pl>() == 1 && std.mem.size_of<E0hp>() == 24 && std.mem.align_of<E0hp>() == 8 && std.mem.size_of<E0v>() == 24 && std.mem.align_of<E0v>() == 8 && std.mem.size_of<E0o>() == 24 && std.mem.align_of<E0o>() == 8 }
+fn p3() -> bool { std.mem.size_of<E0os>() == 24 && std.mem.align_of<E0os>() == 8 && std.mem.size_of<E0t>() == 24 && std.mem.align_of<E0t>() == 8 && std.mem.size_of<E0t2>() == 24 && std.mem.align_of<E0t2>() == 8 && std.mem.size_of<Nt>() == 24 && std.mem.align_of<Nt>() == 8 && std.mem.size_of<Nt1>() == 24 && std.mem.align_of<Nt1>() == 8 && std.mem.size_of<Nt2>() == 32 && std.mem.align_of<Nt2>() == 8 && std.mem.size_of<Nt3>() == 32 && std.mem.align_of<Nt3>() == 8 && std.mem.size_of<Nt4>() == 24 && std.mem.align_of<Nt4>() == 8 }
+fn p4() -> bool { std.mem.size_of<Nt5>() == 24 && std.mem.align_of<Nt5>() == 8 && std.mem.size_of<Nsu>() == 24 && std.mem.align_of<Nsu>() == 8 && std.mem.size_of<Nss>() == 32 && std.mem.align_of<Nss>() == 8 && std.mem.size_of<Nsv>() == 32 && std.mem.align_of<Nsv>() == 8 && std.mem.size_of<Nsb>() == 24 && std.mem.align_of<Nsb>() == 8 && std.mem.size_of<Ns8>() == 24 && std.mem.align_of<Ns8>() == 8 && std.mem.size_of<Npl>() == 16 && std.mem.align_of<Npl>() == 8 && std.mem.size_of<Npp>() == 2 && std.mem.align_of<Npp>() == 1 }
+fn p5() -> bool { std.mem.size_of<Npb>() == 2 && std.mem.align_of<Npb>() == 1 && std.mem.size_of<One>() == 16 && std.mem.align_of<One>() == 8 && std.mem.size_of<OneS>() == 24 && std.mem.align_of<OneS>() == 8 && std.mem.size_of<Nos>() == 24 && std.mem.align_of<Nos>() == 8 && std.mem.size_of<Nou>() == 24 && std.mem.align_of<Nou>() == 8 && std.mem.size_of<HT>() == 24 && std.mem.align_of<HT>() == 8 && std.mem.size_of<Nht>() == 32 && std.mem.align_of<Nht>() == 8 && std.mem.size_of<E0ht>() == 32 && std.mem.align_of<E0ht>() == 8 }
+fn p6() -> bool { std.mem.size_of<E0mix>() == 48 && std.mem.align_of<E0mix>() == 8 && std.mem.size_of<In0>() == 32 && std.mem.align_of<In0>() == 8 && std.mem.size_of<In1>() == 32 && std.mem.align_of<In1>() == 8 && std.mem.size_of<In2>() == 24 && std.mem.align_of<In2>() == 8 && std.mem.size_of<In3>() == 24 && std.mem.align_of<In3>() == 8 && std.mem.size_of<In4>() == 32 && std.mem.align_of<In4>() == 8 && std.mem.size_of<W3>() == 24 && std.mem.align_of<W3>() == 8 && std.mem.size_of<NS>() == 24 && std.mem.align_of<NS>() == 8 }
+fn p7() -> bool { std.mem.size_of<NN>() == 24 && std.mem.align_of<NN>() == 8 && std.mem.size_of<NP>() == 1 && std.mem.align_of<NP>() == 1 && std.mem.size_of<NT>() == 24 && std.mem.align_of<NT>() == 8 && std.mem.size_of<BB>() == 2 && std.mem.align_of<BB>() == 1 && std.mem.size_of<EM>() == 0 && std.mem.align_of<EM>() == 1 && std.mem.size_of<SE>() == 24 && std.mem.align_of<SE>() == 8 && std.mem.size_of<N1>() == 24 && std.mem.align_of<N1>() == 8 && std.mem.size_of<N2>() == 32 && std.mem.align_of<N2>() == 8 }
+fn p8() -> bool { std.mem.size_of<N3>() == 32 && std.mem.align_of<N3>() == 8 && std.mem.size_of<N4>() == 32 && std.mem.align_of<N4>() == 8 && std.mem.size_of<N5>() == 2 && std.mem.align_of<N5>() == 1 && std.mem.size_of<N6>() == 4 && std.mem.align_of<N6>() == 2 && std.mem.size_of<N7>() == 3 && std.mem.align_of<N7>() == 1 && std.mem.size_of<N8>() == 24 && std.mem.align_of<N8>() == 8 && std.mem.size_of<N9>() == 24 && std.mem.align_of<N9>() == 8 && std.mem.size_of<N10>() == 24 && std.mem.align_of<N10>() == 8 }
+fn p9() -> bool { std.mem.size_of<N11>() == 24 && std.mem.align_of<N11>() == 8 && std.mem.size_of<N12>() == 1 && std.mem.align_of<N12>() == 1 && std.mem.size_of<N13>() == 24 && std.mem.align_of<N13>() == 8 && std.mem.size_of<N14>() == 3 && std.mem.align_of<N14>() == 1 && std.mem.size_of<N15>() == 32 && std.mem.align_of<N15>() == 8 && std.mem.size_of<N16>() == 24 && std.mem.align_of<N16>() == 8 && std.mem.size_of<N17>() == 16 && std.mem.align_of<N17>() == 8 && std.mem.size_of<N18>() == 40 && std.mem.align_of<N18>() == 8 }
+fn p10() -> bool { std.mem.size_of<N19>() == 3 && std.mem.align_of<N19>() == 1 && std.mem.size_of<N20>() == 16 && std.mem.align_of<N20>() == 8 && std.mem.size_of<N21>() == 3 && std.mem.align_of<N21>() == 1 && std.mem.size_of<N22>() == 32 && std.mem.align_of<N22>() == 8 && std.mem.size_of<N23>() == 32 && std.mem.align_of<N23>() == 8 && std.mem.size_of<N24>() == 32 && std.mem.align_of<N24>() == 8 && std.mem.size_of<N25>() == 1 && std.mem.align_of<N25>() == 1 && std.mem.size_of<N26>() == 24 && std.mem.align_of<N26>() == 8 }
+fn p11() -> bool { std.mem.size_of<N27>() == 24 && std.mem.align_of<N27>() == 8 && std.mem.size_of<N28>() == 24 && std.mem.align_of<N28>() == 8 && std.mem.size_of<N29>() == 16 && std.mem.align_of<N29>() == 8 && std.mem.size_of<N30>() == 1 && std.mem.align_of<N30>() == 1 && std.mem.size_of<N31>() == 136 && std.mem.align_of<N31>() == 8 && std.mem.size_of<N32>() == 8 && std.mem.align_of<N32>() == 8 && std.mem.size_of<N33>() == 16 && std.mem.align_of<N33>() == 8 && std.mem.size_of<N34>() == 32 && std.mem.align_of<N34>() == 8 }
+fn p12() -> bool { std.mem.size_of<N35>() == 32 && std.mem.align_of<N35>() == 8 && std.mem.size_of<N36>() == 24 && std.mem.align_of<N36>() == 8 && std.mem.size_of<N37>() == 24 && std.mem.align_of<N37>() == 8 && std.mem.size_of<N38>() == 1 && std.mem.align_of<N38>() == 1 && std.mem.size_of<N39>() == 2 && std.mem.align_of<N39>() == 1 && std.mem.size_of<X1>() == 24 && std.mem.align_of<X1>() == 8 && std.mem.size_of<X2>() == 16 && std.mem.align_of<X2>() == 8 && std.mem.size_of<X3>() == 24 && std.mem.align_of<X3>() == 8 }
+fn p13() -> bool { std.mem.size_of<X4>() == 24 && std.mem.align_of<X4>() == 8 && std.mem.size_of<X5>() == 8 && std.mem.align_of<X5>() == 8 && std.mem.size_of<X6>() == 16 && std.mem.align_of<X6>() == 8 && std.mem.size_of<X7>() == 24 && std.mem.align_of<X7>() == 8 && std.mem.size_of<X8>() == 24 && std.mem.align_of<X8>() == 8 && std.mem.size_of<X9>() == 2 && std.mem.align_of<X9>() == 1 && std.mem.size_of<X10>() == 24 && std.mem.align_of<X10>() == 8 && std.mem.size_of<X11>() == 2 && std.mem.align_of<X11>() == 1 }
+fn p14() -> bool { std.mem.size_of<X12>() == 24 && std.mem.align_of<X12>() == 8 && std.mem.size_of<X13>() == 24 && std.mem.align_of<X13>() == 8 && std.mem.size_of<X14>() == 16 && std.mem.align_of<X14>() == 8 && std.mem.size_of<X15>() == 24 && std.mem.align_of<X15>() == 8 && std.mem.size_of<X16>() == 16 && std.mem.align_of<X16>() == 8 && std.mem.size_of<X17>() == 136 && std.mem.align_of<X17>() == 8 && std.mem.size_of<X18>() == 24 && std.mem.align_of<X18>() == 8 && std.mem.size_of<X19>() == 24 && std.mem.align_of<X19>() == 8 }
+fn p15() -> bool { std.mem.size_of<X20>() == 16 && std.mem.align_of<X20>() == 8 && std.mem.size_of<X21>() == 8 && std.mem.align_of<X21>() == 8 && std.mem.size_of<G0>() == 1 && std.mem.align_of<G0>() == 1 && std.mem.size_of<X22>() == 1 && std.mem.align_of<X22>() == 1 && std.mem.size_of<X23>() == 2 && std.mem.align_of<X23>() == 1 && std.mem.size_of<X24>() == 1 && std.mem.align_of<X24>() == 1 && std.mem.size_of<X25>() == 8 && std.mem.align_of<X25>() == 4 && std.mem.size_of<X26>() == 32 && std.mem.align_of<X26>() == 8 }
+fn p16() -> bool { std.mem.size_of<GE>() == 1 && std.mem.align_of<GE>() == 1 && std.mem.size_of<X27>() == 1 && std.mem.align_of<X27>() == 1 && std.mem.size_of<X28>() == 1 && std.mem.align_of<X28>() == 1 && std.mem.size_of<X29>() == 32 && std.mem.align_of<X29>() == 8 && std.mem.size_of<X30>() == 1 && std.mem.align_of<X30>() == 1 && std.mem.size_of<X31>() == 1 && std.mem.align_of<X31>() == 1 && std.mem.size_of<X32>() == 2 && std.mem.align_of<X32>() == 1 && std.mem.size_of<X33>() == 16 && std.mem.align_of<X33>() == 8 }
+fn p17() -> bool { std.mem.size_of<X34>() == 32 && std.mem.align_of<X34>() == 8 && std.mem.size_of<X35>() == 40 && std.mem.align_of<X35>() == 8 && std.mem.size_of<X36>() == 2 && std.mem.align_of<X36>() == 1 && std.mem.size_of<ByteW>() == 1 && std.mem.align_of<ByteW>() == 1 && std.mem.size_of<SV>() == 24 && std.mem.align_of<SV>() == 8 && std.mem.size_of<SW>() == 16 && std.mem.align_of<SW>() == 8 && std.mem.size_of<X37>() == 32 && std.mem.align_of<X37>() == 8 && std.mem.size_of<X38>() == 16 && std.mem.align_of<X38>() == 8 }
+fn p18() -> bool { std.mem.size_of<X39>() == 16 && std.mem.align_of<X39>() == 8 && std.mem.size_of<X40>() == 32 && std.mem.align_of<X40>() == 8 && std.mem.size_of<Option<W2>>() == 24 && std.mem.align_of<Option<W2>>() == 8 && std.mem.size_of<Option<S1>>() == 40 && std.mem.align_of<Option<S1>>() == 8 && std.mem.size_of<Option<B1>>() == 24 && std.mem.align_of<Option<B1>>() == 8 && std.mem.size_of<Option<P8>>() == 1 && std.mem.align_of<Option<P8>>() == 1 && std.mem.size_of<Option<Plain>>() == 1 && std.mem.align_of<Option<Plain>>() == 1 && std.mem.size_of<Option<HP>>() == 24 && std.mem.align_of<Option<HP>>() == 8 }
+fn p19() -> bool { std.mem.size_of<Option<T1>>() == 24 && std.mem.align_of<Option<T1>>() == 8 && std.mem.size_of<Option<T2>>() == 24 && std.mem.align_of<Option<T2>>() == 8 && std.mem.size_of<Option<E0u>>() == 24 && std.mem.align_of<Option<E0u>>() == 8 && std.mem.size_of<Option<E0w>>() == 32 && std.mem.align_of<Option<E0w>>() == 8 && std.mem.size_of<Option<E0p>>() == 32 && std.mem.align_of<Option<E0p>>() == 8 && std.mem.size_of<Option<E0s>>() == 24 && std.mem.align_of<Option<E0s>>() == 8 && std.mem.size_of<Option<E0s2>>() == 24 && std.mem.align_of<Option<E0s2>>() == 8 && std.mem.size_of<Option<E0ss>>() == 40 && std.mem.align_of<Option<E0ss>>() == 8 }
+fn p20() -> bool { std.mem.size_of<Option<E0su>>() == 24 && std.mem.align_of<Option<E0su>>() == 8 && std.mem.size_of<Option<E0b>>() == 1 && std.mem.align_of<Option<E0b>>() == 1 && std.mem.size_of<Option<E0b2>>() == 32 && std.mem.align_of<Option<E0b2>>() == 8 && std.mem.size_of<Option<E0b3>>() == 32 && std.mem.align_of<Option<E0b3>>() == 8 && std.mem.size_of<Option<E0S>>() == 48 && std.mem.align_of<Option<E0S>>() == 8 && std.mem.size_of<Option<E0us>>() == 48 && std.mem.align_of<Option<E0us>>() == 8 && std.mem.size_of<Option<E0pl>>() == 1 && std.mem.align_of<Option<E0pl>>() == 1 && std.mem.size_of<Option<E0hp>>() == 32 && std.mem.align_of<Option<E0hp>>() == 8 }
+fn p21() -> bool { std.mem.size_of<Option<E0v>>() == 24 && std.mem.align_of<Option<E0v>>() == 8 && std.mem.size_of<Option<E0o>>() == 32 && std.mem.align_of<Option<E0o>>() == 8 && std.mem.size_of<Option<E0os>>() == 24 && std.mem.align_of<Option<E0os>>() == 8 && std.mem.size_of<Option<E0t>>() == 32 && std.mem.align_of<Option<E0t>>() == 8 && std.mem.size_of<Option<E0t2>>() == 32 && std.mem.align_of<Option<E0t2>>() == 8 && std.mem.size_of<Option<Nt>>() == 32 && std.mem.align_of<Option<Nt>>() == 8 && std.mem.size_of<Option<Nt1>>() == 32 && std.mem.align_of<Option<Nt1>>() == 8 && std.mem.size_of<Option<Nt2>>() == 40 && std.mem.align_of<Option<Nt2>>() == 8 }
+fn p22() -> bool { std.mem.size_of<Option<Nt3>>() == 40 && std.mem.align_of<Option<Nt3>>() == 8 && std.mem.size_of<Option<Nt4>>() == 32 && std.mem.align_of<Option<Nt4>>() == 8 && std.mem.size_of<Option<Nt5>>() == 32 && std.mem.align_of<Option<Nt5>>() == 8 && std.mem.size_of<Option<Nsu>>() == 24 && std.mem.align_of<Option<Nsu>>() == 8 && std.mem.size_of<Option<Nss>>() == 40 && std.mem.align_of<Option<Nss>>() == 8 && std.mem.size_of<Option<Nsv>>() == 40 && std.mem.align_of<Option<Nsv>>() == 8 && std.mem.size_of<Option<Nsb>>() == 24 && std.mem.align_of<Option<Nsb>>() == 8 && std.mem.size_of<Option<Ns8>>() == 24 && std.mem.align_of<Option<Ns8>>() == 8 }
+fn p23() -> bool { std.mem.size_of<Option<Npl>>() == 24 && std.mem.align_of<Option<Npl>>() == 8 && std.mem.size_of<Option<Npp>>() == 3 && std.mem.align_of<Option<Npp>>() == 1 && std.mem.size_of<Option<Npb>>() == 3 && std.mem.align_of<Option<Npb>>() == 1 && std.mem.size_of<Option<One>>() == 24 && std.mem.align_of<Option<One>>() == 8 && std.mem.size_of<Option<OneS>>() == 24 && std.mem.align_of<Option<OneS>>() == 8 && std.mem.size_of<Option<Nos>>() == 24 && std.mem.align_of<Option<Nos>>() == 8 && std.mem.size_of<Option<Nou>>() == 32 && std.mem.align_of<Option<Nou>>() == 8 && std.mem.size_of<Option<HT>>() == 32 && std.mem.align_of<Option<HT>>() == 8 }
+fn p24() -> bool { std.mem.size_of<Option<Nht>>() == 40 && std.mem.align_of<Option<Nht>>() == 8 && std.mem.size_of<Option<E0ht>>() == 40 && std.mem.align_of<Option<E0ht>>() == 8 && std.mem.size_of<Option<E0mix>>() == 56 && std.mem.align_of<Option<E0mix>>() == 8 && std.mem.size_of<Option<In0>>() == 40 && std.mem.align_of<Option<In0>>() == 8 && std.mem.size_of<Option<In1>>() == 40 && std.mem.align_of<Option<In1>>() == 8 && std.mem.size_of<Option<In2>>() == 24 && std.mem.align_of<Option<In2>>() == 8 && std.mem.size_of<Option<In3>>() == 24 && std.mem.align_of<Option<In3>>() == 8 && std.mem.size_of<Option<In4>>() == 40 && std.mem.align_of<Option<In4>>() == 8 }
+fn p25() -> bool { std.mem.size_of<Option<W3>>() == 32 && std.mem.align_of<Option<W3>>() == 8 && std.mem.size_of<Option<NS>>() == 24 && std.mem.align_of<Option<NS>>() == 8 && std.mem.size_of<Option<NN>>() == 24 && std.mem.align_of<Option<NN>>() == 8 && std.mem.size_of<Option<NP>>() == 1 && std.mem.align_of<Option<NP>>() == 1 && std.mem.size_of<Option<NT>>() == 24 && std.mem.align_of<Option<NT>>() == 8 && std.mem.size_of<Option<BB>>() == 3 && std.mem.align_of<Option<BB>>() == 1 && std.mem.size_of<Option<EM>>() == 1 && std.mem.align_of<Option<EM>>() == 1 && std.mem.size_of<Option<SE>>() == 32 && std.mem.align_of<Option<SE>>() == 8 }
+fn p26() -> bool { std.mem.size_of<Option<N1>>() == 24 && std.mem.align_of<Option<N1>>() == 8 && std.mem.size_of<Option<N2>>() == 40 && std.mem.align_of<Option<N2>>() == 8 && std.mem.size_of<Option<N3>>() == 40 && std.mem.align_of<Option<N3>>() == 8 && std.mem.size_of<Option<N4>>() == 40 && std.mem.align_of<Option<N4>>() == 8 && std.mem.size_of<Option<N5>>() == 3 && std.mem.align_of<Option<N5>>() == 1 && std.mem.size_of<Option<N6>>() == 6 && std.mem.align_of<Option<N6>>() == 2 && std.mem.size_of<Option<N7>>() == 4 && std.mem.align_of<Option<N7>>() == 1 && std.mem.size_of<Option<N8>>() == 24 && std.mem.align_of<Option<N8>>() == 8 }
+fn p27() -> bool { std.mem.size_of<Option<N9>>() == 24 && std.mem.align_of<Option<N9>>() == 8 && std.mem.size_of<Option<N10>>() == 24 && std.mem.align_of<Option<N10>>() == 8 && std.mem.size_of<Option<N11>>() == 24 && std.mem.align_of<Option<N11>>() == 8 && std.mem.size_of<Option<N12>>() == 1 && std.mem.align_of<Option<N12>>() == 1 && std.mem.size_of<Option<N13>>() == 24 && std.mem.align_of<Option<N13>>() == 8 && std.mem.size_of<Option<N14>>() == 4 && std.mem.align_of<Option<N14>>() == 1 && std.mem.size_of<Option<N15>>() == 40 && std.mem.align_of<Option<N15>>() == 8 && std.mem.size_of<Option<N16>>() == 24 && std.mem.align_of<Option<N16>>() == 8 }
+fn p28() -> bool { std.mem.size_of<Option<N17>>() == 16 && std.mem.align_of<Option<N17>>() == 8 && std.mem.size_of<Option<N18>>() == 48 && std.mem.align_of<Option<N18>>() == 8 && std.mem.size_of<Option<N19>>() == 4 && std.mem.align_of<Option<N19>>() == 1 && std.mem.size_of<Option<N20>>() == 24 && std.mem.align_of<Option<N20>>() == 8 && std.mem.size_of<Option<N21>>() == 4 && std.mem.align_of<Option<N21>>() == 1 && std.mem.size_of<Option<N22>>() == 40 && std.mem.align_of<Option<N22>>() == 8 && std.mem.size_of<Option<N23>>() == 40 && std.mem.align_of<Option<N23>>() == 8 && std.mem.size_of<Option<N24>>() == 40 && std.mem.align_of<Option<N24>>() == 8 }
+fn p29() -> bool { std.mem.size_of<Option<N25>>() == 2 && std.mem.align_of<Option<N25>>() == 1 && std.mem.size_of<Option<N26>>() == 24 && std.mem.align_of<Option<N26>>() == 8 && std.mem.size_of<Option<N27>>() == 24 && std.mem.align_of<Option<N27>>() == 8 && std.mem.size_of<Option<N28>>() == 24 && std.mem.align_of<Option<N28>>() == 8 && std.mem.size_of<Option<N29>>() == 16 && std.mem.align_of<Option<N29>>() == 8 && std.mem.size_of<Option<N30>>() == 1 && std.mem.align_of<Option<N30>>() == 1 && std.mem.size_of<Option<N31>>() == 144 && std.mem.align_of<Option<N31>>() == 8 && std.mem.size_of<Option<N32>>() == 8 && std.mem.align_of<Option<N32>>() == 8 }
+fn p30() -> bool { std.mem.size_of<Option<N33>>() == 24 && std.mem.align_of<Option<N33>>() == 8 && std.mem.size_of<Option<N34>>() == 40 && std.mem.align_of<Option<N34>>() == 8 && std.mem.size_of<Option<N35>>() == 40 && std.mem.align_of<Option<N35>>() == 8 && std.mem.size_of<Option<N36>>() == 24 && std.mem.align_of<Option<N36>>() == 8 && std.mem.size_of<Option<N37>>() == 32 && std.mem.align_of<Option<N37>>() == 8 && std.mem.size_of<Option<N38>>() == 1 && std.mem.align_of<Option<N38>>() == 1 && std.mem.size_of<Option<N39>>() == 3 && std.mem.align_of<Option<N39>>() == 1 && std.mem.size_of<Option<X1>>() == 32 && std.mem.align_of<Option<X1>>() == 8 }
+fn p31() -> bool { std.mem.size_of<Option<X2>>() == 24 && std.mem.align_of<Option<X2>>() == 8 && std.mem.size_of<Option<X3>>() == 24 && std.mem.align_of<Option<X3>>() == 8 && std.mem.size_of<Option<X4>>() == 24 && std.mem.align_of<Option<X4>>() == 8 && std.mem.size_of<Option<X5>>() == 8 && std.mem.align_of<Option<X5>>() == 8 && std.mem.size_of<Option<X6>>() == 16 && std.mem.align_of<Option<X6>>() == 8 && std.mem.size_of<Option<X7>>() == 32 && std.mem.align_of<Option<X7>>() == 8 && std.mem.size_of<Option<X8>>() == 32 && std.mem.align_of<Option<X8>>() == 8 && std.mem.size_of<Option<X9>>() == 3 && std.mem.align_of<Option<X9>>() == 1 }
+fn p32() -> bool { std.mem.size_of<Option<X10>>() == 24 && std.mem.align_of<Option<X10>>() == 8 && std.mem.size_of<Option<X11>>() == 3 && std.mem.align_of<Option<X11>>() == 1 && std.mem.size_of<Option<X12>>() == 24 && std.mem.align_of<Option<X12>>() == 8 && std.mem.size_of<Option<X13>>() == 24 && std.mem.align_of<Option<X13>>() == 8 && std.mem.size_of<Option<X14>>() == 24 && std.mem.align_of<Option<X14>>() == 8 && std.mem.size_of<Option<X15>>() == 24 && std.mem.align_of<Option<X15>>() == 8 && std.mem.size_of<Option<X16>>() == 24 && std.mem.align_of<Option<X16>>() == 8 && std.mem.size_of<Option<X17>>() == 144 && std.mem.align_of<Option<X17>>() == 8 }
+fn p33() -> bool { std.mem.size_of<Option<X18>>() == 24 && std.mem.align_of<Option<X18>>() == 8 && std.mem.size_of<Option<X19>>() == 24 && std.mem.align_of<Option<X19>>() == 8 && std.mem.size_of<Option<X20>>() == 16 && std.mem.align_of<Option<X20>>() == 8 && std.mem.size_of<Option<X21>>() == 8 && std.mem.align_of<Option<X21>>() == 8 && std.mem.size_of<Option<G0>>() == 1 && std.mem.align_of<Option<G0>>() == 1 && std.mem.size_of<Option<X22>>() == 1 && std.mem.align_of<Option<X22>>() == 1 && std.mem.size_of<Option<X23>>() == 3 && std.mem.align_of<Option<X23>>() == 1 && std.mem.size_of<Option<X24>>() == 2 && std.mem.align_of<Option<X24>>() == 1 }
+fn p34() -> bool { std.mem.size_of<Option<X25>>() == 12 && std.mem.align_of<Option<X25>>() == 4 && std.mem.size_of<Option<X26>>() == 40 && std.mem.align_of<Option<X26>>() == 8 && std.mem.size_of<Option<GE>>() == 1 && std.mem.align_of<Option<GE>>() == 1 && std.mem.size_of<Option<X27>>() == 2 && std.mem.align_of<Option<X27>>() == 1 && std.mem.size_of<Option<X28>>() == 1 && std.mem.align_of<Option<X28>>() == 1 && std.mem.size_of<Option<X29>>() == 40 && std.mem.align_of<Option<X29>>() == 8 && std.mem.size_of<Option<X30>>() == 2 && std.mem.align_of<Option<X30>>() == 1 && std.mem.size_of<Option<X31>>() == 2 && std.mem.align_of<Option<X31>>() == 1 }
+fn p35() -> bool { std.mem.size_of<Option<X32>>() == 3 && std.mem.align_of<Option<X32>>() == 1 && std.mem.size_of<Option<X33>>() == 24 && std.mem.align_of<Option<X33>>() == 8 && std.mem.size_of<Option<X34>>() == 40 && std.mem.align_of<Option<X34>>() == 8 && std.mem.size_of<Option<X35>>() == 48 && std.mem.align_of<Option<X35>>() == 8 && std.mem.size_of<Option<X36>>() == 3 && std.mem.align_of<Option<X36>>() == 1 && std.mem.size_of<Option<ByteW>>() == 2 && std.mem.align_of<Option<ByteW>>() == 1 && std.mem.size_of<Option<SV>>() == 32 && std.mem.align_of<Option<SV>>() == 8 && std.mem.size_of<Option<SW>>() == 16 && std.mem.align_of<Option<SW>>() == 8 }
+fn p36() -> bool { std.mem.size_of<Option<X37>>() == 40 && std.mem.align_of<Option<X37>>() == 8 && std.mem.size_of<Option<X38>>() == 16 && std.mem.align_of<Option<X38>>() == 8 && std.mem.size_of<Option<X39>>() == 16 && std.mem.align_of<Option<X39>>() == 8 && std.mem.size_of<Option<X40>>() == 40 && std.mem.align_of<Option<X40>>() == 8 }
+pub fn main() -> u8 {
+ if !p0() { return 50 }
+ if !p1() { return 51 }
+ if !p2() { return 52 }
+ if !p3() { return 53 }
+ if !p4() { return 54 }
+ if !p5() { return 55 }
+ if !p6() { return 56 }
+ if !p7() { return 57 }
+ if !p8() { return 58 }
+ if !p9() { return 59 }
+ if !p10() { return 60 }
+ if !p11() { return 61 }
+ if !p12() { return 62 }
+ if !p13() { return 63 }
+ if !p14() { return 64 }
+ if !p15() { return 65 }
+ if !p16() { return 66 }
+ if !p17() { return 67 }
+ if !p18() { return 68 }
+ if !p19() { return 69 }
+ if !p20() { return 70 }
+ if !p21() { return 71 }
+ if !p22() { return 72 }
+ if !p23() { return 73 }
+ if !p24() { return 74 }
+ if !p25() { return 75 }
+ if !p26() { return 76 }
+ if !p27() { return 77 }
+ if !p28() { return 78 }
+ if !p29() { return 79 }
+ if !p30() { return 80 }
+ if !p31() { return 81 }
+ if !p32() { return 82 }
+ if !p33() { return 83 }
+ if !p34() { return 84 }
+ if !p35() { return 85 }
+ if !p36() { return 86 }
+ 42
+}

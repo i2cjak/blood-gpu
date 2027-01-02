@@ -1,0 +1,23 @@
+struct Bad { at: u64 }
+linear struct Fd { n: u64 }
+struct Pinned { fd: Fd, id: u64 }
+fn close(move f: Fd) -> u64 { let Fd { n } = move f; n }
+fn open(n: u64) -> Pinned fails { Bad } { if n == 0 { fail Bad { at: 1 } }; Pinned { fd: Fd { n }, id: 7 } }
+fn run(n: u64, cerr: Option<Bad>) -> Pinned fails { Bad } {
+    let opened: Result<Pinned, Bad> = try { .Ok(open(n)?) } catch { e => .Err(e) }
+    match move opened {
+        .Ok(pinned) => {
+            if cerr is .Some(e) {
+                let _ = close(move pinned.fd)
+                fail e
+            }
+            move pinned
+        }
+        .Err(e) => fail e
+    }
+}
+pub fn main() -> u8 {
+    let bad = try { let p = run(5, .Some(Bad { at: 9 }))?; let _ = close(move p.fd); 0 } catch { Bad { at } => at }
+    let good = try { let p = run(42, .None)?; close(move p.fd) } catch { Bad { .. } => 1 }
+    if bad == 9 { good.to_u8() } else { 2 }
+}

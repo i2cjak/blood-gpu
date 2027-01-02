@@ -1,0 +1,3 @@
+// A service of C functions that the program declares has to be provided in main.
+extern service C { fn getpid() -> i32 = "getpid" }
+fn main() -> u8 needs { C } { if C.getpid() > 1i32 { 42u8 } else { 1u8 } }

@@ -1,0 +1,13 @@
+// Inside || the && does not hold by itself: p decides.
+extern service Win {
+    @target(os: "windows")
+    fn close_handle(h: u64) -> i32 = "CloseHandle";
+}
+fn f(p: u64) -> u64 needs { Win } {
+    if p == 0u64 || (std.os.target_os() != 2u8 && p == 3u64) { return 42 }
+    let _ = Win.close_handle(p)
+    1
+}
+pub fn main() -> u8 {
+    provide { Win } { f(0).to_u8() }
+}

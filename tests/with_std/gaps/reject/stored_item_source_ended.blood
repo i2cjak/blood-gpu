@@ -1,0 +1,5 @@
+// GAP: a function stores an item of a list that it only reads, and what that item shows ends with the block; Blood reports view_escapes. Nothing released is read
+@derive(std.Copy)
+struct K { s: [u8], n: u64 }
+fn f(mut a: [K], b: [K]) { a[0] = b[0] }
+fn main() -> u8 { let q: Vec<u8> = [97u8, 98u8]; let x: Vec<K> = [K { s: q[..], n: 1 }]; { let n: Vec<u8> = [42u8]; let y: Vec<K> = [K { s: n[..], n: 1 }]; f(mut x, y) }; x[0].s[0] }

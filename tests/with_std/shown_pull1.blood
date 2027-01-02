@@ -1,0 +1,16 @@
+// A key of a std.json.Pull stays good while the text it lies in is read.
+struct Seen { spans: Vec<u64> }
+fn Seen.add(mut s: Seen, raw: [u8], at: u64, n: u64) -> bool { s.spans.push(at + n); raw.len > at }
+fn keys(raw: [u8]) -> u64 fails { std.json.Bad } {
+    let p = std.json.Pull.new(raw)
+    p.enter_object()?
+    let seen = Seen { spans: [] }
+    while true {
+        let before = p.offset()
+        let .Some(key) = p.next_field_key()? else { break }
+        if !seen.add(raw, before, key.len()) { return 0 }
+        p.skip_value()?
+    }
+    seen.spans.len()
+}
+pub fn main() -> u8 { try { if keys(b"{\"a\":1,\"b\":2}")? == 2 { 42 } else { 1 } } catch { std.json.Bad { .. } => 2 } }

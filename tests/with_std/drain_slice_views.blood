@@ -1,0 +1,14 @@
+struct R { s: view str, n: u8 }
+fn mv(move v: Vec<std.tasks.Task<u8, std.tasks.NoError>>, k: [R]) -> u8 needs { std.tasks.Tasks } { let n = k[0].n
+for t in move v { n += t.join_ok() }
+n }
+fn run() -> u8 needs { std.tasks.Tasks } {
+let x: Vec<u8> = [42u8]
+let n = 0u8
+let o: Vec<R> = [R { s: "a", n: 0 }]
+scope { let v: Vec<std.tasks.Task<u8, std.tasks.NoError>> = []
+v.push(fork { x[0] })
+n = mv(move v, o) }
+n
+}
+pub fn main() -> u8 { provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { run() } }

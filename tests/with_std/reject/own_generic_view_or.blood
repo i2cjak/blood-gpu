@@ -1,0 +1,12 @@
+// The result is the view of a T that only one argument was lent, while the other gives a T of its own.
+fn pick<T: Clone>(o: Option<view T>, d: view T) -> view T {
+    match o { .Some(x) => x, .None => d }
+}
+
+fn main() -> u8 {
+    let v: Vec<str> = ["abc"]
+    let d = "d"
+    let r = pick(v.get_view(0), d)
+    v.push("e")
+    if r.len() == 3 { 42 } else { 1 }
+}

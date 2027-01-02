@@ -1,0 +1,15 @@
+// The valid twin of reject/worker_gen_slice_zf.
+struct Gs<T> { on: bool, f: [T] }
+fn step(p: Gs<u64>) -> u64 needs { std.tasks.Tasks } {
+    let r = 0u64
+    scope {
+        let t: std.tasks.Task<u64, std.tasks.NoError> = fork { p.f.len() }
+        r = std.tasks.Task.join_ok<u64>(move t)
+    }
+    r
+}
+pub fn main() -> u8 {
+    let v: Vec<u64> = [1u64]
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(Gs<u64> { on: true, f: v[..] }) }
+    (n + 41).to_u8()
+}

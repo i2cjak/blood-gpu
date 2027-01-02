@@ -1,0 +1,7 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = move f
+ n }
+fn w(move a: Fd, c: bool) -> Fd { if c { let b = a
+ b } else { a } }
+pub fn main() -> u8 { let g = w(Fd { n: 42 }, false)
+ close(move g) }

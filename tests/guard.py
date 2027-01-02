@@ -9,14 +9,16 @@ As a self-test, a second compiler with less padding around the tokens must fault
 """
 import json, os, select, shutil, subprocess as sp, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
+from itertools import chain, islice
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
-sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
+sys.path[:0] = [str(ROOT), str(ROOT / "bench"), str(ROOT / "tests/ownership")]
 import verify
 from bench import run as bench
 from gate import features
+from random_flow import Program
 from totality_long import shapes
 from refused_nesting import LIMIT, USES, nested
 
@@ -82,8 +84,8 @@ def build(folder, nvcc, flags, padded):
         r = sp.run([nvcc, *flags, "-c", folder / f"src/{name}.cu", "-o", out], capture_output=True, text=True)
         return out, r.returncode and r.stdout + r.stderr
 
-    with ThreadPoolExecutor(2) as pool:
-        parts = list(pool.map(compiled, ("front", "compiler")))
+    with ThreadPoolExecutor(3) as pool:
+        parts = list(pool.map(compiled, ("front", "compiler", "deriver")))
     for _, error in parts:
         if error:
             sys.exit(f"guard: the build failed, nothing was tested\n{error}")
@@ -114,6 +116,41 @@ def programs():
     yield from deep("eq", "ord", "short eq", "short ord")
 
 
+CRASHED = (5, 15, 68, 109, 113, 141)  # numbers in random_flow.py whose programs once made own read a mask as a type
+
+
+def long_functions(count=50, lines=480):
+    """Long functions with many moves, views and deferred actions: own walks them in groups, and twice where the first
+    walk leaves a doubt. Nothing else here has such a function. The numbers are those of random_flow.py --print."""
+    text = lambda i: Program(f"20261230-{i}", i % 6 != 0).text  # every sixth has few items
+    long = islice((i for i in range(10000) if i % 6 and text(i).count("\n") >= lines), count)
+    for i in sorted({*long, *CRASHED}):
+        yield f"random_flow {i}", {"main.blood": text(i)}
+
+
+VIEWS = """struct R { s: str, n: u64 }
+fn mk(n: u64) -> R { R { s: "x", n: n } }
+fn eat(move r: R) -> u64 { r.n }
+fn look(r: R) -> u64 { r.n }
+fn calm(mut r: R) -> u64 { r.n }
+fn unit(u: ()) { }
+pub fn main() -> u8 { if f(1u64) == 77u64 { 1u8 } else { 0u8 } }
+fn f(c: u64) -> u64 {
+let t = 0u64
+"""
+
+
+def deferred_uses():
+    """A deferred action keeps what it uses as a mask of up to 64 items in its own node. calm() leaves its mut parameter
+    alone, which only the second walk of own finds out, and that one must not take the mask for anything else."""
+    views = "".join(f"let a{i} = mk(c)\nlet b{i}: view R = a{i}\nt = t + look(a{i}) + look(b{i})\n" for i in range(56))
+    action = "defer { look(w); }"
+    for name, place, end in (("statement", action, ""), ("in an argument", f"unit({{ {action} }})", ""),
+                             ("refused", action, "let q = mk(c)\nt = t + eat(move q) + look(q)\n")):
+        yield f"defer after 56 views, {name}", {"main.blood": f"{VIEWS}{views}let w = mk(c)\nlet x: view R = w\n{place}\n"
+            f"let z = mk(c)\nlet y: view R = z\nt = t + calm(mut z) + look(y) + look(x)\n{end}t }}\n"}
+
+
 def deep(*operations):
     """Derived operations of nested types, up to and past the first size that is refused. After a refusal the
     worker still runs to its end, and it may not look at anything outside its buffers either."""
@@ -137,7 +174,9 @@ def check(exe, side, only, library=""):
     bad, count, server = [], 0, None
     with tempfile.TemporaryDirectory(dir=exe.parent) as tmp:
         log = Path(tmp, "log")
-        for i, (name, sources) in enumerate(library_programs() if library else programs()):
+        # The self-test counts faults of the padding, so it leaves out the long functions.
+        listed = library_programs() if library else programs() if only else chain(programs(), deferred_uses(), long_functions())
+        for i, (name, sources) in enumerate(listed):
             data = {k: v if isinstance(v, bytes) else v.encode() for k, v in sources.items()}
             if only and not any(only.encode() in v for v in data.values()):
                 continue

@@ -1,0 +1,9 @@
+struct R { a: Vec<u64>, n: u64 }
+struct H { x: view R, y: view R, n: u64 }
+
+fn see(r: R) -> view R { r }
+fn mk() -> R { R { a: [1u64], n: 42u64 } }
+fn may(n: u64) -> u64 fails { std.NotFound } { if n == 7u64 { fail std.NotFound {} }; n }
+fn h2(r: R) -> H { H { x: see(r), y: see(r), n: 0u64 } }
+fn f(mut h: H, b: R) { let x = mk(); let y = h2(x); if b.n == 42u64 { y = h2(b) } else { y = h2(b) }; h = move y }
+pub fn main() -> u8 { let b = mk(); let h = h2(b); f(mut h, b); h.x.n.to_u8() }

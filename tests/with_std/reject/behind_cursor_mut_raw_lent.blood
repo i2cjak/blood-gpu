@@ -1,0 +1,9 @@
+struct W { dst: [u8], at: u64 }
+fn W.part(mut w: W) -> [u8] { w.at += 1; w.dst[w.at - 1..w.at] }
+fn W.same(mut w: W) -> [u8] { w.at += 1; w.dst[..] }
+fn W.see(mut w: W) -> [u8] { w.at += 1; w.dst[w.at - 1..w.at] }
+fn put(mut a: [u8], n: u8) { a[0] = n }
+fn both(mut a: [u8], mut b: [u8]) -> u8 { a[0] = 1u8; b[0] = 2u8; a[0] + b[0] }
+fn two() -> Vec<u8> { [40u8, 2u8] }
+fn g(mut raw: [u8]) -> u8 { let w = W { dst: raw, at: 0 }; let a = w.part(); put(mut raw, 1u8); a[0] + 41 }
+pub fn main() -> u8 { let v = two(); g(mut v[..]) }

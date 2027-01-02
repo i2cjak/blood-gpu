@@ -1,0 +1,39 @@
+// space 8
+extern service T {
+    @c_symbol("tc_const")
+    fn body() -> std.ffi.CFn<fn(u64) -> u64>;
+    fn create(mut tid: u64, attr: Option<std.ffi.Ptr<u8>>, start: std.ffi.CFn<fn(u64) -> u64>, arg: u64) -> i32 = "pthread_create";
+    fn join(tid: u64, mut ret: u64) -> i32 = "pthread_join";
+}
+struct Row { name: str, id: u64 }
+const ROWS: [Row; 3] = [Row { name: "first", id: 10 }, Row { name: "second", id: 20 }, Row { name: "third", id: 30 }]
+const LIST: [str; 3] = ["a", "bc", "def"]
+fn total() -> u64 {
+    let sum = 0u64
+    for r in ROWS { sum += r.id + r.name.len() }
+    for t in LIST { sum += t.len() }
+    sum
+}
+@c_fn("tc_const")
+pub fn tc_const(arg: u64) -> u64 {
+    let list: Vec<str> = []
+    for j in 0u64..arg * 50 { list.push("${arg} ${j}") }
+    let first = total()
+    for t in list { if t.len() == 0 { return 0u64 } }
+    first
+}
+pub fn main() -> u8 {
+    provide { T } {
+        for i in 0u64..60u64 {
+            let tid: u64 = 0u64
+            let got: u64 = 0u64
+            if T.create(mut tid, .None, T.body(), i) != 0i32 { return 1 }
+            if T.join(tid, mut got) != 0i32 { return 2 }
+            if got != 82u64 { return 3 }
+        }
+        if total() != 82 { return 4 }
+        if ROWS[1].name != "second" { return 5 }
+        if LIST[2] != "def" { return 6 }
+        42
+    }
+}

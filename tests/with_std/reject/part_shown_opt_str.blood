@@ -1,0 +1,10 @@
+struct Own { a: Vec<u64>, n: u64 }
+struct See { o: view Own, k: u64 }
+struct Num { x: u64, y: u64 }
+struct Fun { f: fn() -> u64, k: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+pub fn main() -> u8 {
+ let xs: Vec<str> = ["abc", "d"]
+ let p: Option<view str> = .Some(first(xs))
+ match move p { .Some(d) => { xs.push("z")
+  (d.len() + 39).to_u8() }, .None => 1 } }

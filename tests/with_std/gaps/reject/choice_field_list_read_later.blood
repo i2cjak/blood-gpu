@@ -1,0 +1,14 @@
+// GAP: g takes a list out of s or t while s is lent to write, and t is read later; Blood reports live_view
+struct S { v: Vec<u64> }
+fn g(mut s: S, v: Vec<u64>) -> u64 {
+    s.v[0] = 90
+    v[0]
+}
+fn main() -> u8 {
+    let s = S { v: [42, 1] }
+    let t = S { v: [7, 2] }
+    let c = s.v.len() == 2
+    let r = g(mut s, (if c { s } else { t }).v)
+    if t.v[0] != 7 { return 1 }
+    r.to_u8()
+}

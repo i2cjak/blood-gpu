@@ -1,0 +1,15 @@
+// Two breaks give a linear value that shows one of two lists.
+linear struct Doc { src: [u8], n: u64 }
+fn over(b: [u8]) -> Doc from { b } { Doc { src: b, n: 39u64 } }
+fn done(move d: Doc) -> u64 { let Doc { src, n } = move d
+ src.len() + n }
+pub fn main() -> u8 { let t: Vec<u8> = [1, 2, 3]
+ let s: Vec<u8> = [1, 2, 3]
+ let i = 0u64
+ let d: Doc = loop { i += 1
+  if i == 9 { break over(s) }
+  if i == 2 { break over(t) } }
+ let k = done(move d)
+ s.push(4)
+ t.push(4)
+ k.to_u8() }

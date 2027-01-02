@@ -1,0 +1,29 @@
+// 40 threads alive at once in 8 GiB: each of ours reserves up to 1 GiB, so pthread_create fails.
+// space 8
+extern service T {
+    @c_symbol("ta_alive")
+    fn body() -> std.ffi.CFn<fn(u64) -> u64>;
+    fn create(mut tid: u64, attr: Option<std.ffi.Ptr<u8>>, start: std.ffi.CFn<fn(u64) -> u64>, arg: u64) -> i32 = "pthread_create";
+    fn join(tid: u64, mut ret: u64) -> i32 = "pthread_join";
+}
+@c_fn("ta_alive")
+pub fn ta_alive(arg: u64) -> u64 {
+    let text = "item ${arg}"
+    text.len() + arg
+}
+pub fn main() -> u8 {
+    provide { T } {
+        let ids: [u64; 40] = [0u64; 40]
+        for j in 0..40 {
+            let tid: u64 = 0u64
+            if T.create(mut tid, .None, T.body(), j) != 0i32 { return 1 }
+            ids[j] = tid
+        }
+        for j in 0..40 {
+            let got: u64 = 0u64
+            if T.join(ids[j], mut got) != 0i32 { return 2 }
+            if got != "item ${j}".len() + j { return 3 }
+        }
+        42
+    }
+}

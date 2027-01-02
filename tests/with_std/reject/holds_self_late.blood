@@ -1,0 +1,10 @@
+struct Box<T> { x: T }
+struct Two<A, B> { a: Box<A>, b: Box<B> }
+struct Node<T> { v: T, kids: Vec<Node<T>> }
+struct Num { n: u64, kids: Vec<Num> }
+struct Plain { v: Box<u64>, o: Option<Box<u64>> }
+struct Shows { v: Box<[u8]>, n: u64 }
+struct Wrap<T> { y: T }
+fn wrap<T>(move y: T) -> Wrap<T> { Wrap { y: move y } }
+fn make(r: Vec<u8>) -> Node<[u8]> { Node { v: r[..], kids: [] } }
+pub fn main() -> u8 { let r: Vec<u8> = [1u8]; let t = wrap(make(r)); r.push(2u8); let n = t.y.v.len(); (n + 41u64).to_u8() }

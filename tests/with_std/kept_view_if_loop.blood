@@ -1,0 +1,10 @@
+fn main() -> u8 {
+    let n: u8 = 40
+    for i in 0..2 {
+        let m: Option<str> = .Some("y")
+        if i != 9 && m is .Some(q) && q != "z" { n += 0 }
+        if m is .None { n += 5 }
+        n += 1
+    }
+    n
+}

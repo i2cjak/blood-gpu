@@ -1,0 +1,11 @@
+// As to_vec_entries, out of the values of a Map.
+struct Entry { n: u64, name: str }
+struct Store { log: Map<u64, Entry> }
+fn Store.history(s: Store) -> [Entry] from { s } { s.log.values_view() }
+struct Frame { serial: u64, added: Vec<Entry> }
+fn frame(store: Store, from: u64) -> Frame {
+    let history = store.history()
+    let added = history[from..history.len].to_vec()
+    Frame { serial: 1, added }
+}
+fn main() -> u8 { let m: Map<u64, Entry> = Map.new(); m.insert(1, Entry { n: 1, name: "a" }); m.insert(2, Entry { n: 41, name: "b" }); let f = frame(Store { log: m }, 1); if f.added.len() == 1 { (f.added[0].n + f.serial).to_u8() } else { 1 } }

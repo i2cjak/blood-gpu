@@ -1,0 +1,6 @@
+// GAP: Blood accepts this, own refuses it, as older builds do.
+struct R { a: Vec<u64>, n: u64 }
+struct W { x: view R, n: u64 }
+fn see(r: R) -> view R { r }
+fn mk(n: u64) -> R { R { a: [n], n } }
+fn main() -> u8 { let b = mk(42); let c = mk(7); let h = W { x: see(b), n: 0 }; let v: [u64] = h.x.a; h.x = see(c); v[0].to_u8() }

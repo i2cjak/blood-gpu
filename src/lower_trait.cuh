@@ -370,7 +370,7 @@ D __noinline__ int Lower::traitCall(int sig,int x,int&args,int receiver,int ty,i
  if(v.generics&&!params)params=receiverArgs(*this,v.owner,target,bound,x);
  apply(v.owner,v.slot,target,n+v.needs,x,0,params);
  if(v.fallible)emit(PushError);
- if(v.muts||linear(v.ret)||v.views>>ViewHeld||(receiver&&(v.moves&1)))h->owns=1;
+ if(v.muts||owes(v.ret)||v.views>>ViewHeld||(receiver&&(v.moves&1)))h->owns=1;
  raised=v.fails;
  return types.subst(v.ret,bound);}
 // Comparing a single-field derived struct gives exactly the comparison

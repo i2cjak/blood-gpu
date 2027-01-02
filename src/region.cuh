@@ -39,31 +39,28 @@ D __noinline__ int regionResult(Job&g,int ty){
  int n=d.tag==Struct?d.count:d.arity;Members&part=d.tag==Struct?d.types:d.params;
  for(int j=0;j<n;j++)if(!flat(g,part[j]))return RegionNone;
  return RegionWords;}
-// Whether a value of this type can hold a function, whose closure may write to its parent's
-// locals, or with views, a view or slice. Of a type too large to look through, this assumes a function
-// but no view; with known, neither.
-D __noinline__ bool holds(Job&g,int ty,bool views,bool known=false){
- int seen[24],n=0;bool full=false;
- // Each type is looked through once, so a type may contain itself.
- auto add=[&](int q){
- if(q<Named)return;
- for(int j=0;j<n;j++)if(seen[j]==q)return;
- if(n<24)seen[n++]=q;else full=true;};
- add(ty);
- for(int i=0;i<n;i++){
- int q=seen[i],k=g.types.kind(q);
- if(views?k==SliceOf:k==FnOf||k==BareFnOf||k==Failing)return true;
- if(k==FnOf||k==BareFnOf||k==Failing)continue;
- if(k){
- add(g.types.a(q));
- if(k!=ArrayOf&&k!=SimdOf)add(g.types.b(q));
- }else if(q<Named+g.r->nf){
- Decl&d=g.d[q-Named];
- if(views&&(d.tag==Struct||d.tag==Enum)&&d.views)return true;
- int parts=d.tag==Struct?d.count:d.tag==Enum?d.arity:d.tag==Refined?1:0;
- for(int j=0;j<parts;j++)add(d.tag==Enum?d.params[j]:d.types[j]);}}
- return full&&!views&&!known;}
-D bool callable(Job&g,int ty){return holds(g,ty,false);}
+// What holds() looks for. Functions: a function value, whose closure may write to its parent's locals. Views: a view or a
+// slice. Declared: a field written as a view, or a list of slices.
+enum Holding{Functions,Views,Declared};
+// In Decl::facts, for each record that holds one, however deep. See holdingGraph() in own.cuh, which runs before any
+// function body is read, so that the stages behind it look at one word and need no list of the types they have seen.
+D constexpr U holdsBit(int what){return 1ull<<(38+what);}
+D __noinline__ bool holds(Job&g,int ty,int what){
+ int todo[24],open=0,steps=0;todo[open++]=ty;
+ while(open){
+ const int q=todo[--open];if(q<Named)continue;
+ const int k=g.types.kind(q);
+ if(!k){if(q<Named+g.r->nf&&g.d[q-Named].facts&holdsBit(what))return true;continue;}
+ if(k==FnOf||k==BareFnOf||k==Failing){if(what==Functions)return true;continue;}
+ if(k==SliceOf&&what!=Functions){if(what==Views)return true;continue;}
+ if(what==Declared&&k==Instance)for(int z=g.types.b(q);z;z=g.types.b(z))if(g.types.kind(g.types.a(z))==SliceOf)return true;
+ // What is nested too deep, or is too large, to tell. A loan too many is refused, a loan too few reads freed memory.
+ if(open>22||++steps==4096)return true;
+ // Most kinds have one part, which then takes the place of the whole, however deep they are nested.
+ if(const int b=g.types.b(q);b>=Named&&k!=ArrayOf&&k!=SimdOf)todo[open++]=b;
+ todo[open++]=g.types.a(q);}
+ return false;}
+D bool callable(Job&g,int ty){return holds(g,ty,Functions);}
 // What the signature of d allows. Runs once all signatures are known.
 D __noinline__ int regionOf(Job&g,Decl&d){
  if(d.tag!=Fn||d.needs||d.intrinsic||(d.owner>=0&&g.d[d.owner].tag!=Impl))return RegionNone;

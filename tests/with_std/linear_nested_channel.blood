@@ -1,0 +1,16 @@
+linear struct Token { n: u64 }
+struct Lin { t: Token }
+fn mk(x: u64) -> Lin { Lin { t: Token { n: x } } }
+fn done(move l: Lin) -> u64 { let Lin { t } = move l; let Token { n } = move t; n }
+fn put(c: std.sync.Channel<Lin>, move l: Lin) -> u64 {
+    if move c.try_send(move l) is .Err(.Full { item: back } | .Closed { item: back }) { return done(move back) }
+    0
+}
+pub fn main() -> u8 {
+    let c = std.sync.Channel.new<Lin>(1)
+    let a = put(c, mk(7))
+    let b = put(c, mk(42))
+    let first = match c.try_recv() { .Ok(l) => done(move l), .Err(_) => 1 }
+    std.sync.Channel.close_drain(move c, { move l => let _ = done(move l) })
+    if a == 0 && first == 7 { b.to_u8() } else { 2 }
+}

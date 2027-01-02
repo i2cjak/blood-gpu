@@ -1,0 +1,5 @@
+fn w(a: str, k: u8) -> str { match k { 0 => { let o: str = "q".clone()
+ o }, _ => a } }
+pub fn main() -> u8 { let s: str = "ab".clone()
+ let t = w(s, 1)
+ if t == "ab" && s == "ab" { 42 } else { 1 } }

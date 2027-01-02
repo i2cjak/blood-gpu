@@ -1,0 +1,13 @@
+// Membership in bsqlite contains a retained @repr(C) type both directly
+// and through a generic struct. SipKey is two u64s.
+struct Row {
+    index: std.SecureMap<Vec<u8>, u64>,
+    key: std.crypto.SipKey,
+    active: bool,
+}
+pub fn main() -> u8 {
+    if std.mem.size_of<std.crypto.SipKey>() != 16 || std.mem.align_of<std.crypto.SipKey>() != 8 { return 1 }
+    if std.mem.size_of<std.SecureMap<Vec<u8>, u64>>() != 136 { return 2 }
+    if std.mem.size_of<Row>() != 160 || std.mem.align_of<Row>() != 8 { return 3 }
+    42
+}

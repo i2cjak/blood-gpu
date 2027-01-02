@@ -1,0 +1,11 @@
+// Nothing tells T of the second literal.
+pub struct a.b.Ph<T> { data: u64 = 0u64, count: u64 }
+pub fn a.b.empty<T>() -> a.b.Ph<T> {
+    a.b.Ph { data: 0u64, count: 2u64 }
+}
+fn id(p: a.b.Ph<str>) -> a.b.Ph<str> { p }
+pub fn main() -> u8 {
+    let e = a.b.empty<str>()
+    let f = a.b.Ph { count: 20u64 }
+    (id(e).count + f.count + id(a.b.Ph { data: 1u64, count: 20u64 }).count).to_u8()
+}

@@ -1,0 +1,7 @@
+struct P { n: u64, m: [u64; 2] }
+fn f(p: P, b: [u64]) -> [u64] { p.m[..] }
+fn main() -> u8 { let a: [u64; 2] = [42, 2]
+ let p = P { n: 1, m: [42, 2] }
+ let r = f(p, a)
+ p.m[0] = 9
+ r[0].to_u8() }

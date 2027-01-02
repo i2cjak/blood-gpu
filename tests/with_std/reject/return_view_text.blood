@@ -1,0 +1,11 @@
+@derive(Copy)
+struct C { a: u8, b: u8 }
+struct N { a: u8, b: u8 }
+struct H { p: (u8, u8), c: C, n: N, s: str }
+@derive(Copy)
+enum K { A, B(u8) }
+fn f(x: u8) -> str { let w: Vec<H> = [H { p: (x, x), c: C { a: x, b: x }, n: N { a: x, b: x }, s: "q" }]
+ let a = w[..]
+ return a[0].s }
+pub fn main() -> u8 { let y = f(1)
+ 42 }

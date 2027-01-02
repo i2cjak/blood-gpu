@@ -1,0 +1,16 @@
+enum Value { Null, Str { value: str }, List { items: buf<Value> } }
+enum Fault { Bad(str) }
+fn describe(v: Value) -> str { "hi" }
+fn discard(move v: Value) {}
+fn run(move opts: Value) -> u64 fails { Fault } {
+    let flag: str = match opts {
+        .Null => "",
+        .Str(text) => move text,
+        _ => fail Fault.Bad(describe(opts)),
+    }
+    flag.len + 40
+}
+pub fn main() -> u8 {
+    let result = try { run(Value.Str { value: "hi" })? } catch { _ => 1 }
+    result.to_u8()
+}

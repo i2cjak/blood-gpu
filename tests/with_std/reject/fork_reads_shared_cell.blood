@@ -1,0 +1,13 @@
+// A Shared is looked into: a worker may not read a Cell through it. None can be made, but the type can be written.
+fn step(p: std.sync.Shared<std.cell.Cell<u64>>) -> u64 needs { std.tasks.Tasks } {
+    let r = 0u64
+    scope {
+        let t: std.tasks.Task<u64, std.tasks.NoError> = fork { std.sync.Shared.strong_count(p) }
+        r = std.tasks.Task.join_ok<u64>(move t)
+    }
+    r
+}
+fn main() -> u8 { provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { go(.None) } }
+fn go(o: Option<std.sync.Shared<std.cell.Cell<u64>>>) -> u8 needs { std.tasks.Tasks } {
+    match o { .Some(p) => step(p).to_u8(), .None => 42u8 }
+}

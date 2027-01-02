@@ -1,0 +1,56 @@
+// A view of a linear value in a field lends it. A temporary that holds the view owes nothing for it.
+linear struct Fd { n: u64 }
+fn shut(move f: Fd) -> u64 { let Fd { n } = move f
+ n }
+struct Ig { k: u64 }
+struct Seed { id: u64, dir: view Fd, ig: view Ig }
+fn use(s: Seed) -> u64 { s.id + s.dir.n + s.ig.k }
+fn s_arg() -> u8 { let d = Fd { n: 40 }
+ let ig = Ig { k: 1 }
+ let t = use(Seed { id: 1, dir: d, ig })
+ let z = shut(move d)
+ (t + z - 40).to_u8() }
+fn s_let() -> u8 { let d = Fd { n: 40 }
+ let ig = Ig { k: 1 }
+ let s = Seed { id: 1, dir: d, ig }
+ let t = use(s) + use(s) - 42
+ let z = shut(move d)
+ (t + z - 40).to_u8() }
+fn fparam(d: Fd, ig: Ig) -> u64 { use(Seed { id: 1, dir: d, ig }) }
+fn s_param() -> u8 { let d = Fd { n: 40 }
+ let t = fparam(d, Ig { k: 1 })
+ let z = shut(move d)
+ (t + z - 40).to_u8() }
+struct OOpt { f: Option<view Fd>, n: u64 }
+fn goopt(o: OOpt) -> u64 { o.n + (if o.f is .Some(x) { x.n } else { 0 }) }
+fn e_opt() -> u8 { let d = Fd { n: 40 }
+ let t = goopt(OOpt { f: .Some(d), n: 1 })
+ let z = shut(move d)
+ (t + z - 39).to_u8() }
+enum VEnum { A { f: view Fd }, B }
+fn goenum(o: VEnum) -> u64 { match o { .A { f } => f.n, .B => 0 } }
+fn e_enum() -> u8 { let d = Fd { n: 41 }
+ let t = goenum(VEnum.A { f: d }) + goenum(VEnum.B)
+ let z = shut(move d)
+ (t + z - 40).to_u8() }
+struct RArr { p: [view Fd; 2] }
+fn goarr(r: RArr) -> u64 { r.p[0].n }
+fn t_arr() -> u8 { let d = Fd { n: 41 }
+ let t = goarr(RArr { p: [d, d] })
+ let z = shut(move d)
+ (t + z - 40).to_u8() }
+struct RVec { p: view Vec<u64>, d: view Fd }
+fn govec(r: RVec) -> u64 { r.p[0] + r.d.n }
+fn t_vec() -> u8 { let d = Fd { n: 41 }
+ let v: Vec<u64> = [1]
+ let t = govec(RVec { p: v, d })
+ let z = shut(move d)
+ (t + z - 41).to_u8() }
+struct QNest { d: view Fd }
+struct RNest { q: QNest, n: u64 }
+fn gonest(r: RNest) -> u64 { r.q.d.n + r.n }
+fn t_nest() -> u8 { let d = Fd { n: 41 }
+ let t = gonest(RNest { q: QNest { d }, n: 1 })
+ let z = shut(move d)
+ (t + z - 41).to_u8() }
+fn main() -> u8 { if s_arg() == 42 && s_let() == 42 && s_param() == 42 && e_opt() == 42 && e_enum() == 42 && t_arr() == 42 && t_vec() == 42 && t_nest() == 42 { 42 } else { 1 } }

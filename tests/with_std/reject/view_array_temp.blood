@@ -1,0 +1,8 @@
+struct H { a: [u64; 4], b: [u64; 2], n: u64 }
+struct W { v: [u64], n: u64 }
+fn mk() -> H { H { a: [42, 2, 3, 4], b: [5, 6], n: 1 } }
+fn see(h: H) -> [u64] { h.a[..] }
+fn keep(h: H) -> W { W { v: h.a[..], n: 1u64 } }
+fn H.all(h: H) -> [u64] { h.a[..] }
+fn make() -> [u64] { see(mk()) }
+fn main() -> u8 { make()[0].to_u8() }

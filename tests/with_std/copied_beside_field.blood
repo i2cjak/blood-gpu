@@ -1,0 +1,11 @@
+struct Tab { root: u64, s: [u64], o: Option<[u64]> }
+struct Cat { tabs: [Tab; 1], n: u64 }
+struct Row { root: u64, s: [u64] }
+struct Opt { root: u64, o: Option<[u64]> }
+fn eat(move c: Vec<u64>) -> u64 { c.len() }
+pub fn main() -> u8 { let v: Vec<u64> = [1, 2]
+ let cat = Cat { tabs: [Tab { root: 40, s: v, o: .None }], n: 1 }
+ let table = cat.tabs[0]
+ let r = Row { root: table.root, s: table.s }
+ let q = move r
+ (q.root + q.s.len()).to_u8() }

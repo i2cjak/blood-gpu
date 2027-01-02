@@ -1,0 +1,11 @@
+struct N { v: u8 }
+struct P { x: u8, y: u8 }
+struct O { p: P, tag: u8 }
+struct B { s: str, n: u8 }
+struct V { r: view str, n: u8 }
+struct W { p: view P, k: u8 }
+struct G<T> { a: T, b: u8 }
+fn bump(mut n: u8) { n += 3 }
+fn make() -> Vec<u8> { [2u8, 3u8] }
+fn recs() -> Vec<N> { [N { v: 2 }] }
+pub fn main() -> u8 { let a = [V { r: "ok", n: 5 }]; for V { r, n } in mut a { n += r.len().to_u8() }; a[0].n }

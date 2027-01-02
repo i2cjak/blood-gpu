@@ -569,7 +569,7 @@ def main():
         "}",
         "template<class W> D int emitLocaltimeCall(W w,int ltOff){",
         " w.ins(0x5e5f);                        // pop rsi (tm), pop rdi (t)",
-        " w.ins(0x488b1425);w.word(RtBss+128);  // mov rdx, [RtBss+8*16] (STATE_ENVIRON)",
+        " w.fixed(0x488b1425,RtBss+128);  // mov rdx, [RtBss+8*16] (STATE_ENVIRON)",
         " w.ins(0x554889e5);                    // push rbp; mov rbp, rsp",
         " w.ins(0x4883e4f0);                    // and rsp, -16",
         " w.byte(0xe8);w.word(ltOff?ltOff-w.n-4:0);",

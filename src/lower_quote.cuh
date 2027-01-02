@@ -1,5 +1,6 @@
 #pragma once
-// Stage A: out-of-line lowering of `quote { ... }` templates to std.meta.Builder calls.
+// Out-of-line lowering of `quote { ... }`. Simple ones become calls of std.meta.Builder. Any other becomes one
+// entry of the plan that only plan_text.cuh reads: where its tokens start and the values of its splices.
 // Kept __noinline__ so non-quote functions pay zero register or stack-frame cost.
 
 D constexpr U quoteSpace(){
@@ -11,7 +12,8 @@ D constexpr U quoteSpace(){
 
 D int quoteStrLen(const char*s){int n=0;while(s[n])n++;return n;}
 
-D int quoteFindMeta(Lower&l,const char*name){
+// Takes a Job too, for the writer of plans.
+template<class L> D int quoteFindMeta(L&l,const char*name){
  U sp=quoteSpace();int len=quoteStrLen(name);
  for(int level=0;level<l.names.levels();level++){
   for(unsigned p=Names::spelled(name,len,sp);;p++){
@@ -67,6 +69,7 @@ D bool quoteEnumRecord(Lower&l,Node v){
  Node cal=l.node(v.a);
  return (cal.op==SpliceField||cal.op==Member)&&l.node(cal.a).op==Splice;}
 
+// Blood 0.0.26's own Def id of std.Option (the same in dev and release). A declaration number here is no Def id.
 D __noinline__ int quoteEnumRecordExpr(Lower&l,int bLocal,int exprTy,int defTy,Node v,int depth){
  int x=v.pos,fields=v.op==Variant?v.a:v.b;
  int en=quoteFindMeta(l,"ExprNode"),tag=quoteEnumTag(l,en,"EnumInit"),fi=quoteFindMeta(l,"FieldInit");
@@ -120,6 +123,33 @@ D __noinline__ bool quoteCallArgs(Lower&l,int bLocal,int exprTy,int defTy,int li
  l.live=old;
  return !l.r->error;}
 
+// Pushes the plan's Ty for a type that is written out: a number, bool, str or ().
+D bool quoteWrittenTy(Lower&l,int bLocal,int ty,int x){
+ static constexpr struct{int ty;const char*name;}numbers[]={{Byte,"U8"},{U16,"U16"},{U32,"U32"},{U64,"U64"},{I8,"I8"},{I16,"I16"},{I32,"I32"},{I64,"I64"},
+  {F16,"F16"},{F32,"F32"},{F64,"F64"}};
+ const char*kind=nullptr;for(auto&n:numbers)if(n.ty==ty)kind=n.name;
+ int tag=quoteEnumTag(l,quoteFindMeta(l,"TyNode"),kind?"Scalar":ty==Bool?"Bool":ty==Str?"Str":ty==Unit?"Unit":"");
+ int scalar=kind?quoteEnumTag(l,quoteFindMeta(l,"Scalar"),kind):0;
+ if(tag<0||scalar<0){l.fail(5,x);return false;}
+ l.address(bLocal);l.emit(Push,0,tag);if(kind)l.emit(Push,0,scalar);l.emit(Pack,kind?2:1);
+ return quoteCall(l,bLocal,"push_ty",1,x)!=Bottom;}
+
+// Emit a Vec<Ty> from the type arguments of a call.
+D __noinline__ bool quoteTyArgs(Lower&l,int bLocal,int list){
+ int ty=quoteFindMeta(l,"Ty"),old=l.live;
+ if(ty<0){l.fail(5,l.node(list).pos);return false;}
+ int buf=l.bind(-1,l.types.make(BufOf,Named+ty));
+ l.emit(BufOp,BufNew);l.emit(Store,buf);
+ for(int z=list;z&&!l.r->error;z=l.node(z).next){
+  Node a=l.node(z);
+  l.emit(Load,buf);
+  if(a.op!=Splice){if(!quoteWrittenTy(l,bLocal,a.a,a.pos))break;}
+  else if(l.under(l.lower(a.a))!=Named+ty){l.fail(5,a.pos);break;}
+  l.emit(BufOp,BufPush);l.emit(Drop);}
+ l.emit(Load,buf);l.emit(Pack,1);
+ l.live=old;
+ return !l.r->error;}
+
 D int quoteSite(Lower&l,int bLocal,int exprTy,int x){
  int eid=l.hidden(exprTy);l.emit(Store,eid);
  l.address(bLocal);l.emit(Load,eid);l.emit(Bytes,0,0);
@@ -135,11 +165,13 @@ D __noinline__ int quoteMatch(Lower&l,int bLocal,int exprTy,int defTy,Node v,int
  quoteWalk(l,bLocal,exprTy,defTy,v.a,depth+1);
  l.pending=base+2;
  int ty=l.lower(splice.a),arm=quoteFindMeta(l,"MatchArm");
- if(arm<0||vecElement(l,ty)!=Named+arm){l.fail(4,splice.pos);return Bottom;}
+ const bool bare=l.types.kind(ty)==BufOf; // in a program with a std.meta of its own
+ if(arm<0||(bare?l.types.a(ty):vecElement(l,ty))!=Named+arm){l.fail(4,splice.pos);return Bottom;}
  if(splice.next){
   Node tail=l.node(splice.next);
   if(tail.op!=Arm||tail.next||tail.c||l.node(tail.b).op!=PatWild){l.fail(5,tail.pos);return Bottom;}
-  l.emit(Field,0);l.emit(BufOp,BufClone);l.emit(Dup);
+  if(!bare)l.emit(Field,0);
+  l.emit(BufOp,BufClone);l.emit(Dup);
   l.address(bLocal);
   l.address(bLocal);quoteCall(l,bLocal,"wild_pat",0,tail.pos);
   l.pending=base+6;
@@ -147,7 +179,7 @@ D __noinline__ int quoteMatch(Lower&l,int bLocal,int exprTy,int defTy,Node v,int
   if(l.r->error)return Bottom;
   if(!quoteEnumRecord(l,l.node(tail.a)))quoteSite(l,bLocal,exprTy,tail.pos);
   quoteCall(l,bLocal,"arm",2,tail.pos);
-  l.emit(BufOp,BufPush);l.emit(Drop);l.emit(Pack,1);}
+  l.emit(BufOp,BufPush);l.emit(Drop);if(!bare)l.emit(Pack,1);}
  l.pending=base;
  return quoteCall(l,bLocal,"match_expr",2,v.pos);}
 
@@ -234,8 +266,20 @@ D __noinline__ int quoteWalk(Lower&l,int bLocal,int exprTy,int defTy,int j,int d
   Node cal=l.node(v.a);
   if(cal.op==Splice){
    l.address(bLocal);
+   int en=-1;
+   if(v.c){ // fn_call takes no type arguments, so its node is made here
+    en=quoteFindMeta(l,"ExprNode");
+    int tag=en<0?-1:quoteEnumTag(l,en,"Call");
+    if(tag<0||l.d[en].width(tag)!=5){l.fail(5,x);return Bottom;}
+    l.emit(Push,0,tag);}
    int bt=l.lower(cal.a);
    if(l.under(bt)!=defTy){l.fail(5,x);return Bottom;}
+   if(v.c){
+    if(!quoteTyArgs(l,bLocal,v.c))return Bottom;
+    l.emit(Push,0,0);l.emit(Bytes,0,0); // has_member, member
+    if(!quoteCallArgs(l,bLocal,exprTy,defTy,v.b,x,depth))return Bottom;
+    l.emit(Pack,6);
+    return quoteCall(l,bLocal,"push_expr",1,x);}
    if(!quoteCallArgs(l,bLocal,exprTy,defTy,v.b,x,depth))return Bottom;
    return quoteCall(l,bLocal,"fn_call",2,x);}
   if((cal.op==Member||cal.op==SpliceField)&&l.node(cal.a).op==Splice){
@@ -243,11 +287,12 @@ D __noinline__ int quoteWalk(Lower&l,int bLocal,int exprTy,int defTy,int j,int d
    int bt=l.lower(l.node(cal.a).a);
    if(l.under(bt)!=defTy){l.fail(5,x);return Bottom;}
    if(cal.op==Member)quotePushStrToken(l,cal.pos);else l.lower(cal.b,Str);
+   if(v.c&&!quoteTyArgs(l,bLocal,v.c))return Bottom;
    if(!quoteCallArgs(l,bLocal,exprTy,defTy,v.b,x,depth))return Bottom;
-   return quoteCall(l,bLocal,"trait_call",3,x);}
+   return quoteCall(l,bLocal,v.c?"trait_call_typed":"trait_call",v.c?4:3,x);}
   l.fail(5,x);return Bottom;}
  case Call:{
-  if(v.b>0&&l.node(v.b).op==Splice){
+  if(v.b>0&&l.node(v.b).op==Splice&&!l.node(v.b).next){ // next: type arguments, which CallOf has
    l.address(bLocal);
    int bt=l.lower(l.node(v.b).a);
    if(l.under(bt)!=defTy){l.fail(5,x);return Bottom;}
@@ -286,18 +331,74 @@ D __noinline__ int quoteWalk(Lower&l,int bLocal,int exprTy,int defTy,int j,int d
    return quoteCall(l,bLocal,"bin",3,x);}
   l.fail(5,x);return Bottom;}}}
 
+// In place of an ExprNode: [n, QuoteTokens, function, token of the brace, kind and value of each splice...].
+// A kind is a SpliceKind, or Listed plus that of the items.
+constexpr U QuoteTokens=0x7fffffff;
+enum SpliceKind{SpliceExpr,SpliceDef,SpliceTy,SplicePat,SpliceStep,SpliceArm,SpliceInit,SpliceArg,SpliceItem,SplicePatField,SpliceKinds,
+ SpliceU64=SpliceKinds,SpliceBool,SpliceStr,Listed=16};
+// Check.a of a quote that only a deriver can evaluate. A program whose main reaches one is refused, see refuseQuotes().
+constexpr int QuoteCheck=3;
+D __noinline__ int quoteSplice(Lower&l,int ty,int x){
+ static constexpr const char*names[SpliceKinds]={"Expr","Def","Ty","Pat","Step","MatchArm","FieldInit","CallArg","ListItem","PatField"};
+ if(ty==U64)return SpliceU64;
+ if(ty==Bool)return SpliceBool;
+ if(ty==Str)return SpliceStr;
+ int k=l.types.kind(ty),listed=0;
+ if(k==BufOf||k==SliceOf)listed=Listed,ty=l.types.a(ty);
+ else if(k==Instance&&vecElement(l,ty))listed=Listed,ty=vecElement(l,ty);
+ ty=l.under(ty);
+ for(int j=0;j<SpliceKinds;j++)if(int d=quoteFindMeta(l,names[j]);d>=0&&ty==Named+d){
+ // A list is read when the code is written, and the deriver may use its own again before that.
+ if(listed){if(k==Instance)l.emit(Field,0);l.emit(BufOp,BufClone);if(k==Instance)l.emit(Pack,1);}
+ return listed+j;}
+ l.fail(4,x);return 0;}
+D __noinline__ int quoteTokens(Lower&l,Node v,int bLocal){
+ int push=quoteFindMeta(l,"push_expr"),n=3;
+ if(push<0){l.fail(5,v.pos);return Bottom;}
+ l.emit(Push);l.emit(Check,QuoteCheck,U(unsigned(l.t[v.pos].pos)));
+ l.address(bLocal);
+ l.emit(Push,0,QuoteTokens);l.emit(Push,0,U(l.self-l.d));l.emit(Push,0,U(v.pos+1));
+ int old=l.live;
+ for(int z=v.b;z&&!l.r->error;z=l.node(z).next,n+=2){
+ int ty=l.under(l.lower(l.node(z).a)),kind=quoteSplice(l,ty,l.node(z).pos),id=l.bind(-1,ty);
+ int z1=l.node(z).c;
+ if(kind==SpliceExpr&&l.k(z1)=='.'&&l.k(z1+1)=='a'&&l.k(z1+2)=='('&&!l.eq(z1+1,"clone")){l.fail(4,z1+1);return Bottom;} // Type.method($x) is meant
+ l.emit(Store,id);l.emit(Push,0,U(kind));l.emit(Load,id);}
+ l.live=old;
+ l.emit(Pack,n);l.emit(Invoke,push,2);
+ return l.settle(l.d[push].ret);}
+
 D __noinline__ int quoteExpr(Lower&l,Node v){
  int builderDecl=quoteFindMeta(l,"Builder");
  int exprDecl=quoteFindMeta(l,"Expr");
  int defDecl=quoteFindMeta(l,"Def");
  int bLocal=quoteFindBuilder(l,builderDecl);
  if(builderDecl<0||exprDecl<0||defDecl<0||bLocal<0){l.fail(5,v.pos);return Bottom;}
- int exprTy=Named+exprDecl,defTy=Named+defDecl;
- int inner=quoteWalk(l,bLocal,exprTy,defTy,v.a,0);
+ int exprTy=Named+exprDecl,defTy=Named+defDecl,inner=Bottom;
+ if(v.c){
+ // A program can build a quote too. What it then finds in its builder are the nodes, when quoteWalk knows them.
+ bool walked=false;
+ const bool program=!l.keeps()&&l.self-l.d>=l.base&&!(l.self->flags&DeriveHelper);
+ if(program&&v.c==2){l.fail(8,v.pos);return Bottom;}
+ if(v.a&&program){
+ const Report before=*l.r;const int no=l.h->no,live=l.live,pending=l.pending,steps=l.typeSteps;
+ // That it does not know one is no error, but a limit is one. As in Parser::quoted_, own takes it.
+ U unused=0;l.r->own=&unused;l.r->special=0;
+ inner=quoteWalk(l,bLocal,exprTy,defTy,v.a,0);
+ walked=!l.r->error;
+ const bool limit=l.r->error==8;
+ *l.r=before;
+ if(limit){l.fail(8,v.pos);return Bottom;}
+ if(!walked){l.h->no=no;l.live=live;l.pending=pending;l.typeSteps=steps;l.lent=l.headNode=-1;}}
+ if(!walked)return quoteTokens(l,v,bLocal);}
+ else inner=quoteWalk(l,bLocal,exprTy,defTy,v.a,0);
  if(l.r->error)return Bottom;
  // The record builder already returns the root expression handle.
  Node root=l.node(v.a);
  if(root.op==Block&&root.a&&!l.node(root.a).next&&quoteEnumRecord(l,l.node(root.a)))return inner;
+ // So does a call with type arguments, also in braces of its own: Blood puts no site around it.
+ while(root.op==Block&&root.a&&!l.node(root.a).next)root=l.node(root.a);
+ if(root.op==CallOf&&root.c)return inner;
  // Wrap in quote_site(mut b, inner, "") when present, matching upstream Blood.
  if(quoteFindMeta(l,"quote_site")>=0)return quoteSite(l,bLocal,exprTy,v.pos);
  return inner;}

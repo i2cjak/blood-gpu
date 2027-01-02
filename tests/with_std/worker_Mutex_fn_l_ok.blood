@@ -1,0 +1,12 @@
+// The valid twin of reject/worker_Mutex_fn_l.
+fn look(x: std.sync.Mutex<u64>) -> u64 { 42u64 }
+fn step(p: std.sync.Mutex<u64>) -> u64 needs { std.tasks.Tasks } {
+    let r = 0u64
+    scope {
+        let t: std.tasks.Task<u64, std.tasks.NoError> = fork { look(p) }
+        r = std.tasks.Task.join_ok<u64>(move t)
+    }
+    r
+}
+fn identity(n: u64) -> u64 { n }
+pub fn main() -> u8 { let p = std.sync.Mutex.new<u64>(identity(1)); let ans = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }; let _ = std.sync.Mutex.into_inner<u64>(move p); ans.to_u8() }

@@ -1,0 +1,2 @@
+struct S { a: u64 = nope }
+pub fn main() -> u8 { 42 }

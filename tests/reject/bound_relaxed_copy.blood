@@ -1,0 +1,2 @@
+fn f<T: ?Copy>(move a: T) -> T { a }
+pub fn main() -> u8 { 42 }

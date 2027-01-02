@@ -1,0 +1,10 @@
+// The value of the break comes from a branch.
+linear struct Doc { src: [u8], n: u64 }
+fn over(b: [u8]) -> Doc from { b } { Doc { src: b, n: 39u64 } }
+fn done(move d: Doc) -> u64 { let Doc { src, n } = move d
+ src.len() + n }
+pub fn main() -> u8 { let t: Vec<u8> = [1, 2, 3]
+ let c = t.len() == 3
+ let d: Doc = loop { break if c { over(t) } else { Doc { src: t[..], n: 1u64 } } }
+ t.push(4)
+ done(move d).to_u8() }

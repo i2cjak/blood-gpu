@@ -1,0 +1,4 @@
+const a.LIM: u64 = 1
+pub fn main() -> u8 { let s: u64 = 0
+ for a.LIM in [1u64, 2] { s += 1 }
+ s.to_u8() }

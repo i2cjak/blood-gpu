@@ -1,0 +1,7 @@
+@derive(Copy)
+struct Seen { v: view Vec<u64>, n: u64 }
+fn add(mut r: Vec<u64>, s: Seen) { r.push(s.v[0]) }
+fn main() -> u8 { let r: Vec<u64> = [7]
+ let s = Seen { v: r, n: 1 }
+ add(mut r, s)
+ 42 }

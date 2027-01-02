@@ -83,6 +83,21 @@ def run(blobs):
             os.close(w);out=b''
             while x:=os.read(r,65536):out+=x
             os.close(r);return out,os.waitpid(pid,0)[1]
+        # execv: no search and no shell for a script without #!, and the environment of this process.
+        libc.execv.restype=C.c_int;os.environ['EXECV']='as it was'
+        def execs(how,path,argv):
+            r,w=os.pipe();file,args=C.c_char_p(path.encode()),strings(argv);pid=os.fork()
+            if not pid:
+                os.dup2(w,1);C.set_errno(0);code=mine['execv'](file,args) if how else (libc.execv(file,args),C.get_errno())[1]
+                os.write(w,b'error %d'%code);os._exit(9)
+            os.close(w);out=b''
+            while x:=os.read(r,65536):out+=x
+            os.close(r);return out,os.waitpid(pid,0)[1]
+        for name in('/bin/sh','sh','','/missing/x','/tmp',d+'/a/tool',d+'/b/plain'):
+            for argv in(['sh','-c','echo "$0 $EXECV"; exit 5','x'],['x']if name!='/bin/sh' else ['sh','-c','']):
+                a,b=(execs(how,name,argv) for how in(0,1));assert a==b,(name,argv,a,b);count+=1
+                if name=='/bin/sh' and len(argv)==4:assert a==(b'x as it was\n',5<<8),a
+        del os.environ['EXECV']
         for path in(None,'','/none',d+'/a:'+d+'/b','/none:'+d+'/a:/bin',d+'/b:',d+'/a',':'+d+'/b','/bin/true:'+d+'/b','x'*5000+':'+d+'/b:/bin'):
             if path is None:os.environ.pop('PATH',None)
             else:os.environ['PATH']=path
@@ -170,4 +185,13 @@ def run(blobs):
         a,b=faces(libc.getifaddrs,libc.freeifaddrs),faces(mine['getifaddrs'],lambda h:mine['freeifaddrs'](h.value))
         assert a==b and len(a)>1,(a,b);count+=len(a)
     assert len(os.listdir('/proc/self/fd'))==files
+    # getloadavg: the kernel renews the numbers every 5 seconds, so glibc is asked before and after.
+    def load(f,n):
+        b=(C.c_double*4)(-7,-7,-7,-7);r=f(C.byref(b),n);return r,bytes(b)
+    libc.getloadavg.restype=C.c_int
+    for n in(-1,0,1,2,3,4,1000):
+        for _ in range(3):
+            a,b,c=load(libc.getloadavg,n),load(lambda p,n:-mine['getloadavg'](p,n),n),load(libc.getloadavg,n)
+            if a==c:break
+        assert a==b==c,(n,a,b,c);count+=1
     print(f'{count} results are the same as with glibc')

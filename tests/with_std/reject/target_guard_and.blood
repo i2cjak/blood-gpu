@@ -1,0 +1,20 @@
+// With && the guard does not always leave, so Linux would reach the call.
+extern service Win {
+    @target(os: "windows")
+    priv fn events(h: u64, mut n: u32) -> i32 = "GetNumberOfConsoleInputEvents"
+}
+fn drain(h: u64) -> u8 needs { Win } {
+    if std.os.target() != .Windows && h == 0 { return 40 }
+    loop {
+        let n: u32 = 0u32
+        if Win.events(h, mut n) == 0i32 { return 1 }
+    }
+}
+fn both(h: u64) -> u8 needs { Win } {
+    if h == 7 && std.os.target() == .Windows {
+        let n: u32 = 0u32
+        return Win.events(h, mut n).to_u8()
+    }
+    1
+}
+pub fn main() -> u8 { provide { Win } { drain(5) + both(7) + both(8) } }

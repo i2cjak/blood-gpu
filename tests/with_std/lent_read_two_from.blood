@@ -1,0 +1,10 @@
+struct Fz { a: Vec<u8>, b: Vec<u8> }
+fn seg(f: Fz, idx: u64, mut hdr: Vec<u8>) -> Option<[u8]> from { f, hdr } {
+ hdr.push(3)
+ if idx == 0 { .Some(f.a) } else { .Some(f.b) } }
+pub fn main() -> u8 {
+ let f = Fz { a: [1, 2], b: [3] }
+ let hdr: Vec<u8> = [9]
+ let .Some(s) = seg(f, 0, mut hdr) else { return 1 }
+ if hdr.len() + s.len() == 4 { 42 } else { 1 }
+}

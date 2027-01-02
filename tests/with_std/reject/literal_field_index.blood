@@ -1,0 +1,15 @@
+struct P { v: Vec<u64>, n: u64 }
+struct N { n: u64, v: Vec<u64> }
+struct S { s: str, n: u64 }
+struct W { p: P, n: u64 }
+struct Two { v: Vec<u64>, w: Vec<u64> }
+enum E { A { v: Vec<u64>, n: u64 }, B(Vec<u64>, u64) }
+fn sum(v: [u64]) -> u64 { let t: u64 = 0
+ for x in v { t += x }
+ t }
+fn cnt(v: Vec<u64>) -> u64 { v.len() }
+fn eat(move v: Vec<u64>) -> u64 { v.len() }
+fn view(v: Vec<u64>) -> [u64] { v.view_of() }
+fn main() -> u8 { let v: Vec<u64> = [40, 2]
+ let p = P { v, n: v[0] }
+ (p.n + 2).to_u8() }

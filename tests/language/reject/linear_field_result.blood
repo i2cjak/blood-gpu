@@ -1,0 +1,16 @@
+// a field of a made struct is the result, and the linear value beside it is dropped
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { mk().u }

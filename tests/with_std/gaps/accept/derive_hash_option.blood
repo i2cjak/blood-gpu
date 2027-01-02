@@ -1,0 +1,8 @@
+// Option derives Hash in std. It has no impl of it here, so the record is refused.
+@derive(std.Hash)
+struct P { o: Option<u32>, n: u64 }
+pub fn main() -> u8 {
+    if std.Hash.hash(P { o: .Some(4), n: 1 }) != 9395310623566638770u64 { return 1 }
+    if std.Hash.hash(P { o: .None, n: 1 }) != 18135994690351172541u64 { return 2 }
+    42
+}

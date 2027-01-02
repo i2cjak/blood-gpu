@@ -1,0 +1,16 @@
+linear struct Token { n: u64 }
+struct Lin { t: Token }
+fn mk(x: u64) -> Lin { Lin { t: Token { n: x } } }
+enum Step { Open { stream: Lin }, Waiting { hs: Lin } }
+fn done(move l: Lin) -> u64 { let Lin { t } = move l; let Token { n } = move t; n }
+fn advance(move l: Lin) -> Step { let n = done(move l); if n >= 42 { .Open { stream: mk(n) } } else { .Waiting { hs: mk(n + 1) } } }
+fn run(move first: Lin) -> u64 {
+    let got: Lin = loop (cur: Lin = move first) {
+        match advance(move cur) {
+            .Open { stream } => break stream,
+            .Waiting { hs } => { continue(hs) },
+        }
+    }
+    done(move got)
+}
+pub fn main() -> u8 { run(mk(40)).to_u8() }

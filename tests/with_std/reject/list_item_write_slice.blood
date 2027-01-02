@@ -1,0 +1,9 @@
+// Blood: cannot_mutate_immutable_borrow. The list may be changed, but what it shows was only lent to read.
+struct H { s: [u8], n: u8 }
+pub fn main() -> u8 {
+    let p: Vec<u8> = [7]
+    let l: Vec<H> = []
+    l.push(H { s: p[..], n: 1 })
+    for h in mut l { h.s[0] = 42 }
+    p[0]
+}

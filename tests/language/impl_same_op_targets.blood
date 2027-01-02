@@ -1,0 +1,5 @@
+trait Tag { fn mark(a: Self) -> u64; }
+impl Tag for Option<u8> { fn mark(_a: Self) -> u64 { 1u64 } }
+trait Z { fn mark(a: Self) -> u64; }
+impl Z for Option<u64> { fn mark(_a: Self) -> u64 { 8u64 } }
+pub fn main() -> u8 { (Option.Some(1u8).mark()).to_u8() }

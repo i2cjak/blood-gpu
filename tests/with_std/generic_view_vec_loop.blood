@@ -1,0 +1,13 @@
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: Vec<T> }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a text that is long enough for the heap", n: n } }
+pub fn main() -> u8 {
+    let xs: Vec<O> = [o(40)]
+    let s = 2u64
+    for i in 0u64..1u64 { let y = first(xs); s += y.n + i; xs.push(o(7)) }
+    s.to_u8()
+}

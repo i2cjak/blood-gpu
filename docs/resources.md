@@ -1,13 +1,15 @@
 # CUDA resource regression check
 
-Run `make resources` from the checkout. It compiles both translation units
+Run `make resources` from the checkout. It compiles the three translation units
 in parallel with the normal flags plus `--ptxas-options=-v`. It needs no GPU
 and leaves production objects alone. See `build/resources.json` for the
 wall time, kernel metrics and failures. Raw logs are in
-`build/front.ptxas.log` and `build/compiler.ptxas.log`.
+`build/front.ptxas.log`, `build/compiler.ptxas.log` and
+`build/deriver.ptxas.log`.
 The JSON triples are stack frame, spill stores and spill loads, in bytes.
 
-The reference is revision 9637779 on CUDA 13.2 targeting sm_120. The check fails
+The reference is CUDA 13.2 targeting sm_120. Each limit is the last accepted
+measurement, or an older one that is still kept. The check fails
 on a missing or new project kernel, static shared memory growth, frame
 or spill growth in an entry or helper, a lower register-limited warp
 ceiling, or growth by more than one register allocation unit (8 registers
@@ -21,7 +23,7 @@ A kernel's own spills are refused unless it has an `entry` row there, as
 The ceiling models 4 partitions of 16,384 registers, allocated in units of
 256 per warp, with up to 24 blocks and 48 warps per SM. It assumes the
 packed launch for stages with variable block size. For the reference,
-parse and resolve reach at most 32 warps, signatures and own 20. Small
+parse and resolve reach at most 32 warps, own 16 and signatures 12. Small
 programs using one thread per block can have at most 24 resident warps
 and only one active lane per warp. Actual occupancy also depends on grid
 size and shared memory. Static spills give no measure of runtime traffic,

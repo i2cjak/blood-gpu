@@ -1,0 +1,4 @@
+struct A { s0: [u64], s1: [u64], s2: [u64], s3: [u64], s4: [u64], s5: [u64], s6: [u64], s7: [u64], s8: [u64] }
+fn pick(q: [u64], t: [u8]) -> A { A { s0: q, s1: q, s2: q, s3: q, s4: q, s5: q, s6: q, s7: q, s8: q } }
+fn make(q: [u64]) -> A { let t: Vec<u8> = [1u8]; pick(q, t) }
+fn main() -> u8 { let q: Vec<u64> = [42u64]; let a = make(q); if a.s8[0] == 42u64 { 42u8 } else { 1u8 } }

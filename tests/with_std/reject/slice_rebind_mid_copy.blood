@@ -1,0 +1,12 @@
+// A slice copied from mid can still borrow the previous iteration’s Vec when it grows.
+pub fn main() -> u8 { let a: Vec<u8> = [42, 1]
+ let b: Vec<u8> = [42, 2]
+ let mid = a[..]
+ let n = 0u8
+ for i in 0u8..2 { let src = mid
+ let lex = src[0..1]
+ src = lex
+ if i == 1 { mid = a[..]
+ b.push(1)
+ n = lex[0] } else { mid = b[..] } }
+ n }

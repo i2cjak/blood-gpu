@@ -1,0 +1,7 @@
+struct R { a: Vec<u64>, n: u64 }
+struct W { x: view R, n: u64 }
+fn see(r: R) -> view R { r }
+fn mk() -> R { R { a: [1u64], n: 42u64 } }
+struct O { r: R, n: u64 }
+fn f(mut h: O, mut g: O) { h.r = g.r }
+pub fn main() -> u8 { let h = O { r: mk(), n: 0u64 }; let g = O { r: mk(), n: 0u64 }; f(mut h, mut g); h.r.n.to_u8() }

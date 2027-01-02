@@ -1,0 +1,30 @@
+// The id of a type built around a type parameter is that of the same type written out.
+struct Kv<K, V> { key: K, value: V }
+struct Tag<T> { at: u64 }
+fn same<A: ?Discard, B: ?Discard>() -> bool { std.mem.same_type<A, B>() }
+fn record<K: ?Discard>() -> bool { same<Kv<K, u8>, Kv<i32, u8>>() }
+fn swapped<K: ?Discard>() -> bool { same<Kv<u8, K>, Kv<K, u8>>() }
+fn phantom<K: ?Discard>() -> bool { same<Tag<K>, Tag<i32>>() }
+fn nested<K: ?Discard>() -> bool { same<Vec<Kv<K, Vec<K>>>, Vec<Kv<i32, Vec<i32>>>>() }
+fn option<K>() -> bool { same<Option<K>, Option<i32>>() }
+fn tuple<A: ?Discard, B: ?Discard>() -> bool { same<(A, B), (i32, u8)>() }
+fn array<K: ?Discard>() -> bool { same<[K; 3], [i32; 3]>() }
+fn slice<K: ?Discard>() -> bool { same<[K], [i32]>() }
+fn both<K: ?Discard>() -> bool { same<Kv<K, u8>, Kv<K, u8>>() }
+fn deeper<K: ?Discard>() -> bool { record<K>() }
+fn wrapping<K: ?Discard>() -> bool { same<Kv<Kv<K, u8>, u8>, Kv<Kv<i32, u8>, u8>>() }
+fn through<K: ?Discard>() -> bool { slice<Kv<K, u8>>() }
+pub fn main() -> u8 {
+    if !record<i32>() || record<u32>() { return 1u8; }
+    if swapped<i32>() || !swapped<u8>() { return 2u8; }
+    if !phantom<i32>() || phantom<i64>() { return 3u8; }
+    if !nested<i32>() || nested<u8>() { return 4u8; }
+    if !option<i32>() || option<u8>() { return 5u8; }
+    if !tuple<i32, u8>() || tuple<u8, i32>() || tuple<i32, i32>() { return 6u8; }
+    if !array<i32>() || array<u8>() { return 7u8; }
+    if !slice<i32>() || slice<u8>() { return 8u8; }
+    if !both<str>() || !deeper<i32>() || deeper<str>() { return 9u8; }
+    if !wrapping<i32>() || wrapping<i16>() { return 10u8; }
+    if through<i32>() { return 11u8; }
+    42u8
+}

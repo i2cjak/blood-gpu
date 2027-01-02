@@ -1,0 +1,19 @@
+// A simple quote of one call whose type argument is spliced in. Without it the call has no type.
+fn derive_size(s: std.meta.Schema) -> std.meta.DerivePlan {
+    let b = std.meta.builder(s)
+    let tr = s.trait_def
+    let ty = match std.meta.def_info(s, s.target).shape {
+        std.meta.DefShape.Struct { fields, .. } => fields[1].ty,
+        _ => fields_of_nothing(mut b),
+    }
+    let e = quote { $tr.size::<$ty>() }
+    std.meta.emit_one(b, "size", std.meta.OverflowMode.Default, e)
+}
+fn fields_of_nothing(mut b: std.meta.Builder) -> std.meta.Ty { std.meta.push_ty(mut b, std.meta.TyNode.Unit) }
+@deriver(derive_size)
+trait Size { fn size() -> u64; }
+impl Size for u64 { fn size() -> u64 { 8 } }
+impl Size for bool { fn size() -> u64 { 42 } }
+@derive(Size)
+struct S { x: u64, y: bool }
+pub fn main() -> u8 { Size.size<S>().to_u8() }

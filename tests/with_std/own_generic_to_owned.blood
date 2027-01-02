@@ -1,0 +1,11 @@
+// A helper of the program clones what a Map lent, and the Map then changes. Only a helper with a T shows the difference.
+fn copy<T: std.Clone>(o: Option<view T>) -> Option<T> { match o { .Some(x) => .Some(x.to_owned()), .None => .None } }
+fn run(prefix: str) -> str {
+    let m: std.OrderedMap<u64, str> = std.OrderedMap.new()
+    let val = "${prefix}-longer-than-inline-storage-0123456789"
+    let _ = m.insert(1, val)
+    let copied = copy(m.get_view(1)) ?? ""
+    let _ = m.insert(1, "replaced-payload-longer-than-inline-storage")
+    copied
+}
+fn main() -> u8 { if run("ab") == "ab-longer-than-inline-storage-0123456789" { 42 } else { 1 } }

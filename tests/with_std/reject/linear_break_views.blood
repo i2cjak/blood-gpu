@@ -1,0 +1,13 @@
+// The list that only the first break shows changes.
+linear struct Doc { src: [u8], n: u64 }
+fn over(b: [u8]) -> Doc from { b } { Doc { src: b, n: 39u64 } }
+fn done(move d: Doc) -> u64 { let Doc { src, n } = move d
+ src.len() + n }
+pub fn main() -> u8 { let t: Vec<u8> = [1, 2, 3]
+ let s: Vec<u8> = [1, 2, 3]
+ let i = 0u64
+ let d: Doc = loop { i += 1
+  if i == 9 { break over(s) }
+  if i == 2 { break over(t) } }
+ s.push(4)
+ done(move d).to_u8() }

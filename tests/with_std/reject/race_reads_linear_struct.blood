@@ -1,0 +1,15 @@
+// An arm of race_ok may not read a struct with a linear value.
+linear struct Key { n: u64 }
+fn Key.make(n: u64) -> Key { Key { n: n } }
+fn Key.close(move f: Key) { let Key { n: _ } = move f }
+fn Key.get(f: Key) -> u64 { f.n }
+struct Hold { on: bool, k: Key }
+fn step(p: Hold) -> u64 needs { std.tasks.Tasks } {
+    scope { race_ok { { p.k.get() }, { 42u64 } } }
+}
+fn main() -> u8 {
+    let p: Hold = Hold { on: true, k: Key.make(42u64) }
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }
+    let Hold { k, .. } = move p; k.close()
+    n.to_u8()
+}

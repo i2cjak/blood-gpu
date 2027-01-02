@@ -1,0 +1,6 @@
+// GAP: a name of a pattern, for a part that is a view, is returned as a view. Blood accepts it.
+struct Own { a: Vec<u64>, n: u64 }
+struct See { o: view Own, k: u64 }
+fn mk() -> Own { Own { a: [1u64], n: 42u64 } }
+fn f(move r: See) -> view Own { let See { o, k } = move r; let y = o; y }
+fn main() -> u8 { let a = mk(); let b = mk(); f(See { o: a, k: 1u64 }).n.to_u8() }

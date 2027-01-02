@@ -1,0 +1,12 @@
+fn low(n: i64) -> u64 { match n { i64.MIN => 1, i64.MAX => 2, _ => 4 } }
+fn small(n: u8) -> u64 { match n { 0 | u8.MAX => 1, _ => 8 } }
+fn long(n: u64) -> u64 { match n { std.u64.MAX if n > 3 => 1, _ => 16 } }
+fn pair(n: (u64, i64)) -> u64 { match n { (u64.MAX, i64.MIN) => 1, _ => 32 } }
+fn some(n: Option<u32>) -> u64 { match n { .Some(u32.MAX) => 1, _ => 64 } }
+fn other(n: i32) -> u64 { let i32.MIN = n else { return 128 }
+ 1 }
+pub fn main() -> u8 {
+ let hit = low(i64.MIN) + small(255) + long(u64.MAX) + pair((u64.MAX, i64.MIN)) + some(.Some(u32.MAX)) + other(i32.MIN)
+ let miss = low(-1) + small(254) + long(5) + pair((u64.MAX, 0)) + some(.None) + other(0)
+ let is_max = u64.MAX is u64.MAX
+ if hit == 6 && miss == 252 && is_max { 42 } else { 1 } }

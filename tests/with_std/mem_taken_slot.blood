@@ -1,0 +1,24 @@
+struct Ctx { path: str, n: u64 }
+enum Item { Text { s: str }, Store { ctx: Ctx, hint: str } }
+fn remap(mut m: Map<u64, Item>, to: str) {
+    let vals: [Item] = m.values_view_mut()
+    for i in 0u64..vals.len() {
+        let matched = vals[i] is .Store { ctx, .. } && ctx.path == "old"
+        if !matched { continue }
+        let taken = std.mem.replace<Item>(mut vals[i], .Text { s: "" })
+        match move taken {
+            .Store { ctx, hint } => {
+                let updated = move ctx
+                updated.path = to.clone()
+                vals[i] = .Store { ctx: move updated, hint }
+            }
+            .Text { s } => vals[i] = .Text { s }
+        }
+    }
+}
+pub fn main() -> u8 {
+    let m: Map<u64, Item> = Map.new()
+    m.insert(1, .Store { ctx: Ctx { path: "old", n: 42 }, hint: "h" })
+    remap(mut m, "new")
+    match m.get_view(1) { .Some(x) => match x { .Store { ctx, .. } => if ctx.path == "new" { ctx.n.to_u8() } else { 1 }, _ => 2 }, .None => 3 }
+}

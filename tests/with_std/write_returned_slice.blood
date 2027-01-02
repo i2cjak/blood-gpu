@@ -1,0 +1,7 @@
+fn put(mut d: [u8]) { d[0] = 42u8 }
+fn fresh(r: [u8]) -> [u8] needs { std.mem.Arena } { let o = std.slice.new<u8>(r.len() + 1, 0); o }
+fn fresh3(r: [u8]) -> ([u8], u64) needs { std.mem.Arena } { let o = std.slice.new<u8>(r.len() + 1, 0); (o, 1u64) }
+struct B { d: [u8], n: u64 }
+fn freshb(r: [u8]) -> B needs { std.mem.Arena } { let o = std.slice.new<u8>(r.len() + 1, 0); B { d: o, n: 1u64 } }
+fn go(r: [u8]) -> u8 needs { std.mem.Arena } { let d = fresh(r); d[0] = 42u8; d[0] }
+fn main() -> u8 { let q: Vec<u8> = [1u8, 2u8]; provide { std.mem.Arena } { go(q) } }

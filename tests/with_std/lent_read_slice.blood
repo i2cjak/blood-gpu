@@ -1,0 +1,2 @@
+fn g(mut d: [u8]) -> [u8] { d[0] = 41; d[1..] }
+pub fn main() -> u8 { let v: Vec<u8> = [40, 2]; let d = v.view_of_mut(); let s = g(mut d); let n = d[0]; s[0] + n - 1 }

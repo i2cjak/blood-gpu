@@ -1,0 +1,7 @@
+struct R { a: Vec<u64>, n: u64 }
+struct H { x: view R, n: u64 }
+fn see(r: R) -> view R { r }
+fn mk() -> R { R { a: [1u64], n: 42u64 } }
+fn put2<T>(move r: T, mut v: Vec<T>) { v.push(move r) }
+fn f(mut v: Vec<view R>, n: u64) { let i = 0u64; while i < n { let x = mk(); if i == 9u64 { v.push(see(x)) }; i = i + 1u64 } }
+pub fn main() -> u8 { let b = mk(); let v: Vec<view R> = [see(b)]; f(mut v, 2u64); v[0].n.to_u8() }

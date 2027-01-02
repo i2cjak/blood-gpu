@@ -1,0 +1,6 @@
+struct R { n: u64 }
+struct P { a: u64, b: u32 }
+fn R.mk(n: u64) -> R { R { n } }
+fn R.go<T>(r: R, v: T) -> u64 { r.n + std.mem.size_of<T>() }
+fn mid<T>(v: T) -> u64 { R.mk(26).go<T>(v) }
+pub fn main() -> u8 { mid(P { a: 1, b: 2 }).to_u8() }

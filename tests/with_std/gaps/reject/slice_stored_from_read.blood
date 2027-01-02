@@ -1,0 +1,30 @@
+// take() stores the slice a, which it only reads, in c. Blood refuses the push, as c still shows x.
+fn mark(at: u64, mut a: [u32], mut b: [u32]) {
+    a[at] = a[at] + 1u32
+    b[at] = a[at] + b[at]
+}
+
+fn take(mut a: [u32], b: [u32]) { a = b }
+
+fn fill(n: u32) -> Vec<u32> {
+    let out: Vec<u32> = []
+    for i in 0..48 { out.push(n) }
+    return out
+}
+
+fn run(mut x: Vec<u32>, mut y: Vec<u32>, mut z: Vec<u32>) -> u32 {
+    let a: [u32] = x.slice_mut(0, 48)
+    let b: [u32] = y.slice_mut(0, 48)
+    let c: [u32] = z.slice_mut(0, 48)
+    take(mut c, a)
+    x.push(1u32)
+    return c[3]
+}
+
+fn main() -> u8 {
+    let x = fill(3u32)
+    let y = fill(2u32)
+    let z = fill(5u32)
+    if run(mut x, mut y, mut z) != 0u32 { return 42u8 }
+    return 42u8
+}

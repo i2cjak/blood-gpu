@@ -137,7 +137,17 @@ KERNEL void __maxnreg__(32) classify(Source g,Map*prefix,int*kind,int*flag){
  int k=0;
  if(i==g.n-1&&q<8){int last=advanceState(g,i,q);if(last!=Code&&last!=Comment)g.error(1,g.bytes+i);}
  if((unsigned char)c>=128&&!literal::valid((const unsigned char*)g.s,i,g.n))g.error(1,g.bytes+i);
- if(q==OpenSpecial)k='"';
+ // In ordinary ASCII code, test the exceptions together before splitting the warp by token kind.
+ // Leave the first three bytes, last byte, escapes, comments, dots and possible numeric joins below.
+ if((q==Code)&(prev==Code)&(i>=3)&(i+1<g.n)&(unsigned(c-1)<127)&(c!=39)&(c!=92)&(c!='#')&(c!='`')&(c!='.')&
+    !((c=='r')&(b=='#'))&!((c=='/')&(b=='/'))&
+    !(digit(c)&((p=='.')|(p=='+')|(p=='-')))&!(((c=='+')|(c=='-'))&digit(b))){
+ if(word(c))k=word(p)?0:digit(c)?'0':'a';
+ else if(c!=' '&&(c<9||c>13)){
+ int left=pairOp(p,c),right=pairOp(c,b);
+ if(left&&right)g.error(3,g.bytes+i);
+ if(!left)k=right?right:c;}
+ }else if(q==OpenSpecial)k='"';
  else if(q==SkipSpecial)k=0;
  else if(textByte(q,c,b)){
  if(!textByte(prev,p,c))k=Text;

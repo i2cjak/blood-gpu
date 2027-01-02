@@ -80,11 +80,25 @@ def oracle(case):
     return m.group(1)
 
 
+# These call the library, which Blood always has. Without it blood-gpu would refuse them for an unknown name.
+WITH_STD = {"ot11", "lent_seg_local"}
+
+
 def gpu(cases, binary, show):
+    std = (ROOT / ".local").resolve().parent / "ref/blood/std"
+    bad = []
+    for flags, part in (([], [c for c in cases if c[0] not in WITH_STD]), (["--std", std], [c for c in cases if c[0] in WITH_STD])):
+        if part:
+            bad += ask_gpu(part, [binary, *flags, "--server"], show)
+    print(f"{len(cases) - len(bad)}/{len(cases)} ownership verdicts agree")
+    return bool(bad) or not cases
+
+
+def ask_gpu(cases, command, show):
     bad = []
     with tempfile.TemporaryDirectory(dir=ROOT / ".local/tmp") as d:
         src = Path(d, "main.blood")
-        server = sp.Popen([binary, "--server"], text=True, stdin=sp.PIPE, stdout=sp.PIPE, stderr=sp.STDOUT)
+        server = sp.Popen(command, text=True, stdin=sp.PIPE, stdout=sp.PIPE, stderr=sp.STDOUT)
         for name, verdict, text in cases:
             src.write_text(text)
             server.stdin.write(f"{d}/out\t{src}\n")
@@ -98,15 +112,16 @@ def gpu(cases, binary, show):
                 said += line.strip()
             late.cancel()
             ok = line.strip() == "0"
-            if ok != (verdict == "accept"):
+            # A refusal for want of a name or of room says nothing about ownership.
+            other = not ok and "unbound" not in verdict and re.match("unknown name|arena or nesting", said)
+            if ok != (verdict == "accept") or other:
                 bad.append(name)
                 print(f"FAIL {name}: upstream {verdict}, gpu {'accept' if ok else said}")
             elif show:
                 print(f"ok   {name}: {verdict} / {said or 'accept'}")
         server.stdin.close()
         server.wait()
-    print(f"{len(cases) - len(bad)}/{len(cases)} ownership verdicts agree")
-    return bool(bad)
+    return bad
 
 
 def main():

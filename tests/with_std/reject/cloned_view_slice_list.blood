@@ -1,0 +1,4 @@
+fn find(n: u64) -> Option<[u64]> { let t: Vec<u64> = [n, 40]
+ let v: Vec<[u64]> = [t[..]]
+ v.get_view(0).cloned() }
+pub fn main() -> u8 { match find(2) { .Some(s) => (s[0] + s[1]).to_u8(), .None => 1 } }

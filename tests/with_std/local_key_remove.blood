@@ -1,0 +1,8 @@
+// The same with a key that is no name of a loop.
+pub fn main() -> u8 { let m: Map<str, Vec<u8>> = Map.new()
+ let _ = m.insert("a", [42u8])
+ let k = "a"
+ let out: Map<str, Vec<u8>> = Map.new()
+ if true { let r: Option<Vec<u8>> = m.shift_remove(k)
+ if r is Option.Some(b) { let _ = out.insert("b", move b) } }
+ match out.shift_remove("b") { .Some(b) => b[0], .None => 1u8 } }

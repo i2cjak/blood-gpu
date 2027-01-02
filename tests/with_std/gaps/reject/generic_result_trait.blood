@@ -1,0 +1,9 @@
+// GAP, reads changed data: the trait method keeps the slice in its Self, and own does not look there. Older builds accept it too.
+trait Port { fn put(mut p: Self, s: [u8]); fn get(p: Self) -> u8; }
+struct K { s: [u8] }
+impl Port for K { fn put(mut p: K, s: [u8]) { p.s = s }
+ fn get(p: K) -> u8 { p.s[0] } }
+struct B<P> { p: P }
+fn wr<P: Port>(move b: B<P>, s: [u8]) -> B<P> { b.p.put(s); b }
+fn run<P: Port>(move b: B<P>) -> u8 { let o: Vec<u8> = [42u8]; let c = wr<P>(move b, o[..]); o[0] = 9u8; c.p.get() }
+fn main() -> u8 { let z: Vec<u8> = [1u8]; run<K>(B<K> { p: K { s: z[..] } }) }

@@ -1,0 +1,10 @@
+// A callback of par_map may not assign a number of the caller.
+fn step(n: u64) -> u64 needs { std.tasks.Tasks } {
+    let t = 0u64
+    let v = std.tasks.par_map<u64, u64>([1u64], |k: u64| -> u64 { t = k
+        k + n })
+    v[0] + t
+}
+pub fn main() -> u8 {
+    provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(41) }.to_u8()
+}

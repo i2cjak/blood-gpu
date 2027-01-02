@@ -1,0 +1,6 @@
+// A clone taken through a view of a local list is a value of its own, so it may leave the function.
+fn find(i: u64) -> Option<u64> {
+    let v: Vec<u64> = [39]
+    v.get_view(i).cloned()
+}
+fn main() -> u8 { match find(0) { .Some(s) => if s == 39 { 42 } else { 1 }, .None => 2 } }

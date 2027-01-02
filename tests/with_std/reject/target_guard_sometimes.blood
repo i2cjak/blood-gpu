@@ -1,0 +1,12 @@
+// The guard leaves only sometimes, so Linux reaches the call.
+extern service Win {
+    @target(os: "windows")
+    priv fn tick(h: u64) -> u32 = "GetTickThing"
+}
+fn run(h: u64) -> u8 needs { Win } {
+    if std.os.target() != .Windows {
+        if h == 2 { return 42 }
+    }
+    Win.tick(h).to_u8()
+}
+pub fn main() -> u8 { provide { Win } { run(1) } }

@@ -1,0 +1,16 @@
+// A lock beside it does not make a Cell safe to share.
+struct Box { c: std.cell.Cell<u64>, m: std.sync.Mutex<u64> }
+fn step(p: Box) -> u64 needs { std.tasks.Tasks } {
+    let r = 0u64
+    scope {
+        let t: std.tasks.Task<u64, std.tasks.NoError> = fork { p.c.get() }
+        r = std.tasks.Task.join_ok<u64>(move t)
+    }
+    r
+}
+fn main() -> u8 {
+    let p: Box = Box { c: std.cell.Cell.new<u64>(42u64), m: std.sync.Mutex.new<u64>(0u64) }
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }
+    let Box { m, .. } = move p; let _ = std.sync.Mutex.into_inner<u64>(move m)
+    n.to_u8()
+}

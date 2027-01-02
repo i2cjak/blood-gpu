@@ -1,0 +1,18 @@
+// The same in a function that gives the rest of the parameter back.
+struct Obj { raw: Vec<u8> }
+fn Obj.as_bytes(o: Obj) -> [u8] from { o } { o.raw }
+fn obj(b: [u8]) -> Obj { let raw: Vec<u8> = []; for x in b { raw.push(x) }; Obj { raw } }
+struct Filter { extra: Option<Obj>, n: u64 }
+fn strip(move f: Filter) -> Filter {
+    let .Some(old) = f.extra else { return f }
+    let out: Vec<u8> = []
+    let cur = std.json.Cursor.new(old.as_bytes())
+    loop {
+        let .Ok(step) = try cur.next_field() else { break }
+        let .Some(field) = step else { break }
+        if field.key_eq("b") { continue }
+        out.push(7)
+    }
+    Filter { extra: .Some(Obj { raw: out }), ..f }
+}
+pub fn main() -> u8 { let r = strip(Filter { extra: .Some(obj(b"{\"a\":1,\"b\":2}")), n: 42 }); match r.extra { .Some(o) => if o.raw.len() == 1 { r.n.to_u8() } else { 1 }, .None => 2 } }

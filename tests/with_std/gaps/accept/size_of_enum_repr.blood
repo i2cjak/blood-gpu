@@ -1,0 +1,12 @@
+// The size of an enum whose @repr names the type of its tag.
+@repr(u8)
+enum E1 { A, B }
+@repr(u16)
+enum E2 { A, B }
+@repr(u32)
+enum E3 { A, B }
+@repr(i32)
+enum E4 { A, B }
+pub fn main() -> u8 {
+    if std.mem.size_of<E1>() == 1 && std.mem.size_of<E2>() == 2 && std.mem.size_of<E3>() == 4 && std.mem.size_of<E4>() == 4 { 42 } else { 1 }
+}

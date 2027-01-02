@@ -1,0 +1,19 @@
+// a worker may not read a linear value of the program, nor a tuple with one.
+linear struct Key { n: u64 }
+fn Key.make(n: u64) -> Key { Key { n: n } }
+fn Key.close(move f: Key) { let Key { n: _ } = move f }
+fn Key.get(f: Key) -> u64 { f.n }
+fn step(p: (u64, Key)) -> u64 needs { std.tasks.Tasks } {
+    let r = 0u64
+    scope {
+        let t: std.tasks.Task<u64, std.tasks.NoError> = fork { p.1.get() }
+        r = std.tasks.Task.join_ok<u64>(move t)
+    }
+    r
+}
+fn main() -> u8 {
+    let p: (u64, Key) = (1u64, Key.make(42u64))
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }
+    let (_, k) = move p; k.close()
+    n.to_u8()
+}

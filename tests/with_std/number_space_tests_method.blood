@@ -1,0 +1,4 @@
+pub fn main() -> u8 { let v: Vec<u64> = [1, 41]
+ let n = 0u64
+ for x in v { n = u64.saturating_add(n, x) }
+ n.to_u8() }

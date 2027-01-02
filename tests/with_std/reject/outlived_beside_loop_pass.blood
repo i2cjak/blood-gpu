@@ -1,0 +1,9 @@
+struct L { a: view R, k: u64 }
+struct R { v: Vec<u64>, n: u64 }
+fn mk(n: u64) -> R { R { v: [n], n } }
+pub fn main() -> u8 { let q = mk(1u64)
+ let out: L = L { a: q, k: 0 }
+ for i in 0u64..2u64 { let s = mk(i)
+ let m = out.k
+ out = L { a: s, k: m + 21 } }
+ out.k.to_u8() }

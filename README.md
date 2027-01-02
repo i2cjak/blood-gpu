@@ -6,8 +6,6 @@ The design follows [gpucc](https://github.com/kklemon/gpucc), a C compiler that 
 
 This is an experiment. It can accept invalid programs or miscompile valid ones, so don't use it to decide whether Blood code is safe.
 
-![Benchmark summary: warm and cold compile times for blood-gpu and blood --dev](docs/blood_gpu_x.png)
-
 ## Build
 
 You need Linux on x86-64, an NVIDIA driver that supports CUDA 13.2, GCC, make, git, curl, Python 3 and [uv](https://github.com/astral-sh/uv). The Makefile targets `sm_120` (RTX 50 series). An RTX 5080 is the only card this has been run on. Other architectures need a different `-arch` in the Makefile and are untested.
@@ -52,7 +50,7 @@ Work is parallel across functions, not inside one. A single very long function r
 
 ## Speed
 
-Measured on an RTX 5080 and a Ryzen 9 9950X3D against `blood 0.0.26 --dev`. Times are in milliseconds.
+Measured on an RTX 5080 and a Ryzen 9 9950X3D against `blood 0.0.26 --dev`. Times are in milliseconds. This table is from an early revision and hasn't been measured again for this one.
 
 | Program | GPU, warm server | Blood, cache hit | GPU, new process | Blood, empty cache |
 |---|---:|---:|---:|---:|
@@ -65,9 +63,11 @@ What to know before quoting these:
 
 - Blood does more work. It has a full ownership checker and compiles the whole language.
 - The warm columns compare different things. The GPU server recompiles everything on each request. Blood starts a new process and finds nothing changed.
-- Without a running server, a Blood cache hit is much faster than blood-gpu, which spends about 200 ms starting CUDA.
+- Without a running server, a Blood cache hit is much faster than blood-gpu, which spends about 170 ms starting CUDA, or about 300 ms with the standard library, both measured on a busy machine.
 - The GPU and CPU were timed at different times on a busy desktop. GPU times are medians of 60 warm and 7 cold runs. CPU times are the fastest recorded sample.
-- They come from a revision shortly before this release. The image's note on coverage does too.
+- Compile times have changed since. Functions that store into records many times now take longer: in a test with 32 such stores the time went from 3.0 to 4.9 ms with this revision, and with 250 stores from 45 to 64 ms.
+
+Compiled programs can be much slower than Blood's. On one large text file, in two runs on a busy machine, `bsort` took 13 and 20 times as long as Blood's build of it and `bsed` about 6 times. They used 542 MB and 251 MB of memory, where Blood's builds used at most 84.
 
 [bench/results.md](bench/results.md) has a per-stage breakdown from an earlier, noisier run. [docs/gpucc-comparison.md](docs/gpucc-comparison.md) compares the design with gpucc.
 
@@ -75,28 +75,48 @@ What to know before quoting these:
 
 The test programs cover structs, enums, generics, traits, closures, pattern matching, integers and floats, services and layers, typed failures, `defer`, contracts, namespaces and SIMD. Arithmetic overflow, division by zero and out-of-bounds access trap as they do in Blood.
 
-Real Blood code mostly doesn't compile yet. When last measured, a few hundred changes ago, of the 3,708 `.blood` files in the upstream repository, tried one at a time, one builds: `hello.blood`. Another 3,521 are libraries or tests with no `main`, so they stop at that error and say little either way. Of the 28 upstream example and app packages, two now compile: the `sed` clone `bsed` and the `sort` clone `bsort`. Both agreed with Blood in every command we tried, 58 for `bsed` and 54 for `bsort`. They use more memory: up to 26 MB and 107 MB, where Blood needs 4 and 7. Another package, a library without a `main`, passes `--check`. The other 25 are refused here, and Blood accepts all of them. [docs/parity.md](docs/parity.md) lists what each one hits first, and `tools/packages.py` repeats the measurement.
+Of the 28 upstream example and app packages, 21 now compile, up from 2. Another one, a library without a `main`, passes `--check`. Six are still refused, and Blood accepts all of them: `bbench`, `bdev`, `bsqlite`, `bterm`, `easyracer` and `llm-gateway`.
+
+We ran the 21 compiled programs with the same commands as Blood's builds, about 3,180 commands in all, from 27 for `blood-tools` to 913 for `bjq`. 20 of them gave the same output and exit code every time. The pager `bbat` differs in 2 of 61 commands, both with `--pager`, for the reason given below. Some of the programs use far more memory than Blood's: one `bproto` command needs 668 MB instead of 5.
+
+Much Blood code outside these packages still doesn't compile. [docs/parity.md](docs/parity.md) lists what each refused package hits first, and `tools/packages.py` repeats that measurement.
 
 Results for the current revision against Blood 0.0.26. They count the test programs in this repository, not the language, so they don't mean parity with Blood:
 
 | Suite | Agreement |
 |---|---:|
-| Programs and rejections, `--dev` and `--release` (`verify.py --llvm`) | 1,430 of 1,430 |
+| Programs and rejections, `--dev` and `--release` (`verify.py --llvm`) | 1,568 of 1,568 |
 | Language fixtures (`tests/run_frontend.py`) | 100 of 100 |
-| Programs using the upstream standard library (`tests/with_std.py`) | 1,517 of 1,517 |
+| Programs using the upstream standard library (`tests/with_std.py`) | 3,182 of 3,182 |
 
 These suites check known disagreements too, and expect them to stay as recorded. They are in [tests/gaps](tests/gaps) and [tests/with_std/gaps](tests/with_std/gaps), each with its reason. Expression nesting is limited to about 40 levels and input to 128 MiB.
 
 ### Known problems
 
-- **Wrong result in a valid program: changing a list taken from a constant.** After `let v = LIST`, `v.push(1)` or `v[0] = 1` changes the constant `LIST` too. The same happens with a list in a field, item, tuple or `Option` of a constant. Blood gives `v` a list of its own. Until this is fixed, take a list constant with `LIST.clone()`.
+- **Wrong result in a valid program: `?` inside `try`.** In a function that returns a `Result`, `?` on a `Result` inside a `try` block ends up in the `catch` instead of returning from the function.
+- **Wrong result in a valid program: `std.sys.Signals.open`.** It fails for every list of signals that isn't empty. This is why the pager of `bbat` never starts.
 - **A program can run out of memory while it builds a long text.** `out.push(piece)` on a `str` copies the whole text each time, and the copies stay in memory until the function returns or longer. 40,000 pushes of 16 bytes need 12 GB here and 11 MB in Blood; at 16 GB the program stops with `heap_exhaustion`. Collect the pieces in a `Vec<str>` and join them with `std.text.join`, or use a `Vec<u8>`; the join needs 15 MB for the same text.
 - **Programs that keep running can use up their memory.** Little of the heap is given back while a program runs. A test build of the process viewer `bpm`, refreshing twice a second, grew to 4.7 GB in 14 seconds, where Blood stays at 5 MB. At 16 GB a program stops with `heap_exhaustion`.
-- **Wrong result: a view that comes back from a function.** With `fn same(d: [u8]) -> [u8] { d }`, the caller can write `let v = same(d)`, then change or clear the list `d`, and still read `v`, which now shows the changed data. It can also return `v` from the function that owns `d`. The same happens when the view comes back inside a struct, tuple or `Option`. Blood refuses these programs; without the call, the change is refused here too. Programs that Blood accepts are not affected.
+- **Invalid programs that read changed data.** Blood refuses all of these. Here they compile, and the program reads a value after it was changed.
+  - A program that stores an item of one list in another, when what the item shows then changes or ends, as in `a[0] = b[0]` in a function with `mut a`. Before this version, it was refused where the list was written as a literal, and accepted where it was filled with `push`. We know of no case of this one that reads released memory.
+  - A slice taken out of a list's items in a loop and kept after it, as in `for h in mut l { k = h.s }`. This too was refused before for a list written as a literal.
+  - A function in an `impl` or a layer that hands back a parameter its `from` doesn't name. This version refuses more of these than the last one.
+- **Invalid programs that read an old number.** A `view` of a number, of an array of numbers or of a record of numbers is copied when it goes into an enum, a struct field or an `Option`. Blood refuses a program that then changes the original or returns the view from the function that owns it. Here it compiles and reads the number from before. The version before refused this where a function builds the value, as in `let e = wrap(b)`, and accepted the rest.
+- **A view can outlive the block that owns what it shows.** An example is `look({ let r = make(); let v: view R = r; v })`. Blood refuses it. Here some forms compile, in earlier versions too. Such a program can read a changed value: with `defer change(mut r)` in the block, the view shows what `change` wrote. It may also be able to read released memory, though we haven't seen that.
+- **A parameter given for reading can be changed.** A function can put a slice it may only read into a local record and write through that. Blood refuses it.
+- **A linear record can be taken apart in the payload of an enum**, as in `.Some(Held { .. })`. Blood refuses this, and so did the version before.
+- **Refused although valid, some of it new in this version:**
+  - a value that holds a view and was taken apart with `match move` or `let .. = move`
+  - a `mut` slice passed beside a record
+  - a record with two slice fields, when both are written again and the old source then changes. Writing the whole record at once works.
+  - a slice taken from a cursor that holds a slice, when it gets a second name and one of the two is stored
+  - a loop over a `mut` slice of a list whose records hold a slice, as in `for h in mut v` after `let v = l.view_of_mut()`. The message is "cannot move out of a read parameter". Loop over `l` itself, or give `mut l` to a function that takes the list.
+  - `std.tasks.for_n_unordered`. Programs with it used to compile and crash. Use `std.tasks.parallel_for`.
 - **Refused although valid: a slice of a field chosen by `if`.** In `g(mut s, (if c { s } else { t }).v)`, where `g` takes `[u64]` and `v` is a list, Blood passes the value from before the call changes `s`. The call is refused here. It works when `g` takes the list itself, or with `.clone()` in the branch.
+- **Wrong result: a trait method that keeps a slice in its `mut` receiver.** With `impl Port for K { fn put(mut p: K, s: [u8]) { p.s = s } }`, a generic function can hand back a value that still shows the caller's list. If the list changes afterwards, the value shows the change. Blood refuses the implementation.
 - **Wrong result: a read-only slice inside a `mut` argument.** A struct or tuple that holds a slice the caller only lent for reading can be passed as `mut` to a function that writes through that slice. The write changes the caller's data. Blood refuses the call.
 - **Very slow compiles.** Passes other than the ownership check repeat work for very large nested types: a type doubled 12 times and used 100 times in one function took about 0.4 s, and each further doubling multiplies that. A small program can hold the GPU for a very long time. Don't compile untrusted code.
-- **Some invalid programs are accepted.** [tests/gaps/reject](tests/gaps/reject) and [tests/with_std/gaps/reject](tests/with_std/gaps/reject) list most of the known ones. In the last run of `tests/fuzz.py`, 3,000 programs made by randomly changing tokens of the tests, 322 were accepted here and Blood accepted all of them. 320 gave the same result in both. One is stopped by Blood's `@budget` step limit, which is accepted here but not counted. One never ends: Blood kept running until our time limit, and here it ran out of memory, as described above.
+- **Some invalid programs are accepted.** [tests/gaps/reject](tests/gaps/reject) and [tests/with_std/gaps/reject](tests/with_std/gaps/reject) list most of the known ones. In the last run of `tests/fuzz.py`, 336 of 3,000 programs made by randomly changing tokens of the tests were accepted here. Blood accepted 332 of them, and all 332 gave the same result in both. Blood refuses three of the others because of a syntax error in the list after `from`, such as `from { x y }`, which isn't checked here. It refuses the fourth only because our test script left a C function out of the package file. Six programs were refused here and accepted by Blood, all because of known gaps.
 
 ## Tests
 

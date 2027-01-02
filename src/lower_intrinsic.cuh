@@ -177,6 +177,16 @@ D bool wrappedCell(Lower&l,int ty){
 // Cells outside std.sync that hold one moved word. std.hot puts the payload of a box behind a header of 32
 // bytes, and only its own functions read either. uring_leak_bytes never reads what it stores.
 D __noinline__ int storedCell(Lower&l,int ty){
+ // Only all_n publishes these results. Read them back for a successful
+ // Vec or drop precisely the slots selected by par_drop_done_bits.
+ Decl&fn=*l.self;
+ if(ty==Param&&fn.space==StdTasksSpace&&!fn.member&&fn.owner<0&&fn.count&&fn.types[0]==U64){
+   if(fn.generics==2&&fn.count==3&&fn.types[1]==U64&&l.types.isFn(fn.types[2])&&
+      l.types.kind(l.types.b(fn.types[2]))==ResultOf&&l.eq(fn.name,"all_n"))return MovedCell;
+   if(fn.generics==1&&(fn.flags&Priv)){
+     if(fn.count==1&&fn.ret==Unit&&l.eq(fn.name,"par_drop_slot"))return MovedCell;
+     if(fn.count==3&&fn.types[1]==U64&&fn.types[2]==U64&&
+        l.eq(fn.name,"par_slot_buf_into_vec")&&vecElement(l,fn.ret)==Param)return MovedCell;}}
  if(l.home==StdHotSpace&&param(ty))return MovedCell;
  int decl=l.nominal(ty);if(decl<0)return NoCell;
  if((l.home==StdHotSpace||l.eq(l.self->name,"hot_cell_hdr_ok"))&&l.d[decl].space==StdRuntimeSpace&&l.eq(l.d[decl].name,"HotCellHeader"))return CopiedCell;
@@ -207,9 +217,10 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
  if(l.keeps()&&l.home==StdSyncSpace&&a==U64&&!d.needs&&!d.fallible&&!d.muts){
    if(d.space==StdRuntimeSpace&&bound&&bound[0]==Param&&m&&l.eq(owner,"Shared")&&
       (l.eq(m,"new")||l.eq(m,"try_unwrap")||l.eq(m,"release")||l.eq(m,"release_with")))slot=true;
-   // SharedSliceHdr already contains the borrowed data address and length.
+   // SharedSliceHdr already contains the borrowed data address and length. The address is that of a
+   // stored word, or of the words of a Vec (shared_slice_ptr).
    if(d.space==StdRuntimeSpace&&n==1&&r==Param&&bound&&t.isSlice(bound[0])&&l.eq(x,"cell_load_at")&&
-      l.eq(owner,"shared_borrow_slice"))return;
+      (l.eq(owner,"shared_borrow_slice")||l.eq(owner,"shared_borrow_raw")))return;
    // The private view is a one-field record around the stored word.
    if(d.space==StdSyncSpace&&n==1&&l.eq(d.name,"shared_view_at")&&l.eq(x,"cell_load_at")&&
       m&&l.eq(owner,"Shared")&&l.eq(m,"with")){
@@ -233,6 +244,18 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
  if(l.keeps()&&bound&&a==U64&&d.space==StdRuntimeSpace&&l.s[l.t[x].pos]=='c'&&!d.needs&&!d.fallible&&!d.muts){
    bool load=n==1&&l.eq(x,"cell_load_at");
    if(load&&pinnedSlice(l,bound[0])){l.put(LoadInd);return;}
+   // The all_n winner publishes its error before the release store to
+   // err_state. Only par_option_take reads and clears it after quiescence.
+   // The address below denotes the sole field, a backend Option word.
+   if(l.self->space==StdTasksSpace&&!m&&l.self->owner<0&&t.kind(bound[0])==OptionOf){
+     int inner=t.a(bound[0]);
+     bool store=n==2&&b==Param&&r==Unit&&l.eq(x,"cell_store_at");
+     if(inner==Param&&l.self->generics==1&&l.self->count==1&&l.self->types[0]==U64&&
+        l.self->ret==bound[0]&&(l.self->flags&Priv)&&l.eq(owner,"par_option_take")){
+       if(load&&r==Param){l.put(LoadInd);return;}
+       slot|=store;}
+     if(store&&inner==Param+1&&l.self->generics==2&&l.self->count==3&&
+        t.kind(l.self->ret)==ResultOf&&t.b(l.self->ret)==inner&&l.eq(owner,"all_n"))slot=true;}
    int cell=load||l.eq(x,"cell_store_at")?storedCell(l,bound[0]):0;
    if(cell&&load){l.put(LoadInd);if(cell==CopiedCell)l.separate(bound[0],x);return;}
    if(cell)slot=true;}
@@ -260,7 +283,7 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
    int elem=bound?t.subst(t.a(a),bound):t.a(a);
    if(elem!=Bool&&!number(elem)){l.fail(5,x);return;}
    for(int j=0;j<d.bounds;j++)l.put(Drop);
-   l.put(ByteOp,ByteZero,0);return;
+   atomicOr(&l.self->flags,int(Wipes));l.put(ByteOp,ByteZero,0);return;
  }
  // Hardware SHA-512 / SHA-1 block compression: validate state length and return false so callers
  // take their pure-Blood fallback untouched (same contract as upstream BIR VM / no-HW targets).
@@ -331,6 +354,11 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
       (l.eq(x,"worker_start")||l.eq(x,"worker_join"))){
      bindWorker(l,x,l.eq(x,"worker_start"));return;}
    if(l.eq(x,"steps")&&r==U64){l.put(Push);return;} // only an interpreter counts them
+   // Only std declares these. An item of the library gets a flag for them in countReferences(). A program that asks
+   // itself, or through a generic function of std, is expanded in the request and says here that it needs countHeap().
+   if((l.keeps()||&d-l.d<l.base)&&r==U64)for(int q=0;q<3;q++)if(q==0?l.eq(x,"heap_allocs"):q==1?l.eq(x,"buffer_copies"):l.eq(x,"heap_bytes")){
+     if(!l.keeps())atomicOr(&l.r->shared->features,ReachedCounter);
+     l.put(MemOp,MemHeapCount,q);return;}
    if(l.eq(x,"current_tid")&&r==U64){l.put(MemOp,MemGetTid);return;}
    if(l.eq(x,"rt_tls_addr")&&r==U64){l.put(MemOp,MemTlsAddr);return;}
    if(l.eq(x,"rt_root_addr")&&r==U64){l.put(MemOp,MemRootAddr);return;}
@@ -376,6 +404,8 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
     l.s[l.t[x].pos+3]=='m'&&l.s[l.t[x].pos+4]=='i'&&l.s[l.t[x].pos+5]=='c'&&l.s[l.t[x].pos+6]=='_'){
    if(l.eq(x,"atomic_addr")&&n==1&&r==U64){
      int ty=bound?t.subst(a,bound):a;
+     // std.text.zeroize and the functions that write into a string ask for this. Two owners may share the bytes of a string here, see tests/with_std/refused.
+     if(l.keeps()&&d.space==StdRuntimeSpace&&l.eq(d.name,"str_slot_addr")){l.fail(23,x);return;}
      // ref/blood/std/os/fd/cpath.blood reads a finished C path through these and never writes it, so
      // a packed copy says the same. It stays until the caller returns, see regionOf.
      if(l.keeps()&&d.space==StdRuntimeSpace&&l.eq(d.name,"crypto_vec_addr")&&
@@ -385,8 +415,13 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
        if(l.eq(d.name,"vec_hdr_addr")||l.eq(d.name,"bytes_vec_addr")){l.put(Field,0);return;}
        bool stack=l.eq(d.name,"fd_stack_cpath_addr"),bytes=l.eq(d.name,"fd_bytes_hdr_addr");
        if(stack||bytes){
+         // cpath_in_bytes(buf, off, len) has checked the bounds and adds off to the address. buf may be a whole
+         // directory, so copy only the name and its NUL, and give the address that buf would start at.
+         bool name=bytes&&l.eq(l.self->name,"cpath_in_bytes")&&l.self->count==3;
          l.put(Field,0);if(stack)l.put(ViewArray);
+         if(name){l.putLoad(1);l.putLoad(1);l.putLoad(2);l.put('+',U64);l.put(Push,0,1);l.put('+',U64);l.put(BufOp,BufSlice);}
          l.put(Dup);l.put(BufOp,BufLen);l.put(BufOp,BufIntoStr);l.put(Push,0,8);l.put('+',U64);
+         if(name){l.putLoad(1);l.put('-',U64);}
          if(bytes){l.put(Pack,1);l.put(Push,0,8);l.put('+',U64);} // the first word of the header is the address
          return;}}
      // The control bytes of ktls_send_record, finished before, and of ktls_recv, see external().
@@ -412,6 +447,12 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
          if(t.kind(ty)==Instance&&l.eq(e.name,"Atomic")&&e.count==1){
            int inner=t.a(t.b(ty));
            ok=(inner==Bool||integer(inner)||(param(inner)&&l.keeps()&&e.space==StdSyncSpace));
+         }else if(l.keeps()&&d.space==StdTasksSpace&&l.self->space==StdTasksSpace&&
+                  d.file==l.self->file&&d.file==e.file&&e.space==StdTasksSpace&&
+                  !m&&l.eq(owner,"all_n")&&l.eq(d.name,"par_option_addr")&&
+                  l.eq(e.name,"ParOptionCell")&&e.count==1&&e.generics==1&&
+                  t.kind(e.types[0])==OptionOf&&t.a(e.types[0])==Param&&
+                  bound&&bound[0]==Param+1){ok=true;
          }else if(l.keeps()&&d.space==StdSyncSpace&&l.eq(d.name,"mutex_slot_addr")&&
                   e.space==StdSyncSpace&&l.eq(e.name,"MutexSlot")&&e.count==1&&e.types[0]==Param){
            ok=true;
@@ -461,6 +502,14 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
  // A word-strided [u8] cannot be substituted for a packed byte span.
  if(l.t[x].len>=3&&l.s[l.t[x].pos]=='r'&&l.s[l.t[x].pos+1]=='t'&&l.s[l.t[x].pos+2]=='_'){
    int mem=-1,arity=0,result=Unit,last=U64;
+   // The task helper adopts a complete array of single-word slots.
+   // Its (data, length, capacity) descriptor begins after the Pack header.
+   if(l.keeps()&&d.space==StdTasksSpace&&l.self->space==StdTasksSpace&&
+      d.file==l.self->file&&!m&&n==3&&a==U64&&b==U64&&p[2]==U64&&
+      t.kind(r)==BufOf&&t.a(r)==Param&&bound&&bound[0]==Param&&
+      l.eq(d.name,"par_buf")&&l.eq(x,"rt_buf_from_parts")&&
+      l.eq(owner,"par_slot_buf_into_vec")&&vecElement(l,l.self->ret)==Param){
+     l.put(Pack,3);l.put(MemOp,MemRecordAddr);return;}
    // A job as (code, environment, its size), and (code, 0, 0) if it captures nothing. The closure
    // normally works on its parent's frame. Only thread_spawn_raw gets a proven
    // relocatable packet from the private spawn operation.
@@ -524,6 +573,8 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
        if(how==1){l.put(Dup);l.put(BufOp,BufLen);l.put(BufOp,BufIntoStr);l.put(Push,0,8);l.put('+',U64);}
        else l.put(MemOp,MemBufDataPtr);
        return;}}
+     // sync/shared.blood:40. Only shared_borrow_raw reads through this address, as a slice of our words again.
+     if(l.keeps()&&d.space==StdSyncSpace&&l.eq(d.name,"shared_slice_ptr")){l.put(MemOp,MemBufDataPtr);return;}
      // sort_unstable calls sort_unstable_u64_kind for u64, i64 and f64 only, see sl_u64_radix_kind.
      if(elem==U64||elem==I64||elem==F64||
         (param(elem)&&l.keeps()&&d.space==StdSpace&&l.self->space==StdSpace&&d.file==l.self->file&&l.eq(l.self->name,"sort_unstable_u64_kind"))){l.put(MemOp,MemBufDataPtr);return;}
@@ -566,6 +617,7 @@ template<class L> D __noinline__ void expandIntrinsic(L&l,Decl&d,const int*bound
    if(mode>=0&&n==1&&a==r){l.put(MemOp,MemFloatRound,mode+(a==F64?4:0));return;}
    if(l.eq(x,a==F32?"f32_abs":"f64_abs"))op=Num::Abs;
    if(l.eq(x,a==F32?"f32_sqrt":"f64_sqrt"))op=Num::Sqrt;
+ }else if(a==U64&&n==2&&b==U64&&r==U64&&l.eq(x,"clmul_u64")&&(l.keeps()||&d-l.d<l.base)){l.put(MemOp,MemClmul);return;
  }else if(l.eq(x,"wrapping_add"))op=Num::WrapAdd;
  else if(l.eq(x,"wrapping_sub"))op=Num::WrapSub;
  else if(l.eq(x,"wrapping_mul"))op=Num::WrapMul;

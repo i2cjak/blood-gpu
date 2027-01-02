@@ -1,0 +1,2 @@
+namespace app
+pub fn main() -> u8 { if u16.MAX == 65535 { 42 } else { 1 } }

@@ -1,0 +1,72 @@
+// A literal takes what its fields name when it is made. So later fields may still read it, in a call.
+struct P { v: Vec<u64>, n: u64 }
+struct N { n: u64, v: Vec<u64> }
+struct S { s: str, n: u64 }
+struct W { p: P, n: u64 }
+struct Two { v: Vec<u64>, w: Vec<u64> }
+enum E { A { v: Vec<u64>, n: u64 }, B(Vec<u64>, u64) }
+fn sum(v: [u64]) -> u64 { let t: u64 = 0
+ for x in v { t += x }
+ t }
+fn cnt(v: Vec<u64>) -> u64 { v.len() }
+fn eat(move v: Vec<u64>) -> u64 { v.len() }
+fn view(v: Vec<u64>) -> [u64] { v.view_of() }
+fn r_call() -> u8 { let v: Vec<u64> = [40, 2]
+ let p = P { v, n: sum(v) }
+ p.n.to_u8() }
+fn r_call_vec() -> u8 { let v: Vec<u64> = [40, 2]
+ let p = P { v, n: cnt(v) + 40 }
+ p.n.to_u8() }
+fn r_moved() -> u8 { let v: Vec<u64> = [40, 2]
+ let p = P { v: move v, n: sum(v) }
+ p.n.to_u8() }
+fn r_len() -> u8 { let v: Vec<u64> = [40, 2]
+ let p = P { v, n: v.len() + 40 }
+ p.n.to_u8() }
+fn r_index() -> u8 { let v: Vec<u64> = [40, 2]
+ let p = P { v, n: v[0] + 2 }
+ p.n.to_u8() }
+fn r_order() -> u8 { let v: Vec<u64> = [40, 2]
+ let p = N { v, n: sum(v) }
+ p.n.to_u8() }
+fn r_before() -> u8 { let v: Vec<u64> = [40, 2]
+ let p = P { n: sum(v), v }
+ p.n.to_u8() }
+fn r_block() -> u8 { let v: Vec<u64> = [40, 2]
+ let p = P { v, n: { let k = sum(v)
+ k } }
+ p.n.to_u8() }
+fn r_if() -> u8 { let v: Vec<u64> = [40, 2]
+ let p = P { v, n: if sum(v) > 3 { sum(v) } else { 0 } }
+ p.n.to_u8() }
+fn r_view() -> u8 { let v: Vec<u64> = [40, 2]
+ let p = P { v, n: view(v)[0] + 2 }
+ p.n.to_u8() }
+fn r_binop() -> u8 { let v: Vec<u64> = [40, 2]
+ let p = P { v, n: 0 + sum(v) }
+ p.n.to_u8() }
+fn r_str_show() -> u8 { let v: Vec<u64> = [40, 2]
+ let s = "x".repeat(41)
+ let p = S { s, n: "a${s}".len() }
+ p.n.to_u8() }
+fn v_call() -> u8 { let v: Vec<u64> = [40, 2]
+ let p = E.A { v, n: sum(v) }
+ match p { .A { n, .. } => n.to_u8(), .B(_, n) => 1 } }
+fn v_tuple() -> u8 { let v: Vec<u64> = [40, 2]
+ let p = E.B(v, sum(v))
+ match p { .A { n, .. } => 1, .B(_, n) => n.to_u8() } }
+fn d_closure() -> u8 { let v: Vec<u64> = [40, 2]
+ let p = P { v, n: run(|| -> u64 { sum(v) }) }
+ p.n.to_u8() }
+fn d_part_read() -> u8 { let v: Vec<u64> = [40, 2]
+ let q = Two { v, w: [] }
+ let p = P { v: q.v, n: sum(q.v) }
+ p.n.to_u8() }
+fn d_base() -> u8 { let v: Vec<u64> = [40, 2]
+ let q = P { v, n: 1 }
+ let p = P { n: sum(q.v), ..q }
+ p.n.to_u8() }
+fn run(f: || -> u64) -> u64 { f() }
+fn main() -> u8 { let ok: u64 = 0
+ for n in [r_call(), r_call_vec(), r_moved(), r_len(), r_index(), r_order(), r_before(), r_block(), r_if(), r_view(), r_binop(), r_str_show(), v_call(), v_tuple(), d_closure(), d_part_read(), d_base()] { if n == 42 { ok += 1 } }
+ if ok == 17 { 42 } else { ok.to_u8() } }

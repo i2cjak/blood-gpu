@@ -1,0 +1,4 @@
+struct R { f: Option<view str> }
+fn pack(s: str) -> R { R { f: .Some(s) } }
+fn make(n: u64) -> R { let s = "a${n}"; pack(s) }
+fn main() -> u8 { let a = make(3u64); if a.f is .Some(x) { if x.len() == 2u64 { 42u8 } else { 1u8 } } else { 1u8 } }

@@ -1,0 +1,115 @@
+// A view that a pattern binds behind `&&` in a loop is bound anew in each round, so what it showed may change later in the
+// round. As in apps/bbench/baseline.blood, where a group gets an error text and a digest is noted as missing.
+struct G { d: Option<str>, has: bool, err: str }
+fn groups() -> Vec<G> { [G { d: .Some("x"), has: true, err: "" }] }
+fn other(i: u64) -> Option<str> { if i == 2 { .None } else { .Some("y") } }
+fn plain() -> bool {
+    let g: Vec<G> = groups()
+    let n: u64 = 0
+    for i in 0..3 {
+        let m: Option<str> = other(i)
+        if g[0].d is .Some(f) && m is .Some(q) && f != q { n += 0 }
+        if m is .None { g[0].has = false }
+        n += 1
+    }
+    n == 3 && !g[0].has
+}
+fn in_else() -> bool {
+    let g: Vec<G> = groups()
+    let n: u64 = 0
+    for i in 0..3 {
+        let m: Option<str> = other(i)
+        if g[0].d is .Some(f) && m is .Some(q) && f != q { n += 0 }
+        if m is .Some(_) {} else { g[0].has = false }
+        n += 1
+    }
+    n == 3 && !g[0].has
+}
+fn in_match() -> bool {
+    let g: Vec<G> = groups()
+    let n: u64 = 0
+    for i in 0..3 {
+        let m: Option<str> = other(i)
+        if g[0].d is .Some(f) && m is .Some(q) && f != q { n += 0 }
+        match m { .None => { g[0].has = false }, .Some(_) => {} }
+        n += 1
+    }
+    n == 3 && !g[0].has
+}
+fn through_record() -> bool {
+    let g: Vec<G> = groups()
+    let n: u64 = 0
+    for i in 0..3 {
+        let m: Option<str> = other(i)
+        {
+            let v: G = g[0]
+            if v.d is .Some(f) && m is .Some(q) && f != q { n += 0 }
+        }
+        if m is .None { g[0].has = false }
+        n += 1
+    }
+    n == 3 && !g[0].has
+}
+fn lengths() -> bool {
+    let g: Vec<G> = groups()
+    let n: u64 = 0
+    for i in 0..3 {
+        let m: Option<str> = other(i)
+        if g[0].d is .Some(f) && m is .Some(q) && f.len() != q.len() { n += 0 }
+        if m is .None { g[0].has = false }
+        n += 1
+    }
+    n == 3 && !g[0].has
+}
+fn in_while() -> bool {
+    let g: Vec<G> = groups()
+    let n: u64 = 0
+    while n < 3 {
+        let m: Option<str> = other(n)
+        if g[0].d is .Some(f) && m is .Some(q) && f != q { n += 0 }
+        if m is .None { g[0].has = false }
+        n += 1
+    }
+    n == 3 && !g[0].has
+}
+fn text_kept() -> bool {
+    let g: Vec<G> = groups()
+    let n: u64 = 0
+    for i in 0..3 {
+        let m: Option<str> = other(i)
+        let e: str = ""
+        {
+            let v: G = g[0]
+            if v.d is .Some(f) && m is .Some(q) && f != q { e = "no $q != $f" }
+        }
+        if e.len() > 0 { g[0].err = e }
+        if m is .None { g[0].has = false }
+        n += 1
+    }
+    n == 3 && !g[0].has && g[0].err == "no y != x"
+}
+fn lines(text: str) -> bool {
+    let g: Vec<G> = groups()
+    let n: u64 = 0
+    for raw in text.split("\n") {
+        let m: Option<str> = if raw.len() == 0 { .None } else { .Some(raw.clone()) }
+        if n > 0 {
+            let v: G = g[0]
+            if v.d is .Some(f) && m is .Some(q) && f != q { n += 0 }
+        }
+        if m is .None { g[0].has = false }
+        n += 1
+    }
+    n == 3 && !g[0].has
+}
+pub fn main() -> u8 {
+    if !plain() { return 1 }
+    if !in_else() { return 2 }
+    if !in_match() { return 3 }
+    if !through_record() { return 4 }
+    if !lengths() { return 5 }
+    if !in_while() { return 6 }
+    if !text_kept() { return 7 }
+    if !lines("a\nb\n") { return 8 }
+    42
+}

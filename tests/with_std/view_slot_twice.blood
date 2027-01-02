@@ -1,0 +1,9 @@
+struct R { a: Vec<u64>, n: u64 }
+struct W { x: view R, n: u64 }
+struct D { w: W, n: u64 }
+struct Q { x: view R, y: view R }
+fn see(r: R) -> view R { r }
+fn mk() -> R { R { a: [1u64], n: 42u64 } }
+fn f(mut h: Q, mut g: W) { h.x = g.x; h.y = g.x }
+pub fn main() -> u8 { let a = mk(); let b = mk(); let h = W { x: see(b), n: 0u64 }; let g = W { x: see(a), n: 0u64 }; 
+ 42u8 }

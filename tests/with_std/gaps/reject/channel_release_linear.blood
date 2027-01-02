@@ -1,0 +1,2 @@
+// release() drops what is still in the channel, so its items must not be linear. A Shared box is.
+fn main() -> u8 { let c = std.sync.Channel.new<std.sync.Shared<u64>>(1); c.release(); 42 }

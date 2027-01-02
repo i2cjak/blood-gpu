@@ -1,0 +1,18 @@
+// The C name of an operation can be that of a Blood function, here or in std. Blood links it if the program also
+// reaches the function itself.
+extern service Own {
+    fn add(a: u64, b: i32) -> i32 = "zz_add"
+    fn odd(a: u64) -> bool = "zz_odd"
+    fn wake(gen: u64) -> i32 = "blood_term_wake"
+}
+@c_fn("zz_add") pub fn add(a: u64, b: i32) -> i32 { let v: Vec<u64> = [a, 2]; (v[0] * v[1]).to_i32() + b }
+@c_fn("zz_odd") pub fn odd(a: u64) -> bool { a % 2 == 1 }
+pub fn main() -> u8 {
+    provide { Own } {
+        if Own.add(20, -3) != 37 || !Own.odd(7) || Own.odd(8) { return 1 }
+        if Own.wake(0) != 0 || Own.wake(77) != 0 { return 2 }
+        if add(1, 1) != 3 || !odd(3) { return 3 }
+        if false { let _ = std.os.TermWakeHandle.inert() }
+        42
+    }
+}

@@ -1,0 +1,4 @@
+struct L { a: view str, k: u8 }
+fn wrap(s: str) -> L { L { a: s, k: 2 } }
+fn make(n: u8) -> L { let v: Vec<str> = ["ab${n}"]; for s in v { return L { a: s, k: 1 } }; L { a: "q", k: 1 } }
+fn main() -> u8 { let n = 42u8; let l = make(n); if l.a.len() > 0u64 { 42u8 } else { 1u8 } }

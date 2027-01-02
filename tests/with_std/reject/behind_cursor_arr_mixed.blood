@@ -1,0 +1,18 @@
+struct Cur { src: [u8], at: u64 }
+struct Arr { src: [u8], buf: [u8; 4], at: u64 }
+struct Par { cur: Cur, own: Vec<u8> }
+struct Out { s: [u8], n: u64 }
+struct In { buf: [u8; 4], n: u64 }
+struct Nest { src: [u8], i: In }
+struct Two { a: Cur, b: Cur }
+struct Obj { raw: Vec<u8> }
+struct Fil { extra: Option<Obj>, n: u64 }
+struct Hold { v: view Obj, n: u64 }
+fn Cur.part(mut c: Cur) -> [u8] { c.at += 1; c.src[c.at - 1..c.at] }
+fn Cur.key(mut c: Cur) -> Option<[u8]> { if c.at >= c.src.len { return .None }; c.at += 1; .Some(c.src[c.at - 1..c.at]) }
+fn Arr.part(mut c: Arr) -> [u8] { c.at += 1; c.buf[c.at - 1] = 9u8; c.buf[c.at - 1..c.at] }
+fn Nest.part(mut c: Nest) -> [u8] { c.i.n += 1; c.i.buf[0..1] }
+fn Two.part(mut c: Two) -> [u8] { c.a.at += 1; c.b.src[c.a.at - 1..c.a.at] }
+fn Obj.bytes(o: Obj) -> [u8] from { o } { o.raw }
+fn two() -> Vec<u8> { [40u8, 2u8] }
+pub fn main() -> u8 { let v = two(); let p = Arr { src: v[..], buf: [1u8, 2u8, 3u8, 4u8], at: 0 }; let a = p.part(); let b = p.part(); a[0] + b[0] + 24 }

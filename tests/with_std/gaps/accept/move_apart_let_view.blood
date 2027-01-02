@@ -1,0 +1,11 @@
+// GAP: a value that holds a view is taken apart by a pattern, which is refused. Blood accepts it.
+struct Doc { src: [u8], a: Vec<u64>, n: u64 }
+struct See { o: view Vec<u64>, k: u64 }
+struct Own { a: Vec<u64>, n: u64 }
+fn part(b: [u8]) -> [u8] from { b } { b }
+fn over(b: [u8]) -> Doc from { b } { Doc { src: b, a: [40u64], n: 2u64 } }
+fn sum(d: Doc) -> u64 { d.a[0] + d.n + d.src.len() - 2 }
+pub fn main() -> u8 { let t: Vec<u64> = [42]
+ let s = See { o: t, k: 0 }
+ let See { o, k } = move s
+ (o[0] + k).to_u8() }

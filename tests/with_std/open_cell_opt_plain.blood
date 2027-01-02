@@ -1,0 +1,11 @@
+
+fn make<T: std.Portable>() -> std.sync.Channel<Option<T>> { std.sync.Channel.new<Option<T>>(2) }
+fn main() -> u8 {
+ let c = make<u64>()
+ let _ = c.send(.Some(42))
+ let _ = c.send(.None)
+ let n: u64 = 0
+ while c.try_recv() is .Ok(got) { if got is .Some(p) { n += p } }
+ c.release()
+ n.to_u8()
+}

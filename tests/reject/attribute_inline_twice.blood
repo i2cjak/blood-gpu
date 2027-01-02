@@ -1,0 +1,4 @@
+@inline
+@inline
+fn f() -> u64 { 1 }
+pub fn main() -> u8 { 42 }

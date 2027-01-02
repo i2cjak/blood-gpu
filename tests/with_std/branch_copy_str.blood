@@ -1,0 +1,6 @@
+fn w(bare: str) -> str { if bare.starts_with("text/") { let out: str = "x".clone()
+ out.push(bare)
+ out } else { bare } }
+pub fn main() -> u8 { let s: str = "ab".clone()
+ let t = w(s)
+ if t == "ab" && s == "ab" { 42 } else { 1 } }

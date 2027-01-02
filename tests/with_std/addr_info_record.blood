@@ -1,0 +1,19 @@
+// getaddrinfo gives its list back through an optional pointer, and leaves None when it fails.
+extern service C {
+    fn find(node: std.ffi.CStr, service: std.ffi.CStr, hints: Info, mut list: Option<std.ffi.Ptr<Info>>) -> i32 = "getaddrinfo"
+    fn release(list: std.ffi.Ptr<Info>) = "freeaddrinfo"
+}
+@derive(Copy) @repr(C) struct Info { flags: i32, family: i32, kind: i32, protocol: i32, size: u32, pad: u32, at: u64, name: u64, next: u64 }
+fn hints(flags: i32) -> Info { Info { flags, family: 0, kind: 1, protocol: 0, size: 0, pad: 0, at: 0, name: 0, next: 0 } }
+pub fn main() -> u8 {
+    provide { C } {
+        let none: Option<std.ffi.Ptr<Info>> = Option.None
+        if C.find(c"127.0.0.1", c"x", hints(1024), mut none) != -2 { return 1 }
+        if none is Option.Some(_) { return 2 }
+        let list: Option<std.ffi.Ptr<Info>> = Option.None
+        if C.find(c"127.0.0.1", c"80", hints(0), mut list) != 0 { return 3 }
+        let Option.Some(head) = list else { return 4 }
+        C.release(head)
+        42
+    }
+}

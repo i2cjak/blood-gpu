@@ -1,0 +1,2 @@
+trait C<T: std.Copy x> { fn c(x: Self) -> T }
+pub fn main() -> u8 { 42 }

@@ -1,0 +1,21 @@
+struct State { cleared: Option<Box<Map<u64, u64>>> = .None }
+fn put(mut s: State, key: u64, shift: u64, height: u64) {
+    let prev = if s.cleared is .Some(cache) {
+        cache.view().get_cloned(key) ?? 0u64
+    } else { 0u64 }
+    let old = (prev >> shift) & 255u64
+    if old != 0 && old <= height { return }
+    let boxed = match std.mem.take(mut s.cleared) {
+        .Some(b) => b
+        .None => Box.new(Map.new<u64, u64>())
+    }
+    let updated = (prev & ~(255u64 << shift)) | (height << shift)
+    { let slot = boxed.view_of_mut(); slot[0].insert(key, updated) }
+    s.cleared = .Some(move boxed)
+}
+pub fn main() -> u8 {
+    let s = State {}
+    put(mut s, 5, 8, 1)
+    put(mut s, 5, 0, 42)
+    if s.cleared is .Some(m) { ((m.view().get_cloned(5) ?? 0u64) & 255u64).to_u8() } else { 1 }
+}

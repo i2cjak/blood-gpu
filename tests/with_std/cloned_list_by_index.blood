@@ -1,0 +1,7 @@
+// As cloned_local_str, with the list's own `get_cloned`.
+fn find(n: u64) -> Option<str> {
+    let v: Vec<str> = ["a text that is long enough for the heap $n"]
+    v.get_cloned(0)
+}
+
+fn main() -> u8 { match find(7) { .Some(s) => if s == "a text that is long enough for the heap 7" { 42 } else { 1 }, .None => 2 } }

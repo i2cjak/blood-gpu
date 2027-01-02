@@ -1,0 +1,34 @@
+// Type arguments that are written out, in quotes that the program itself builds: each becomes a type of the plan.
+fn member(mut b: std.meta.Builder, tr: std.meta.Def) -> std.meta.Expr { quote { $tr.size::<u64>() } }
+fn plain(mut b: std.meta.Builder, f: std.meta.Def, last: std.meta.Ty) -> std.meta.Expr { quote { $f::<u8, str, bool, f32, $last>() } }
+fn code(b: std.meta.Builder, t: std.meta.Ty) -> u64 {
+    match b.types[t.id] {
+        std.meta.TyNode.Scalar { kind: .U64 } => 1,
+        std.meta.TyNode.Scalar { kind: .U8 } => 2,
+        std.meta.TyNode.Scalar { kind: .F32 } => 3,
+        std.meta.TyNode.Str => 4,
+        std.meta.TyNode.Bool => 5,
+        std.meta.TyNode.Unit => 6,
+        _ => 9,
+    }
+}
+fn read(b: std.meta.Builder, e: std.meta.Expr) -> u64 {
+    match b.exprs[e.id] {
+        std.meta.ExprNode.Call { callee: _, type_args, has_member: _, member: _, args: _ } => {
+            let n: u64 = 0
+            for t in type_args { n = n * 10 + code(b, t) }
+            n
+        },
+        _ => 0,
+    }
+}
+pub fn main() -> u8 {
+    let d = std.meta.Def { id: 7 }
+    let b = std.meta.builder(std.meta.Schema { target: d, trait_def: d, defs: [], types: [], implemented: [], uses: [] })
+    let unit = std.meta.push_ty(mut b, std.meta.TyNode.Unit)
+    let m = member(mut b, d)
+    let p = plain(mut b, d, unit)
+    if read(b, m) != 1 { return read(b, m).to_u8() }
+    if read(b, p) != 24536 { return 50 }
+    42
+}

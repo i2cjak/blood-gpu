@@ -1,0 +1,15 @@
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: Vec<T> }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a text that is long enough for the heap", n: n } }
+fn eat(move v: Bag<O>) { let _ = move v }
+pub fn main() -> u8 {
+    let xs: Bag<O> = Bag<O> { items: [o(40)] }
+    let y = xs.top()
+    let k = y.n
+    eat(move xs)
+    (k + 2).to_u8()
+}

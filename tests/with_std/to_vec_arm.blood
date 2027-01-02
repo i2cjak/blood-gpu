@@ -1,0 +1,9 @@
+// The slice is of one of two lists.
+
+fn find(i: u64) -> Vec<str> { let t: str = "a text that is long enough for the heap"
+ let v: Vec<str> = [t.clone()]
+ let w: Vec<str> = [t.clone()]
+ let h = if i > 3u64 { v.view_of() } else { w.view_of() }
+ h[0..1].to_vec() }
+fn main() -> u8 { let r = find(0u64)
+ if r.len() == 1 && r[0].len() > 30u64 { 42 } else { 1 } }

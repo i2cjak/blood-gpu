@@ -1,0 +1,10 @@
+// Refused by Blood. No ended memory is read: k lies in the record itself, only the view beside it shows an ended local.
+struct L { a: view R, k: u64 }
+struct R { v: Vec<u64>, n: u64 }
+fn mk(n: u64) -> R { R { v: [n], n } }
+pub fn main() -> u8 { let q = mk(1u64)
+ let out: L = L { a: q, k: 2 }
+ if q.n == 1 { let s = mk(3u64)
+ out.a = s }
+ out.k = 42u64
+ out.k.to_u8() }

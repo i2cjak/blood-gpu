@@ -1,0 +1,5 @@
+struct R { allow: view str, k: u8 }
+fn f(r: R) -> str { let R { allow, k: _ } = r
+ allow.to_owned() }
+pub fn main() -> u8 { let s: str = "abc".clone()
+ if f(R { allow: s, k: 1 }) == "abc" { 42 } else { 1 } }

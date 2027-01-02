@@ -1,0 +1,6 @@
+// GAP: the same with a record in place of the list
+struct W { dst: [u8], at: u64 }
+fn W.see(mut w: W) -> [u8] { w.at += 1; w.dst[w.at - 1..w.at] }
+struct R { s: [u8], n: u64 }
+fn two() -> Vec<u8> { [40u8, 2u8] }
+pub fn main() -> u8 { let v = two(); let w = W { dst: v[..], at: 0 }; let a = w.see(); let c = a; let r = R { s: a, n: 0 }; c[0] + 2 }

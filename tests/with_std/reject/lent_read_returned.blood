@@ -1,0 +1,3 @@
+fn g(mut v: Vec<u8>) -> [u8] { v.push(0); v[..] }
+fn o() -> [u8] { let v: Vec<u8> = [42]; g(mut v) }
+pub fn main() -> u8 { o()[0] }

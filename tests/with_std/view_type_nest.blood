@@ -1,0 +1,5 @@
+struct W<T> { s: [T] }
+struct N<U> { w: W<U>, n: u64 }
+fn pick(q: [u64], t: str) -> N<u64> { N { w: W { s: q }, n: 1u64 } }
+fn make(q: [u64], n: u64) -> N<u64> { let t = "a${n}"; pick(q, t) }
+fn main() -> u8 { let q: Vec<u64> = [42u64]; let a = make(q, 3u64); a.w.s[0].to_u8() }

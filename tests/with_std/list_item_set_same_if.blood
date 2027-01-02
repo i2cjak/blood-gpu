@@ -1,0 +1,12 @@
+// Blood returns 42. One item gets the slice again that the list shows already, under an if and as a whole record.
+struct H { s: [u8], n: u8 }
+pub fn main() -> u8 {
+    let q: [u8; 2] = [42, 1]
+    let p: [u8; 1] = [7]
+    let l: Vec<H> = []
+    l.push(H { s: p, n: 1 })
+    l.push(H { s: q, n: 2 })
+    for h in mut l { if h.n == 1 { h.s = q[0..] } }
+    for h in mut l { h = H { s: q, n: q[1] } }
+    l[0].s[0] + l[1].n - 1
+}

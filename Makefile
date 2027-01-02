@@ -1,6 +1,6 @@
 NVCC ?= $(CURDIR)/.local/sdk/nvidia/cu13/bin/nvcc
 FLAGS = -std=c++17 -arch=sm_120 -O2 -Xcompiler=-Wall
-build/blood-gpu: build/front.o build/compiler.o
+build/blood-gpu: build/front.o build/compiler.o build/deriver.o
 	$(NVCC) $(FLAGS) $^ -o $@
 build/%.o: src/%.cu src/*.cuh
 	mkdir -p build

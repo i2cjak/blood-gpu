@@ -1,0 +1,17 @@
+// GAP: every slice field of a record inside a record gets a new slice, then the old source changes. Blood runs it
+struct G { s: [u64], t: [u64] }
+struct N { g: G, u: [u64] }
+fn two(x: [u64], y: [u64]) -> G from { x, y } { G { s: x, t: y } }
+fn one(x: [u64]) -> G from { x } { G { s: x, t: x } }
+fn nest(x: [u64]) -> N from { x } { N { g: one(x), u: x } }
+fn see(g: G) -> u64 { g.s[0] + g.t[0] }
+pub fn main() -> u8 {
+ let a: Vec<u64> = [1, 40, 2]
+ let b: Vec<u64> = [40, 2]
+ let h = nest(a)
+ h.g.s = b[..]
+ h.g.t = b[..]
+ h.u = b[..]
+ a = []
+ (h.u[0] + h.g.s[1]).to_u8()
+}

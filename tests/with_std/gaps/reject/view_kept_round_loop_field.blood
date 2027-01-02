@@ -1,0 +1,11 @@
+struct H { s: [u8], n: u64 }
+fn see(b: Vec<u8>) -> [u8] from { b } { b.view_of() }
+fn put(mut h: H, mut b: Vec<u8>) -> u8 { let k = H { s: b"", n: 0 }
+ for i in 0u64..2u64 { k.s = h.s; h.s = see(b) }
+ h.s = b""
+ b[0] = 9
+ k.s[0] + 2 }
+pub fn main() -> u8 { let v: Vec<u8> = [40, 2]
+ let u: Vec<u8> = [1, 2]
+ let h = H { s: u.view_of(), n: 0 }
+ put(mut h, mut v) }

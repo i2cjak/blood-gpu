@@ -1,0 +1,2 @@
+struct S<T = u64, U> { a: T, b: U }
+pub fn main() -> u8 { 42 }

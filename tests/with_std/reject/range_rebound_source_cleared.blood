@@ -1,0 +1,19 @@
+pub fn main() -> u8 { let data: Vec<u8> = [1, 13, 2, 13]
+ let clean: Vec<u8> = []
+ let strip = data.len() == 4
+ let trim = data.len() == 4
+ let sum = 0u8
+ for i in 0..2 {
+  let line: [u8] = data[i * 2..i * 2 + 2]
+  let src: [u8] = line
+  if strip { clean.clear()
+   clean.push(line[0] + 18)
+   clean.push(13)
+   src = clean[0..clean.len()] }
+  let lex: [u8] = if src.len() > 0 && src[src.len() - 1] == 13 { src[0..src.len() - 1] } else { src }
+  if trim { src = lex }
+  sum += lex[0]
+  clean.clear()
+  sum += src[0]
+ }
+ sum }

@@ -1,0 +1,4 @@
+// The tag of the outer enum is one more value of the inner one, so both take one byte.
+enum Key { P, Q, R }
+enum Maybe { A { k: Key }, B }
+pub fn main() -> u8 { if std.mem.size_of<Maybe>() == 1 { 42 } else { 1 } }

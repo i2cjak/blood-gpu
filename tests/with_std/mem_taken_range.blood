@@ -1,0 +1,13 @@
+struct Ctx { path: str, n: u64 }
+enum Item { Text { s: str }, Store { ctx: Ctx, hint: str } }
+fn item(n: u64) -> Item { .Store { ctx: Ctx { path: "old", n }, hint: "h" } }
+fn num(move i: Item) -> u64 { match move i { .Store { ctx, .. } => ctx.n, .Text { s } => s.len() } }
+fn go(mut v: Vec<Item>) -> u64 { let s: [Item] = v.slice_mut(0, 1)
+ let t = std.mem.replace<Item>(mut s[0], .Text { s: "ab" })
+ match move t { .Store { ctx, hint } => { let c = move ctx
+  c.path = "x"
+  let n = c.n
+  s[0] = .Store { ctx: move c, hint }
+  n }, .Text { s } => s.len() } }
+fn main() -> u8 { let v: Vec<Item> = [item(42)]
+ go(mut v).to_u8() }

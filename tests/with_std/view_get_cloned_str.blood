@@ -1,0 +1,5 @@
+struct T { c: Option<Box<Map<u64, str>>> = .None }
+fn put(mut s: T, k: u64) -> u64 { let prev = if s.c is .Some(c) { c.view().get_cloned(k) ?? "" } else { "" }
+ s.c = .None
+ prev.len() + 42 }
+pub fn main() -> u8 { let t = T {}; put(mut t, 1).to_u8() }

@@ -1,0 +1,7 @@
+struct R { x: Vec<u64> }
+struct S { v: R, w: R }
+fn view(a: R) -> [u64] { a.x[..] }
+fn see(a: R) -> view R { a }
+fn mk(n: u64) -> R { R { x: [n, 1u64] } }
+fn idt(s: [u64]) -> [u64] { s }
+pub fn main() -> u8 { let a = mk(42u64); let b = mk(7u64); let s = S { v: mk(42u64), w: mk(7u64) }; let c = a.x[0] == 42u64; let o: Option<R> = .Some(mk(42u64)); let v = see(if c { s.v } else { s.w }); s.v.x[0] = 0u64; v.x[0].to_u8() }

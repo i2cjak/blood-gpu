@@ -1,0 +1,9 @@
+// The later use makes it a u8, and 300 is none.
+fn by(x: u8) -> u8 { x }
+fn wd(x: u16) -> u16 { x }
+fn run(c: bool) -> u8 {
+    let p = if c { 300 } else { 1 }
+    let w: u16 = p.to_u16()
+    if w == 300 { by(p) } else { 1 }
+}
+pub fn main() -> u8 { run(true) }

@@ -1,0 +1,3 @@
+// A list inside a quote.
+fn q(mut b: std.meta.Builder, x: std.meta.Expr) -> std.meta.Expr { quote { [$x, $x] } }
+pub fn main() -> u8 { 7 }

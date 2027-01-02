@@ -1,0 +1,21 @@
+@derive(Copy)
+enum Aff { A, B }
+@derive(Copy)
+enum F { Raw, Stored { slot: u64, aff: Aff } }
+enum Key { Row, Text(bool) }
+struct Col { name: str, aff: Aff }
+struct Tab { root: u64, cols: Vec<Col> }
+struct Cat { tabs: Vec<Tab> }
+struct Term { desc: bool, name: str }
+struct Pt { root: u64, fields: [F; 2], key: Key = .Row }
+enum Out { Point { point: Box<Pt>, n: u64 }, Nix }
+fn get(o: Out) -> u64 { match o { .Point { point, n } => point.view().root + n, .Nix => 1 } }
+fn cat() -> Cat { Cat { tabs: [Tab { root: 40, cols: [Col { name: "a", aff: .B }] }] } }
+fn term() -> Vec<Term> { [Term { desc: true, name: "t" }] }
+fn f(c: Cat, ts: [Term]) -> Option<Out> { let table = c.tabs[0]
+ let fields = [F.Raw; 2]
+ let col = table.cols[0]
+ fields[0] = .Stored { slot: 1, aff: col.aff }
+ let point = Box.new(Pt { root: 40, fields })
+ .Some(.Point { point: move point, n: 2 }) }
+pub fn main() -> u8 { match f(cat(), term()) { .Some(o) => get(o).to_u8(), .None => 2 } }

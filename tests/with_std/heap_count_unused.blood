@@ -1,0 +1,7 @@
+// A function that nobody calls may ask for the counters.
+fn asked() -> u64 { std.perf.heap_allocs() }
+pub fn main() -> u8 {
+    let list: Vec<u64> = Vec.new()
+    for i in 0u64..100u64 { list.push(i) }
+    if list[41] == 41 { 42 } else { 1 }
+}

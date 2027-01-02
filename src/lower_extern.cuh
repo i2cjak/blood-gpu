@@ -32,7 +32,7 @@ D __noinline__ SystemCall systemCall(Job&c,int x){
  S("inotify_init1",294)S("getrandom",318)S("memfd_create",319)S("copy_file_range",326)S("faccessat",439)S("fchmodat",452)
  S("send",44,2)S("recv",45,2)S("waitpid",61,1)
  S("sigpending",127,0,End,8)S("sigtimedwait",128,0,End,8)S("signalfd",289,0,2,8) // 8: bytes of a signal set
- S("pthread_sigmask",14,0,End,8,Code)S("posix_fallocate",285,0,1,0,Code)S("futimens",280,1,1)
+ S("pthread_sigmask",14,0,End,8,Code)S("posix_fallocate",285,0,1,0,Code)S("posix_fadvise",221,0,-1,0,Code)S("futimens",280,1,1)
  S("select",23)S("nanosleep",35)S("waitid",247,1)S("sigprocmask",14,0,End,8)S("ppoll",271,0,End,8)S("getentropy",318,1,-1,0,Random)
  S("getcwd",79,0,-1,0,NullOnError)S("isatty",16,0,-1,0,Terminal)S("usleep",35,1,-1,0,Sleep)
  S("localtime_r",0,0,-1,0,Localtime)S("execve",59)
@@ -41,7 +41,9 @@ D __noinline__ SystemCall systemCall(Job&c,int x){
  P(5,"attr_init")P(6,"attr_destroy")P(7,"attr_setflags")P(8,"attr_setpgroup")P(9,"attr_setsigmask")P(10,"attr_setsigdefault")
 #undef P
  S("sigaction",Routine+11)S("signal",Routine+12)S("raise",Routine+13)S("tcgetattr",Routine+14)S("tcsetattr",Routine+15)S("cfmakeraw",Routine+16)
- S("getifaddrs",Routine+17)S("freeifaddrs",Routine+18)S("execvpe",Routine+19)S("ptrace",101,0,-1,0,Traced)
+ S("getifaddrs",Routine+17)S("freeifaddrs",Routine+18)S("execvpe",Routine+19)S("execv",Routine+20)S("getloadavg",Routine+21)
+ S("getaddrinfo",Routine+22,0,-1,0,Code)S("freeaddrinfo",Routine+23)
+  S("pthread_create",Routine+24,0,-1,0,Code)S("pthread_join",Routine+25,0,-1,0,Code)S("pthread_kill",Routine+26,0,-1,0,Code)S("ptrace",101,0,-1,0,Traced)
  S("tcflush",16,0,1,0x540B)
  S("sched_getaffinity",204,0,-1,0,Affinity)S("sysconf",0,0,-1,0,Config)
 #undef S
@@ -140,7 +142,7 @@ D __noinline__ void Lower::runJob(int x){
  // The job can store what it made in a local of its parent, which the signature of this call does
  // not show. So what it leaves on the heap stays.
  int job=bind(-1,U64);emit(Pack,2);emit(Store,job);emit(Load,job);emit(CallSlot,1,0);emit(Drop);emit(Load,job);emit(MemOp,MemSettle);patch(done);}
-constexpr U ErrnoWord=RtBss+8*255; // the last state slot, which std.rt.STATE_* leaves free
+constexpr U ErrnoWord=1; // of MemTlsAddr: the word before it, the last state slot, which std.rt.STATE_* leaves free
 // Whether this operation of an extern service, or the service, is for other systems only. Then every
 // call of it stands behind a test of the system.
 D __noinline__ bool elsewhere(Lower&l){
@@ -153,8 +155,9 @@ D __noinline__ bool elsewhere(Lower&l){
  return false;}
 // Pushes a CFn: the address of code with which C can call the function marked @c_fn("n"), name being n.
 // The operations of std that ask for one are compiled once, when std is loaded.
-D __noinline__ int exported(Lower&l,int name){
- for(int j=l.keeps()?0:l.base;j<l.r->nf;j++){
+// all: in the library too.
+D __noinline__ int exported(Lower&l,int name,bool all=false){
+ for(int j=all||l.keeps()?0:l.base;j<l.r->nf;j++){
  Decl&e=l.d[j];
  if(e.tag!=Fn||e.intrinsic||e.generics)continue;
  int at=e.name-1;while(l.k(at)=='.')at-=2;
@@ -162,13 +165,30 @@ D __noinline__ int exported(Lower&l,int name){
  for(int p=attributesFrom(l,at);p+3<at;p++)
  if(l.k(p)=='@'&&(l.eq(p+1,"c_fn")||l.eq(p+1,"export"))&&l.k(p+2)=='('&&l.same(p+4,name))return j;}
  return -1;}
+// Whether a service is an extern one, whose provider is 0. A request has no heads[] for the items of the library, but
+// an operation follows its service, and only that of an extern service has a C name.
+D bool externService(Lower&l,int service){
+ if(service>=l.base)return isExtern(l,service);
+ const Decl&e=l.d[service+1];return service+1<l.base&&e.tag==Sig&&e.owner==service&&e.intrinsic;}
+// An operation whose C name is that of a Blood function, `@c_fn("n") fn f(..)`, calls f. As blood_term_wake, which
+// std defines and the terminal package binds. False if there is none, or if the two do not agree word for word.
+D __noinline__ bool exportedCall(Lower&l,int x){
+ int found=l.k(x)==Text?exported(l,x,true):-1;if(found<0)return false;
+ Decl&f=*l.self,&e=l.d[found];
+ if(f.fails||e.fails||f.count!=e.count||f.ret!=e.ret||f.muts||e.muts||f.moves||e.moves)return false;
+ if(f.ret!=Unit&&f.ret!=Bool&&!integer(f.ret))return false;
+ for(int j=0;j<f.count;j++)if(f.types[j]!=e.types[j]||(f.types[j]!=Bool&&!integer(f.types[j])))return false;
+ for(int j=0;j<e.needs;j++)if(!externService(l,e.need[j]))return false;
+ for(int j=0;j<f.count;j++)l.putLoad(j);
+ for(int j=0;j<e.needs;j++)l.put(Push);
+ l.put(Invoke,found,e.count+e.needs);return true;}
 D __noinline__ void Lower::callback(int name){
  int found=exported(*this,name);
  if(found<0){fail(5,name);return;}
  Decl&e=d[found];
  bool plain=e.count<=6&&!e.fails&&!e.muts&&(e.ret==Unit||e.ret==I32||e.ret==U64);
  for(int j=0;j<e.count;j++)plain&=e.types[j]==I32||e.types[j]==U32||e.types[j]==U64;
- for(int j=0;j<e.needs;j++)plain&=isExtern(*this,e.need[j]); // whose provider is 0
+ for(int j=0;j<e.needs;j++)plain&=externService(*this,e.need[j]);
  if(!plain){fail(5,name);return;}
  emit(RtOp,RtCBack,8);
  int skip=emit(Jump),entry=emit(RtOp,RtCBack,6);
@@ -216,7 +236,8 @@ enum{Handles=1,Refines=2}; // what a flat value may hold: C must not write over 
 D bool scalarC(int ty){return ty==Bool||integer(ty)||floating(ty);}
 // The integer that holds the tag of an enum with @repr(u8) or @repr(C, u8), or 0.
 D __noinline__ int tagOfC(Lower&l,int decl){
- int j=l.heads[decl],tag=0;while(l.eq(j-1,W("pub"))||l.eq(j-1,W("priv"))||l.eq(j-1,W("linear")))j--;
+ int j=layoutKeyword(l,decl),tag=0;if(j<0)return 0;
+ while(l.eq(j-1,W("pub"))||l.eq(j-1,W("priv"))||l.eq(j-1,W("linear")))j--;
  for(int p=attributesFrom(l,j);p+3<j;p++){
  if(l.k(p)!='@'||l.k(p+2)!='(')continue;
  if(l.eq(p+1,"align"))return 0;
@@ -224,20 +245,20 @@ D __noinline__ int tagOfC(Lower&l,int decl){
  return integer(tag)?tag:0;}
 D __noinline__ bool flatC(Lower&l,int ty,int may,int level);
 D __noinline__ bool functionC(Lower&l,int fn,int level);
-// The type argument of Ptr<T>, MutPtr<T> or CFn<T>, or 0. An array of all arguments would cost the stack.
+D bool sizeTypeC(Lower&l,int ty){return ty>=Named&&ty<Open&&l.d[ty-Named].space==StdFfiSpace&&l.eq(l.d[ty-Named].name,"CSize");}
+// The type argument of Ptr<T>, MutPtr<T> or CFn<T>, or 0.
 D int aimC(Lower&l,int ty){return l.types.kind(ty)==Instance?l.types.a(l.types.b(ty)):0;}
 // A pointer that Blood keeps from being made up: a field that is priv, or a pointer type of std.ffi.
-D __noinline__ bool handleC(Lower&l,int ty,int level){
- int decl=l.nominal(ty);if(decl<0)return false;
- Decl&e=l.d[decl];if(e.flags&Linear)return false;
+// 2 for a linear one, which C may be lent, and which only a function that C calls may take or return.
+D __noinline__ int handleC(Lower&l,int ty,int level){
+ int decl=l.nominal(ty);if(decl<0)return 0;
+ Decl&e=l.d[decl];
  if(e.space==StdFfiSpace){
- if(l.eq(e.name,"CStr"))return true;
- int aim=aimC(l,ty);
- if(l.eq(e.name,"CFn"))return l.types.kind(aim)==BareFnOf?functionC(l,aim,level+1):aim&&scalarC(aim);
- if(!l.eq(e.name,"Ptr")&&!l.eq(e.name,"MutPtr"))return false;
- int to=l.nominal(aim);
- return !(to>=0&&l.d[to].space==StdFfiSpace&&l.eq(l.d[to].name,"CSize"))&&flatC(l,aim,Handles,level+1);}
- return e.tag==Struct&&e.flags&Bare&&!e.generics&&e.count==1&&e.privs&1&&e.types[0]==U64;}
+ if(l.eq(e.name,"CStr"))return 1;
+ int to=aimC(l,ty);
+ if(l.eq(e.name,"CFn"))return l.types.kind(to)==BareFnOf?functionC(l,to,level+1):to&&scalarC(to);
+ return (l.eq(e.name,"Ptr")||l.eq(e.name,"MutPtr"))&&!sizeTypeC(l,to)&&flatC(l,to,Handles,level+1);}
+ return e.tag==Struct&&e.flags&Bare&&!e.generics&&e.count==1&&e.privs&1&&e.types[0]==U64?e.flags&Linear?2:1:0;}
 // A struct with a layout of C, or an enum with one whose variants carry values.
 D bool recordC(Lower&l,int ty){
  int decl=ty>=Named&&ty<Open?ty-Named:-1;
@@ -252,43 +273,46 @@ D __noinline__ bool flatC(Lower&l,int ty,int may,int level){
  int span=l.self->end-l.self->begin;
  if(++l.typeSteps>65536+16*min(max(span,0),1<<24)){l.fail(8,l.self->name);return false;}
  if(l.types.kind(ty)==ArrayOf)return flatC(l,l.types.a(ty),may,level+1);
+ if(l.types.kind(ty)==SimdOf){int part=l.types.a(ty),lanes=l.types.b(ty);return part!=Bool&&scalarC(part)&&lanes>1&&lanes*widthOf(part)<=16;}
  if(refinedC(l,ty))return may&Refines;
- if(handleC(l,ty,level))return may&Handles;
+ if(int handle=handleC(l,ty,level))return handle==1&&may&Handles;
  if(enumC(l,ty))return true;
  if(!recordC(l,ty))return false;
  Decl&e=l.d[ty-Named];
  if(e.tag==Struct){for(int j=0;j<e.count;j++)if((!j||e.types[j]!=e.types[j-1])&&!flatC(l,e.types[j],may,level+1))return false;}
  else for(int v=0;v<e.count;v++)for(int j=0;j<e.width(v);j++)if(!flatC(l,e.params[e.types[v]+j],may,level+1))return false;
  return true;}
-D __noinline__ bool resultC(Lower&l,int ty,int level=0){
+// called: C calls this function, which is Blood's. Then a linear handle may move either way.
+D __noinline__ bool resultC(Lower&l,int ty,bool called=false,int level=0){
  if(ty==Unit||scalarC(ty)||enumC(l,ty))return true;
- if(l.types.kind(ty)==OptionOf)return handleC(l,l.types.a(ty),level);
- return handleC(l,ty,level)||(recordC(l,ty)&&flatC(l,ty,Handles,level));}
+ bool option=l.types.kind(ty)==OptionOf;
+ if(int handle=handleC(l,option?l.types.a(ty):ty,level))return handle==1||called;
+ return !option&&recordC(l,ty)&&flatC(l,ty,Handles,level);}
 // A parameter. mode is a kind of Cons, pointer stands for @ptr, and tail for a place after `...`.
 D __noinline__ bool argumentC(Lower&l,int ty,int mode,bool pointer,bool tail,int level=0){
  bool mut=mode==ConsMut,move=mode==ConsMove;int may=mut?0:move?Handles:Handles|Refines,kind=l.types.kind(ty);
  if(kind==OptionOf){
  int in=l.types.a(ty);
  if(pointer)return !move&&!tail&&l.types.isSlice(in)&&!(mut&&l.types.a(in)==Bool)&&flatC(l,l.types.a(in),may,level);
- // Blood has no nullable CSize.
- if(in>=Named&&in<Open&&l.d[in-Named].space==StdFfiSpace&&l.eq(l.d[in-Named].name,"CSize"))return false;
- return handleC(l,in,level)||(!move&&recordC(l,in)&&flatC(l,in,may,level));}
+ if(int handle=handleC(l,in,level))return handle==1||(!mut&&!move);
+ return !move&&!sizeTypeC(l,in)&&recordC(l,in)&&flatC(l,in,may,level);}
  if(kind==SliceOf)return !move&&!tail&&flatC(l,l.types.a(ty),may,level);
  if(pointer||(tail&&move))return false;
- if(handleC(l,ty,level))return true;
+ if(int handle=handleC(l,ty,level))return handle==1||(!mut&&!move);
  if(tail&&!mut){ // C promotes what is narrower, so only what it passes as it is
  int as=refinedC(l,ty)?l.under(ty):enumC(l,ty)?tagOfC(l,ty-Named):ty;
  if(scalarC(as))return as==F64||(integer(as)&&widthOf(as)>=4);
- if(recordC(l,ty)&&l.d[ty-Named].flags&Bare)return l.d[ty-Named].space==StdFfiSpace&&l.eq(l.d[ty-Named].name,"CSize");}
+ if(recordC(l,ty)&&l.d[ty-Named].flags&Bare)return sizeTypeC(l,ty);}
  if(scalarC(ty)||enumC(l,ty))return !move;
  if(refinedC(l,ty))return !mut&&!move;
  return recordC(l,ty)&&flatC(l,ty,may,level);}
 // Whether C can call a function of this type. Its parameters come from C, so none is refined.
 D __noinline__ bool functionC(Lower&l,int fn,int level){
- if(level>8||stackLow(l.top)||!resultC(l,l.types.b(fn),level))return false;
+ if(level>8||stackLow(l.top)||!resultC(l,l.types.b(fn),true,level))return false;
  for(int list=l.types.a(fn);list;list=l.types.b(list)){
  int in=l.types.a(list),how=l.types.kind(list);
- if(how==ConsMove||refinedC(l,in)||(how==Cons&&recordC(l,in)&&!flatC(l,in,Handles,level))||!argumentC(l,in,how,false,false,level))return false;}
+ if(how==ConsMove){if(handleC(l,in,level)==2)continue;return false;}
+ if(refinedC(l,in)||(how==Cons&&recordC(l,in)&&!flatC(l,in,Handles,level))||!argumentC(l,in,how,false,false,level))return false;}
  return true;}
 // The quoted name in `@c_symbol("name") fn f()`, or 0.
 D int symbolC(Lower&l){
@@ -298,7 +322,7 @@ D int symbolC(Lower&l){
 // the name, that is its own type. Any other name is for the linker of Blood, so only a check accepts it.
 D __noinline__ bool addressC(Lower&l,int name){
  Decl&f=*l.self;int decl=l.nominal(f.ret);
- if(f.count||f.fails||decl<0||l.d[decl].space!=StdFfiSpace||!handleC(l,f.ret,0))return false;
+ if(f.count||f.fails||decl<0||l.d[decl].space!=StdFfiSpace||handleC(l,f.ret,0)!=1)return false;
  if(l.eq(l.d[decl].name,"Ptr"))return true;
  if(!l.eq(l.d[decl].name,"CFn"))return false;
  int found=exported(l,name);if(found<0)return true;
@@ -321,11 +345,17 @@ D __noinline__ bool signatureC(Lower&l){
  int error=l.types.a(f.fails),decl=l.nominal(error);
  return !l.types.b(f.fails)&&decl>=0&&l.d[decl].tag==Struct&&l.d[decl].count==1&&l.d[decl].types[0]==I32&&(f.ret==I32||f.ret==I64);}
  return f.views>>ViewHeld?false:resultC(l,f.ret);}
+#include "lower_clink.cuh"
 // C gets the address of code only. So a function for it is a declared one, or a closure on its own.
-D __noinline__ void Lower::forC(int j){
+// Neither may use a service, which a closure captures like any name around it. The check of Blood lets
+// a function for `|A| -> B` do both. No C could call that, so a build refuses it.
+D __noinline__ void Lower::forC(int j,int ty){
  if(r->error)return;
- int x=node(j).pos,dest;
- if(node(j).op==Closure?captures:node(j).op!=Var||seek(x)>=0||(dest=find(x))<0||d[dest].tag!=Fn)fail(4,x);}
+ int x=node(j).pos,dest;bool bare=types.kind(ty)==BareFnOf||r->entry!=CheckPackage;
+ if(node(j).op==Closure?captures&&bare:node(j).op!=Var||seek(x)>=0||(dest=find(x))<0||d[dest].tag!=Fn||(bare&&d[dest].needs))fail(4,x);
+ // C gets the address of code instead of a function value.
+ if(r->error||keeps()||r->entry==CheckPackage||!cLinked.slot)return;
+ if(node(j).op==Closure)fail(5,x);else callbackC(*this,dest,x);}
 D __noinline__ void Lower::external(){
  constexpr int Scalar=1,Bytes=2,Record=3,Handle=4;
  int x=self->intrinsic,n=0,memory[MaxFields],kind[MaxFields];
@@ -339,6 +369,7 @@ D __noinline__ void Lower::external(){
  else if(eq(d[nominal(self->ret)].name,"CFn"))callback(name);
  else fail(5,name);
  return;}
+ if(!keeps()&&k(x)==Text)if(U address=linkedC(*this,x)){callC(*this,address,x);return;}
  if(k(x)==Text&&eq(x,"getenv")){
  // EnvRawSys returns the original process bytes. Decoding and validation
  // belong to std.ffi.CStr.to_str, not the lookup.
@@ -366,7 +397,7 @@ D __noinline__ void Lower::external(){
  if(k(x)==Text&&eq(x,"__errno_location")){
   int to=types.kind(self->ret)==OptionOf?types.a(self->ret):0;
   if(!keeps()||self->count||self->fails||!to||handleWord(to)!=0){fail(5,x);return;}
-  put(Push,0,1);put(Push,0,ErrnoWord);put(Pack,1);put(Pack,2);return;}
+  put(Push,0,1);put(MemOp,MemTlsAddr,ErrnoWord);put(Pack,1);put(Pack,2);return;}
  // There is no dynamic linker, so no optional symbol or library is found, and there is no error to
  // tell. Nothing runs at the exit of a thread or in a forked child either. Only the lock
  // diagnostics of std ask for that, and they go on without it when these fail.
@@ -375,7 +406,7 @@ D __noinline__ void Lower::external(){
   if(answer>=0&&(self->ret==U64||self->ret==I32)){put(Push,0,answer);return;}}
  // So nothing can have been kept under a key either.
  if(k(x)==Text&&keeps()&&eq(x,"pthread_getspecific")&&self->count==1&&self->types[0]==U32&&types.kind(self->ret)==OptionOf&&!self->muts&&!self->fails){put(Push);put(Pack,1);return;}
- // The only thread is known by the address of its block.
+ // A thread is known by the address of its block.
  if(k(x)==Text&&eq(x,"pthread_self")&&!self->count&&self->ret==U64&&!self->fails){put(MemOp,MemTlsAddr);return;}
  if(x==self->name&&keeps()&&self->space==StdRuntimeSpace&&!self->count&&!self->fails&&handleWord(self->ret)==0&&
     k(x-2)==')'&&eq(t[x-2].mate-1,"c_symbol")){
@@ -420,12 +451,17 @@ D __noinline__ void Lower::external(){
  if(indirect){
  if(!self->count||self->types[0]!=U64||self->fails||(self->ret!=U64&&self->ret!=I64&&self->ret!=U32&&self->ret!=I32&&self->ret!=Unit)){fail(5,x);return;}
  any=true;}
- else if(!any){if(k(x)==Text)call=systemCall(*this,x);if(call.number<0){
+ else if(!any){if(k(x)==Text)call=systemCall(*this,x);
+ // std's own threads share the state of the process, which is not ready for a second one.
+ if(keeps()&&call.number>=Routine+24&&call.number<=Routine+26)call.number=-1;
+ if(call.number<0){
+ if(callC(*this,0,x))return;
  if(!keeps()||!elsewhere(*this)){fail(5,x);return;}
  put(Push);put(Push);put(MemOp,MemTrap);return;}
  // These list only what std reads: the flags and the address of each interface.
  if((call.number==Routine+17||call.number==Routine+18)&&!keeps()){fail(5,x);return;}}
  else if(!self->count||self->types[0]!=I64){fail(5,x);return;}
+ if(call.number==Routine+24)atomicOr(&r->shared->features,StartsThreads);
  // Of a list of texts: 0 for a slice, 1 for a Vec, whose only field is the list, else -1.
  auto textList=[&](int ty){return types.isSlice(ty)&&types.a(ty)==Str?0:vecElement(*this,ty)==Str?1:-1;};
  auto extra=[&]{put(Push,0,call.extra);n++;};
@@ -436,8 +472,15 @@ D __noinline__ void Lower::external(){
  if(self->count!=4||self->muts||self->types[0]!=I32||self->types[1]!=I32||self->types[2]!=U64||self->types[3]!=U64||self->ret!=I64){fail(5,x);return;}
  peek=bind(-1,U64);seen=bind(-1,U64);put(Push);putLoad(0);put('<',U64);putLoad(0);put(Push,0,4);put('<',U64);put('&',U64);put(Store,peek);
  put(Push,0,8);put(MemOp,MemAlloc);put(Store,seen);}
+ // The kernel is done with the memory of a plain system call when it returns. So what this body makes for the
+ // arguments is released after the copies back, like a pass of a loop: enclose() keeps it if one of them
+ // stores an address in older memory. C code and the routines may keep an address, so theirs stays. So may some
+ // system calls: keptCall() raises the floor for those, and localtime_r returns one. What a signal handler makes during
+ // the call is out of reach here: it has a heap of its own, see BackHeap.
+ const bool brief=!indirect&&(any||call.number<Routine)&&(call.result!=Localtime||keeps());int stood=-1;
+ auto made=[&]{put(MemOp,MemAlloc,brief);};
  // C memory of its own for an argument that crosses as a pointer.
- auto room=[&](int size){int id=bind(-1,U64);put(Push,0,size);put(MemOp,MemAlloc);put(Store,id);return id;};
+ auto room=[&](int size){int id=bind(-1,U64);put(Push,0,size);made();put(Store,id);return id;};
  // A NUL inside a path or word is EINVAL where the operation can fail, and a trap in RtPath elsewhere.
  if(keeps()&&self->fails)for(int j=0;j<self->count&&!r->error;j++){
  int ty=self->types[j],at=0,top=0,end=0;int texts=textList(ty);bool list=texts>=0;auto all=[&]{putLoad(j);if(texts)put(Field,0);};
@@ -447,6 +490,7 @@ D __noinline__ void Lower::external(){
  put(RtOp,RtPath,1);int nul=put(Zero),fine=put(Jump);patch(nul);
  put(Push,0,22);put(Pack,1);wrap(types.a(self->fails),x);patch(fine);
  if(list){put(Load,at);put(Push,0,1);put('+',U64);put(Store,at);put(Jump,top);patch(end);}}
+ if(brief)stood=heapMark();
  for(int j=0;j<self->count&&!r->error;j++){
  int ty=self->types[j],align=1,size;bool mut=self->muts>>j&1;kind[j]=0;
  // C reads no str and no view, but std has its own rule: it passes str for a path. Only a handle
@@ -464,7 +508,7 @@ D __noinline__ void Lower::external(){
  int cnt=bind(-1,U64),arr=bind(-1,U64),idx=bind(-1,U64),seg=bind(-1,types.a(ty));
  putLoad(j);put(BufOp,BufLen);put(Store,cnt);
  put(Load,cnt);put(Push,0,16);put('*',U64);put(Push,0,16);put('+',U64);
- put(MemOp,MemAlloc);put(Store,arr);
+ made();put(Store,arr);
  put(Push);put(Store,idx);
  int top=h->no;
  put(Load,idx);put(Load,cnt);put('<',U64);int done=put(Zero);
@@ -489,7 +533,7 @@ D __noinline__ void Lower::external(){
  if(texts){putLoad(j);put(Field,0);put(Store,texts=bind(-1,U64));}
  auto list=[&]{if(texts)put(Load,texts);else putLoad(j);};
  int all=memory[j]=bind(-1,U64),at=bind(-1,U64);
- list();put(BufOp,BufLen);put(Push,0,8);put('*',U64);put(Push,0,8);put('+',U64);put(MemOp,MemAlloc);put(Store,all);
+ list();put(BufOp,BufLen);put(Push,0,8);put('*',U64);put(Push,0,8);put('+',U64);made();put(Store,all);
  put(Push);put(Store,at);
  int top=h->no;auto place=[&]{put(Load,all);put(Load,at);put(Push,0,8);put('*',U64);};
  put(Load,at);list();put(BufOp,BufLen);put('<',U64);int done=put(Zero);
@@ -510,7 +554,7 @@ D __noinline__ void Lower::external(){
  put(MemOp,MemStoreU64);put(Drop);put(Load,part);}
  continue;}
  if(!mut&&ty==Str){putLoad(j);put(RtOp,RtPath);continue;}
- if(mut&&keeps()&&types.kind(ty)==OptionOf&&handleWord(types.a(ty))==0){ // the address of the pointer in it, null for None
+ if(mut&&(keeps()||call.number==Routine+22)&&types.kind(ty)==OptionOf&&handleWord(types.a(ty))==0){ // the address of the pointer in it, null for None
  int in=bind(-1,U64);kind[j]=Handle;memory[j]=room(8);
  putLoad(j);put(Field,0);int none=put(Zero);putLoad(j);put(Field,1);put(Field,0);int end=put(Jump);patch(none);put(Push);patch(end);put(Store,in);
  put(Load,memory[j]);put(Push);put(Load,in);put(MemOp,MemStoreU64);put(Drop);put(Load,memory[j]);continue;}
@@ -533,7 +577,7 @@ D __noinline__ void Lower::external(){
  if(mut)kind[j]=Record;
  put(Load,memory[j]);}
  if(call.at==End)extra();
- if(call.result==Terminal){put(Push,0,0x5401);put(Push,0,64);put(MemOp,MemAlloc);n+=2;} // ioctl(fd, TCGETS, termios)
+ if(call.result==Terminal){put(Push,0,0x5401);put(Push,0,64);made();n+=2;} // ioctl(fd, TCGETS, termios)
  for(int j=0;j<call.zeros;j++){put(Push);n++;}
  if(n-any>(indirect?MaxCWords:6)){fail(8,x);return;}
  if(indirect){
@@ -555,7 +599,7 @@ D __noinline__ void Lower::external(){
  if(n!=1||any){fail(4,x);return;}
  if(d[self->owner].space!=StdRuntimeSpace){fail(5,x);return;}
  put(RtOp,RtOnlineCpus);}
- else put(RtOp,RtSyscall,U(n-any)<<32|(any?0xffffffffu:unsigned(call.number)));
+ else put(RtOp,RtSyscall,(brief&&(any||call.number==16||call.number==44||call.number==46||call.number==157)?SyscallAsks:0)|U(n-any)<<32|(any?0xffffffffu:unsigned(call.number)));
  int got=bind(-1,I64),ret=self->ret;put(Store,got);
  for(int j=0;j<self->count&&!r->error;j++){
  int ty=self->types[j];
@@ -575,6 +619,7 @@ D __noinline__ void Lower::external(){
  // And read of term_exit_read_owned_once, its only caller, fills its second argument.
  if(keeps()&&!any&&call.number==0&&d[self->owner].space==StdRuntimeSpace&&eq(d[self->owner].name,"TermExitSigSys")&&eq(self->name,"read_ptr")){
  putLoad(1);put(Field,0);int null=put(Zero);putLoad(1);put(Field,1);put(Field,0);packedBack(*this);patch(null);}
+ if(stood>=0)put(HeapReset,stood);
  if(ret!=Unit&&!integer(ret)){fail(5,x);return;}
  // The kernel returns -errno. C returns -1 and keeps the code in errno.
  int row=self->fails,error=row?types.a(row):0,decl=error?nominal(error):-1;
@@ -587,7 +632,7 @@ D __noinline__ void Lower::external(){
  if(call.result!=Terminal&&call.result!=Code&&call.result!=Localtime&&!indirect&&(row||isSigned(ret)||ret==U64)){
  put(Load,got);put(Push,0,U(-4095ll));put(Ge,U64);int fine=put(Zero);
  if(keeps()){ // only std can ask for it
- put(Push,0,ErrnoWord);put(Push);put(Load,got);put(Neg,I64);put(MemOp,MemStoreU64);put(Drop);}
+ put(MemOp,MemTlsAddr,ErrnoWord);put(Push);put(Load,got);put(Neg,I64);put(MemOp,MemStoreU64);put(Drop);}
  if(row){put(Load,got);put(Neg,I64);put(Pack,1);wrap(error,x);}
  else{put(Push,0,call.result==NullOnError?0:-1ll);put(Store,got);}
  patch(fine);}

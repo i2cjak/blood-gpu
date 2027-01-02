@@ -1,0 +1,15 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) { let Fd { n: _ } = move f }
+struct D { n: u8, v: Vec<u8> }
+struct J { job: D, dir: Option<Fd> }
+fn shut(move o: Option<Fd>) { match move o { .Some(f) => close(move f), .None => {} } }
+fn fin(move j: J) -> u8 { let J { job, dir } = move j
+ shut(move dir)
+ job.n }
+fn nx(n: u8) -> Option<J> { if n > 3 { .None } else { .Some(J { job: D { n, v: [] }, dir: .Some(Fd { n }) }) } }
+fn eato(move o: Option<J>) -> u8 { match move o { .Some(j) => fin(move j), .None => 0 } }
+fn sees(o: Option<J>) -> bool { o is .Some(_) }
+pub fn main() -> u8 { let o: Option<J> = nx(2)
+ let a: J = match o { .Some(a) => a, .None => return 9 }
+ shut(move a.dir)
+ a.job.n + 40 }

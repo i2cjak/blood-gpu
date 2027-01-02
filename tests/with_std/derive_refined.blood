@@ -1,0 +1,16 @@
+// Fields of a refined type: the command line is read as the base and checked by the rule.
+type Port = u16 where self >= 1024
+@derive(cli.Command)
+struct Opts { port: Port = 8080, name: str = "x" }
+fn read(args: Vec<str>) -> u64 {
+    try {
+        let o = cli.parse_spec<Opts>(cli.describe<Opts>("tool"), args)?
+        o.port.to_u64() + o.name.len
+    } catch { cli.Usage { code, message, .. } => if message.contains("1024") { code.to_u64() } else { 99 } }
+}
+fn main() -> u8 {
+    if read([]) != 8081 { return 1 }
+    if read(["--port", "2000"]) != 2001 { return 2 }
+    if read(["--port", "80"]) != 2 { return 3 }
+    42
+}

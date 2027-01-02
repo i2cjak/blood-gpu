@@ -1,0 +1,10 @@
+fn idt<T>(move r: T) -> T { move r }
+fn first<T, U>(move x: T, move y: U) -> T { let _ = move y; move x }
+fn see(s: str) -> view str { s }
+struct R { a: Vec<u64>, n: u64 }
+fn sr(r: R) -> view R { r }
+struct A { s: [u64] }
+fn pack(d: [u64]) -> A { A { s: d } }
+fn mk(n: u64) -> Vec<u64> { [n] }
+fn make(q: view str, n: u64) -> view str { let t = "a${n}"; idt<view str>(see(t)) }
+fn main() -> u8 { let q = "abcd"; if make(q, 3u64).len() > 0u64 { 42u8 } else { 1u8 } }

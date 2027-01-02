@@ -1,0 +1,4 @@
+fn one<T: Copy>(o: Option<view T>) -> Option<T> { match o { .Some(x) => .Some(x), .None => .None } }
+fn find(n: u64) -> Option<u64> { let v: Vec<u64> = [n]
+ one(v.get_view(0)) }
+pub fn main() -> u8 { match find(42) { .Some(s) => s.to_u8(), .None => 1 } }

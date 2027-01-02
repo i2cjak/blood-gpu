@@ -1,0 +1,6 @@
+// GAP: 60 nested ifs go beyond our stack; 46 fit
+struct P { name: str, n: u64 }
+fn eat(move p: P) -> u64 { p.n }
+fn f(move p: P, c: bool) { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { let k = eat(move p) } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
+ }
+fn main() -> u8 { 0u8 }

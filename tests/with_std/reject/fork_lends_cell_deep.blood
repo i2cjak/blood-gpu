@@ -1,0 +1,17 @@
+// A Cell in a struct in a tuple in a struct.
+struct In { c: std.cell.Cell<u64>, n: u64 }
+struct Box { a: (u64, In), v: Vec<u64> }
+fn step(p: Box) -> u64 needs { std.tasks.Tasks } {
+    let r = 0u64
+    scope {
+        let t: std.tasks.Task<u64, std.tasks.NoError> = fork { p.v[0] + p.a.1.n + 37u64 }
+        r = std.tasks.Task.join_ok<u64>(move t)
+    }
+    r
+}
+fn main() -> u8 {
+    let p: Box = Box { a: (1u64, In { c: std.cell.Cell.new<u64>(42u64), n: 2u64 }), v: [3u64] }
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }
+    
+    n.to_u8()
+}

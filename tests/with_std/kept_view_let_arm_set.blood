@@ -1,0 +1,6 @@
+struct L { a: view str, k: u8 }
+struct N { t: str, n: u8 }
+pub fn main() -> u8 { let p: Option<str> = .Some("ab".clone())
+ match p { .Some(s) => { let l = L { a: s, k: 1 }
+   p = .None
+   l.a.len().to_u8() }, .None => 2 } }

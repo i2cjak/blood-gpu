@@ -1,0 +1,2 @@
+fn g(mut v: Vec<u8>) -> [u8] { v.push(0); v[..] }
+pub fn main() -> u8 { let v: Vec<u8> = [40, 2]; let a = g(mut v); let b = g(mut v); a[0] + b[0] - 38 }

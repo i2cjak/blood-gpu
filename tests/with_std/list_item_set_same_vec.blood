@@ -1,0 +1,10 @@
+// Blood returns 42. The list already shows slices of q when the loop stores one of them again.
+struct H { s: [u8], n: u8 }
+pub fn main() -> u8 {
+    let q: Vec<u8> = [42, 1]
+    let l: Vec<H> = []
+    l.push(H { s: q[0..1], n: 0 })
+    l.push(H { s: q[1..2], n: 0 })
+    for h in mut l { h.s = q[0..1] }
+    l[0].s[0]
+}

@@ -1,0 +1,1 @@
+pub fn main() -> u8 { if f64.EPSILON < 0.1 && f64.MAX > 1.0 { 42 } else { 1 } }

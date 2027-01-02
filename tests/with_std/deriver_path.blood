@@ -1,0 +1,4 @@
+// @deriver names its function by a path.
+@deriver(std.meta.derive_eq)
+trait Kept { fn keep(a: Self, b: Self) -> bool; }
+pub fn main() -> u8 { 42 }

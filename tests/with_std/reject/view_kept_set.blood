@@ -1,0 +1,12 @@
+struct R { a: Vec<u64>, n: u64 }
+struct G<T> { x: T, n: u64 }
+struct H { v: Vec<view R>, n: u64 }
+fn see(r: R) -> view R { r }
+fn put2<T>(move r: T, mut v: Vec<T>) { v.push(move r) }
+fn put3<T>(n: u64, move r: T, mut v: Vec<T>) -> u64 { v.push(move r); n }
+fn puth(mut h: H, move r: view R) { h.v.push(move r) }
+fn swap2<T>(mut a: Vec<T>, mut b: Vec<T>) { let t = move a; a = move b; b = move t }
+fn copy2<T: std.Copy>(mut v: Vec<T>, w: Vec<T>) { v.push(w[0]) }
+fn copy3<T: std.Copy>(w: Vec<T>, mut v: Vec<T>) { v.push(w[0]) }
+fn set<T>(move r: T, mut g: G<T>) { g.x = move r }
+pub fn main() -> u8 { let a = R { a: [1u64], n: 42u64 }; let b = R { a: [1u64], n: 42u64 }; let g = G<view R> { x: see(b), n: 1u64 }; set<view R>(see(a), mut g); a.n = 1u64; g.x.n.to_u8() }

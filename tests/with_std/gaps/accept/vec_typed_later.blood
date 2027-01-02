@@ -1,0 +1,3 @@
+pub fn main() -> u8 { let w = Vec.new()
+ w.push(42u32)
+ w[0].to_u8() }

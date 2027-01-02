@@ -1,0 +1,40 @@
+// std.u64.clmul and prefix_xor against the definition, bit by bit. The printed sum is the same in Blood's builds.
+fn slow(a: u64, b: u64) -> u64 {
+    let r = 0u64
+    for i in 0u64..64 { if (b >> i) & 1 == 1 { r = r ^ (a << i) } }
+    r
+}
+fn parity(x: u64) -> u64 {
+    let r = 0u64
+    let odd = 0u64
+    for i in 0u64..64 {
+        odd = odd ^ ((x >> i) & 1)
+        r = r | (odd << i)
+    }
+    r
+}
+const SMALL: u64 = std.u64.clmul(3, 5)
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let ones = 0xffffffffffffffffu64
+    if std.u64.clmul(0, ones) != 0 || std.u64.clmul(ones, 0) != 0 || std.u64.clmul(0, 0) != 0 { return 1 }
+    if std.u64.clmul(ones, ones) != 0x5555555555555555 || std.u64.clmul(1, ones) != ones { return 2 }
+    if std.u64.prefix_xor(0) != 0 || std.u64.prefix_xor(ones) != 0x5555555555555555 || SMALL != 15 { return 3 }
+    let edges: [u64; 9] = [0, 1, 2, 3, 1u64 << 63, ones, ones - 1, 0x5555555555555555, 0xaaaaaaaaaaaaaaaa]
+    for a in edges {
+        if std.u64.prefix_xor(a) != parity(a) { return 4 }
+        for b in edges { if a.clmul(b) != slow(a, b) { return 5 } }
+    }
+    let x = 88172645463325252u64
+    let sum = 0u64
+    for _ in 0u64..3000 {
+        x = x ^ (x << 13)
+        x = x ^ (x >> 7)
+        x = x ^ (x << 17)
+        let y = x.rotate_left(29) ^ 0x9e3779b97f4a7c15
+        let got = x.clmul(y)
+        if got != slow(x, y) || got != y.clmul(x) || x.prefix_xor() != parity(x) { return 6 }
+        sum = sum.rotate_left(5) ^ got
+    }
+    let _ = try { std.sys.Stdio.write_out("sum=${sum}\n")? } catch { _ => return 7 }
+    42
+}

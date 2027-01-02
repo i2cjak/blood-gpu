@@ -18,7 +18,7 @@ template<class W> D __forceinline__ void emitLinux(W&w,int nr,U count){
    w.byte(0xb8);w.word(nr);w.ins(0x0f0550); // push result, including raw -errno
    return;
  }
- w.ins(0x488b0425);w.word(Heap); // argc, argv[], NULL, envp[], NULL, auxv
+ w.fixed(0x488b0425,Heap); // argc, argv[], NULL, envp[], NULL, auxv
  if(nr==LinuxArgc){w.ins(0xff30);return;}
  if(nr==LinuxArgv){w.ins(0x4883c00850);return;}
  w.ins(0x488b08488d44c810);

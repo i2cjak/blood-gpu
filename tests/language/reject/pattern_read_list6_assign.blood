@@ -1,0 +1,2 @@
+fn bump(mut n: u8) { n += 3 }
+pub fn main() -> u8 { let a = [(2u8, 1u8)]; let sum = 0u8; for (x, y) in  a { x = x + 5; sum += x }; sum }

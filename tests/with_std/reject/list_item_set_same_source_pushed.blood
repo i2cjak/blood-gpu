@@ -1,0 +1,10 @@
+// Blood: live_view. The list shows q again after the loop, so q may not grow while the list is read.
+struct H { s: [u8], n: u8 }
+pub fn main() -> u8 {
+    let q: Vec<u8> = [42, 1]
+    let l: Vec<H> = []
+    l.push(H { s: q[..], n: 0 })
+    for h in mut l { h.s = q[..] }
+    q.push(1)
+    l[0].s[0]
+}

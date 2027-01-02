@@ -1,0 +1,11 @@
+// GAP: a value that holds a view is taken apart by a pattern, which is refused. Blood accepts it.
+struct Out { n: u64, s: str }
+fn req(r: std.json.DocNode, k: str) -> Result<u64, str> { match r.get(k) { .Some(n) => match n.as_u64() { .Some(v) => .Ok(v), .None => .Err("num $k") }, .None => .Err("no $k") } }
+fn f(text: str) -> Result<Out, str> {
+ let parsed: Option<std.json.Doc> = try { .Some(std.json.Doc.parse(text)?) } catch { std.json.Bad { .. } => .None }
+ let doc: std.json.Doc = match move parsed { .Some(d) => move d, .None => return .Err("bad") }
+ let root: std.json.DocNode = doc.root()
+ let v: u64 = match req(root, "ok") { .Ok(v) => v, .Err(e) => return .Err(e) }
+ .Ok(Out { n: v, s: "a" })
+}
+pub fn main() -> u8 { match f("{\"ok\": 42}") { .Ok(o) => o.n.to_u8(), .Err(e) => 2 } }

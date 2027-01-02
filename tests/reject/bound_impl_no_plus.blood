@@ -1,0 +1,4 @@
+trait P { fn p(x: Self) -> u8 }
+struct W<A> { v: A }
+impl<A: P std.Copy> P for W<A> { fn p(x: W<A>) -> u8 { 1 } }
+pub fn main() -> u8 { 42 }

@@ -1,0 +1,11 @@
+struct R { a: Vec<u64>, n: u64 }
+struct H { b: [u8], n: u64 }
+fn see(r: R) -> view R { r }
+fn mk() -> R { R { a: [1u64], n: 42u64 } }
+fn fill(mut h: H, mut s: [u8]) { s[0] = 1u8; h.n = s.len() }
+fn fills(mut s: [u8], mut h: H) { s[0] = 1u8; h.n = s.len() }
+fn rd(mut h: H, mut s: Vec<u8>) { s.push(1u8); h.n = s.len() }
+fn keep(mut h: H, move s: [u8]) { h.n = s.len() }
+fn hh(mut h: H, mut g: H) { h.n = g.n }
+
+pub fn main() -> u8 { let c: Vec<u8> = [42u8]; let b: Vec<u8> = [7u8]; let h = H { b: c[..], n: 0u64 }; let g = H { b: b[..], n: 1u64 }; hh(mut h, mut g); b[0] = 9u8; h.b[0] }

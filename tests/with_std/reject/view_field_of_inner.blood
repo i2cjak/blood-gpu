@@ -1,0 +1,10 @@
+linear struct Fd { n: u64 }
+fn shut(move f: Fd) -> u64 { let Fd { n } = move f
+ n }
+fn all(move v: Vec<Fd>) -> u64 { let t: u64 = 0
+ for f in move v { t += shut(move f) }
+ t }
+struct R { p: Vec<view Fd>, q: Fd }
+fn main() -> u8 { let d = Fd { n: 20 }
+ let r = R { p: [d], q: Fd { n: 22 } }
+ (r.p.len() + shut(move d) + 21).to_u8() }

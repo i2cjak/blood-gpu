@@ -1,0 +1,10 @@
+struct P { n: str, v: Vec<u8> }
+fn w(p: P, c: bool) -> P { if c { P { n: "q".clone(), v: [1] } } else { p } }
+fn u(a: Vec<u8>, c: bool) -> Vec<u8> { if c { [1] } else { a } }
+pub fn main() -> u8 { let p = P { n: "ab".clone(), v: [42] }
+ let t = w(p, false)
+ t.v[0] = 7
+ let s: Vec<u8> = [42]
+ let q = u(s, false)
+ q[0] = 7
+ if t.n == "ab" && p.v[0] == 42 && s[0] == 42 { 42 } else { 1 } }

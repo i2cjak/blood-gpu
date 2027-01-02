@@ -1,0 +1,7 @@
+struct R { a: Vec<u64>, n: u64 }
+fn mk(n: u64) -> R { R { a: [n], n } }
+fn turn<T: std.Storable>(mut a: T, move b: T) -> T { std.mem.replace(mut a, move b) }
+fn g(mut r: R) -> R { turn(mut r, mk(2u64)) }
+pub fn main() -> u8 { let r = mk(40u64)
+ let o = g(mut r)
+ (o.n + r.n).to_u8() }

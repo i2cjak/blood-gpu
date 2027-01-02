@@ -1,0 +1,15 @@
+// Without an item the loop does not break, so Linux reaches the else block.
+extern service Win {
+    @target(os: "windows")
+    priv fn tick(h: u64) -> u32 = "GetTickThing"
+}
+struct Bad { n: u8 }
+fn run(h: u64) -> u8 needs { Win } {
+    for i in 0u64..h {
+        if std.os.target() != .Windows { break }
+    } else {
+        return Win.tick(h).to_u8()
+    }
+    1
+}
+pub fn main() -> u8 { provide { Win } { run(1) } }

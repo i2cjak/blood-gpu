@@ -1,0 +1,36 @@
+// An owned value that a function takes out of what it was lent is no view of it. It outlives the place, which may change.
+struct S { s: Vec<u8>, n: u64 }
+struct H { s: S, o: Option<S> }
+fn mk(n: u64) -> S { S { s: [n.to_u8()], n } }
+fn grab(mut v: Vec<S>) -> S { v.swap_remove(0) ?? mk(0) }
+fn first(mut v: Vec<S>) -> S { v.remove(0) ?? mk(0) }
+fn last(mut v: Vec<S>) -> S { v.pop() ?? mk(0) }
+fn all(mut v: Vec<S>) -> Vec<S> { std.mem.take(mut v) }
+fn field(mut h: H) -> S { std.mem.replace(mut h.s, mk(0)) }
+fn opt(mut h: H) -> Option<S> { std.mem.replace(mut h.o, .None) }
+fn main() -> u8 {
+    let out: Vec<S> = []
+    {
+        let v: Vec<S> = [mk(1), mk(2), mk(3), mk(4)]
+        let a = grab(mut v)
+        let b = first(mut v)
+        let c = last(mut v)
+        let d = all(mut v)
+        v.push(mk(9))
+        v.clear()
+        out.push(move a)
+        out.push(move b)
+        out.push(move c)
+        for x in move d { out.push(move x) }
+        let h = H { s: mk(5), o: .Some(mk(6)) }
+        let e = field(mut h)
+        let f = opt(mut h)
+        h.s.n = 8
+        h.o = .Some(mk(7))
+        out.push(move e)
+        out.push(f ?? mk(0))
+    }
+    let sum = 0u64
+    for x in out { sum += x.n + x.s[0].to_u64() }
+    if out.len() == 6 { sum.to_u8() } else { 1 }
+}

@@ -1,0 +1,17 @@
+struct Nd { k: u64, t: str }
+struct Ty { nodes: Vec<Nd> }
+struct Sig { types: Ty, n: u64 }
+struct Deps { sigs: Vec<Sig> }
+fn Deps.sig_view(d: Deps, i: u64) -> view Sig from { d } { d.sigs[i] }
+struct Sc { priv deps: view Deps, priv root: view Ty, priv own: Option<view Sig> = .None }
+fn sg() -> Sig { Sig { types: Ty { nodes: [Nd { k: 42, t: "x" }] }, n: 1 } }
+fn at(sc: Sc, h: u64, i: u64) -> Option<view Nd> from { sc } {
+ match h {
+  0 => if i < sc.root.nodes.len() { .Some(sc.root.nodes[i]) } else { .None }
+  1 => if sc.own is .Some(sig) && i < sig.types.nodes.len() { .Some(sig.types.nodes[i]) } else { .None }
+  _ => { let sig = sc.deps.sig_view(0)
+   if i < sig.types.nodes.len() { .Some(sig.types.nodes[i]) } else { .None } }
+ }
+}
+pub fn main() -> u8 { let d = Deps { sigs: [sg()] }; let t = Ty { nodes: [Nd { k: 42, t: "y" }] }; let o = sg(); let sc = Sc { deps: d, root: t, own: .Some(o) }
+ match at(sc, 0, 0) { .Some(n) => n.k.to_u8(), .None => 1 } }

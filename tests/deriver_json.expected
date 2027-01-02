@@ -1,0 +1,514 @@
+## tools_row
+{"standard":"rg","blood":"bgrep","tier":"ready","installed":true,"shimmed":false,"fallbacks":3}
+## tools_doc
+{"version":"1.2","dir":"/tmp/bt\tdir\nline \"q\" \\back","log":"","tools":[{"standard":"rg","blood":"bgrep","tier":"ready","installed":true,"shimmed":false,"fallbacks":3}]}
+## tools_doc_pretty
+{
+  "version": "1.2",
+  "dir": "/tmp/bt\tdir\nline \"q\" \\back",
+  "log": "",
+  "tools": [
+    {
+      "standard": "rg",
+      "blood": "bgrep",
+      "tier": "ready",
+      "installed": true,
+      "shimmed": false,
+      "fallbacks": 3
+    }
+  ]
+}
+## tools_doc_empty_pretty
+{
+  "version": "",
+  "dir": "",
+  "log": "",
+  "tools": []
+}
+## tools_doc_read
+{"version":"1","dir":"dé\n","log":"l","tools":[{"standard":"rg","blood":"b","tier":"t","installed":true,"shimmed":false,"fallbacks":1},{"standard":"rg","blood":"b","tier":"t","installed":true,"shimmed":false,"fallbacks":1}]}
+## tools_back_read
+{"version":"","dir":"","log":"","tools":[]}
+{"version":"","dir":"","log":"","tools":[{"standard":"","blood":"","tier":"","installed":false,"shimmed":false,"fallbacks":0},{"standard":"","blood":"","tier":"","installed":false,"shimmed":false,"fallbacks":9}]}
+## tools_doc_bad
+expected a JSON value, found Token.End at byte 0
+expected StatusDoc, found Token.OpenList at byte 0
+field `version`: expected str, found Token.Missing at byte 0
+field `tools`: expected Vec, found Token.Missing at byte 0
+field `version`: expected str, found Token.Number at byte 11
+field `version`: expected a unique field, found Token.Str at byte 15
+field `standard`: expected str, found Token.Missing at byte 44
+expected a JSON value, found Token.End at byte 132
+expected the end of the input, found Token.Other at byte 47
+expected a key or `}`, found Token.Str at byte 14
+## tools_row_bad
+field `installed`: expected bool, found Token.Number at byte 52
+field `fallbacks`: expected u64, found Token.Number at byte 85
+field `fallbacks`: expected u64, found Token.Number at byte 85
+field `fallbacks`: expected u64, found Token.Number at byte 85
+field `fallbacks`: expected u64, found Token.Null at byte 85
+field `standard`: expected str, found Token.Str at byte 12
+## trial_read
+{"workload":"w","conns":1,"threads":2,"streams":3,"warmup":4,"requests":5,"completed":6,"errors":7,"elapsed_ns":1.5,"rps":2.5,"p50_us":3.5,"p95_us":4.5,"p99_us":5.5,"min_us":6.5,"max_us":7.5,"digest":"d","expected_digest":"e","outcome":"o","parity_ok":true,"error":null,"round":8,"client_rc":9,"requested_backend":"r","actual_backend":"a","server_alive":true,"fd_inspected":false,"backend_verified":true,"uring_fds":10,"epoll_fds":11,"peak_rss_mib":12.5}
+field `rps`: expected f64, found Token.Missing at byte 0
+{"workload":"w","conns":1,"threads":2,"streams":3,"warmup":4,"requests":5,"completed":6,"errors":7,"elapsed_ns":1.5,"rps":2.5,"p50_us":3.5,"p95_us":4.5,"p99_us":5.5,"min_us":6.5,"max_us":7.5,"digest":"d","expected_digest":"e","outcome":"o","parity_ok":true,"error":null,"round":8,"client_rc":9,"requested_backend":"r","actual_backend":"a","server_alive":true,"fd_inspected":false,"backend_verified":true,"uring_fds":10,"epoll_fds":11,"peak_rss_mib":12.5}
+field `parity_ok`: expected bool, found Token.Number at byte 252
+expected a JSON value, found Token.End at byte 453
+## wide_read
+{"f0":0,"f1":"t1","f2":true,"f3":3,"f4":4,"f5":"t5","f6":true,"f7":7,"f8":8,"f9":"t9","f10":true,"f11":11,"f12":12,"f13":"t13","f14":true,"f15":15,"f16":16,"f17":"t17","f18":true,"f19":19,"f20":20,"f21":"t21","f22":true,"f23":23,"f24":24,"f25":"t25","f26":true,"f27":27,"f28":28,"f29":"t29","f30":true,"f31":31,"f32":32,"f33":"t33","f34":true,"f35":35,"f36":36,"f37":"t37","f38":true,"f39":39,"f40":40,"f41":"t41","f42":true,"f43":43,"f44":44,"f45":"t45","f46":true,"f47":47,"f48":48,"f49":"t49","f50":true,"f51":51,"f52":52,"f53":"t53","f54":true,"f55":55,"f56":56,"f57":"t57","f58":true,"f59":59,"f60":60,"f61":"t61","f62":true,"f63":63,"f64":64,"f65":"t65","f66":true,"f67":67,"f68":68,"f69":"t69","f70":true,"f71":71,"f72":72,"f73":"t73","f74":true,"f75":75,"f76":76,"f77":"t77","f78":true,"f79":79,"f80":80,"f81":"t81","f82":true,"f83":83,"f84":84,"f85":"t85","f86":true,"f87":87,"f88":88,"f89":"t89","f90":true,"f91":91,"f92":92,"f93":"t93","f94":true,"f95":95,"f96":96,"f97":"t97","f98":true,"f99":99,"f100":100,"f101":"t101","f102":true,"f103":103,"f104":104,"f105":"t105","f106":true,"f107":107,"f108":108,"f109":"t109","f110":true,"f111":111,"f112":112,"f113":"t113","f114":true,"f115":115,"f116":116,"f117":"t117","f118":true,"f119":119,"f120":120,"f121":"t121","f122":true,"f123":123,"f124":124,"f125":"t125","f126":true,"f127":127}
+field `f100`: expected u64, found Token.Missing at byte 0
+{"f0":0,"f1":"t1","f2":true,"f3":null,"f4":4,"f5":"t5","f6":true,"f7":7,"f8":8,"f9":"t9","f10":true,"f11":11,"f12":12,"f13":"t13","f14":true,"f15":15,"f16":16,"f17":"t17","f18":true,"f19":19,"f20":20,"f21":"t21","f22":true,"f23":23,"f24":24,"f25":"t25","f26":true,"f27":27,"f28":28,"f29":"t29","f30":true,"f31":31,"f32":32,"f33":"t33","f34":true,"f35":35,"f36":36,"f37":"t37","f38":true,"f39":39,"f40":40,"f41":"t41","f42":true,"f43":43,"f44":44,"f45":"t45","f46":true,"f47":47,"f48":48,"f49":"t49","f50":true,"f51":51,"f52":52,"f53":"t53","f54":true,"f55":55,"f56":56,"f57":"t57","f58":true,"f59":59,"f60":60,"f61":"t61","f62":true,"f63":63,"f64":64,"f65":"t65","f66":true,"f67":67,"f68":68,"f69":"t69","f70":true,"f71":71,"f72":72,"f73":"t73","f74":true,"f75":75,"f76":76,"f77":"t77","f78":true,"f79":79,"f80":80,"f81":"t81","f82":true,"f83":83,"f84":84,"f85":"t85","f86":true,"f87":87,"f88":88,"f89":"t89","f90":true,"f91":91,"f92":92,"f93":"t93","f94":true,"f95":95,"f96":96,"f97":"t97","f98":true,"f99":99,"f100":100,"f101":"t101","f102":true,"f103":103,"f104":104,"f105":"t105","f106":true,"f107":107,"f108":108,"f109":"t109","f110":true,"f111":111,"f112":112,"f113":"t113","f114":true,"f115":115,"f116":116,"f117":"t117","f118":true,"f119":119,"f120":120,"f121":"t121","f122":true,"f123":123,"f124":124,"f125":"t125","f126":true,"f127":127}
+field `f127`: expected u64, found Token.Str at byte 1340
+## mixed_read
+{"f0":0,"f1":1,"f2":"t2","f3":3,"f4":4,"f5":5,"f6":"t6","f7":7,"f8":8,"f9":9,"f10":"t10","f11":11,"f12":12,"f13":13,"f14":"t14","f15":15,"f16":16,"f17":17,"f18":"t18","f19":19,"f20":20,"f21":21,"f22":"t22","f23":23,"f24":24,"f25":25,"f26":"t26","f27":27,"f28":28,"f29":29,"f30":"t30","f31":31,"f32":32,"f33":33,"f34":"t34","f35":35,"f36":36,"f37":37,"f38":"t38","f39":39,"f40":40,"f41":41,"f42":"t42","f43":43,"f44":44,"f45":45,"f46":"t46","f47":47,"f48":48,"f49":49,"f50":"t50","f51":51,"f52":52,"f53":53,"f54":"t54","f55":55,"f56":56,"f57":57,"f58":"t58","f59":59}
+{"f0":0,"f1":1,"f2":"t2","f3":7,"f4":4,"f5":5,"f6":"t6","f7":7,"f8":8,"f9":9,"f10":"t10","f11":11,"f12":12,"f13":13,"f14":"t14","f15":15,"f16":16,"f17":17,"f18":"t18","f19":19,"f20":20,"f21":21,"f22":"t22","f23":23,"f24":24,"f25":25,"f26":"t26","f27":27,"f28":28,"f29":29,"f30":"t30","f31":31,"f32":32,"f33":33,"f34":"t34","f35":35,"f36":36,"f37":37,"f38":"t38","f39":39,"f40":40,"f41":41,"f42":"t42","f43":43,"f44":44,"f45":45,"f46":"t46","f47":47,"f48":48,"f49":49,"f50":"t50","f51":51,"f52":52,"f53":53,"f54":"t54","f55":55,"f56":null,"f57":57,"f58":"t58","f59":59}
+field `f57`: expected u64, found Token.Missing at byte 0
+field `f30`: expected str, found Token.Number at byte 278
+{"f0":0,"f1":5,"f2":"t2","f3":3,"f4":4,"f5":5,"f6":"t6","f7":7,"f8":8,"f9":9,"f10":"t10","f11":11,"f12":12,"f13":13,"f14":"t14","f15":15,"f16":16,"f17":17,"f18":"t18","f19":19,"f20":20,"f21":21,"f22":"t22","f23":23,"f24":24,"f25":25,"f26":"t26","f27":27,"f28":28,"f29":29,"f30":"t30","f31":31,"f32":32,"f33":33,"f34":"t34","f35":35,"f36":36,"f37":37,"f38":"t38","f39":39,"f40":40,"f41":41,"f42":"t42","f43":43,"f44":44,"f45":45,"f46":"t46","f47":47,"f48":48,"f49":49,"f50":"t50","f51":51,"f52":52,"f53":53,"f54":"t54","f55":55,"f56":56,"f57":57,"f58":"t58","f59":59}
+field `f9`: expected a unique field, found Token.Str at byte 566
+## many_read
+"V0"
+"V58"
+{"V59":{"n":1,"s59":"x"}}
+{"V1":{"n":1,"s1":"x"}}
+field `n`: expected u64, found Token.Missing at byte 0
+field `s3`: expected str, found Token.Missing at byte 0
+## float_defaults
+{"a":0.0,"b":0.1,"c":-0.0025,"d":1000.5,"e":1.0,"f":0.1,"g":0.1,"h":123456789.12345679,"i":1.7976931348623157e+308,"j":-0.0}
+{"a":0.0,"b":2.0,"c":-0.0025,"d":1000.5,"e":1.0,"f":0.1,"g":0.5,"h":123456789.12345679,"i":1.7976931348623157e+308,"j":-0.0}
+## bench_baseline_default
+{"schema":"","results":[]}
+## bench_baseline_read
+{"schema":"bbench.v1","results":[{"index":0,"name":"a","is_baseline":false,"disqualified":false,"stats":{"median_s":0.5,"mean_s":0.0,"stddev_s":0.0,"iqr_s":0.0,"p95_s":0.0,"cv_pct":0.0,"runs":3},"samples_s":[1.0,0.0025]},{"index":0,"name":"","is_baseline":false,"disqualified":false,"stats":{"median_s":0.0,"mean_s":0.0,"stddev_s":0.0,"iqr_s":0.0,"p95_s":0.0,"cv_pct":0.0,"runs":0},"samples_s":[]}]}
+## bench_baseline_bad
+field `results`: expected a list, found Token.Open at byte 11
+field `stats`: expected BaselineStats, found Token.Null at byte 21
+field `samples_s`: expected f64, found Token.Str at byte 28
+field `index`: expected u64, found Token.Number at byte 21
+expected a JSON value, found Token.End at byte 13
+## bench_ingest_read
+{"name":"a","wall_ns":5,"round":null,"seq":null,"predecessor":null,"exit_code":-2147483648,"stdout_bytes":null,"digest":null,"peak_rss_bytes":null,"instructions":null,"cycles":null,"branch_misses":null,"hw_time_enabled":null,"hw_time_running":null,"bytes":null,"coded_bytes":null}
+{"name":"","wall_ns":null,"round":null,"seq":null,"predecessor":null,"exit_code":null,"stdout_bytes":null,"digest":null,"peak_rss_bytes":null,"instructions":null,"cycles":null,"branch_misses":null,"hw_time_enabled":null,"hw_time_running":null,"bytes":null,"coded_bytes":null}
+## bench_ingest_bad
+field `exit_code`: expected i32, found Token.Number at byte 13
+field `wall_ns`: expected u64, found Token.Str at byte 11
+field `name`: expected str, found Token.Null at byte 8
+field `wall_ns`: expected a unique field, found Token.Str at byte 13
+## bench_stats
+{"runs":3,"median_s":0.25,"mad_s":0.0,"ci95_low_s":0.1,"ci95_high_s":1.5,"mean_s":0.3333333333333333,"stddev_s":1e-9,"min_s":0.1,"max_s":2.0,"iqr_s":0.5,"p25_s":0.125,"p75_s":0.625,"p95_s":1.75,"cv_pct":12.5,"outliers_low":0,"outliers_high":1}
+## bench_welch_pretty
+{
+  "t_stat": -2.5,
+  "df": 17.25,
+  "p_value": 1e-7,
+  "significant": true,
+  "n_a": 10,
+  "n_b": 11
+}
+## bench_sample
+{"round":1,"seq":0,"wall_ns":18446744073709551615,"peak_rss_bytes":4096,"user_ns":7,"sys_ns":0,"minor_faults":12,"major_faults":null,"voluntary_csw":0,"involuntary_csw":null,"exit_code":-9,"predecessor":null,"hw":null,"hw_mux_status":"unavailable"}
+## bench_sample_read
+{"round":1,"seq":2,"wall_ns":3,"peak_rss_bytes":4,"user_ns":5,"sys_ns":6,"minor_faults":null,"major_faults":null,"voluntary_csw":null,"involuntary_csw":null,"exit_code":-7,"predecessor":null,"hw":null,"hw_mux_status":"unavailable"}
+{"round":1,"seq":2,"wall_ns":3,"peak_rss_bytes":4,"user_ns":5,"sys_ns":6,"minor_faults":2,"major_faults":null,"voluntary_csw":null,"involuntary_csw":null,"exit_code":-7,"predecessor":1,"hw":null,"hw_mux_status":"scaled","page_faults":8}
+## bench_sample_bad
+field `hw_mux_status`: expected hw mux status, found Token.Str at byte 104
+field `hw_mux_status`: expected str, found Token.Null at byte 104
+field `seq`: expected u64, found Token.Missing at byte 0
+expected a JSON value, found Token.End at byte 87
+## bench_binary_pretty
+{
+  "path": "/b",
+  "format": "elf",
+  "arch": "x",
+  "file_bytes": 9,
+  "stripped_bytes": 8,
+  "text_bytes": 7,
+  "debug_bytes": 0,
+  "is_stripped": false,
+  "linkage": "static",
+  "needed_libs": [
+    "libc.so.6",
+    "libm.so.6"
+  ],
+  "zmm_insns": 0,
+  "dep_isa_findings": []
+}
+## bench_compare
+{"baseline":"b.json","fail_on_regression_pct":5.0,"regressions":1,"failed":true,"rows":[{"index":0,"name":"x","status":"missing baseline","baseline_median_s":0.0,"current_median_s":1.5,"ratio":1.0,"ci_lo":0.5,"ci_hi":2.0,"significant":false,"delta_pct":-3.25,"direction":"mixed","regression":true,"verdict":"mixed / inconclusive"}]}
+## bench_command
+{"index":1,"name":"a","command":"a --b","is_baseline":false,"disqualified":false,"parity":{"checked":true,"status":"ok","matches_baseline":true,"exit_code":0,"stdout_bytes":5,"stdout_blake3":"ab","sorted":false,"reason":""},"binary":null,"stats":{"runs":3,"median_s":0.25,"mad_s":0.0,"ci95_low_s":0.1,"ci95_high_s":1.5,"mean_s":0.3333333333333333,"stddev_s":1e-9,"min_s":0.1,"max_s":2.0,"iqr_s":0.5,"p25_s":0.125,"p75_s":0.625,"p95_s":1.75,"cv_pct":12.5,"outliers_low":0,"outliers_high":1},"resources":{"peak_rss_median_bytes":1,"peak_rss_kib":1.5,"peak_rss_mib":0.5,"peak_rss_min_bytes":1,"peak_rss_max_bytes":2,"max_rss_kb":2.0,"user_median_ms":0.1,"sys_median_ms":0.2,"minor_faults_median":4,"major_faults_median":null,"voluntary_csw_median":null,"involuntary_csw_median":null,"peak_rss_floor_bytes":null,"rss_probe_samples":0,"rss_method":"none"},"hw":null,"speedup":{"Inconclusive":{"ratio":1.01,"ci_lo":0.9,"ci_hi":1.1,"reason":"OverlappingCi"}},"welch":{"t_stat":-2.5,"df":17.25,"p_value":1e-7,"significant":true,"n_a":10,"n_b":11},"warnings":["w"],"samples":[{"round":1,"seq":0,"wall_ns":18446744073709551615,"peak_rss_bytes":4096,"user_ns":7,"sys_ns":0,"minor_faults":12,"major_faults":null,"voluntary_csw":0,"involuntary_csw":null,"exit_code":-9,"predecessor":null,"hw":null,"hw_mux_status":"unavailable"}],"bytes":1024,"samples_s":[0.25,0.5]}
+## bench_suite_pretty
+{
+  "schema": "bbench.v1",
+  "version": "0",
+  "host": {
+    "os": "linux",
+    "kernel": "7",
+    "arch": "x86_64",
+    "cpu": "c",
+    "cores": 8,
+    "load_1m": null,
+    "smt_active": true,
+    "runner_policy_version": "2026-12-20"
+  },
+  "config": {
+    "warmup": 1,
+    "runs": 2,
+    "order": "abba",
+    "seed": null,
+    "shell": "none",
+    "verify": true,
+    "verify_sort": false,
+    "ignore_failure": false,
+    "cwd": "/",
+    "stdin_file": null,
+    "hw": false,
+    "max_load": null,
+    "locked": false,
+    "tier": "unchecked"
+  },
+  "parity_checked": true,
+  "parity_ok": true,
+  "results": [
+    {
+      "index": 1,
+      "name": "a",
+      "command": "a --b",
+      "is_baseline": false,
+      "disqualified": false,
+      "parity": {
+        "checked": true,
+        "status": "ok",
+        "matches_baseline": true,
+        "exit_code": 0,
+        "stdout_bytes": 5,
+        "stdout_blake3": "ab",
+        "sorted": false,
+        "reason": ""
+      },
+      "binary": null,
+      "stats": {
+        "runs": 3,
+        "median_s": 0.25,
+        "mad_s": 0.0,
+        "ci95_low_s": 0.1,
+        "ci95_high_s": 1.5,
+        "mean_s": 0.3333333333333333,
+        "stddev_s": 1e-9,
+        "min_s": 0.1,
+        "max_s": 2.0,
+        "iqr_s": 0.5,
+        "p25_s": 0.125,
+        "p75_s": 0.625,
+        "p95_s": 1.75,
+        "cv_pct": 12.5,
+        "outliers_low": 0,
+        "outliers_high": 1
+      },
+      "resources": {
+        "peak_rss_median_bytes": 1,
+        "peak_rss_kib": 1.5,
+        "peak_rss_mib": 0.5,
+        "peak_rss_min_bytes": 1,
+        "peak_rss_max_bytes": 2,
+        "max_rss_kb": 2.0,
+        "user_median_ms": 0.1,
+        "sys_median_ms": 0.2,
+        "minor_faults_median": 4,
+        "major_faults_median": null,
+        "voluntary_csw_median": null,
+        "involuntary_csw_median": null,
+        "peak_rss_floor_bytes": null,
+        "rss_probe_samples": 0,
+        "rss_method": "none"
+      },
+      "hw": null,
+      "speedup": {
+        "Inconclusive": {
+          "ratio": 1.01,
+          "ci_lo": 0.9,
+          "ci_hi": 1.1,
+          "reason": "OverlappingCi"
+        }
+      },
+      "welch": {
+        "t_stat": -2.5,
+        "df": 17.25,
+        "p_value": 1e-7,
+        "significant": true,
+        "n_a": 10,
+        "n_b": 11
+      },
+      "warnings": [
+        "w"
+      ],
+      "samples": [
+        {
+          "round": 1,
+          "seq": 0,
+          "wall_ns": 18446744073709551615,
+          "peak_rss_bytes": 4096,
+          "user_ns": 7,
+          "sys_ns": 0,
+          "minor_faults": 12,
+          "major_faults": null,
+          "voluntary_csw": 0,
+          "involuntary_csw": null,
+          "exit_code": -9,
+          "predecessor": null,
+          "hw": null,
+          "hw_mux_status": "unavailable"
+        }
+      ],
+      "bytes": 1024,
+      "samples_s": [
+        0.25,
+        0.5
+      ]
+    }
+  ],
+  "comparison": {
+    "baseline": "b.json",
+    "fail_on_regression_pct": 5.0,
+    "regressions": 1,
+    "failed": true,
+    "rows": [
+      {
+        "index": 0,
+        "name": "x",
+        "status": "missing baseline",
+        "baseline_median_s": 0.0,
+        "current_median_s": 1.5,
+        "ratio": 1.0,
+        "ci_lo": 0.5,
+        "ci_hi": 2.0,
+        "significant": false,
+        "delta_pct": -3.25,
+        "direction": "mixed",
+        "regression": true,
+        "verdict": "mixed / inconclusive"
+      }
+    ]
+  },
+  "caveats": [
+    "c"
+  ],
+  "hw_mux_status": "unavailable",
+  "publication_tier": "exploratory",
+  "tier_reasons": [],
+  "notes": []
+}
+## bdev_enums
+{"blood":"b","mode":"WithScrub","passed":1,"failed":0,"total_ms":2,"stages":[{"target":"t","stage":"s","ok":true,"exit_code":255,"elapsed_ms":1,"summary":""}]}
+## bdev_enum_read
+"Passed"
+"NotRun"
+expected SmokeStatus, found Token.Str at byte 0
+expected SmokeStatus, found Token.Number at byte 0
+"Failed"
+expected SmokeStatus, found Token.Number at byte 10
+expected SmokeStatus, found Token.Null at byte 0
+## snap_deny_unknown
+{"schema_version":1,"id":"i","compiler":{"version":"v","hash":"h"},"packages":{"b":"1","a":[2,null]}}
+field `extra`: expected a known field, found Token.Str at byte 29
+field `more`: expected a known field, found Token.Str at byte 66
+field `hash`: expected str, found Token.Missing at byte 40
+## proto_lock
+{"version":1,"digest":"d","files":[{"path":"a.proto","package":"p","syntax":"proto3","imports":["b.proto"],"public_imports":[],"enums":[{"full_name":"p.E","name":"E","allow_alias":false,"values":[{"name":"NEG","number":-1,"deprecated":false}],"reserved_ranges":[{"start":-5,"end":9}],"reserved_names":[],"deprecated":false}],"messages":[{"full_name":"p.M","name":"M","fields":[{"name":"f","number":1,"type_name":"string","label":"map","map_key":"k","json_name":"f","packed":false,"deprecated":false}],"reserved_ranges":[],"reserved_names":["old"],"deprecated":true}],"services":[{"full_name":"p.S","name":"S","methods":[{"name":"G","input":"I","output":"O","client_streaming":false,"server_streaming":true,"deprecated":false}],"deprecated":false}]}]}
+## proto_lock_pretty
+{
+  "version": 1,
+  "digest": "d",
+  "files": [
+    {
+      "path": "a.proto",
+      "package": "p",
+      "syntax": "proto3",
+      "imports": [
+        "b.proto"
+      ],
+      "public_imports": [],
+      "enums": [
+        {
+          "full_name": "p.E",
+          "name": "E",
+          "allow_alias": false,
+          "values": [
+            {
+              "name": "NEG",
+              "number": -1,
+              "deprecated": false
+            }
+          ],
+          "reserved_ranges": [
+            {
+              "start": -5,
+              "end": 9
+            }
+          ],
+          "reserved_names": [],
+          "deprecated": false
+        }
+      ],
+      "messages": [
+        {
+          "full_name": "p.M",
+          "name": "M",
+          "fields": [
+            {
+              "name": "f",
+              "number": 1,
+              "type_name": "string",
+              "label": "map",
+              "map_key": "k",
+              "json_name": "f",
+              "packed": false,
+              "deprecated": false
+            }
+          ],
+          "reserved_ranges": [],
+          "reserved_names": [
+            "old"
+          ],
+          "deprecated": true
+        }
+      ],
+      "services": [
+        {
+          "full_name": "p.S",
+          "name": "S",
+          "methods": [
+            {
+              "name": "G",
+              "input": "I",
+              "output": "O",
+              "client_streaming": false,
+              "server_streaming": true,
+              "deprecated": false
+            }
+          ],
+          "deprecated": false
+        }
+      ]
+    }
+  ]
+}
+## proto_lock_bad
+{"start":-9223372036854775808,"end":9223372036854775807}
+field `start`: expected i64, found Token.Number at byte 9
+field `end`: expected i64, found Token.Missing at byte 0
+field `end`: expected i64, found Token.True at byte 17
+## http_problem
+{"type":"k","status":404}
+## http_flatten
+{"title":"t","item_id":7}
+## http_flatten_read
+{"type":"k","status":65535,"detail":"d","item_id":1}
+field `item_id`: expected u64, found Token.Missing at byte 0
+field `status`: expected u16, found Token.Number at byte 22
+{"item_id":1}
+## mcp_camel_case
+{"uri":"u","name":"n","mimeType":"text/plain","size":3}
+## mcp_camel_read
+{"readOnlyHint":true}
+field `readOnlyHint`: expected bool, found Token.Number at byte 16
+{}
+## mcp_prompt
+{"name":"p","arguments":[{"name":"a","required":false}]}
+## audio_f32
+{"bars":2,"sub_spread_db":0.1,"bar_env_corr":null,"sharp_transients":1}
+## audio_raw
+{"bars":2,"sub_spread_db":1.50,"bar_env_corr":null,"sharp_transients":1}
+## audio_raw_read
+{"bars":1,"sub_spread_db":[1, 2],"bar_env_corr":{"a":1},"sharp_transients":0}
+field `sub_spread_db`: expected a JSON value, found Token.Comma at byte 26
+## object_snake_enum
+"local"
+"air_mail"
+expected ObjectRoute, found Token.Str at byte 0
+## object_patch
+{"label":"a","weight":5,"route":null,"codes":[]}
+{"label":"a","weight":5,"route":"air_mail","delta":null,"codes":[]}
+{"label":"a","weight":0,"route":null,"delta":-5,"codes":["x"]}
+field `weight`: expected u8, found Token.Number at byte 22
+field `delta`: expected i16, found Token.Number at byte 21
+field `no`: expected a known field, found Token.Str at byte 13
+field `route`: expected ObjectRoute, found Token.Str at byte 21
+## object_flatten
+{"id":1,"city":"x"}
+{"id":1,"city":"x","note":null}
+{"id":1,"city":"x","note":"n"}
+field `city`: expected str, found Token.Missing at byte 0
+field `city`: expected a unique field, found Token.Str at byte 19
+## object_tagged
+{"kind":"park"}
+{"kind":"move_by","x":-128,"y":1}
+{"kind":"move_by","x":2,"y":1}
+field `kind`: expected ObjectMove, found Token.Str at byte 8
+field `kind`: expected str, found Token.Missing at byte 0
+field `x`: expected a known field, found Token.Str at byte 15
+field `y`: expected i8, found Token.Missing at byte 0
+## object_variants
+"Ready"
+{"Arrived":{"id":3}}
+{"Flag":{"0":true,"1":4}}
+expected ObjectEvent, found Token.OpenList at byte 8
+field `x`: expected a known field, found Token.Str at byte 19
+expected `}`, found Token.Comma at byte 19
+field `id`: expected u8, found Token.Missing at byte 0
+## core_digest
+1 127 128 1 255 255 255 255 255 255 255 255 255 1 
+true
+## core_fence
+1 127 128 1 255 255 255 255 255 255 255 255 255 1 1 127 128 1 255 255 255 255 255 255 255 255 255 1 128 128 1 1 127 128 1 255 255 255 255 255 255 255 255 255 1 
+true
+## core_events
+3 0 1 2 1 0 172 2 1 127 128 1 255 255 255 255 255 255 255 255 255 1 1 127 128 1 255 255 255 255 255 255 255 255 255 1 2 5 6 
+true
+## core_input_key
+4 1 127 128 1 255 255 255 255 255 255 255 255 255 1 7 1 1 127 128 1 255 255 255 255 255 255 255 255 255 1 
+true
+## core_read
+1 0 1 2 13 0 24 1 1 127 128 1 255 255 255 255 255 255 255 255 255 1 
+true
+## core_output
+19 3 3 0 128 255 
+true
+## core_snapshot
+1 127 128 1 255 255 255 255 255 255 255 255 255 1 1 127 128 1 255 255 255 255 255 255 255 255 255 1 1 127 128 1 255 255 255 255 255 255 255 255 255 1 1 127 128 1 255 255 255 255 255 255 255 255 255 1 2 1 127 128 1 255 255 255 255 255 255 255 255 255 1 1 127 128 1 255 255 255 255 255 255 255 255 255 1 
+true
+## core_edits
+3 0 0 172 2 1 112 0 1 108 2 1 255 2 0 1 2 1 0 3 3 4 4 3 97 47 98 1 2 1 0 
+true
+## core_def_id_bad
+1 2 
+128 1 2 
+malformed at 1
+malformed at 0
+malformed at 2
+malformed at 1
+malformed at 0
+255 255 255 255 255 255 255 255 255 1 0 
+malformed at 0
+malformed at 0
+## core_enum_bad
+0 1 2 0 0 
+malformed at 0
+malformed at 3
+malformed at 4
+0 1 2 7 1 1 2 3 4 
+malformed at 8
+malformed at 5
+## core_list_bad
+2 7 8 1 1 9 
+malformed at 2
+0 0 
+malformed at 3
+malformed at 10
+malformed at 3
+## core_path_bad
+3 97 47 98 0 1 0 
+malformed at 0
+malformed at 1
+malformed at 2
+malformed at 3

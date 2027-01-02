@@ -1,0 +1,25 @@
+// The counters asked for by the program itself, in a generic function and in a closure.
+fn grown<T>(move item: T) -> u64 {
+    let was = std.perf.heap_allocs()
+    let list: Vec<T> = Vec.new()
+    list.push(item)
+    let now = std.perf.heap_allocs()
+    if list.len() != 1 { return 0 }
+    now - was
+}
+fn twice(read: || -> u64) -> u64 {
+    let was = read()
+    let list: Vec<u64> = Vec.new()
+    for i in 0u64..100u64 { list.push(i) }
+    if list.len() == 100 { read() - was } else { 0 }
+}
+pub fn main() -> u8 {
+    if grown(7u64) == 0 || grown("text") == 0 { return 1 }
+    if twice(|| std.perf.heap_bytes()) < 800 { return 2 }
+    let list: Vec<u64> = Vec.new()
+    for i in 0u64..100u64 { list.push(i) }
+    let copies = std.perf.buffer_copies()
+    let other = list.clone()
+    if other[99] != 99 || std.perf.buffer_copies() <= copies { return 3 }
+    42
+}

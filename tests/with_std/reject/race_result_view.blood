@@ -1,0 +1,9 @@
+struct A { n: u64, s: [u8] }
+fn step() -> u64 needs { std.tasks.Tasks } {
+    let r: A = scope { race_ok { { let d: Vec<u8> = [1u8]; A { n: 42u64, s: d.view_of() } }, { let d: Vec<u8> = [2u8]; A { n: 42u64, s: d.view_of() } } } }
+    r.n
+}
+fn main() -> u8 {
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step() }
+    n.to_u8()
+}

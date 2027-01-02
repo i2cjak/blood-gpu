@@ -212,6 +212,15 @@ D __noinline__ void Lower::separate(int ty,int x){
  int raw=types.kind(ty)==BufOf,elem=raw?types.a(ty):vecElement(*this,ty);
  if(elem){if(!cloneVec(*this,elem,x,raw,false))fail(5,x);}
  else if(record(ty)){if(!clonable(*this,ty)&&clonableKind(*this,ty)>=2)cloneDeep(*this,ty,x,0);else duplicate(ty);}}
+// A field or item of type ty was read. kept: from a constant, which keeps its value, so a new owner (own)
+// gets lists of its own, also inside an Option or enum, where separate() leaves them shared.
+D __noinline__ void Lower::partCopy(int ty,int x){
+ if(clonableKind(*this,ty)<2)owned(ty,1);
+ else{if(record(ty))separate(ty,x);else cloneDeep(*this,ty,x,0);lent=~h->no;}}
+D void Lower::part(bool kept,int ty,int x,int own){
+ if(!kept)owned(ty,own);
+ else if(own)partCopy(ty,x);
+ else lent=h->no;}
 // Whether separate() can keep its word for ty. A type that is Copy needs no question.
 D __noinline__ bool Lower::separable(int ty){
  return param(ty)||!record(ty)||vecElement(*this,ty)||clonable(*this,ty)||clonableKind(*this,ty)>=2;}
@@ -228,13 +237,14 @@ D __noinline__ bool cloned(Lower&l,int ty,int x){
  l.emit(Invoke,decl,1);return true;}
  cloneDeep(l,ty,x,0);return !l.r->error;}
 
-// True for a linear type, also as a part of a tuple, Result, Option or array. The linear() of the
+// True for a linear type, also as a part of a struct, enum, tuple, Result, Option or array. The linear() of the
 // ownership pass knows each of these, so it checks every value that this lets pass.
 D __noinline__ bool linearPart(Lower&l,int ty){
  int todo[16],n=0;todo[n++]=ty;
  while(n){
  int q=todo[--n],k=l.types.kind(q);
  if(l.linear(q))return true;
+ if(int decl=l.nominal(q);decl>=0&&l.d[decl].facts&HasLinear)return true; // in a field or a payload
  if(k==TupleOf){for(int z=l.types.a(q);z>0;z=l.types.b(z)){if(n==16)return false;todo[n++]=l.types.a(z);}}
  else if(k==ResultOf){if(n>14)return false;todo[n++]=l.types.a(q);todo[n++]=l.types.b(q);}
  else if(k==OptionOf||k==ArrayOf)todo[n++]=l.types.a(q);}
@@ -243,8 +253,10 @@ D __noinline__ bool linearPart(Lower&l,int ty){
 // Only the taken arm executes this code. Never call a user-defined
 // clone method for an implicit copy.
 D __noinline__ void Lower::cloneArm(int ty,int x){
- if(r->error||!record(ty))return;
+ if(r->error)return;
  int ck=clonableKind(*this,ty);
+ // An Option, Result or enum is copied for the list inside it. One that holds no list is never written in place.
+ if(!record(ty)&&(ck<2||types.kind(ty)==BufOf))return;
  if(ck==1)return;
  int decl=nominal(ty);
  // A linear arm moves its value: the ownership pass checks that every path consumes it exactly once,

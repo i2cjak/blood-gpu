@@ -1,0 +1,5 @@
+enum S {
+    @S
+    A
+}
+pub fn main() -> u8 { 42 }

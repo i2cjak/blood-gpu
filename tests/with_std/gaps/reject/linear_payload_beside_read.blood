@@ -1,0 +1,8 @@
+// GAP: a linear record of the payload is taken apart beside an arm that names an owned part but only reads it. Blood: linear_not_consumed
+linear struct Held { n: u8 }
+fn mk() -> Held { Held { n: 42 } }
+fn end(move h: Held) -> u8 { let Held { n } = h; n }
+enum In { A(Held), B(Vec<u8>), C }
+fn o() -> In { .A(mk()) }
+pub fn main() -> u8 { match move o() { .A(Held { n }) => n, .B(v) => v[0], .C => 1 } }
+

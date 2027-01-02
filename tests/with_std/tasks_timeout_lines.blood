@@ -1,0 +1,14 @@
+// The brace and the parenthesis of with_timeout may stand on the next line. Its value takes what follows a value.
+struct Box { n: u8 }
+fn box(n: u8) -> Box { Box { n } }
+pub fn main() -> u8 {
+    provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } {
+        let a: u8 = try { with_timeout(std.time.seconds(1))
+            { 5u8 } } catch { std.tasks.Timeout { .. } => 0u8 }
+        let b: u8 = try { with_timeout
+            (std.time.seconds(1)) { 6u8 } } catch { std.tasks.Timeout { .. } => 0u8 }
+        let c: u8 = try { with_timeout(std.time.seconds(1)) { box(7) }.n } catch { std.tasks.Timeout { .. } => 0u8 }
+        let d: u8 = try { 1 + with_timeout(std.time.seconds(1)) { with_timeout(std.time.seconds(1)) { 8u8 } } } catch { std.tasks.Timeout { .. } => 0u8 }
+        a + b + c + d
+    }
+}

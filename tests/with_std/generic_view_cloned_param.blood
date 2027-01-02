@@ -1,0 +1,4 @@
+fn find(v: Vec<str>, i: u64) -> Option<str> {
+    v.get_view(i).cloned()
+}
+pub fn main() -> u8 { match find(["a value of more than twenty-three bytes"], 0) { .Some(s) => if s.len() == 39 { 42 } else { 1 }, .None => 2 } }

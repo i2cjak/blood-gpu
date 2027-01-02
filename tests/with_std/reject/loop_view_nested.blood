@@ -1,0 +1,10 @@
+struct C { v: Vec<str>, n: u64 }
+fn C.get(c: C, i: u64) -> Option<view str> { if i < c.v.len() { .Some(c.v.view_of()[i]) } else { .None } }
+fn C.all(c: C) -> [str] { c.v.view_of() }
+fn C.put(mut c: C, move s: str) { c.v.push(s) }
+fn main() -> u8 { let c = C { v: ["a", "b"], n: 0 }
+ let t: u64 = 0
+ for i in 0..2 { let a = c.all()
+ for j in 0..2 { t += a.len
+ if j != 9 { c.put("c") } } }
+ t.to_u8() }

@@ -1,0 +1,12 @@
+// GAP: a view of a local of a block is the value of that block; Blood reports view_escapes
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: Vec<T> }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a text that is long enough for the heap", n: n } }
+pub fn main() -> u8 {
+    let y = { let xs: Box<O> = Box.new(o(40)); xs.view() }
+    (y.n + 2).to_u8()
+}

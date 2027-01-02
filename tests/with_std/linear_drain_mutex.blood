@@ -1,0 +1,11 @@
+fn drain<T: std.Portable>(move all: Vec<std.sync.Mutex<T>>) {
+    all.drain_with { move p =>
+        let _ = std.sync.Mutex.into_inner(move p)
+    }
+}
+pub fn main() -> u8 {
+    let v: Vec<std.sync.Mutex<u64>> = Vec.new()
+    v.push(std.sync.Mutex.new<u64>(7))
+    drain<u64>(move v)
+    42
+}

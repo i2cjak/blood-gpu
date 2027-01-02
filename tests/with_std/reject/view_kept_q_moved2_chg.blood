@@ -1,0 +1,12 @@
+struct R { a: Vec<u64>, n: u64 }
+struct Q { a: Vec<u64>, n: u64 }
+struct H { x: view R, n: u64 }
+fn see(r: R) -> view R { r }
+fn seq(r: Q) -> view Q { r }
+fn mk() -> R { R { a: [1u64], n: 42u64 } }
+fn mq() -> Q { Q { a: [1u64], n: 42u64 } }
+fn put2<T>(move r: T, mut v: Vec<T>) { v.push(move r) }
+fn cnt(move r: view Q, mut v: Vec<view R>) -> u64 { r.n }
+fn num(move n: u64, mut v: Vec<view R>) -> u64 { n }
+fn bad(move v: Vec<view R>) -> u64 { let x = mk(); put2<view R>(see(x), mut v); x.n = 1u64; v[1].n }
+pub fn main() -> u8 { let b = mk(); let v: Vec<view R> = [see(b)]; bad(move v).to_u8() }

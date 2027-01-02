@@ -1,0 +1,5 @@
+fn cp<T: std.Clone>(t: T) -> T { t.clone() }
+fn main() -> u8 { let ks: Vec<str> = ["a", "*"]
+ let out: Vec<str> = []
+ for k in ks { out.push(cp(k)) }
+ out.len().to_u8() + 40 }

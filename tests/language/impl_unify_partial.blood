@@ -1,0 +1,26 @@
+trait Tag { fn mark(a: Self) -> u64; }
+impl<T> Tag for (u8, T) { fn mark(_a: Self) -> u64 { 1u64 } }
+impl<T> Tag for (u64, T) { fn mark(_a: Self) -> u64 { 2u64 } }
+impl<T> Tag for Option<(u8, T)> { fn mark(_a: Self) -> u64 { 3u64 } }
+impl<T> Tag for Option<(u64, T)> { fn mark(_a: Self) -> u64 { 4u64 } }
+impl Tag for Option<Option<u8>> { fn mark(_a: Self) -> u64 { 5u64 } }
+impl Tag for Option<Option<u64>> { fn mark(_a: Self) -> u64 { 6u64 } }
+impl Tag for [u8] { fn mark(_a: Self) -> u64 { 7u64 } }
+impl Tag for [u64] { fn mark(_a: Self) -> u64 { 8u64 } }
+
+trait Pair { fn score(a: Self) -> u64; }
+impl<T> Pair for (T, T) { fn score(_a: Self) -> u64 { 10u64 } }
+impl Pair for (u8, u64) { fn score(_a: Self) -> u64 { 20u64 } }
+impl<U> Pair for (U, Option<U>) { fn score(_a: Self) -> u64 { 30u64 } }
+
+fn via_bound<X: Tag>(x: X) -> u64 { x.mark() }
+fn call_slices(a: [u8], b: [u64]) -> u64 { a.mark() + b.mark() }
+
+pub fn main() -> u8 {
+    let a = (1u8, 2u8).mark() + (1u64, 2u8).mark();
+    let b = Option.Some((1u8, 2u8)).mark() + Option.Some((1u64, 2u8)).mark();
+    let c = via_bound(Option.Some(Option.Some(1u8))) + via_bound(Option.Some(Option.Some(1u64)));
+    let d = call_slices([1u8], [1u64]);
+    let e = (1u8, 2u8).score() + (1u8, 2u64).score() + (1u8, Option.Some(2u8)).score();
+    (a + b + c + d + e).to_u8()
+}

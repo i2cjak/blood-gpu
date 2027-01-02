@@ -1,0 +1,36 @@
+// The type of a named function settles the open types of the parameter that takes it.
+service S { fn s() -> u64 }
+layer Two: S { fn s() -> u64 { 2 } }
+struct Pair { a: u64, b: str }
+fn plain(x: u64) -> u64 { x + 21 }
+fn twice(x: u64) -> u64 needs { S } { x * S.s() }
+fn text(x: u64) -> str { "${x}" }
+fn pair(x: u64) -> Pair { Pair { a: x, b: "p" } }
+fn grow(mut p: Pair) -> u64 { p.a = p.a + 1
+    p.a }
+fn checked(x: u64) -> u64 fails { NotFound } {
+    if x == 0 { fail NotFound {} }
+    x
+}
+fn checked_twice(x: u64) -> u64 needs { S } fails { NotFound } { checked(x)? * S.s() }
+fn result<T>(f: |u64| -> T) -> T { f(21) }
+fn apply<T, U>(x: T, f: |T| -> U) -> U { f(x) }
+fn change<T, U>(mut x: T, f: |mut T| -> U) -> U { f(mut x) }
+fn bare<T>(f: fn(u64) -> T) -> T { f(21) }
+fn risky<T>(f: |u64| -> T fails E, x: u64) -> T fails E { f(x)? }
+fn first<T>(f: |T| -> u64) -> u64 { 42 }
+pub fn main() -> u8 {
+    provide { Two } {
+        if result(plain) != 42 || result(twice) != 42 || result(text) != "21" { return 1 }
+        if result(pair).b != "p" || apply(21u64, pair).a != 21 { return 2 }
+        if apply(21u64, twice) != 42 || apply(21u64, text) != "21" { return 3 }
+        let p = Pair { a: 41, b: "" }
+        if change(mut p, grow) != 42 || p.a != 42 { return 4 }
+        if bare(plain) != 42 || bare(text) != "21" || first(plain) != 42 { return 5 }
+        let good = try { risky(checked, 7)? } catch { _ => 0 }
+        let bad = try { risky(checked_twice, 0)? } catch { _ => 1 }
+        let both = try { risky(checked_twice, 4)? } catch { _ => 0 }
+        if good != 7 || bad != 1 || both != 8 { return 6 }
+        42
+    }
+}

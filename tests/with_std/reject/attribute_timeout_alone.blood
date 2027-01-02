@@ -1,0 +1,3 @@
+@timeout
+test "a" { }
+pub fn main() -> u8 { 42 }

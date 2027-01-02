@@ -1,0 +1,6 @@
+struct Lab { }
+service S {
+    @Lab(: 5)
+    fn a() -> u64
+}
+pub fn main() -> u8 { 42 }

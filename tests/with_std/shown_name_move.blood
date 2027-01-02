@@ -1,0 +1,10 @@
+// A record that shows a name taken out of an Option may be changed: that changes nothing in the Option.
+struct Obj { raw: Vec<u8> }
+struct Cur { src: [u8], at: u64 }
+struct Filter { extra: Option<Obj>, n: u64 }
+fn Obj.bytes(o: Obj) -> [u8] from { o } { o.raw }
+fn Cur.new(src: [u8]) -> Cur { Cur { src: src, at: 0u64 } }
+fn Cur.next(mut c: Cur) -> Option<u8> { if c.at >= c.src.len { return .None }; c.at += 1; .Some(c.src[c.at - 1]) }
+fn mk() -> Filter { Filter { extra: .Some(Obj { raw: [40u8, 2u8] }), n: 42u64 } }
+fn g(move f: Filter) -> u8 { let .Some(x) = f.extra else { return 1u8 }; let c = Cur.new(x.bytes()); let s = 0u8; loop { let .Some(b) = c.next() else { break }; s += b }; s }
+fn main() -> u8 { g(mk()) }

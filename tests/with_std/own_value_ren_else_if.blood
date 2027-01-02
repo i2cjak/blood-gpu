@@ -1,0 +1,19 @@
+struct V { s: [u64], v: Vec<u64> }
+struct W { s: [u64], x: V }
+fn mv(x: [u64]) -> V from { x } { V { s: x, v: [7, 8] } }
+fn show(x: V) -> view V from { x } { x }
+fn find(x: Vec<V>) -> Option<view V> from { x } { if x.len() == 0 { .None } else { .Some(x[0]) } }
+fn same<T>(move x: T) -> T { x }
+fn pick<T>(x: Vec<T>) -> view T from { x } { x[0] }
+struct H { s: [u64], n: u64 }
+struct N2 { h: H, n: u64 }
+fn mk(x: [u64]) -> H from { x } { H { s: x, n: 0u64 } }
+fn f(b: Vec<u64>, k: u64) -> H from { b } {
+ let a: Vec<u64> = [1]
+ let h = mk(a)
+ if k == 1 { h = mk(b) } else if k == 2 { h = mk(b) } else { h = mk(b) }
+ h }
+pub fn main() -> u8 {
+ let c: Vec<u64> = [40, 2]
+ if f(c, 1).s.len() == 2 { 42 } else { 1 }
+}

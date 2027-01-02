@@ -1,0 +1,69 @@
+trait Score {
+    fn score(x: Self) -> u64
+}
+
+impl Score for [u64; 2] {
+    fn score(x: [u64; 2]) -> u64 { x[0u64] + x[1u64] }
+}
+
+impl Score for [u64; 4] {
+    fn score(x: [u64; 4]) -> u64 { x[0u64] + x[1u64] + x[2u64] + x[3u64] }
+}
+
+impl<A: Score, B: Score> Score for (A, B) {
+    fn score(x: (A, B)) -> u64 { x.0.score() + x.1.score() }
+}
+
+impl<A: Score, B: Score, C: Score> Score for (A, B, C) {
+    fn score(x: (A, B, C)) -> u64 { x.0.score() + x.1.score() + x.2.score() }
+}
+
+impl Score for [u8; 8] {
+    fn score(x: [u8; 8]) -> u64 { x[0u64].to_u64() + 100u64 }
+}
+
+impl Score for [u8; 16] {
+    fn score(x: [u8; 16]) -> u64 { x[0u64].to_u64() + 200u64 }
+}
+
+impl Score for u64 {
+    fn score(x: u64) -> u64 { x }
+}
+
+fn call_score<T: Score>(x: T) -> u64 { x.score() }
+
+fn same_eq<T: std.Eq>(a: T, b: T) -> bool { std.Eq.eq(a, b) }
+
+fn main() -> u8 {
+    // 1. Distinct array-length impls ([u64; 2] vs [u64; 4]) direct and via generic bound
+    let a2: [u64; 2] = [10u64, 20u64];
+    let a4: [u64; 4] = [1u64, 2u64, 3u64, 4u64];
+    if a2.score() != 30u64 { return 1u8; }
+    if a4.score() != 10u64 { return 2u8; }
+    if call_score(a2) != 30u64 || call_score(a4) != 10u64 { return 3u8; }
+
+    // 2. Distinct tuple-arity impls ((A, B) vs (A, B, C)) direct and via generic bound
+    let t2: (u64, u64) = (5u64, 7u64);
+    let t3: (u64, u64, u64) = (5u64, 7u64, 9u64);
+    if t2.score() != 12u64 || t3.score() != 21u64 { return 4u8; }
+    if call_score(t2) != 12u64 || call_score(t3) != 21u64 { return 5u8; }
+
+    // 3. Std 3-tuple and 4-tuple Eq impls from std/tuple.blood
+    let p3a: (u64, u64, u64) = (1u64, 2u64, 3u64);
+    let p3b: (u64, u64, u64) = (1u64, 2u64, 3u64);
+    let p3c: (u64, u64, u64) = (1u64, 2u64, 4u64);
+    if !same_eq(p3a, p3b) || same_eq(p3a, p3c) { return 6u8; }
+
+    let p4a: (u64, u64, u64, u64) = (1u64, 2u64, 3u64, 4u64);
+    let p4b: (u64, u64, u64, u64) = (1u64, 2u64, 3u64, 4u64);
+    let p4c: (u64, u64, u64, u64) = (1u64, 2u64, 3u64, 5u64);
+    if !same_eq(p4a, p4b) || same_eq(p4a, p4c) { return 7u8; }
+
+    // 4. [u8; 8] vs [u8; 16] (crypto/secret.blood pattern)
+    let b8: [u8; 8] = [5u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8];
+    let b16: [u8; 16] = [5u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8];
+    if b8.score() != 105u64 || b16.score() != 205u64 { return 8u8; }
+    if call_score(b8) != 105u64 || call_score(b16) != 205u64 { return 9u8; }
+
+    42u8
+}

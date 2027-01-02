@@ -1,0 +1,12 @@
+// one of two linear parts is moved out of a tuple and the other is never consumed
+linear struct Fd { n: u8 }
+fn close(move fd: Fd) { let Fd { .. } = move fd }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { buf: str, dest: Dest, used: u8 }
+struct Two { a: Dest, b: Dest }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn sink() -> Sink { Sink { buf: "", dest: mk(), used: 1 } }
+fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
+pub fn main() -> u8 { let t = (mk(), mk())
+ done(move t.0)
+ 42 }

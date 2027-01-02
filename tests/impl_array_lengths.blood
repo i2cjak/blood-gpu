@@ -1,0 +1,23 @@
+// A trait can have an impl for each length of an array.
+trait Size { fn size(x: Self) -> u64; fn make() -> Self; fn twice(x: Self) -> u64 { Size.size(x) * 2 } }
+impl Size for u8 { fn size(x: Self) -> u64 { x.to_u64() } fn make() -> Self { 1 } }
+impl<T: Size> Size for [T; 1] { fn size(x: Self) -> u64 { 100 + Size.size(x[0]) } fn make() -> Self { [Size.make<T>()] } }
+impl<T: Size> Size for [T; 2] { fn size(x: Self) -> u64 { 200 + Size.size(x[0]) + x[1].size() } fn make() -> Self { [Size.make<T>(), Size.make<T>()] } }
+impl<T: Size> Size for [T; 3] { fn size(x: Self) -> u64 { 300 + Size.size(x[2]) } fn make() -> Self { [Size.make<T>(), Size.make<T>(), Size.make<T>()] } }
+trait Name { fn name(x: Self) -> str }
+impl Name for [u8; 2] { fn name(x: Self) -> str { "two ${x[1]}" } }
+impl Name for [u8; 300] { fn name(x: Self) -> str { "many ${x[299]}" } }
+fn all<T: Size>(x: T) -> u64 { Size.size(x) + Size.twice(x) }
+pub fn main() -> u8 {
+    let a: [u8; 1] = [5]
+    let b: [u8; 2] = [5, 6]
+    let c: [u8; 3] = [5, 6, 7]
+    let d: [[u8; 3]; 2] = [c, c]
+    if all(a) != 315 || all(b) != 633 || all(c) != 921 || all(d) != 2442 { return 1 }
+    if a.size() != 105 || d.size() != 814 { return 2 }
+    let m: [[u8; 2]; 3] = Size.make()
+    if m.size() != 502 { return 3 }
+    let n: [u8; 300] = [9u8; 300]
+    if b.name() != "two 6" || n.name() != "many 9" { return 4 }
+    42
+}

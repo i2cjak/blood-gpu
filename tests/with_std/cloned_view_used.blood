@@ -1,0 +1,5 @@
+pub fn main() -> u8 { let n = 7u64
+ let t = "a text that is long enough for the heap $n"
+ let v: Vec<view str> = [t]
+ let y = v.get_view(0).cloned()
+ match y { .Some(s) => (s.len() + 1).to_u8(), .None => 1 } }

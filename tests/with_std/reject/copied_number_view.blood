@@ -1,0 +1,5 @@
+struct V { s: [u8], n: u64 }
+fn f() -> Box<V> { let t: Vec<u8> = [1, 2]
+ let b = Box.new(V { s: t[..], n: 1 })
+ move b }
+pub fn main() -> u8 { f().view().n.to_u8() }

@@ -1,0 +1,9 @@
+// A copied list of slices shows what the first one did.
+
+fn find(i: u64) -> Vec<[u8]> { let t: str = "a text that is long enough for the heap"
+ let u: Vec<u8> = [1u8; 40].to_vec()
+ let v: Vec<[u8]> = [u.view_of()]
+ let h = v.view_of()
+ h[i..1].to_vec() }
+fn main() -> u8 { let r = find(0u64)
+ if r.len() == 1 && r[0].len() > 30u64 { 42 } else { 1 } }

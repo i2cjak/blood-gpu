@@ -1,0 +1,16 @@
+// A struct with a Cell is as little for a worker as the Cell.
+struct Box { on: bool, c: std.cell.Cell<u64> }
+fn step(p: Box) -> u64 needs { std.tasks.Tasks } {
+    let r = 0u64
+    scope {
+        let t: std.tasks.Task<u64, std.tasks.NoError> = fork { p.c.get() }
+        r = std.tasks.Task.join_ok<u64>(move t)
+    }
+    r
+}
+fn main() -> u8 {
+    let p: Box = Box { on: true, c: std.cell.Cell.new<u64>(42u64) }
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }
+    
+    n.to_u8()
+}

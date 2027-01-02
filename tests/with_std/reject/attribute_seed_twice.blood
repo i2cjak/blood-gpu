@@ -1,0 +1,4 @@
+@seed(5)
+@seed(6)
+prop "a"(x: u64) { assert x == x }
+pub fn main() -> u8 { 42 }

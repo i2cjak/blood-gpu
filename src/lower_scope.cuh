@@ -40,6 +40,7 @@ D __noinline__ int Lower::taskTimeout(Node&v,int want,int own){
  if(r->error)return Bottom;
  LoopScope*outside=loop;loop=nullptr;
  Node child{TaskScope,v.pos,0,v.b,0,0,0};
+ h->owns=1; // Owner::captures looks at what the body reads
  int outer=h->nl;
  int result=taskScope(child,want,own);
  // The inline arm is isolated. Its locals may change, but it cannot
@@ -49,7 +50,7 @@ D __noinline__ int Lower::taskTimeout(Node&v,int want,int own){
    if(q.op==Return|| (q.op==Assign&&q.c>0&&q.c<=outer)){fail(9,q.pos);break;}
    if(q.op==Var&&q.b>0&&q.b<=outer){
      Local&captured=h->locals[q.b-1];
-     if(captured.ref==ByAddress||linear(captured.ty)){fail(9,q.pos);break;}}
+     if(captured.ref==ByAddress){fail(9,q.pos);break;}}
    if(q.op==Set||q.op==Mut){
      int z=q.a;
      while(z>0&&(node(z).op==Member||node(z).op==Index))z=node(z).a;
@@ -114,8 +115,8 @@ D __noinline__ int Lower::taskScope(Node&v,int want,int own){
  owning=own;
  Node&body=node(v.b);
  int ty;
- if(body.op==RaceOk){
- owning=0;ty=raceOk(body,want,frame,current,providerId);body.ty=ty;}
+ if(body.op==TaskGroup){
+ owning=0;ty=taskGroup(body,want,frame,current,providerId);body.ty=ty;}
  else ty=lower(v.b,want);
  if(ty!=Bottom)unwind(start,false);
  live=start;return ty;}

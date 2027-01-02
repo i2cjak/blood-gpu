@@ -1,0 +1,15 @@
+// A task may not borrow a record that holds a function value.
+struct Q { f: fn(u64) -> u64, n: u64 }
+fn inc(x: u64) -> u64 { x + 1 }
+fn step(p: Q) -> u64 needs { std.tasks.Tasks } {
+    let r = 0u64
+    scope {
+        let t: std.tasks.Task<u64, std.tasks.NoError> = fork { p.n }
+        r = std.tasks.Task.join_ok<u64>(move t)
+    }
+    r
+}
+pub fn main() -> u8 {
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(Q { f: inc, n: 42 }) }
+    n.to_u8()
+}

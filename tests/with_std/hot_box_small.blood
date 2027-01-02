@@ -1,0 +1,42 @@
+// Payloads smaller than a word in std.hot, made and read directly and through generic functions of the program.
+// A box made one way has to open the other way, and neighbours must keep their values.
+struct Pair { a: u8, b: bool }
+fn mk<T: std.Storable>(move v: T) -> u64 { std.hot.box_new<T>(move v) }
+fn tk<T: std.Storable>(id: u64) -> T { std.hot.box_take<T>(id) }
+fn pt<T: std.Storable>(id: u64, move v: T) { std.hot.box_put<T>(id, move v) }
+fn size<T>() -> u64 { std.mem.size_of<T>() }
+fn bytes() -> u64 {
+    let ids: Vec<u64> = []
+    for i in 0u64..40u64 {
+        if i % 2 == 0 { ids.push(mk<u8>((i + 1).to_u8())) } else { ids.push(std.hot.box_new<u8>((i + 1).to_u8())) }
+    }
+    let bad = 0u64
+    for i in 0u64..40u64 {
+        let v = if i % 3 == 0 { std.hot.box_take<u8>(ids[i]) } else { tk<u8>(ids[i]) }
+        if v != (i + 1).to_u8() { bad = bad + 1 }
+        if i % 4 == 0 { pt<u8>(ids[i], v + 100) } else { std.hot.box_put<u8>(ids[i], v + 100) }
+    }
+    for i in 0u64..40u64 { if std.hot.box_into_inner<u8>(ids[i]) != (i + 101).to_u8() { bad = bad + 1 } }
+    bad
+}
+pub fn main() -> u8 {
+    if bytes() != 0 { return 1 }
+    let b = mk<bool>(true)
+    if !std.hot.box_into_inner<bool>(b) { return 2 }
+    let w = std.hot.box_new<i16>(-5i16)
+    if tk<i16>(w) != -5i16 { return 3 }
+    let s = std.hot.box_new_shared<u32>(70000u32)
+    if std.hot.box_into_inner<u32>(s) != 70000u32 { return 4 }
+    let p = mk<Pair>(Pair { a: 7, b: true })
+    let q = std.hot.box_take<Pair>(p)
+    if q.a != 7 || !q.b { return 5 }
+    let o = std.hot.box_new<Option<bool>>(.Some(true))
+    if tk<Option<bool>>(o) != .Some(true) { return 6 }
+    let a = std.hot.box_new<[u8; 3]>([20u8, 21u8, 1u8])
+    let c = tk<[u8; 3]>(a)
+    if c[0] + c[1] + c[2] != 42 { return 7 }
+    // Another type of the same size does not open it, and the size itself stays what it is for everyone else.
+    match std.hot.try_box_take<i8>(std.hot.box_new<u8>(1u8)) { .Some(_) => return 8, .None => {} }
+    if size<u8>() != 1 || size<Pair>() != 2 { return 9 }
+    42
+}

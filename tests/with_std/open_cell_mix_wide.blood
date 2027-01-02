@@ -1,0 +1,20 @@
+// A payload aligned to 16 bytes, both ways.
+@align(16)
+struct Wide { a: u64, b: u64, c: u64 }
+fn make<T: std.Portable>() -> std.sync.Channel<Option<(T, u64)>> { std.sync.Channel.new<Option<(T, u64)>>(4) }
+fn put<T: std.Portable>(c: std.sync.Channel<Option<(T, u64)>>, move x: T, n: u64) { let _ = c.send(.Some((move x, n))) }
+fn sum(c: std.sync.Channel<Option<(Wide, u64)>>) -> u64 { let n: u64 = 0
+ while c.try_recv() is .Ok(got) { if move got is .Some(p) { n += p.0.a + p.0.b * 2 + p.0.c * 3 + p.1 } }
+ n }
+fn main() -> u8 {
+ let c = make<Wide>()
+ put<Wide>(c, Wide { a: 1, b: 2, c: 3 }, 1)
+ let _ = c.send(.Some((Wide { a: 1, b: 1, c: 1 }, 4)))
+ let n = sum(c)
+ c.release()
+ let d = std.sync.Channel.new<Option<(Wide, u64)>>(4)
+ put<Wide>(d, Wide { a: 2, b: 2, c: 2 }, 5)
+ n += sum(d)
+ d.release()
+ n.to_u8()
+}

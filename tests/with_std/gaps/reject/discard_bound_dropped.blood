@@ -1,0 +1,4 @@
+// GAP: with T: ?Discard a value of T may be linear, so it must be used up. Blood: linear_not_consumed
+struct Q<T> { v: Vec<T>, n: u64 }
+fn f<T: ?Discard>(move q: Q<T>) -> u64 { q.n }
+pub fn main() -> u8 { f<str>(Q<str> { v: [], n: 42 }).to_u8() }

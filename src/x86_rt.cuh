@@ -1,6 +1,7 @@
 #pragma once
 #include "rt_ops.cuh"
 #include "x86_linux.cuh"
+#include "x86_region.cuh"
 
 // Blood stdlib/runtime x86-64 codegen primitives (RtOp = 740).
 // Bridges Blood's heap string [u64 len, bytes...] and error ABI (rdx) with Linux syscalls.
@@ -149,6 +150,7 @@ template<class W> D __forceinline__ void rtReadAllFd(W&w){
 
 // Keep runtime-indexed instruction tables out of every worker's stack.
 static __device__ __constant__ int rt_pushes[6]={0x57,0x56,0x52,0x51,0x4150,0x4151}; // rdi, rsi, rdx, rcx, r8, r9
+static __device__ __constant__ int rt_loads[6]={0x488b7c,0x488b74,0x488b54,0x488b4c,0x4c8b44,0x4c8b4c}; // mov rdi, rsi, rdx, rcx, r8, r9 from [..]
 static __device__ __constant__ int rt_pops[6]={0x5f,0x5e,0x5a,0x415a,0x4158,0x4159}; // rdi, rsi, rdx, r10, r8, r9
 static __device__ __constant__ U rt_wide[4]={0x0fb607,0x0fb707,0x8b07,0x488b07},rt_sign[4]={0x480fbe07,0x480fbf07,0x486307,0x488b07};
 static __device__ __constant__ U rt_store[4]={0x8807,0x668907,0x8907,0x488907};
@@ -165,6 +167,32 @@ __device__ const unsigned char OnlineCpus[]={
   0x0a,0x01,0xc2,0xeb,0xeb,0x83,0xf8,0xfd,0x75,0x05,0x41,0x89,0xd0,0xeb,0xdf,0x41,0x83,0xf8,0xff,0x44,
   0x0f,0x44,0xc2,0x44,0x29,0xc2,0x45,0x8d,0x54,0x12,0x01,0x41,0x83,0xc8,0xff,0x83,0xf8,0xfc,0x74,0xc6,
   0x48,0x81,0xc4,0x00,0x10,0x00,0x00,0x4c,0x89,0xd0,0x48,0x85,0xc0,0x75,0x04,0x48,0x83,0xc8,0xff,0x50};
+// The system calls after which the kernel, or a child, still uses an address it got. In order: clone, prctl, arch_prctl,
+// io_submit, set_tid_address, set_robust_list, vmsplice, rseq, io_uring_register, clone3.
+static __device__ __constant__ int KeptCalls[10]={56,157,158,209,218,273,278,334,427,435};
+// The number is in eax and the arguments are in their registers. Raises the floor of the heap for a call that keeps an
+// address, so that the release after it, and any other, leaves the copies alone. That is one of KeptCalls, one newer
+// than the calls known here, a send with MSG_ZEROCOPY, and an ioctl that is not of a terminal: a driver may do anything.
+template<class W> D __noinline__ int keptCall(W w){
+ auto jump=[&](int code){w.byte(code);w.byte(0);return w.n;};
+ auto here=[&](int from){w.put(from-1,w.n-from);};
+ int keep[11];
+ w.byte(0x3d);w.word(463);keep[10]=jump(0x73);  // cmp eax, 463; jae pin
+ for(int j=0;j<10;j++){w.byte(0x3d);w.word(KeptCalls[j]);keep[j]=jump(0x74);} // cmp eax, number; je pin
+ int rest=jump(0xeb);
+ for(int j:keep)here(j);
+ int pin=w.n;regionPin(w);int pinned=jump(0xeb); // pin: mov [floor], r15; jmp done
+ auto back=[&]{w.byte(0x75);w.byte(pin-w.n-1);}; // jne pin
+ here(rest);
+ w.ins(0x83f810);int other=jump(0x75);          // cmp eax, 16; jne other
+ w.ins(0x89f1);w.ins(0x80fd54);back();          // mov ecx, esi (the request); cmp ch, 'T'; jne pin
+ int tty=jump(0xeb);here(other);                // jmp done
+ w.ins(0x89d1);w.ins(0x83f82e);int message=jump(0x74); // mov ecx, edx (the flags of sendmsg); cmp eax, 46; je flags
+ w.ins(0x4489d1);w.ins(0x83f82c);int plain=jump(0x74); // mov ecx, r10d (of sendto and sendmmsg); cmp eax, 44; je flags
+ w.byte(0x3d);w.word(307);int none=jump(0x75);  // cmp eax, 307; jne done
+ here(message);here(plain);
+ w.ins(0xf7c1);w.word(0x4000000);back();        // flags: test ecx, MSG_ZEROCOPY; jne pin
+ here(pinned);here(tty);here(none);return w.n;}
 template<class W> D __noinline__ int emitRt(W w,int kind,U val){
  switch(kind){
  case RtStrEq:
@@ -348,9 +376,10 @@ case RtUtf8: rtUtf8(w,val); break;
   w.ins(0x4883ff107505);w.byte(0xb8);w.word(2);
   w.byte(0x50);break;}
  case RtSyscall:{
-  for(int j=int(val>>32)-1;j>=0;j--)w.ins(rt_pops[j]);
+  for(int j=int(val>>32&15)-1;j>=0;j--)w.ins(rt_pops[j]);
   if(unsigned(val)==0xffffffffu)w.byte(0x58);           // pop rax
   else{w.byte(0xb8);w.word(unsigned(val));}             // mov eax, number
+  if(val&SyscallAsks)w.n=keptCall(w);
   w.ins(0x0f05);w.byte(0x50);break;}                    // syscall; push rax
  case RtProcess:{
   // The routine lies in front of its only call: the operation of an extern service is one function.
@@ -358,7 +387,7 @@ case RtUtf8: rtUtf8(w,val); break;
   w.byte(0xe9);w.word(c.bytes);  // jmp over it
   int at=w.n;for(int j=0;j<c.bytes;j++)w.byte(ProcessBlobs[c.at+j]);
   w.ins(0x4889e7);               // mov rdi, rsp (the arguments, the last one first)
-  w.ins(0x488b3425);w.word(RtBss+8*16); // mov rsi, [STATE_ENVIRON]
+  w.fixed(0x488b3425,RtBss+8*16); // mov rsi, [STATE_ENVIRON]
   w.ins(0x554889e5);w.ins(0x4883e4f0);  // push rbp; mov rbp, rsp; and rsp, -16
   w.byte(0xe8);w.word(at-w.n-4);
   w.ins(0x4889ec5d);             // mov rsp, rbp; pop rbp
@@ -366,19 +395,25 @@ case RtUtf8: rtUtf8(w,val); break;
  case RtCBack:{
   // C keeps its values in rbx, rbp and r12 to r15 over a call.
   if(val<6)w.ins(rt_pushes[val]);
+  else if((val&255)==9){ // C that Blood called calls back. A frame of its own with val>>8 locals, and the heap of that call
+   w.ins(0x5553415441554156);w.ins(0x4157);w.fixed(0xff3425,Floor); // push the six; push [floor]
+   w.ins(0x4889e5);w.ins(0x4881ec);w.word((40+8*int(val>>8)+15)&~15);  // mov rbp, rsp; sub rsp, frame
+   w.fixed(0x4c8b3c25,CallHeap);}               // mov r15, [CallHeap]
+  else if(val==10){
+   w.ins(0x5866480f6ec0);w.ins(0x4889ec);             // pop rax; movq xmm0, rax; mov rsp, rbp
+   w.fixed(0x8f0425,Floor);                     // pop [floor]
+   w.ins(0x415f415e415d415c);w.ins(0x5b5dc3);}        // pop the six; ret
+  else if(val>=24){w.ins(0x660f7e);w.byte(0xc0+8*int(val-24));w.byte(0x50);} // movd eax, xmm; push rax
+  else if(val>=16){w.ins(0x66480f7e);w.byte(0xc0+8*int(val-16));w.byte(0x50);} // movq rax, xmm; push rax
   else if(val==6){
    w.ins(0x5553415441554156);w.ins(0x4157);
-   w.ins(0xff3425);w.word(Heap+8);w.ins(0xff3425);w.word(Floor); // push [limit]; push [floor]
-   w.ins(0x4c8b3c25);w.word(BackHeap);                // mov r15, [BackHeap]
-   w.ins(0x498d87);w.word(BackBytes);w.ins(0x48890425);w.word(Heap+8); // lea rax, [r15+BackBytes]; mov [limit], rax
-   w.ins(0x89e025);w.word(BackSpan-1);w.ins(0xc1e0044901c7);} // eax = (rsp & BackSpan-1) * 16; add r15, rax
-  else if(val==7){
-   w.byte(0x58);w.ins(0x8f0425);w.word(Floor);w.ins(0x8f0425);w.word(Heap+8); // pop rax; pop [floor]; pop [limit]
-   w.ins(0x415f415e415d415c);w.ins(0x5b5dc3);}        // pop the six; ret
+   w.fixed(0xff3425,Heap+8);w.fixed(0xff3425,Floor); // push [limit]; push [floor]
+   backEnter(w);}
+  else if(val==7)backLeave(w,false);
   else{
-   w.ins(0x48833c25);w.word(BackHeap);w.byte(0);w.byte(0x75);int done=w.n;w.byte(0); // cmp qword [BackHeap], 0; jne done
-   w.ins(0x488b0425);w.word(Heap+8);w.ins(0x482d);w.word(BackBytes); // rax = [limit] - BackBytes
-   w.ins(0x48890425);w.word(BackHeap);w.ins(0x48890425);w.word(Heap+8);
+   w.fixed(0x48833c25,BackHeap,1);w.byte(0);w.byte(0x75);int done=w.n;w.byte(0); // cmp qword [BackHeap], 0; jne done
+   w.fixed(0x488b0425,Heap+8);w.ins(0x482d);w.word(BackBytes); // rax = [limit] - BackBytes
+   w.fixed(0x48890425,BackHeap);w.fixed(0x48890425,Heap+8);
    w.bump();w.put(done,w.n-done-1);}                  // a trap when the heap is full
   break;}
  case RtAffinity:
@@ -394,6 +429,19 @@ case RtUtf8: rtUtf8(w,val); break;
   for(unsigned char b:OnlineCpus)w.byte(b);
   break;
  case RtCallC:{
+  if(val>>24&1){ // C code of the package. Bits 8 to 23 mark the floats, 25 and 26 an f64 and an f32 result
+   int n=val&255,ints=0,floats=0;
+   for(int j=0;j<n;j++){
+    int at=8*(n-1-j);
+    if(val>>(8+j)&1){w.ins(0xf20f10);w.byte(0x44+8*floats++);w.byte(0x24);w.byte(at);} // movsd xmm, [rsp+at]
+    else{w.ins(rt_loads[ints++]);w.byte(0x24);w.byte(at);}}   // mov reg, [rsp+at]
+   w.ins(0x488b4424);w.byte(8*n);w.ins(0x4c8d5424);w.byte(8*n+8); // mov rax, [rsp+8n]; lea r10, [rsp+8n+8]
+   w.ins(0x4883e4f0);w.ins(0x4152);                   // and rsp, -16; push r10
+   w.fixed(0xff3425,CallHeap);w.fixed(0x4c893c25,CallHeap); // push [CallHeap]; mov [CallHeap], r15
+   w.ins(0xffd0);                                     // call rax
+   w.fixed(0x8f0425,CallHeap);w.byte(0x5c);     // pop [CallHeap]; pop rsp
+   if(val>>25&1)w.ins(0x66480f7ec0);else if(val>>26&1)w.ins(0x660f7ec0); // movq rax, xmm0; movd eax, xmm0
+   w.byte(0x50);break;}
   // The last argument is on top. Keep the stack words at r11 while popping
   // the six register arguments and address. Build the call frame below them.
   static_assert(MaxCWords<=16,"the words must stay in the red zone, and their offsets in 8 bits");
@@ -490,7 +538,7 @@ case RtUtf8: rtUtf8(w,val); break;
   w.byte(0x59);                  // pop rcx (idx)
   w.ins(0x48ffc1);               // inc rcx (skip argv[0])
   w.byte(0x74);int wrapped=w.n;w.byte(0); // UINT64_MAX would alias argv[0]
-  w.ins(0x488b0425);w.word(Heap);// mov rax, [Heap] (kernel rsp)
+  w.fixed(0x488b0425,Heap);// mov rax, [Heap] (kernel rsp)
   w.ins(0x483b08);               // cmp rcx, [rax] (argc)
   w.byte(0x73);int oob=w.n;w.byte(0);
   w.ins(0x488b44c808);           // mov rax, [rax + rcx*8 + 8]

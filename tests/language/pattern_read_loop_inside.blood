@@ -1,0 +1,2 @@
+struct N { v: u8 }
+pub fn main() -> u8 { let n = 0u8; for i in 0..3 { let a: Option<N> = .Some(N { v: 2 }); n += match a { .Some(x) => { x.v += 3; x.v }, .None => 0u8 } }; n }

@@ -1,0 +1,9 @@
+struct Unit { name: str, n: u64 }
+enum Slot { Units(Vec<Unit>), None }
+fn main() -> u8 { let v: Vec<Vec<Unit>> = [[Unit { name: "a", n: 42 }]]
+ let all: [Vec<Unit>] = v.view_of_mut()
+ let n: u64 = 0
+ for u in mut all { let s = u[..]
+  let t = std.mem.take<Vec<Unit>>(mut u)
+  n = s[0].n + t.len() }
+ n.to_u8() }

@@ -1,0 +1,4 @@
+struct P { s: str }
+fn back(p: P) -> P { p }
+fn main() -> u8 { let q = P { s: "ab" }
+ (back(q).s.len() + 40).to_u8() }

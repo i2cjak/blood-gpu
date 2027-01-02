@@ -1,0 +1,6 @@
+fn w(a: Vec<u8>, c: bool) -> Vec<u8> { if c { let o: Vec<u8> = [1]
+ o } else { a } }
+pub fn main() -> u8 { let s: Vec<u8> = [42]
+ let t = w(s, false)
+ t[0] = 7
+ if t[0] == 7 { s[0] } else { 1 } }

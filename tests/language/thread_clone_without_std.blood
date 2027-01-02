@@ -1,0 +1,34 @@
+// Like thread_without_std, and dup() needs a clone function that the compiler adds. The code is then written in a
+// second round, which too has to write that of a program with threads.
+struct Node { v: u8, kids: buf<Node> }
+fn dup(x: Node) -> Node { x.clone() }
+extern service T {
+    fn create(mut tid: u64, attr: u64, start: u64, arg: u64) -> i32 = "pthread_create";
+}
+struct Pair { a: u64, b: [u64; 4] }
+struct Chain { head: Pair, tail: Option<Pair> }
+fn fill(n: u64) -> Chain {
+    let b: [u64; 4] = [n, n + 1u64, n * 2u64, 5u64]
+    b[(n % 4u64)] = 9u64
+    let p = Pair { a: n * 3u64, b: b }
+    Chain { head: p, tail: if n % 3u64 == 0u64 { .None } else { .Some(Pair { a: n, b: [1u64, 2u64, n, 4u64] }) } }
+}
+pub fn main() -> u8 {
+    let total = 0u64
+    for round in 0u64..50u64 {
+        let c = fill(round)
+        total = total + c.head.a
+        for i in 0u64..4u64 { total = total + c.head.b[i] }
+        match c.tail {
+            .Some(p) => { total = total + p.a + p.b[2] },
+            .None => { total = total + 1u64 },
+        }
+    }
+    if total == 0u64 {
+        provide { T } {
+            let tid: u64 = 0u64
+            if T.create(mut tid, 0u64, 0u64, 7u64) != 0i32 { return 1 }
+        }
+    }
+    (total % 251u64).to_u8()
+}

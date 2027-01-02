@@ -1,0 +1,8 @@
+// A copy that a call makes of an item may be stored.
+@derive(Copy)
+struct R { n: u8 }
+fn cp<T: std.Copy>(t: T) -> T { t }
+pub fn main() -> u8 { let ks: Vec<R> = [R { n: 42 }]
+ let out: Vec<R> = []
+ for k in ks { out.push(cp(k)) }
+ out[0].n }

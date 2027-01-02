@@ -27,7 +27,7 @@ D int lawTarget(Node v){
 D bool lawUnsafe(Job&g,Function&f,Node v){
  switch(v.op){
  case While:case Loop:case Assert:case Closure:case Fail:case Try:case Propagate:
- case RaceOk:case TaskTimeout:case TaskScope:case TaskFork:case Provide:case Show:case Cat:case CallOf:return true;
+ case TaskGroup:case TaskTimeout:case TaskScope:case TaskFork:case Provide:case Show:case Cat:case CallOf:return true;
  case Part:return v.c!=0;
  case Call:return v.c==0&&(v.ty==F32||v.ty==F64);
  case Eq:case Ne:return v.a>0&&g.types.kind(f.tree[v.a].ty)==TupleOf;

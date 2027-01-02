@@ -1,0 +1,613 @@
+struct W { dst: [u8], at: u64 }
+fn W.see(mut w: W) -> [u8] { w.at += 1; w.dst[w.at - 1..w.at] }
+fn W.only(mut w: W) { w.at += 1 }
+fn two() -> Vec<u8> { [40u8, 2u8] }
+fn g(raw: [u8], mut out: [u8]) -> u8 {
+ let w = W { dst: raw, at: 0 }
+ let a = w.see()
+ let s = 0u64
+ let o0: Vec<u8> = []
+ o0.push(0u8)
+ let y0 = [0u8; 4]
+ y0[0] = 0u8
+ s += o0.len() + y0[0].to_u64()
+ let o1: Vec<u8> = []
+ o1.push(1u8)
+ let y1 = [0u8; 4]
+ y1[0] = 1u8
+ s += o1.len() + y1[0].to_u64()
+ let o2: Vec<u8> = []
+ o2.push(2u8)
+ let y2 = [0u8; 4]
+ y2[0] = 2u8
+ s += o2.len() + y2[0].to_u64()
+ let o3: Vec<u8> = []
+ o3.push(3u8)
+ let y3 = [0u8; 4]
+ y3[0] = 3u8
+ s += o3.len() + y3[0].to_u64()
+ let o4: Vec<u8> = []
+ o4.push(4u8)
+ let y4 = [0u8; 4]
+ y4[0] = 4u8
+ s += o4.len() + y4[0].to_u64()
+ let o5: Vec<u8> = []
+ o5.push(5u8)
+ let y5 = [0u8; 4]
+ y5[0] = 5u8
+ s += o5.len() + y5[0].to_u64()
+ let o6: Vec<u8> = []
+ o6.push(6u8)
+ let y6 = [0u8; 4]
+ y6[0] = 6u8
+ s += o6.len() + y6[0].to_u64()
+ let o7: Vec<u8> = []
+ o7.push(7u8)
+ let y7 = [0u8; 4]
+ y7[0] = 7u8
+ s += o7.len() + y7[0].to_u64()
+ let o8: Vec<u8> = []
+ o8.push(8u8)
+ let y8 = [0u8; 4]
+ y8[0] = 8u8
+ s += o8.len() + y8[0].to_u64()
+ let o9: Vec<u8> = []
+ o9.push(9u8)
+ let y9 = [0u8; 4]
+ y9[0] = 9u8
+ s += o9.len() + y9[0].to_u64()
+ let o10: Vec<u8> = []
+ o10.push(10u8)
+ let y10 = [0u8; 4]
+ y10[0] = 10u8
+ s += o10.len() + y10[0].to_u64()
+ let o11: Vec<u8> = []
+ o11.push(11u8)
+ let y11 = [0u8; 4]
+ y11[0] = 11u8
+ s += o11.len() + y11[0].to_u64()
+ let o12: Vec<u8> = []
+ o12.push(12u8)
+ let y12 = [0u8; 4]
+ y12[0] = 12u8
+ s += o12.len() + y12[0].to_u64()
+ let o13: Vec<u8> = []
+ o13.push(13u8)
+ let y13 = [0u8; 4]
+ y13[0] = 13u8
+ s += o13.len() + y13[0].to_u64()
+ let o14: Vec<u8> = []
+ o14.push(14u8)
+ let y14 = [0u8; 4]
+ y14[0] = 14u8
+ s += o14.len() + y14[0].to_u64()
+ let o15: Vec<u8> = []
+ o15.push(15u8)
+ let y15 = [0u8; 4]
+ y15[0] = 15u8
+ s += o15.len() + y15[0].to_u64()
+ let o16: Vec<u8> = []
+ o16.push(16u8)
+ let y16 = [0u8; 4]
+ y16[0] = 16u8
+ s += o16.len() + y16[0].to_u64()
+ let o17: Vec<u8> = []
+ o17.push(17u8)
+ let y17 = [0u8; 4]
+ y17[0] = 17u8
+ s += o17.len() + y17[0].to_u64()
+ let o18: Vec<u8> = []
+ o18.push(18u8)
+ let y18 = [0u8; 4]
+ y18[0] = 18u8
+ s += o18.len() + y18[0].to_u64()
+ let o19: Vec<u8> = []
+ o19.push(19u8)
+ let y19 = [0u8; 4]
+ y19[0] = 19u8
+ s += o19.len() + y19[0].to_u64()
+ let o20: Vec<u8> = []
+ o20.push(20u8)
+ let y20 = [0u8; 4]
+ y20[0] = 20u8
+ s += o20.len() + y20[0].to_u64()
+ let o21: Vec<u8> = []
+ o21.push(21u8)
+ let y21 = [0u8; 4]
+ y21[0] = 21u8
+ s += o21.len() + y21[0].to_u64()
+ let o22: Vec<u8> = []
+ o22.push(22u8)
+ let y22 = [0u8; 4]
+ y22[0] = 22u8
+ s += o22.len() + y22[0].to_u64()
+ let o23: Vec<u8> = []
+ o23.push(23u8)
+ let y23 = [0u8; 4]
+ y23[0] = 23u8
+ s += o23.len() + y23[0].to_u64()
+ let o24: Vec<u8> = []
+ o24.push(24u8)
+ let y24 = [0u8; 4]
+ y24[0] = 24u8
+ s += o24.len() + y24[0].to_u64()
+ let o25: Vec<u8> = []
+ o25.push(25u8)
+ let y25 = [0u8; 4]
+ y25[0] = 25u8
+ s += o25.len() + y25[0].to_u64()
+ let o26: Vec<u8> = []
+ o26.push(26u8)
+ let y26 = [0u8; 4]
+ y26[0] = 26u8
+ s += o26.len() + y26[0].to_u64()
+ let o27: Vec<u8> = []
+ o27.push(27u8)
+ let y27 = [0u8; 4]
+ y27[0] = 27u8
+ s += o27.len() + y27[0].to_u64()
+ let o28: Vec<u8> = []
+ o28.push(28u8)
+ let y28 = [0u8; 4]
+ y28[0] = 28u8
+ s += o28.len() + y28[0].to_u64()
+ let o29: Vec<u8> = []
+ o29.push(29u8)
+ let y29 = [0u8; 4]
+ y29[0] = 29u8
+ s += o29.len() + y29[0].to_u64()
+ let o30: Vec<u8> = []
+ o30.push(30u8)
+ let y30 = [0u8; 4]
+ y30[0] = 30u8
+ s += o30.len() + y30[0].to_u64()
+ let o31: Vec<u8> = []
+ o31.push(31u8)
+ let y31 = [0u8; 4]
+ y31[0] = 31u8
+ s += o31.len() + y31[0].to_u64()
+ let o32: Vec<u8> = []
+ o32.push(32u8)
+ let y32 = [0u8; 4]
+ y32[0] = 32u8
+ s += o32.len() + y32[0].to_u64()
+ let o33: Vec<u8> = []
+ o33.push(33u8)
+ let y33 = [0u8; 4]
+ y33[0] = 33u8
+ s += o33.len() + y33[0].to_u64()
+ let o34: Vec<u8> = []
+ o34.push(34u8)
+ let y34 = [0u8; 4]
+ y34[0] = 34u8
+ s += o34.len() + y34[0].to_u64()
+ let o35: Vec<u8> = []
+ o35.push(35u8)
+ let y35 = [0u8; 4]
+ y35[0] = 35u8
+ s += o35.len() + y35[0].to_u64()
+ let o36: Vec<u8> = []
+ o36.push(36u8)
+ let y36 = [0u8; 4]
+ y36[0] = 36u8
+ s += o36.len() + y36[0].to_u64()
+ let o37: Vec<u8> = []
+ o37.push(37u8)
+ let y37 = [0u8; 4]
+ y37[0] = 37u8
+ s += o37.len() + y37[0].to_u64()
+ let o38: Vec<u8> = []
+ o38.push(38u8)
+ let y38 = [0u8; 4]
+ y38[0] = 38u8
+ s += o38.len() + y38[0].to_u64()
+ let o39: Vec<u8> = []
+ o39.push(39u8)
+ let y39 = [0u8; 4]
+ y39[0] = 39u8
+ s += o39.len() + y39[0].to_u64()
+ let o40: Vec<u8> = []
+ o40.push(40u8)
+ let y40 = [0u8; 4]
+ y40[0] = 40u8
+ s += o40.len() + y40[0].to_u64()
+ let o41: Vec<u8> = []
+ o41.push(41u8)
+ let y41 = [0u8; 4]
+ y41[0] = 41u8
+ s += o41.len() + y41[0].to_u64()
+ let o42: Vec<u8> = []
+ o42.push(42u8)
+ let y42 = [0u8; 4]
+ y42[0] = 42u8
+ s += o42.len() + y42[0].to_u64()
+ let o43: Vec<u8> = []
+ o43.push(43u8)
+ let y43 = [0u8; 4]
+ y43[0] = 43u8
+ s += o43.len() + y43[0].to_u64()
+ let o44: Vec<u8> = []
+ o44.push(44u8)
+ let y44 = [0u8; 4]
+ y44[0] = 44u8
+ s += o44.len() + y44[0].to_u64()
+ let o45: Vec<u8> = []
+ o45.push(45u8)
+ let y45 = [0u8; 4]
+ y45[0] = 45u8
+ s += o45.len() + y45[0].to_u64()
+ let o46: Vec<u8> = []
+ o46.push(46u8)
+ let y46 = [0u8; 4]
+ y46[0] = 46u8
+ s += o46.len() + y46[0].to_u64()
+ let o47: Vec<u8> = []
+ o47.push(47u8)
+ let y47 = [0u8; 4]
+ y47[0] = 47u8
+ s += o47.len() + y47[0].to_u64()
+ let o48: Vec<u8> = []
+ o48.push(48u8)
+ let y48 = [0u8; 4]
+ y48[0] = 48u8
+ s += o48.len() + y48[0].to_u64()
+ let o49: Vec<u8> = []
+ o49.push(49u8)
+ let y49 = [0u8; 4]
+ y49[0] = 49u8
+ s += o49.len() + y49[0].to_u64()
+ let o50: Vec<u8> = []
+ o50.push(50u8)
+ let y50 = [0u8; 4]
+ y50[0] = 50u8
+ s += o50.len() + y50[0].to_u64()
+ let o51: Vec<u8> = []
+ o51.push(51u8)
+ let y51 = [0u8; 4]
+ y51[0] = 51u8
+ s += o51.len() + y51[0].to_u64()
+ let o52: Vec<u8> = []
+ o52.push(52u8)
+ let y52 = [0u8; 4]
+ y52[0] = 52u8
+ s += o52.len() + y52[0].to_u64()
+ let o53: Vec<u8> = []
+ o53.push(53u8)
+ let y53 = [0u8; 4]
+ y53[0] = 53u8
+ s += o53.len() + y53[0].to_u64()
+ let o54: Vec<u8> = []
+ o54.push(54u8)
+ let y54 = [0u8; 4]
+ y54[0] = 54u8
+ s += o54.len() + y54[0].to_u64()
+ let o55: Vec<u8> = []
+ o55.push(55u8)
+ let y55 = [0u8; 4]
+ y55[0] = 55u8
+ s += o55.len() + y55[0].to_u64()
+ let o56: Vec<u8> = []
+ o56.push(56u8)
+ let y56 = [0u8; 4]
+ y56[0] = 56u8
+ s += o56.len() + y56[0].to_u64()
+ let o57: Vec<u8> = []
+ o57.push(57u8)
+ let y57 = [0u8; 4]
+ y57[0] = 57u8
+ s += o57.len() + y57[0].to_u64()
+ let o58: Vec<u8> = []
+ o58.push(58u8)
+ let y58 = [0u8; 4]
+ y58[0] = 58u8
+ s += o58.len() + y58[0].to_u64()
+ let o59: Vec<u8> = []
+ o59.push(59u8)
+ let y59 = [0u8; 4]
+ y59[0] = 59u8
+ s += o59.len() + y59[0].to_u64()
+ let o60: Vec<u8> = []
+ o60.push(60u8)
+ let y60 = [0u8; 4]
+ y60[0] = 60u8
+ s += o60.len() + y60[0].to_u64()
+ let o61: Vec<u8> = []
+ o61.push(61u8)
+ let y61 = [0u8; 4]
+ y61[0] = 61u8
+ s += o61.len() + y61[0].to_u64()
+ let o62: Vec<u8> = []
+ o62.push(62u8)
+ let y62 = [0u8; 4]
+ y62[0] = 62u8
+ s += o62.len() + y62[0].to_u64()
+ let o63: Vec<u8> = []
+ o63.push(63u8)
+ let y63 = [0u8; 4]
+ y63[0] = 63u8
+ s += o63.len() + y63[0].to_u64()
+ let o64: Vec<u8> = []
+ o64.push(64u8)
+ let y64 = [0u8; 4]
+ y64[0] = 64u8
+ s += o64.len() + y64[0].to_u64()
+ let o65: Vec<u8> = []
+ o65.push(65u8)
+ let y65 = [0u8; 4]
+ y65[0] = 65u8
+ s += o65.len() + y65[0].to_u64()
+ let o66: Vec<u8> = []
+ o66.push(66u8)
+ let y66 = [0u8; 4]
+ y66[0] = 66u8
+ s += o66.len() + y66[0].to_u64()
+ let o67: Vec<u8> = []
+ o67.push(67u8)
+ let y67 = [0u8; 4]
+ y67[0] = 67u8
+ s += o67.len() + y67[0].to_u64()
+ let o68: Vec<u8> = []
+ o68.push(68u8)
+ let y68 = [0u8; 4]
+ y68[0] = 68u8
+ s += o68.len() + y68[0].to_u64()
+ let o69: Vec<u8> = []
+ o69.push(69u8)
+ let y69 = [0u8; 4]
+ y69[0] = 69u8
+ s += o69.len() + y69[0].to_u64()
+ let o70: Vec<u8> = []
+ o70.push(70u8)
+ let y70 = [0u8; 4]
+ y70[0] = 70u8
+ s += o70.len() + y70[0].to_u64()
+ let o71: Vec<u8> = []
+ o71.push(71u8)
+ let y71 = [0u8; 4]
+ y71[0] = 71u8
+ s += o71.len() + y71[0].to_u64()
+ let o72: Vec<u8> = []
+ o72.push(72u8)
+ let y72 = [0u8; 4]
+ y72[0] = 72u8
+ s += o72.len() + y72[0].to_u64()
+ let o73: Vec<u8> = []
+ o73.push(73u8)
+ let y73 = [0u8; 4]
+ y73[0] = 73u8
+ s += o73.len() + y73[0].to_u64()
+ let o74: Vec<u8> = []
+ o74.push(74u8)
+ let y74 = [0u8; 4]
+ y74[0] = 74u8
+ s += o74.len() + y74[0].to_u64()
+ let o75: Vec<u8> = []
+ o75.push(75u8)
+ let y75 = [0u8; 4]
+ y75[0] = 75u8
+ s += o75.len() + y75[0].to_u64()
+ let o76: Vec<u8> = []
+ o76.push(76u8)
+ let y76 = [0u8; 4]
+ y76[0] = 76u8
+ s += o76.len() + y76[0].to_u64()
+ let o77: Vec<u8> = []
+ o77.push(77u8)
+ let y77 = [0u8; 4]
+ y77[0] = 77u8
+ s += o77.len() + y77[0].to_u64()
+ let o78: Vec<u8> = []
+ o78.push(78u8)
+ let y78 = [0u8; 4]
+ y78[0] = 78u8
+ s += o78.len() + y78[0].to_u64()
+ let o79: Vec<u8> = []
+ o79.push(79u8)
+ let y79 = [0u8; 4]
+ y79[0] = 79u8
+ s += o79.len() + y79[0].to_u64()
+ let o80: Vec<u8> = []
+ o80.push(80u8)
+ let y80 = [0u8; 4]
+ y80[0] = 80u8
+ s += o80.len() + y80[0].to_u64()
+ let o81: Vec<u8> = []
+ o81.push(81u8)
+ let y81 = [0u8; 4]
+ y81[0] = 81u8
+ s += o81.len() + y81[0].to_u64()
+ let o82: Vec<u8> = []
+ o82.push(82u8)
+ let y82 = [0u8; 4]
+ y82[0] = 82u8
+ s += o82.len() + y82[0].to_u64()
+ let o83: Vec<u8> = []
+ o83.push(83u8)
+ let y83 = [0u8; 4]
+ y83[0] = 83u8
+ s += o83.len() + y83[0].to_u64()
+ let o84: Vec<u8> = []
+ o84.push(84u8)
+ let y84 = [0u8; 4]
+ y84[0] = 84u8
+ s += o84.len() + y84[0].to_u64()
+ let o85: Vec<u8> = []
+ o85.push(85u8)
+ let y85 = [0u8; 4]
+ y85[0] = 85u8
+ s += o85.len() + y85[0].to_u64()
+ let o86: Vec<u8> = []
+ o86.push(86u8)
+ let y86 = [0u8; 4]
+ y86[0] = 86u8
+ s += o86.len() + y86[0].to_u64()
+ let o87: Vec<u8> = []
+ o87.push(87u8)
+ let y87 = [0u8; 4]
+ y87[0] = 87u8
+ s += o87.len() + y87[0].to_u64()
+ let o88: Vec<u8> = []
+ o88.push(88u8)
+ let y88 = [0u8; 4]
+ y88[0] = 88u8
+ s += o88.len() + y88[0].to_u64()
+ let o89: Vec<u8> = []
+ o89.push(89u8)
+ let y89 = [0u8; 4]
+ y89[0] = 89u8
+ s += o89.len() + y89[0].to_u64()
+ let o90: Vec<u8> = []
+ o90.push(90u8)
+ let y90 = [0u8; 4]
+ y90[0] = 90u8
+ s += o90.len() + y90[0].to_u64()
+ let o91: Vec<u8> = []
+ o91.push(91u8)
+ let y91 = [0u8; 4]
+ y91[0] = 91u8
+ s += o91.len() + y91[0].to_u64()
+ let o92: Vec<u8> = []
+ o92.push(92u8)
+ let y92 = [0u8; 4]
+ y92[0] = 92u8
+ s += o92.len() + y92[0].to_u64()
+ let o93: Vec<u8> = []
+ o93.push(93u8)
+ let y93 = [0u8; 4]
+ y93[0] = 93u8
+ s += o93.len() + y93[0].to_u64()
+ let o94: Vec<u8> = []
+ o94.push(94u8)
+ let y94 = [0u8; 4]
+ y94[0] = 94u8
+ s += o94.len() + y94[0].to_u64()
+ let o95: Vec<u8> = []
+ o95.push(95u8)
+ let y95 = [0u8; 4]
+ y95[0] = 95u8
+ s += o95.len() + y95[0].to_u64()
+ let o96: Vec<u8> = []
+ o96.push(96u8)
+ let y96 = [0u8; 4]
+ y96[0] = 96u8
+ s += o96.len() + y96[0].to_u64()
+ let o97: Vec<u8> = []
+ o97.push(97u8)
+ let y97 = [0u8; 4]
+ y97[0] = 97u8
+ s += o97.len() + y97[0].to_u64()
+ let o98: Vec<u8> = []
+ o98.push(98u8)
+ let y98 = [0u8; 4]
+ y98[0] = 98u8
+ s += o98.len() + y98[0].to_u64()
+ let o99: Vec<u8> = []
+ o99.push(99u8)
+ let y99 = [0u8; 4]
+ y99[0] = 99u8
+ s += o99.len() + y99[0].to_u64()
+ let o100: Vec<u8> = []
+ o100.push(100u8)
+ let y100 = [0u8; 4]
+ y100[0] = 100u8
+ s += o100.len() + y100[0].to_u64()
+ let o101: Vec<u8> = []
+ o101.push(101u8)
+ let y101 = [0u8; 4]
+ y101[0] = 101u8
+ s += o101.len() + y101[0].to_u64()
+ let o102: Vec<u8> = []
+ o102.push(102u8)
+ let y102 = [0u8; 4]
+ y102[0] = 102u8
+ s += o102.len() + y102[0].to_u64()
+ let o103: Vec<u8> = []
+ o103.push(103u8)
+ let y103 = [0u8; 4]
+ y103[0] = 103u8
+ s += o103.len() + y103[0].to_u64()
+ let o104: Vec<u8> = []
+ o104.push(104u8)
+ let y104 = [0u8; 4]
+ y104[0] = 104u8
+ s += o104.len() + y104[0].to_u64()
+ let o105: Vec<u8> = []
+ o105.push(105u8)
+ let y105 = [0u8; 4]
+ y105[0] = 105u8
+ s += o105.len() + y105[0].to_u64()
+ let o106: Vec<u8> = []
+ o106.push(106u8)
+ let y106 = [0u8; 4]
+ y106[0] = 106u8
+ s += o106.len() + y106[0].to_u64()
+ let o107: Vec<u8> = []
+ o107.push(107u8)
+ let y107 = [0u8; 4]
+ y107[0] = 107u8
+ s += o107.len() + y107[0].to_u64()
+ let o108: Vec<u8> = []
+ o108.push(108u8)
+ let y108 = [0u8; 4]
+ y108[0] = 108u8
+ s += o108.len() + y108[0].to_u64()
+ let o109: Vec<u8> = []
+ o109.push(109u8)
+ let y109 = [0u8; 4]
+ y109[0] = 109u8
+ s += o109.len() + y109[0].to_u64()
+ let o110: Vec<u8> = []
+ o110.push(110u8)
+ let y110 = [0u8; 4]
+ y110[0] = 110u8
+ s += o110.len() + y110[0].to_u64()
+ let o111: Vec<u8> = []
+ o111.push(111u8)
+ let y111 = [0u8; 4]
+ y111[0] = 111u8
+ s += o111.len() + y111[0].to_u64()
+ let o112: Vec<u8> = []
+ o112.push(112u8)
+ let y112 = [0u8; 4]
+ y112[0] = 112u8
+ s += o112.len() + y112[0].to_u64()
+ let o113: Vec<u8> = []
+ o113.push(113u8)
+ let y113 = [0u8; 4]
+ y113[0] = 113u8
+ s += o113.len() + y113[0].to_u64()
+ let o114: Vec<u8> = []
+ o114.push(114u8)
+ let y114 = [0u8; 4]
+ y114[0] = 114u8
+ s += o114.len() + y114[0].to_u64()
+ let o115: Vec<u8> = []
+ o115.push(115u8)
+ let y115 = [0u8; 4]
+ y115[0] = 115u8
+ s += o115.len() + y115[0].to_u64()
+ let o116: Vec<u8> = []
+ o116.push(116u8)
+ let y116 = [0u8; 4]
+ y116[0] = 116u8
+ s += o116.len() + y116[0].to_u64()
+ let o117: Vec<u8> = []
+ o117.push(117u8)
+ let y117 = [0u8; 4]
+ y117[0] = 117u8
+ s += o117.len() + y117[0].to_u64()
+ let o118: Vec<u8> = []
+ o118.push(118u8)
+ let y118 = [0u8; 4]
+ y118[0] = 118u8
+ s += o118.len() + y118[0].to_u64()
+ let o119: Vec<u8> = []
+ o119.push(119u8)
+ let y119 = [0u8; 4]
+ y119[0] = 119u8
+ s += o119.len() + y119[0].to_u64()
+ out[0] = 1u8
+ 
+ a[0] + 2 + (s - s).to_u8()
+}
+pub fn main() -> u8 { let v = two(); let o = two(); g(v[..], mut o[..]) }

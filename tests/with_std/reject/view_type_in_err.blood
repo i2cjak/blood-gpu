@@ -1,0 +1,3 @@
+fn pack(s: str) -> Result<u64, view str> { .Err(s) }
+fn make(n: u64) -> Result<u64, view str> { let s = "a${n}"; pack(s) }
+fn main() -> u8 { let a = make(3u64); if a is .Err(x) { if x.len() == 2u64 { 42u8 } else { 1u8 } } else { 1u8 } }

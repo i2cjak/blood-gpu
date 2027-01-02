@@ -1,0 +1,9 @@
+// GAP: a record of numbers held in a `view P` field, or in an Option<view P>, is copied, and the copy is not followed; Blood reports live_view
+struct P { x: u64, y: u64 }
+struct R { q: view P, k: u64 }
+fn mk(b: P) -> R from { b } { R { q: b, k: 30u64 } }
+pub fn main() -> u8 { let t = P { x: 5u64, y: 7u64 }
+ let p = mk(t)
+ let R { q, k } = move p
+ t.x = 6u64
+ (q.x + q.y + k).to_u8() }

@@ -1,0 +1,4 @@
+// @repr(C, union) lays the fields on one place. declaredAlign() refuses that layout.
+@repr(C, union)
+struct Either { a: u8, b: u32 }
+pub fn main() -> u8 { if std.mem.size_of<Either>() == 4 && std.mem.align_of<Either>() == 4 { 42 } else { 1 } }

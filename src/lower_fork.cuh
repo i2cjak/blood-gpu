@@ -1,7 +1,7 @@
 #pragma once
 // Only a synchronous Tasks provider may receive this job. Its closure
 // borrows the issuing frame until the provider returns the raw Task.
-D __noinline__ int Lower::taskFork(Node&v,int want,int frame,int token,int providerId,RaceArm*arm){
+D __noinline__ int Lower::taskFork(Node&v,int want,int frame,int token,int providerId,GroupArm*arm){
  int x=v.pos,service=h->locals[providerId].ty-Named;
  if(unsigned(service)>=unsigned(base)||d[service].tag!=Service||d[service].space!=StdTasksSpace||
     !eq(d[service].name,"Tasks")||guard){fail(21,x);return Bottom;}
@@ -47,7 +47,7 @@ D __noinline__ int Lower::taskFork(Node&v,int want,int frame,int token,int provi
    errorTy=types.a(trap.row);
    int done=emit(Jump);patchChain(trap.exits);
    emit(Push,0,1);emit(Load,value);
-   // A race must be able to raise the original typed error after all joins.
+   // A group must be able to raise the original typed error after all joins.
    if(!arm)emit(Field,1);
    emit(Pack,2);patch(done);}
  emit(Store,value);rt.install(previous);
@@ -74,39 +74,54 @@ D __noinline__ int Lower::taskFork(Node&v,int want,int frame,int token,int provi
  int parameters[2]={ty,errorTy};
  return instance(task,parameters,x);}
 
-// Width one publishes before fork returns. Keep the first error until
-// a success replaces it. Cancellation does not skip later dispatches.
-D __noinline__ int Lower::raceOk(Node&v,int want,int frame,int token,int providerId){
+// Width one publishes before fork returns. Every arm runs, including
+// those after a cancellation. Only raise into the parent after all joins.
+D __noinline__ int Lower::taskGroup(Node&v,int want,int frame,int token,int providerId){
  int service=h->locals[providerId].ty-Named,join=-1,cancel=-1;
  for(int i=service+1;i<=service+d[service].ops;i++){
  if(eq(d[i].name,"join_raw"))join=i;
  if(eq(d[i].name,"cancel"))cancel=i;}
  if(join<0||cancel<0||!v.a){fail(21,v.pos);return Bottom;}
- int result=hidden(U64),won=hidden(Bool),ty=Bottom,row=0;
- bool fallible=true;
- put(Push);put(Store,won);
+ bool all=eq(v.pos,"all"),race=eq(v.pos,"race");
+ int result=hidden(U64),failed=hidden(Bool),ty=Bottom,row=0,count=0;
+ // Only race_ok can suppress errors from another arm.
+ bool allFallible=true,never=false;
+ put(Push,0,!all&&!race);put(Store,failed);
  for(int j=v.a;j&&!r->error;j=node(j).next){
- Node&a=node(j);RaceArm arm{};
- int t=taskFork(a,ty==Bottom?want:ty,frame,token,providerId,&arm);
+ if(all&&++count>MaxFields){fail(8,v.pos);return Bottom;}
+ Node&a=node(j);GroupArm arm{};
+ int hint=all?0:ty==Bottom?want:ty;
+ int t=taskFork(a,hint,frame,token,providerId,&arm);
  if(r->error)return Bottom;
  a.ty=t;
- if(t!=Bottom)ty=t;
- if(!arm.row)fallible=false;
+ if(t!=Bottom)ty=t;else never=true;
+ if(!arm.row)allFallible=false;
  for(int q=arm.row;q&&!r->error;q=types.b(q)){
  int e=types.a(q);if(!listed(row,e))row=types.make(Cons,e,row);}
  // Temporarily keep the raw handle's local number on its arm.
  a.c=hidden(U64);put(Store,a.c);
  TaskRuntime{*this}.ready(arm.cell);
+ auto field=[&](int i){putLoad(arm.cell);put(Field,1);put(Field,i);};
+ auto cancelGroup=[&](){putLoad(token);putLoad(providerId);put(CallSlot,2,d[cancel].slot);put(Drop);};
+ if(race){
+ // First completion wins, even on error.
+ if(j==v.a){field(0);put(Store,failed);field(1);put(Store,result);cancelGroup();}
+ continue;}
+ if(all){
+ // Keep each payload on the operand stack for Pack. On failure raise()
+ // drops them back to the enclosing handler's base.
+ field(1);pending++;
+ field(0);int ok=put(Zero);
+ putLoad(failed);int first=put(Zero),skip=put(Jump);patch(first);
+ field(1);put(Store,result);put(Push,0,1);put(Store,failed);cancelGroup();
+ patch(skip);patch(ok);continue;}
+ // race_ok keeps the first error only until a success replaces it.
  int skip=-1;
- if(j!=v.a){
- putLoad(won);int open=put(Zero);skip=put(Jump);patch(open);}
- putLoad(arm.cell);put(Field,1);put(Field,0);
- int ok=put(Zero);
- if(j==v.a){putLoad(arm.cell);put(Field,1);put(Field,1);put(Store,result);}
+ if(j!=v.a){putLoad(failed);skip=put(Zero);}
+ field(0);int ok=put(Zero);
+ if(j==v.a){field(1);put(Store,result);}
  int done=put(Jump);patch(ok);
- putLoad(arm.cell);put(Field,1);put(Field,1);put(Store,result);
- put(Push,0,1);put(Store,won);
- putLoad(token);putLoad(providerId);put(CallSlot,2,d[cancel].slot);put(Drop);
+ field(1);put(Store,result);put(Push);put(Store,failed);cancelGroup();
  patch(done);if(skip>=0)patch(skip);}
  if(r->error)return Bottom;
  for(int j=v.a;j;j=node(j).next){
@@ -114,9 +129,14 @@ D __noinline__ int Lower::raceOk(Node&v,int want,int frame,int token,int provide
  putLoad(a.c);putLoad(providerId);put(CallSlot,2,d[join].slot);put(Drop);
  a.c=-(token+1);}
  v.c=row;
- if(fallible){
+ if(row&&(all||race||allFallible)){
  v.b=row;
  for(int q=row;q&&!r->error;q=types.b(q))admit(types.a(q),v.pos);
- putLoad(won);int failed=put(Zero),done=put(Jump);
- patch(failed);raise(result);patch(done);}
+ putLoad(failed);int ok=put(Zero);raise(result);patch(ok);}
+ if(all){
+ pending-=count;put(Pack,count);
+ if(never)return Bottom;
+ int list=0;
+ for(int i=count-1;i>=0;i--){int j=v.a;for(int k=0;k<i;k++)j=node(j).next;list=types.make(Cons,node(j).ty,list);}
+ return types.make(TupleOf,list);}
  putLoad(result);return ty;}

@@ -1,0 +1,6 @@
+struct C { a: Vec<u8>, n: u64 }
+struct B<T> { v: Vec<T>, n: u64 }
+fn new<T>(c: C) -> B<T> { B<T> { v: Vec.with_capacity<T>(1), n: c.n } }
+struct A<T> { b: B<T>, k: u64 }
+fn app<T>(n: u64) -> A<T> { let c = C { a: [1u8], n }; let b = new<T>(c); A<T> { b, k: 0 } }
+fn main() -> u8 { app<u64>(42).b.n.to_u8() }

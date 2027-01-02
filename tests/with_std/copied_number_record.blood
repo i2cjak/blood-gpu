@@ -1,0 +1,10 @@
+// want 42
+@derive(Copy)
+struct P { x: u64, y: u64 }
+struct T { root: P, s: [u8] }
+struct S { p: P, n: u64 }
+fn take(move s: S) -> u64 { s.p.x + s.p.y + s.n }
+fn f(t: T) -> u64 { let s = S { p: t.root, n: 30u64 }
+ take(move s) }
+pub fn main() -> u8 { let v: Vec<u8> = [1, 2]
+ f(T { root: P { x: 5u64, y: 7u64 }, s: v }).to_u8() }

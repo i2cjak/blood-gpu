@@ -1,0 +1,29 @@
+// The size of a type parameter that only the expected type names: a written type, a result, a field, behind `?`.
+trait P { fn make(mut n: u64) -> Self }
+impl P for u64 { fn make(mut n: u64) -> u64 { n = n + 1; 5 } }
+struct Bad { at: u64 }
+struct L<T> { items: buf<T> }
+fn inner<T>(mut n: u64) -> buf<T> { n = n + std.mem.size_of<T>(); std.buf.new<T>() }
+fn fallible<T>(mut n: u64) -> buf<T> fails { Bad } {
+    if n > 1000 { fail Bad { at: n } }
+    n = n + std.mem.size_of<T>()
+    std.buf.new<T>()
+}
+fn written<T>(mut n: u64) -> buf<T> { let b: buf<T> = inner(mut n); b }
+fn result<T>(mut n: u64) -> buf<T> { inner(mut n) }
+fn returned<T>(mut n: u64, x: bool) -> buf<T> { if x { return inner(mut n) }; std.buf.new<T>() }
+fn field<T>(mut n: u64) -> L<T> { L { items: inner(mut n) } }
+fn passed_on<T>(mut n: u64) -> buf<T> fails { Bad } { let b: buf<T> = fallible(mut n)?; b }
+fn bound<T: P>(mut n: u64) -> buf<T> { let b: buf<T> = inner(mut n); let t: T = P.make(mut n); b.push(t); b }
+pub fn main() -> u8 {
+    let n: u64 = 0
+    let a = written<u64>(mut n)
+    let b = result<u32>(mut n)
+    let c = returned<u16>(mut n, true)
+    let d = field<(u64, u64)>(mut n)
+    let e = try { passed_on<u8>(mut n)? } catch { Bad { at: _ } => return 1 }
+    let f = bound<u64>(mut n)
+    if a.len() + b.len() + c.len() + d.items.len() + e.len() + f.len() != 1 { return 2 }
+    // 8 + 4 + 2 + 16 + 1 + 9
+    (n + 2).to_u8()
+}

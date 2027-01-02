@@ -1,0 +1,12 @@
+// The owner still lives where the number is read. Blood refuses it all the same, as it cannot tell.
+struct L { a: view R, k: u64 }
+struct R { v: Vec<u64>, n: u64 }
+fn mk(n: u64) -> R { R { v: [n], n } }
+pub fn main() -> u8 { let q = mk(1u64)
+ let out: L = L { a: q, k: 42 }
+ let r = 0u64
+ if q.n == 1 { let s = mk(3u64)
+ out.a = s
+ s.n = 7u64
+ r = out.k }
+ r.to_u8() }

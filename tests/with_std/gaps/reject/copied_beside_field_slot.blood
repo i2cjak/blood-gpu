@@ -1,0 +1,12 @@
+// GAP: a Vec or an array given for a [T] field of a literal is lent, and a copy of that field does not show it; Blood reports live_view
+struct Tab { root: u64, s: [u64], o: Option<[u64]> }
+struct Cat { tabs: [Tab; 1], n: u64 }
+struct Row { root: u64, s: [u64] }
+struct Opt { root: u64, o: Option<[u64]> }
+fn eat(move c: Vec<u64>) -> u64 { c.len() }
+pub fn main() -> u8 { let a = [1u64, 2]
+ let t = Tab { root: 40, s: a, o: .None }
+ let u = t
+ let r = Row { root: u.root, s: u.s }
+ a[0] = 3
+ (r.root + r.s[0]).to_u8() }

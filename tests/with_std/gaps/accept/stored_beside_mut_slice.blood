@@ -1,0 +1,29 @@
+// GAP: body puts a part of data into dec, and it is taken for one of dst, which ends with decode
+struct Bad { at: u64 }
+struct Part { data: [u8], at: u64 }
+struct Dec { n: u32, fp: Part, op: Vec<Part>, y: Vec<u8> }
+fn start(data: [u8]) -> Dec fails { Bad } {
+    if data.len == 0 { fail Bad { at: 0 } }
+    Dec { n: 1, fp: Part { data: data, at: 0 }, op: [], y: [data[0]] }
+}
+fn body(data: [u8], mut dec: Dec, alpha: [u8], mut dst: [u8]) fails { Bad } {
+    if data.len > 9 { fail Bad { at: 9 } }
+    let cut = data[1..data.len]
+    dec.fp = Part { data: cut, at: 1 }
+    dec.n += alpha.len.to_u32() + data.len.to_u32()
+    if dst.len > 0 { dst[0] = dec.y[0] }
+}
+fn decode(data: [u8]) -> Dec fails { Bad } {
+    let dec = start(data)?
+    let alpha: [u8] = b""
+    let buf: Vec<u8> = []
+    let dst = buf.view_of_mut()
+    body(data, mut dec, alpha, mut dst)?
+    dec
+}
+pub fn main() -> u8 {
+    try {
+        let d = decode(b"abc")?
+        if d.n == 4 && d.fp.data.len == 2 { 42 } else { 1 }
+    } catch { Bad { .. } => 2, }
+}

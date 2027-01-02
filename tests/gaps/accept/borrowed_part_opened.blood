@@ -1,0 +1,17 @@
+// GAP: a name that a pattern bound to a part it only borrows is taken apart in turn
+linear struct Fd { n: u8 }
+linear struct Two { a: Fd, b: u8 }
+struct Box2 { t: Two, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn mk() -> Two { Two { a: Fd { n: 42 }, b: 1 } }
+fn fin(move t: Two) { let Two { a, .. } = move t
+  end(move a) }
+fn g(mut s: Box2) -> u8 { let Box2 { t, .. } = s
+  let Two { a, b } = t
+  look(a) + b - 1 }
+pub fn main() -> u8 { let s = Box2 { t: mk(), used: 0 }
+  let r = g(mut s)
+  fin(move s.t)
+  r }
+

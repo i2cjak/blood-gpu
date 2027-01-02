@@ -1,0 +1,8 @@
+struct Num { x: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+struct H { v: view Num, n: u64 }
+fn f() -> Box<H> { let t: Vec<Num> = [Num { x: 1 }]
+ let y = first(t)
+ let b = Box.new(H { v: y, n: 1 })
+ move b }
+pub fn main() -> u8 { f().view().n.to_u8() }

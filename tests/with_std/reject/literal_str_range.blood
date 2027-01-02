@@ -1,0 +1,8 @@
+struct S { s: str, n: u64 }
+struct P { v: Vec<u64>, n: u64 }
+fn slen(s: str) -> u64 { s.len() }
+fn cnt(v: Vec<u64>) -> u64 { v.len() }
+pub fn main() -> u8 { let v: Vec<u64> = [40, 2]
+ let s = "x".repeat(40)
+ let p = (s, s[0..2].starts_with("x"))
+ 1 }

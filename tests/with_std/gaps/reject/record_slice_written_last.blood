@@ -1,0 +1,6 @@
+fn two() -> Vec<u8> { [40u8, 40u8] }
+struct W { dst: [u8], at: u64 }
+fn W.see(mut w: W) -> [u8] { w.at += 1; w.dst[w.at - 1..w.at] }
+struct R { s: [u8], n: u64 }
+fn g(mut raw: [u8]) -> u8 { let w = W { dst: raw, at: 0 }; let a = w.see(); let r = R { s: a, n: 0 }; r.s[0] = 42u8; a[0] }
+pub fn main() -> u8 { let v = two(); g(mut v[..]) + 0 }

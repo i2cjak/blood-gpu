@@ -1,0 +1,11 @@
+// What a mut parameter showed, named before the parameter shows something else, still shows the first lender.
+struct R { a: Vec<u64>, n: u64 }
+struct H { x: view R, k: u64 }
+fn see(r: R) -> view R from { r } { r }
+fn mk(n: u64) -> R { R { a: [n, n], n: n } }
+fn put(mut h: H, mut a: R, b: R) -> u64 { h.x = see(a)
+ let k = h.x
+ h.x = see(b)
+ a.a[0] = 7u64
+ k.a[0] }
+fn main() -> u8 { let c = mk(1u64); let h = H { x: see(c), k: 0u64 }; let a = mk(42u64); let b = mk(3u64); let r = put(mut h, mut a, b); r.to_u8() }

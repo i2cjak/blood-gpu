@@ -8792,16 +8792,16 @@ fn eat(move p: P) -> u64 { p.n }
 fn f(move p: P, c: bool) -> u64 { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { let k = eat(move p) } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
 p.n }
 fn main() -> u8 { 0u8 }
-=== nest_if60_ok | accept
+=== nest_if46_ok | accept
 struct P { name: str, n: u64 }
 fn eat(move p: P) -> u64 { p.n }
-fn f(move p: P, c: bool) { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { let k = eat(move p) } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
+fn f(move p: P, c: bool) { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { let k = eat(move p) } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
  }
 fn main() -> u8 { 0u8 }
-=== nest_if60_bad | use_after_move
+=== nest_if46_bad | use_after_move
 struct P { name: str, n: u64 }
 fn eat(move p: P) -> u64 { p.n }
-fn f(move p: P, c: bool) -> u64 { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { let k = eat(move p) } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
+fn f(move p: P, c: bool) -> u64 { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { if c { let k = eat(move p) } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
 p.n }
 fn main() -> u8 { 0u8 }
 === nest_and_ok | accept
@@ -20641,19 +20641,6 @@ fn g(mut s: Sink) -> u8 { let .Open { fd } = s.dest else { return 0 }
   fin(move s.dest)
   s.dest = .Stdout
   look(fd) }
-=== linear_let_field_unspent | linear_not_consumed
-linear struct Fd { n: u8 }
-enum Dest { Stdout, Open { fd: Fd } }
-linear struct Two { a: Fd, b: u8 }
-struct Sink { dest: Dest, used: u8 }
-fn look(fd: Fd) -> u8 { fd.n }
-fn end(move fd: Fd) { let Fd { .. } = move fd }
-fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
-fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
-pub fn main() -> u8 { let s = Sink { dest: mk(), used: 0 }
-  let .Open { fd } = s.dest else { return 1 }
-  end(move fd)
-  42 }
 === linear_let_field_then_moved | accept
 linear struct Fd { n: u8 }
 enum Dest { Stdout, Open { fd: Fd } }
@@ -20900,6 +20887,58 @@ fn f(mut h: H, b: [u8], at: u64) { h.block[at] = 7
 fn main() -> u8 { let h = H { block: [1, 2, 42, 4], n: 0 }
     f(mut h, h.block, 2)
     h.n.to_u8() }
+=== linear_match_moved_field | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+linear struct Two { a: Fd, b: u8 }
+struct Sink { dest: Dest, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+pub fn main() -> u8 { let s = Sink { dest: mk(), used: 0 }
+  match move s.dest { .Open { fd } => end(move fd), .Stdout => () }
+  42 }
+=== linear_let_moved_field | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+linear struct Two { a: Fd, b: u8 }
+struct Sink { dest: Dest, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+pub fn main() -> u8 { let s = Sink { dest: mk(), used: 0 }
+  let .Open { fd } = move s.dest else { return 1 }
+  end(move fd)
+  42 }
+=== linear_let_field_taken_twice | view_escapes
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+linear struct Two { a: Fd, b: u8 }
+struct Sink { dest: Dest, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+pub fn main() -> u8 { let s = Sink { dest: mk(), used: 0 }
+  let .Open { fd } = s.dest else { fin(move s.dest)
+    return 1 }
+  end(move fd)
+  fin(move s.dest)
+  42 }
+=== linear_match_whole | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+linear struct Two { a: Fd, b: u8 }
+struct Sink { dest: Dest, used: u8 }
+fn look(fd: Fd) -> u8 { fd.n }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+pub fn main() -> u8 { let d = mk()
+  match d { .Open { fd } => end(move fd), .Stdout => () }
+  42 }
 === linear_out_bsort | accept
 linear struct Fd { n: u8 }
 fn close(move fd: Fd) { let Fd { .. } = move fd }
@@ -20911,6 +20950,45 @@ fn sink() -> Sink { Sink { buf: "", dest: mk(), used: 1 } }
 fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
 fn f(move sink: Sink) { let dest: Dest = move sink.dest
  match dest { .Open { fd } => close(move fd), .Stdout | .Pending { .. } => () } }
+pub fn main() -> u8 { f(move sink())
+ 42 }
+=== linear_out_arg | accept
+linear struct Fd { n: u8 }
+fn close(move fd: Fd) { let Fd { .. } = move fd }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { buf: str, dest: Dest, used: u8 }
+struct Two { a: Dest, b: Dest }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn sink() -> Sink { Sink { buf: "", dest: mk(), used: 1 } }
+fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
+fn f(move sink: Sink) { done(move sink.dest) }
+pub fn main() -> u8 { f(move sink())
+ 42 }
+=== linear_out_untyped | accept
+linear struct Fd { n: u8 }
+fn close(move fd: Fd) { let Fd { .. } = move fd }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { buf: str, dest: Dest, used: u8 }
+struct Two { a: Dest, b: Dest }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn sink() -> Sink { Sink { buf: "", dest: mk(), used: 1 } }
+fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
+fn f(move sink: Sink) { let dest = move sink.dest
+ done(move dest) }
+pub fn main() -> u8 { f(move sink())
+ 42 }
+=== linear_out_local | accept
+linear struct Fd { n: u8 }
+fn close(move fd: Fd) { let Fd { .. } = move fd }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { buf: str, dest: Dest, used: u8 }
+struct Two { a: Dest, b: Dest }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn sink() -> Sink { Sink { buf: "", dest: mk(), used: 1 } }
+fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
+fn f(move s: Sink) { let sink = move s
+ let dest: Dest = move sink.dest
+ done(move dest) }
 pub fn main() -> u8 { f(move sink())
  42 }
 === linear_out_match_move | accept
@@ -20937,6 +21015,46 @@ fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (),
 fn f(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout | .Pending { .. } => () } }
 pub fn main() -> u8 { f(move mk())
  42 }
+=== linear_out_dest_left | linear_not_consumed
+linear struct Fd { n: u8 }
+fn close(move fd: Fd) { let Fd { .. } = move fd }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { buf: str, dest: Dest, used: u8 }
+struct Two { a: Dest, b: Dest }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn sink() -> Sink { Sink { buf: "", dest: mk(), used: 1 } }
+fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
+fn f(move sink: Sink) { let dest: Dest = move sink.dest }
+pub fn main() -> u8 { f(move sink())
+ 42 }
+=== linear_out_two_both | accept
+linear struct Fd { n: u8 }
+fn close(move fd: Fd) { let Fd { .. } = move fd }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { buf: str, dest: Dest, used: u8 }
+struct Two { a: Dest, b: Dest }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn sink() -> Sink { Sink { buf: "", dest: mk(), used: 1 } }
+fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
+fn f(move t: Two) { let x: Dest = move t.a
+ let y: Dest = move t.b
+ done(move x)
+ done(move y) }
+pub fn main() -> u8 { f(move Two { a: mk(), b: mk() })
+ 42 }
+=== linear_out_after_use | accept
+linear struct Fd { n: u8 }
+fn close(move fd: Fd) { let Fd { .. } = move fd }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { buf: str, dest: Dest, used: u8 }
+struct Two { a: Dest, b: Dest }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn sink() -> Sink { Sink { buf: "", dest: mk(), used: 1 } }
+fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
+fn f(move sink: Sink) -> u8 { let dest: Dest = move sink.dest
+ done(move dest)
+ sink.used + 41 }
+pub fn main() -> u8 { f(move sink()) }
 === linear_out_bad_arm | linear_not_consumed
 linear struct Fd { n: u8 }
 fn close(move fd: Fd) { let Fd { .. } = move fd }
@@ -20963,3 +21081,4207 @@ fn f(move sink: Sink) { let dest: Dest = move sink.dest
  match dest { .Open { fd } => close(move fd), _ => () } }
 pub fn main() -> u8 { f(move sink())
  42 }
+=== linear_out_match_tuple_part | linear_not_consumed
+linear struct Fd { n: u8 }
+fn close(move fd: Fd) { let Fd { .. } = move fd }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { buf: str, dest: Dest, used: u8 }
+struct Two { a: Dest, b: Dest }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn sink() -> Sink { Sink { buf: "", dest: mk(), used: 1 } }
+fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
+pub fn main() -> u8 { let t = (mk(), "x")
+ match t.0 { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () }
+ 42 }
+=== linear_out_tuple_other_part | linear_not_consumed
+linear struct Fd { n: u8 }
+fn close(move fd: Fd) { let Fd { .. } = move fd }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { buf: str, dest: Dest, used: u8 }
+struct Two { a: Dest, b: Dest }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn sink() -> Sink { Sink { buf: "", dest: mk(), used: 1 } }
+fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
+pub fn main() -> u8 { let t = (mk(), "x".clone())
+ let s: str = move t.1
+ s.len.to_u8() + 41 }
+=== linear_out_tuple_both | accept
+linear struct Fd { n: u8 }
+fn close(move fd: Fd) { let Fd { .. } = move fd }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { buf: str, dest: Dest, used: u8 }
+struct Two { a: Dest, b: Dest }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn sink() -> Sink { Sink { buf: "", dest: mk(), used: 1 } }
+fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
+pub fn main() -> u8 { let t = (mk(), "x".clone())
+ let s: str = move t.1
+ done(move t.0)
+ s.len.to_u8() + 41 }
+=== linear_out_tuple_part | accept
+linear struct Fd { n: u8 }
+fn close(move fd: Fd) { let Fd { .. } = move fd }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { buf: str, dest: Dest, used: u8 }
+struct Two { a: Dest, b: Dest }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn sink() -> Sink { Sink { buf: "", dest: mk(), used: 1 } }
+fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
+pub fn main() -> u8 { let t = (mk(), 1u8)
+ done(move t.0)
+ 42 }
+=== linear_out_let_tuple_part | linear_not_consumed
+linear struct Fd { n: u8 }
+fn close(move fd: Fd) { let Fd { .. } = move fd }
+enum Dest { Stdout, Pending { path: str }, Open { fd: Fd } }
+struct Sink { buf: str, dest: Dest, used: u8 }
+struct Two { a: Dest, b: Dest }
+fn mk() -> Dest { .Open { fd: Fd { n: 42 } } }
+fn sink() -> Sink { Sink { buf: "", dest: mk(), used: 1 } }
+fn done(move d: Dest) { match d { .Open { fd } => close(move fd), .Stdout => (), .Pending { .. } => () } }
+pub fn main() -> u8 { let t = (mk(), 1u8)
+ let .Open { fd } = t.0 else { return 1 }
+ close(move fd)
+ 42 }
+=== plain_drop | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+pub fn main() -> u8 { let s = mk()
+ s.u }
+=== plain_drop_lit | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+pub fn main() -> u8 { let s = S { f: Fd { n: 1 }, u: 1 }
+ s.u }
+=== plain_part | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+pub fn main() -> u8 { let s = mk()
+ end(move s.f)
+ s.u }
+=== plain_whole | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+pub fn main() -> u8 { let s = mk()
+ eat(move s)
+ 1 }
+=== plain_param | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn g(move s: S) -> u8 { s.u }
+pub fn main() -> u8 { g(mk()) }
+=== plain_param_part | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn g(move s: S) -> u8 { end(move s.f)
+ s.u }
+pub fn main() -> u8 { g(mk()) }
+=== plain_early | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn g(b: bool) -> u8 { let s = mk()
+ if b { return 1 }
+ end(move s.f)
+ 2 }
+pub fn main() -> u8 { g(true) }
+=== plain_branch | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn g(b: bool) -> u8 { let s = mk()
+ if b { end(move s.f) }
+ 2 }
+pub fn main() -> u8 { g(true) }
+=== plain_both | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn g(b: bool) -> u8 { let s = mk()
+ if b { end(move s.f) } else { eat(move s) }
+ 2 }
+pub fn main() -> u8 { g(true) }
+=== plain_nest | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+pub fn main() -> u8 { let n = N { s: mk(), k: 2 }
+ n.k }
+=== plain_nest_part | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+pub fn main() -> u8 { let n = N { s: mk(), k: 2 }
+ end(move n.s.f)
+ n.k }
+=== plain_enumf | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+pub fn main() -> u8 { let e = E { d: .Stdout, u: 1 }
+ e.u }
+=== plain_enumf_part | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+pub fn main() -> u8 { let e = E { d: .Stdout, u: 1 }
+ fin(move e.d)
+ e.u }
+=== plain_gen | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+pub fn main() -> u8 { let g = G { a: Fd { n: 1 }, u: 1 }
+ g.u }
+=== plain_gen_part | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+pub fn main() -> u8 { let g = G { a: Fd { n: 1 }, u: 1 }
+ end(move g.a)
+ g.u }
+=== plain_unused | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+pub fn main() -> u8 { mk()
+ 1 }
+=== plain_wild | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+pub fn main() -> u8 { let _ = mk()
+ 1 }
+=== plain_ret | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn g() -> S { let s = mk()
+ s }
+pub fn main() -> u8 { eat(g())
+ 1 }
+=== plain_destr | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+pub fn main() -> u8 { let S { f, u } = mk()
+ end(move f)
+ u }
+=== plain_destr_rest | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+pub fn main() -> u8 { let S { u, .. } = mk()
+ u }
+=== plain_assign | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+pub fn main() -> u8 { let s = mk()
+ s = mk()
+ end(move s.f)
+ 1 }
+=== plain_assign_after | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+pub fn main() -> u8 { let s = mk()
+ end(move s.f)
+ s = mk()
+ end(move s.f)
+ 1 }
+=== plain_set_field | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+pub fn main() -> u8 { let s = mk()
+ s.f = Fd { n: 3 }
+ end(move s.f)
+ 1 }
+=== plain_loop | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+pub fn main() -> u8 { let s = mk()
+ while true { end(move s.f)
+ break }
+ 1 }
+=== plain_let | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ let S { f, u } = s
+ end(move f)
+ u }
+=== plain_let_move | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ let S { f, u } = move s
+ end(move f)
+ u }
+=== plain_let_rest | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ let S { u, .. } = s
+ end(move s.f)
+ u }
+=== plain_let_after | use_after_move
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ let S { f, u } = s
+ end(move f)
+ s.u }
+=== plain_let_one | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk2()
+ let T2 { a, b, u } = s
+ end(move a)
+ u }
+=== plain_let_onefield | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk2()
+ let T2 { a, .. } = s
+ end(move a)
+ end(move s.b)
+ 1 }
+=== plain_match | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ match s { S { f, u } => { end(move f)
+ u } } }
+=== plain_match_look | use_after_move
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ let r = match s { S { f, u } => f.n + u }
+ end(move s.f)
+ r }
+=== plain_match_drop | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ match s { S { f, u } => u } }
+=== plain_param_shown | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+fn g(s: S) -> u8 { let S { f, u } = s
+ f.n + u }
+pub fn main() -> u8 { let s = mk()
+ let r = g(s)
+ end(move s.f)
+ r }
+=== plain_name | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ let x = s.f
+ end(move x)
+ 1 }
+=== plain_name_move | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ let x = move s.f
+ end(move x)
+ 1 }
+=== plain_name_look | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ let x = s.f
+ let r = x.n
+ end(move s.f)
+ r }
+=== plain_name_whole | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ let t = s
+ end(move t.f)
+ 1 }
+=== plain_defer | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ defer end(move s.f)
+ s.u }
+=== plain_defer_one | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk2()
+ defer end(move s.a)
+ s.u }
+=== plain_opt | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+fn g(move o: Option<S>) -> u8 { 1 }
+pub fn main() -> u8 { g(.Some(mk())) }
+=== plain_opt_match | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+fn g(move o: Option<S>) -> u8 { match move o { .Some(s) => { end(move s.f)
+ 1 }, .None => 2 } }
+pub fn main() -> u8 { g(.Some(mk())) }
+=== plain_opt_lose | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+fn g(move o: Option<S>) -> u8 { match move o { .Some(s) => 1, .None => 2 } }
+pub fn main() -> u8 { g(.Some(mk())) }
+=== plain_tup | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let t = (mk(), 1u8)
+ end(move t.0.f)
+ t.1 }
+=== plain_tup_drop | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let t = (mk(), 1u8)
+ t.1 }
+=== plain_tup_two | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let t = (mk(), mk())
+ end(move t.0.f)
+ 1 }
+=== plain_arr | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let t = [mk()]
+ 1 }
+=== plain_view | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+fn g(f: Fd) -> u8 { let v = V { f: f, u: 1 }
+ v.u }
+pub fn main() -> u8 { let f = Fd { n: 1 }
+ let r = g(f)
+ end(move f)
+ r }
+=== plain_arg | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { look(mk()) }
+=== plain_upd | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ let t = S { u: 9, ..move s }
+ end(move t.f)
+ t.u }
+=== plain_store | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let n = N { s: mk(), k: 1 }
+ let s = move n.s
+ end(move s.f)
+ n.k }
+=== plain_match_part | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let e = E { d: .Stdout, u: 1 }
+ match move e.d { .Open { fd } => end(move fd), .Stdout => () }
+ e.u }
+=== plain_match_look2 | view_escapes
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let e = E { d: .Stdout, u: 1 }
+ match e.d { .Open { fd } => end(move fd), .Stdout => () }
+ e.u }
+=== plain_try | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+struct Er { c: u8 }
+fn h(b: bool) -> u8 fails { Er } { if b { fail Er { c: 1 } }
+ 2 }
+fn g(b: bool) -> u8 fails { Er } { let s = mk()
+ let r = h(b)?
+ end(move s.f)
+ r }
+pub fn main() -> u8 { g(false) catch { Er { c } => c } }
+=== plain_closure | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+fn ap(f: |u8| -> u8) -> u8 { f(1) }
+pub fn main() -> u8 { let s = mk()
+ let r = ap(|x: u8| -> u8 { s.u + x })
+ end(move s.f)
+ r }
+=== plain_loop_make | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { for i in 0..3 { let s = mk()
+ end(move s.f) }
+ 1 }
+=== plain_loop_lose | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { for i in 0..3 { let s = mk() }
+ 1 }
+=== plain_two_one | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk2()
+ end(move s.a)
+ s.u }
+=== plain_two_both | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk2()
+ end(move s.a)
+ end(move s.b)
+ s.u }
+=== plain_two_ways | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+fn g(c: bool) -> u8 { let s = mk2()
+ if c { end(move s.a) } else { end(move s.b) }
+ 1 }
+pub fn main() -> u8 { g(true) }
+=== plain_two_branch | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+fn g(c: bool) -> u8 { let s = mk2()
+ end(move s.a)
+ if c { end(move s.b) }
+ 1 }
+pub fn main() -> u8 { g(true) }
+=== plain_again | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ end(move s.f)
+ s.f = Fd { n: 3 }
+ end(move s.f)
+ 1 }
+=== plain_again_left | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ end(move s.f)
+ s.f = Fd { n: 3 }
+ 1 }
+=== plain_again_full | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ s.f = Fd { n: 3 }
+ end(move s.f)
+ 1 }
+=== plain_again_mut | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+fn g(mut s: S) { end(move s.f)
+ s.f = Fd { n: 3 } }
+pub fn main() -> u8 { let s = mk()
+ g(mut s)
+ end(move s.f)
+ 1 }
+=== plain_none | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+struct O { f: Option<Fd>, u: u8 }
+pub fn main() -> u8 { let s = O { f: .None, u: 1 }
+ s.u }
+=== plain_part_then_whole | use_after_move
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ end(move s.f)
+ eat(move s)
+ 1 }
+=== plain_name_part_two | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk2()
+ let x = s.a
+ end(move x)
+ s.u }
+=== plain_name_part_both | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk2()
+ let x = s.a
+ let y = s.b
+ end(move x)
+ end(move y)
+ s.u }
+=== plain_name_whole_one | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk2()
+ let t = s
+ end(move t.a)
+ 1 }
+=== plain_name_whole_both | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk2()
+ let t = s
+ end(move t.a)
+ end(move t.b)
+ 1 }
+=== plain_nest_name | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let n = N { s: mk(), k: 2 }
+ let s = n.s
+ end(move s.f)
+ n.k }
+=== plain_tup_both | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let t = (mk(), mk())
+ end(move t.0.f)
+ end(move t.1.f)
+ 1 }
+=== plain_opt_eat | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+fn g(move o: Option<S>) -> u8 { match move o { .Some(s) => { eat(move s)
+ 1 }, .None => 2 } }
+pub fn main() -> u8 { g(.Some(mk())) }
+=== plain_set_scalar | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ s.u = 9
+ end(move s.f)
+ s.u }
+=== plain_set_nested | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let n = N { s: mk(), k: 2 }
+ end(move n.s.f)
+ n.s = mk()
+ end(move n.s.f)
+ n.k }
+=== plain_set_nested_lost | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let n = N { s: mk(), k: 2 }
+ n.s = mk()
+ end(move n.s.f)
+ n.k }
+=== plain_deep | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+struct A1 { n: N, j: u8 }
+struct A2 { a: A1, i: u8 }
+pub fn main() -> u8 { let z = A2 { a: A1 { n: N { s: mk(), k: 2 }, j: 1 }, i: 0 }
+ end(move z.a.n.s.f)
+ z.i }
+=== plain_loop_again | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ for i in 0..3 { end(move s.f)
+ s.f = Fd { n: 2 } }
+ end(move s.f)
+ 1 }
+=== plain_loop_twice | use_after_move
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+pub fn main() -> u8 { let s = mk()
+ for i in 0..3 { end(move s.f) }
+ 1 }
+=== plain_errdefer | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+struct Er { c: u8 }
+fn h(b: bool) -> u8 fails { Er } { if b { fail Er { c: 1 } }
+ 2 }
+fn g(b: bool) -> u8 fails { Er } { let s = mk()
+ errdefer end(move s.f)
+ let r = h(b)?
+ end(move s.f)
+ r }
+pub fn main() -> u8 { g(false) catch { Er { c } => c } }
+=== plain_gen_two | linear_not_consumed
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+struct P<A, B> { a: A, b: B }
+pub fn main() -> u8 { let p = P { a: Fd { n: 1 }, b: Fd { n: 2 } }
+ end(move p.a)
+ 1 }
+=== plain_gen_two_both | accept
+linear struct Fd { n: u8 }
+enum Dest { Stdout, Open { fd: Fd } }
+struct S { f: Fd, u: u8 }
+struct E { d: Dest, u: u8 }
+struct N { s: S, k: u8 }
+struct G<A> { a: A, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn fin(move d: Dest) { match move d { .Open { fd } => end(move fd), .Stdout => () } }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+struct T2 { a: Fd, b: Fd, u: u8 }
+struct V { f: view Fd, u: u8 }
+fn mk2() -> T2 { T2 { a: Fd { n: 1 }, b: Fd { n: 2 }, u: 1 } }
+fn look(s: S) -> u8 { s.u }
+struct P<A, B> { a: A, b: B }
+pub fn main() -> u8 { let p = P { a: Fd { n: 1 }, b: Fd { n: 2 } }
+ end(move p.a)
+ end(move p.b)
+ 1 }
+=== plain_m_part | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+fn g(move o: Option<S>) -> u8 { match move o { .Some(s) => { end(move s.f)
+ 1 }, .None => 2 } }
+pub fn main() -> u8 { g(opt(true)) }
+=== plain_m_whole | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+fn g(move o: Option<S>) -> u8 { match move o { .Some(s) => { eat(move s)
+ 1 }, .None => 2 } }
+pub fn main() -> u8 { g(opt(true)) }
+=== plain_m_part_let | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+fn g(move o: Option<S>) -> u8 { match move o { .Some(s) => { let t = move s
+ end(move t.f)
+ 1 }, .None => 2 } }
+pub fn main() -> u8 { g(opt(true)) }
+=== plain_m_destr | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+fn g(move o: Option<S>) -> u8 { match move o { .Some(s) => { let S { f, u } = move s
+ end(move f)
+ u }, .None => 2 } }
+pub fn main() -> u8 { g(opt(true)) }
+=== plain_m_fresh | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+pub fn main() -> u8 { match opt(true) { .Some(s) => { end(move s.f)
+ 1 }, .None => 2 } }
+=== plain_m_fresh_whole | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+pub fn main() -> u8 { match opt(true) { .Some(s) => { eat(move s)
+ 1 }, .None => 2 } }
+=== plain_let_else | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+pub fn main() -> u8 { let .Some(s) = opt(true) else { return 3 }
+ end(move s.f)
+ 1 }
+=== plain_if_is | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+pub fn main() -> u8 { if opt(true) is .Some(s) { end(move s.f)
+ 1 } else { 2 } }
+=== plain_tup_pat | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+pub fn main() -> u8 { let (s, k) = two()
+ end(move s.f)
+ k }
+=== plain_nest_destr | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+pub fn main() -> u8 { let N { s, k } = nk()
+ end(move s.f)
+ k }
+=== plain_field_call_let | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+pub fn main() -> u8 { let u = mk().u
+ u }
+=== plain_field_part | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+pub fn main() -> u8 { end(move mk().f)
+ 1 }
+=== plain_field_part2 | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+pub fn main() -> u8 { let f = mk().f
+ end(move f)
+ 1 }
+=== plain_field_lin | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+pub fn main() -> u8 { ml().a }
+=== plain_np_is | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+pub fn main() -> u8 { let e = ox(true)
+ if move e is .Some(X { a, b }) { endo(move a)
+ endo(move b) }
+ 1 }
+=== plain_np_is_one | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+pub fn main() -> u8 { let e = ox(true)
+ if move e is .Some(X { a, b }) { endo(move a) }
+ 1 }
+=== plain_np_is_rest | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+pub fn main() -> u8 { let e = ox(true)
+ if move e is .Some(X { a, .. }) { endo(move a) }
+ 1 }
+=== plain_np_match | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+pub fn main() -> u8 { let e = ox(true)
+ match move e { .Some(X { a, b }) => { endo(move a)
+ endo(move b) }, .None => () }
+ 1 }
+=== plain_np_let | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+fn h() -> N { nk() }
+pub fn main() -> u8 { let N { s: S { f, u }, k } = h()
+ end(move f)
+ k + u }
+=== plain_np_marked | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd }
+fn oq() -> Option<Q> { .Some(Q { f: Fd { n: 1 } }) }
+pub fn main() -> u8 { let e = oq()
+ if move e is .Some(Q { f }) { end(move f) }
+ 1 }
+=== plain_loop_reset | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+enum O { C, K(S), D }
+@inline
+fn run<T, R: ?Discard>(x: T, f: T -> R) -> R { f(x) }
+pub fn main() -> u8 { let p = mk()
+ let i: u8 = 0
+ loop { i += 1
+ if i == 3 { eat(move p)
+ break }
+ eat(move p)
+ p = mk() }
+ i }
+=== plain_loop_reset_part | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+enum O { C, K(S), D }
+@inline
+fn run<T, R: ?Discard>(x: T, f: T -> R) -> R { f(x) }
+pub fn main() -> u8 { let p = mk()
+ let i: u8 = 0
+ loop { i += 1
+ if i == 3 { end(move p.f)
+ break }
+ end(move p.f)
+ p = mk() }
+ i }
+=== plain_loop_field_set | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+enum O { C, K(S), D }
+@inline
+fn run<T, R: ?Discard>(x: T, f: T -> R) -> R { f(x) }
+pub fn main() -> u8 { let p = mk()
+ let i: u8 = 0
+ loop { i += 1
+ p.u = i
+ if i == 3 { eat(move p)
+ break }
+ eat(move p)
+ p = mk() }
+ i }
+=== plain_loop_closure | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+enum O { C, K(S), D }
+@inline
+fn run<T, R: ?Discard>(x: T, f: T -> R) -> R { f(x) }
+pub fn main() -> u8 { let p = mk()
+ let i: u8 = 0
+ let out: u8 = loop { i += 1
+ let sub: O = run<u8, O>(i, { k => if k == 9 { eat(move p)
+ return O.C }
+ if k < 3 { return O.K(move p) }
+ eat(move p)
+ O.D })
+ match move sub { .C => { return 7 }, .K(kept) => { p = move kept }, .D => { break i } } }
+ out }
+=== plain_loop_closure_whole | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+enum O { C, K(S), D }
+@inline
+fn run<T, R: ?Discard>(x: T, f: T -> R) -> R { f(x) }
+linear struct W { a: u8 }
+fn eatw(move w: W) { let W { .. } = move w }
+enum OW { C, K(W), D }
+pub fn main() -> u8 { let p = W { a: 1 }
+ let i: u8 = 0
+ let out: u8 = loop { i += 1
+ let sub: OW = run<u8, OW>(i, { k => if k == 9 { eatw(move p)
+ return OW.C }
+ if k < 3 { return OW.K(move p) }
+ eatw(move p)
+ OW.D })
+ match move sub { .C => { return 7 }, .K(kept) => { p = move kept }, .D => { break i } } }
+ out }
+=== plain_loop_match | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+enum O { C, K(S), D }
+@inline
+fn run<T, R: ?Discard>(x: T, f: T -> R) -> R { f(x) }
+pub fn main() -> u8 { let p = mk()
+ let i: u8 = 0
+ let out: u8 = loop { i += 1
+ let sub = if i < 3 { O.K(move p) } else { eat(move p)
+ O.D }
+ match move sub { .C => { return 7 }, .K(kept) => { p = move kept }, .D => { break i } } }
+ out }
+=== plain_nest_mark_is_fresh | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd, k: u8 }
+fn mq() -> Q { Q { f: Fd { n: 1 }, k: 2 } }
+fn oq(b: bool) -> Option<Q> { if b { .Some(mq()) } else { .None } }
+linear struct P { q: Q, j: u8 }
+fn mp() -> P { P { q: mq(), j: 3 } }
+enum E { A(S), B(Q), C }
+fn me(k: u8) -> E { if k == 0 { .A(mk()) } else { if k == 1 { .B(mq()) } else { .C } } }
+pub fn main() -> u8 { if oq(true) is .Some(Q { f, k }) { end(move f) }
+ 1 }
+=== plain_nest_mark_is_rest | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd, k: u8 }
+fn mq() -> Q { Q { f: Fd { n: 1 }, k: 2 } }
+fn oq(b: bool) -> Option<Q> { if b { .Some(mq()) } else { .None } }
+linear struct P { q: Q, j: u8 }
+fn mp() -> P { P { q: mq(), j: 3 } }
+enum E { A(S), B(Q), C }
+fn me(k: u8) -> E { if k == 0 { .A(mk()) } else { if k == 1 { .B(mq()) } else { .C } } }
+pub fn main() -> u8 { let e = oq(true)
+ if move e is .Some(Q { f, .. }) { end(move f) }
+ 1 }
+=== plain_nest_mark_match | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd, k: u8 }
+fn mq() -> Q { Q { f: Fd { n: 1 }, k: 2 } }
+fn oq(b: bool) -> Option<Q> { if b { .Some(mq()) } else { .None } }
+linear struct P { q: Q, j: u8 }
+fn mp() -> P { P { q: mq(), j: 3 } }
+enum E { A(S), B(Q), C }
+fn me(k: u8) -> E { if k == 0 { .A(mk()) } else { if k == 1 { .B(mq()) } else { .C } } }
+pub fn main() -> u8 { match oq(true) { .Some(Q { f, k }) => { end(move f)
+ k }, .None => 1 } }
+=== plain_nest_mark_match_rest | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd, k: u8 }
+fn mq() -> Q { Q { f: Fd { n: 1 }, k: 2 } }
+fn oq(b: bool) -> Option<Q> { if b { .Some(mq()) } else { .None } }
+linear struct P { q: Q, j: u8 }
+fn mp() -> P { P { q: mq(), j: 3 } }
+enum E { A(S), B(Q), C }
+fn me(k: u8) -> E { if k == 0 { .A(mk()) } else { if k == 1 { .B(mq()) } else { .C } } }
+pub fn main() -> u8 { match oq(true) { .Some(Q { f, .. }) => { end(move f)
+ 2 }, .None => 1 } }
+=== plain_nest_mark_match_local | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd, k: u8 }
+fn mq() -> Q { Q { f: Fd { n: 1 }, k: 2 } }
+fn oq(b: bool) -> Option<Q> { if b { .Some(mq()) } else { .None } }
+linear struct P { q: Q, j: u8 }
+fn mp() -> P { P { q: mq(), j: 3 } }
+enum E { A(S), B(Q), C }
+fn me(k: u8) -> E { if k == 0 { .A(mk()) } else { if k == 1 { .B(mq()) } else { .C } } }
+pub fn main() -> u8 { let e = oq(true)
+ match e { .Some(Q { f, k }) => { end(move f)
+ k }, .None => 1 } }
+=== plain_nest_mark_unused | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd, k: u8 }
+fn mq() -> Q { Q { f: Fd { n: 1 }, k: 2 } }
+fn oq(b: bool) -> Option<Q> { if b { .Some(mq()) } else { .None } }
+linear struct P { q: Q, j: u8 }
+fn mp() -> P { P { q: mq(), j: 3 } }
+enum E { A(S), B(Q), C }
+fn me(k: u8) -> E { if k == 0 { .A(mk()) } else { if k == 1 { .B(mq()) } else { .C } } }
+pub fn main() -> u8 { match oq(true) { .Some(Q { f, k }) => k, .None => 1 } }
+=== plain_nest_mark_drop | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd, k: u8 }
+fn mq() -> Q { Q { f: Fd { n: 1 }, k: 2 } }
+fn oq(b: bool) -> Option<Q> { if b { .Some(mq()) } else { .None } }
+linear struct P { q: Q, j: u8 }
+fn mp() -> P { P { q: mq(), j: 3 } }
+enum E { A(S), B(Q), C }
+fn me(k: u8) -> E { if k == 0 { .A(mk()) } else { if k == 1 { .B(mq()) } else { .C } } }
+pub fn main() -> u8 { match oq(true) { .Some(Q { k, .. }) => k, .None => 1 } }
+=== plain_nest_mark_let | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd, k: u8 }
+fn mq() -> Q { Q { f: Fd { n: 1 }, k: 2 } }
+fn oq(b: bool) -> Option<Q> { if b { .Some(mq()) } else { .None } }
+linear struct P { q: Q, j: u8 }
+fn mp() -> P { P { q: mq(), j: 3 } }
+enum E { A(S), B(Q), C }
+fn me(k: u8) -> E { if k == 0 { .A(mk()) } else { if k == 1 { .B(mq()) } else { .C } } }
+pub fn main() -> u8 { let P { q: Q { f, k }, j } = mp()
+ end(move f)
+ k + j }
+=== plain_nest_mark_let_rest | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd, k: u8 }
+fn mq() -> Q { Q { f: Fd { n: 1 }, k: 2 } }
+fn oq(b: bool) -> Option<Q> { if b { .Some(mq()) } else { .None } }
+linear struct P { q: Q, j: u8 }
+fn mp() -> P { P { q: mq(), j: 3 } }
+enum E { A(S), B(Q), C }
+fn me(k: u8) -> E { if k == 0 { .A(mk()) } else { if k == 1 { .B(mq()) } else { .C } } }
+pub fn main() -> u8 { let P { q: Q { f, .. }, j } = mp()
+ end(move f)
+ j }
+=== plain_nest_mark_tuple | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd, k: u8 }
+fn mq() -> Q { Q { f: Fd { n: 1 }, k: 2 } }
+fn oq(b: bool) -> Option<Q> { if b { .Some(mq()) } else { .None } }
+linear struct P { q: Q, j: u8 }
+fn mp() -> P { P { q: mq(), j: 3 } }
+enum E { A(S), B(Q), C }
+fn me(k: u8) -> E { if k == 0 { .A(mk()) } else { if k == 1 { .B(mq()) } else { .C } } }
+fn t() -> (Q, u8) { (mq(), 4) }
+pub fn main() -> u8 { let (Q { f, k }, j) = t()
+ end(move f)
+ k + j }
+=== plain_nest_plain_match | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd, k: u8 }
+fn mq() -> Q { Q { f: Fd { n: 1 }, k: 2 } }
+fn oq(b: bool) -> Option<Q> { if b { .Some(mq()) } else { .None } }
+linear struct P { q: Q, j: u8 }
+fn mp() -> P { P { q: mq(), j: 3 } }
+enum E { A(S), B(Q), C }
+fn me(k: u8) -> E { if k == 0 { .A(mk()) } else { if k == 1 { .B(mq()) } else { .C } } }
+pub fn main() -> u8 { match opt(true) { .Some(S { f, u }) => { end(move f)
+ u }, .None => 1 } }
+=== plain_nest_plain_match_rest | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd, k: u8 }
+fn mq() -> Q { Q { f: Fd { n: 1 }, k: 2 } }
+fn oq(b: bool) -> Option<Q> { if b { .Some(mq()) } else { .None } }
+linear struct P { q: Q, j: u8 }
+fn mp() -> P { P { q: mq(), j: 3 } }
+enum E { A(S), B(Q), C }
+fn me(k: u8) -> E { if k == 0 { .A(mk()) } else { if k == 1 { .B(mq()) } else { .C } } }
+pub fn main() -> u8 { match opt(true) { .Some(S { f, .. }) => { end(move f)
+ 2 }, .None => 1 } }
+=== plain_nest_plain_match_drop | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd, k: u8 }
+fn mq() -> Q { Q { f: Fd { n: 1 }, k: 2 } }
+fn oq(b: bool) -> Option<Q> { if b { .Some(mq()) } else { .None } }
+linear struct P { q: Q, j: u8 }
+fn mp() -> P { P { q: mq(), j: 3 } }
+enum E { A(S), B(Q), C }
+fn me(k: u8) -> E { if k == 0 { .A(mk()) } else { if k == 1 { .B(mq()) } else { .C } } }
+pub fn main() -> u8 { match opt(true) { .Some(S { u, .. }) => u, .None => 1 } }
+=== plain_nest_plain_match_unused | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd, k: u8 }
+fn mq() -> Q { Q { f: Fd { n: 1 }, k: 2 } }
+fn oq(b: bool) -> Option<Q> { if b { .Some(mq()) } else { .None } }
+linear struct P { q: Q, j: u8 }
+fn mp() -> P { P { q: mq(), j: 3 } }
+enum E { A(S), B(Q), C }
+fn me(k: u8) -> E { if k == 0 { .A(mk()) } else { if k == 1 { .B(mq()) } else { .C } } }
+pub fn main() -> u8 { match opt(true) { .Some(S { f, u }) => u, .None => 1 } }
+=== plain_nest_enum_arms | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd, k: u8 }
+fn mq() -> Q { Q { f: Fd { n: 1 }, k: 2 } }
+fn oq(b: bool) -> Option<Q> { if b { .Some(mq()) } else { .None } }
+linear struct P { q: Q, j: u8 }
+fn mp() -> P { P { q: mq(), j: 3 } }
+enum E { A(S), B(Q), C }
+fn me(k: u8) -> E { if k == 0 { .A(mk()) } else { if k == 1 { .B(mq()) } else { .C } } }
+pub fn main() -> u8 { match me(1) { .A(S { f, u }) => { end(move f)
+ u }, .B(Q { f, k }) => { end(move f)
+ k }, .C => 9 } }
+=== plain_nest_param_match | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd, k: u8 }
+fn mq() -> Q { Q { f: Fd { n: 1 }, k: 2 } }
+fn oq(b: bool) -> Option<Q> { if b { .Some(mq()) } else { .None } }
+linear struct P { q: Q, j: u8 }
+fn mp() -> P { P { q: mq(), j: 3 } }
+enum E { A(S), B(Q), C }
+fn me(k: u8) -> E { if k == 0 { .A(mk()) } else { if k == 1 { .B(mq()) } else { .C } } }
+fn g(move e: E) -> u8 { match move e { .A(S { f, u }) => { end(move f)
+ u }, .B(Q { f, k }) => { end(move f)
+ k }, .C => 9 } }
+pub fn main() -> u8 { g(me(0)) }
+=== plain_nest_param_read | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd, k: u8 }
+fn mq() -> Q { Q { f: Fd { n: 1 }, k: 2 } }
+fn oq(b: bool) -> Option<Q> { if b { .Some(mq()) } else { .None } }
+linear struct P { q: Q, j: u8 }
+fn mp() -> P { P { q: mq(), j: 3 } }
+enum E { A(S), B(Q), C }
+fn me(k: u8) -> E { if k == 0 { .A(mk()) } else { if k == 1 { .B(mq()) } else { .C } } }
+fn g(o: Option<Q>) -> u8 { match o { .Some(Q { k, .. }) => k, .None => 1 } }
+fn eq(move o: Option<Q>) { if move o is .Some(Q { f, k }) { end(move f) } }
+pub fn main() -> u8 { let o = oq(true)
+ let r = g(o)
+ eq(move o)
+ r }
+=== plain_nest_is_struct | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd, k: u8 }
+fn mq() -> Q { Q { f: Fd { n: 1 }, k: 2 } }
+fn oq(b: bool) -> Option<Q> { if b { .Some(mq()) } else { .None } }
+linear struct P { q: Q, j: u8 }
+fn mp() -> P { P { q: mq(), j: 3 } }
+enum E { A(S), B(Q), C }
+fn me(k: u8) -> E { if k == 0 { .A(mk()) } else { if k == 1 { .B(mq()) } else { .C } } }
+pub fn main() -> u8 { if mk() is S { f, u } { end(move f)
+ u } else { 1 } }
+=== plain_nest_is_and | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+linear struct Q { f: Fd, k: u8 }
+fn mq() -> Q { Q { f: Fd { n: 1 }, k: 2 } }
+fn oq(b: bool) -> Option<Q> { if b { .Some(mq()) } else { .None } }
+linear struct P { q: Q, j: u8 }
+fn mp() -> P { P { q: mq(), j: 3 } }
+enum E { A(S), B(Q), C }
+fn me(k: u8) -> E { if k == 0 { .A(mk()) } else { if k == 1 { .B(mq()) } else { .C } } }
+fn g(b: bool) -> u8 { if oq(true) is .Some(Q { f, k }) && b { end(move f)
+ k } else { 1 } }
+pub fn main() -> u8 { g(true) }
+=== plain_arm_var_struct_bind | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+struct NN { s: S, k: u8 }
+fn on() -> Option<NN> { .Some(NN { s: mk(), k: 2 }) }
+fn ot() -> Option<(S, u8)> { .Some((mk(), 2)) }
+fn tt() -> ((S, u8), u8) { ((mk(), 2), 3) }
+struct V { f: Fd, g: Fd }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 2 } } }
+fn eatn(move n: NN) { eat(move n.s) }
+pub fn main() -> u8 { match on() { .Some(NN { s, k }) => { end(move s.f)
+ k }, .None => 1 } }
+=== plain_arm_var_struct_whole | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+struct NN { s: S, k: u8 }
+fn on() -> Option<NN> { .Some(NN { s: mk(), k: 2 }) }
+fn ot() -> Option<(S, u8)> { .Some((mk(), 2)) }
+fn tt() -> ((S, u8), u8) { ((mk(), 2), 3) }
+struct V { f: Fd, g: Fd }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 2 } } }
+fn eatn(move n: NN) { eat(move n.s) }
+pub fn main() -> u8 { match on() { .Some(NN { s, k }) => { eat(move s)
+ k }, .None => 1 } }
+=== plain_arm_var_bind_deep | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+struct NN { s: S, k: u8 }
+fn on() -> Option<NN> { .Some(NN { s: mk(), k: 2 }) }
+fn ot() -> Option<(S, u8)> { .Some((mk(), 2)) }
+fn tt() -> ((S, u8), u8) { ((mk(), 2), 3) }
+struct V { f: Fd, g: Fd }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 2 } } }
+fn eatn(move n: NN) { eat(move n.s) }
+pub fn main() -> u8 { match on() { .Some(n) => { end(move n.s.f)
+ n.k }, .None => 1 } }
+=== plain_arm_var_bind_mid | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+struct NN { s: S, k: u8 }
+fn on() -> Option<NN> { .Some(NN { s: mk(), k: 2 }) }
+fn ot() -> Option<(S, u8)> { .Some((mk(), 2)) }
+fn tt() -> ((S, u8), u8) { ((mk(), 2), 3) }
+struct V { f: Fd, g: Fd }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 2 } } }
+fn eatn(move n: NN) { eat(move n.s) }
+pub fn main() -> u8 { match on() { .Some(n) => { eat(move n.s)
+ n.k }, .None => 1 } }
+=== plain_arm_var_bind_whole | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+struct NN { s: S, k: u8 }
+fn on() -> Option<NN> { .Some(NN { s: mk(), k: 2 }) }
+fn ot() -> Option<(S, u8)> { .Some((mk(), 2)) }
+fn tt() -> ((S, u8), u8) { ((mk(), 2), 3) }
+struct V { f: Fd, g: Fd }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 2 } } }
+fn eatn(move n: NN) { eat(move n.s) }
+pub fn main() -> u8 { match on() { .Some(n) => { eatn(move n)
+ 1 }, .None => 1 } }
+=== plain_arm_var_tuple_bind | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+struct NN { s: S, k: u8 }
+fn on() -> Option<NN> { .Some(NN { s: mk(), k: 2 }) }
+fn ot() -> Option<(S, u8)> { .Some((mk(), 2)) }
+fn tt() -> ((S, u8), u8) { ((mk(), 2), 3) }
+struct V { f: Fd, g: Fd }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 2 } } }
+fn eatn(move n: NN) { eat(move n.s) }
+pub fn main() -> u8 { match ot() { .Some((s, k)) => { end(move s.f)
+ k }, .None => 1 } }
+=== plain_arm_var_bind_tuple | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+struct NN { s: S, k: u8 }
+fn on() -> Option<NN> { .Some(NN { s: mk(), k: 2 }) }
+fn ot() -> Option<(S, u8)> { .Some((mk(), 2)) }
+fn tt() -> ((S, u8), u8) { ((mk(), 2), 3) }
+struct V { f: Fd, g: Fd }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 2 } } }
+fn eatn(move n: NN) { eat(move n.s) }
+pub fn main() -> u8 { match ot() { .Some(t) => { eat(move t.0)
+ t.1 }, .None => 1 } }
+=== plain_arm_tup_tup | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+struct NN { s: S, k: u8 }
+fn on() -> Option<NN> { .Some(NN { s: mk(), k: 2 }) }
+fn ot() -> Option<(S, u8)> { .Some((mk(), 2)) }
+fn tt() -> ((S, u8), u8) { ((mk(), 2), 3) }
+struct V { f: Fd, g: Fd }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 2 } } }
+fn eatn(move n: NN) { eat(move n.s) }
+pub fn main() -> u8 { let ((s, a), b) = tt()
+ end(move s.f)
+ a + b }
+=== plain_arm_var_reset | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+struct NN { s: S, k: u8 }
+fn on() -> Option<NN> { .Some(NN { s: mk(), k: 2 }) }
+fn ot() -> Option<(S, u8)> { .Some((mk(), 2)) }
+fn tt() -> ((S, u8), u8) { ((mk(), 2), 3) }
+struct V { f: Fd, g: Fd }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 2 } } }
+fn eatn(move n: NN) { eat(move n.s) }
+pub fn main() -> u8 { match opt(true) { .Some(s) => { end(move s.f)
+ s.f = Fd { n: 2 }
+ eat(move s)
+ 1 }, .None => 1 } }
+=== plain_arm_var_both | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+struct NN { s: S, k: u8 }
+fn on() -> Option<NN> { .Some(NN { s: mk(), k: 2 }) }
+fn ot() -> Option<(S, u8)> { .Some((mk(), 2)) }
+fn tt() -> ((S, u8), u8) { ((mk(), 2), 3) }
+struct V { f: Fd, g: Fd }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 2 } } }
+fn eatn(move n: NN) { eat(move n.s) }
+fn ov() -> Option<V> { .Some(mv()) }
+pub fn main() -> u8 { match ov() { .Some(s) => { end(move s.f)
+ end(move s.g)
+ 1 }, .None => 1 } }
+=== plain_arm_if_local | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+struct NN { s: S, k: u8 }
+fn on() -> Option<NN> { .Some(NN { s: mk(), k: 2 }) }
+fn ot() -> Option<(S, u8)> { .Some((mk(), 2)) }
+fn tt() -> ((S, u8), u8) { ((mk(), 2), 3) }
+struct V { f: Fd, g: Fd }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 2 } } }
+fn eatn(move n: NN) { eat(move n.s) }
+pub fn main() -> u8 { let o = opt(true)
+ if move o is .Some(s) { end(move s.f) }
+ 1 }
+=== plain_arm_if_local_nomove | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+struct NN { s: S, k: u8 }
+fn on() -> Option<NN> { .Some(NN { s: mk(), k: 2 }) }
+fn ot() -> Option<(S, u8)> { .Some((mk(), 2)) }
+fn tt() -> ((S, u8), u8) { ((mk(), 2), 3) }
+struct V { f: Fd, g: Fd }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 2 } } }
+fn eatn(move n: NN) { eat(move n.s) }
+pub fn main() -> u8 { let o = opt(true)
+ if o is .Some(s) { end(move s.f) }
+ 1 }
+=== plain_arm_while_is | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+struct NN { s: S, k: u8 }
+fn on() -> Option<NN> { .Some(NN { s: mk(), k: 2 }) }
+fn ot() -> Option<(S, u8)> { .Some((mk(), 2)) }
+fn tt() -> ((S, u8), u8) { ((mk(), 2), 3) }
+struct V { f: Fd, g: Fd }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 2 } } }
+fn eatn(move n: NN) { eat(move n.s) }
+pub fn main() -> u8 { let n: u8 = 0
+ while opt(n < 2) is .Some(s) { eat(move s)
+ n += 1 }
+ n }
+=== plain_arm_err_part | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+struct NN { s: S, k: u8 }
+fn on() -> Option<NN> { .Some(NN { s: mk(), k: 2 }) }
+fn ot() -> Option<(S, u8)> { .Some((mk(), 2)) }
+fn tt() -> ((S, u8), u8) { ((mk(), 2), 3) }
+struct V { f: Fd, g: Fd }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 2 } } }
+fn eatn(move n: NN) { eat(move n.s) }
+fn rs() -> Result<S, u8> { .Ok(mk()) }
+pub fn main() -> u8 { match rs() { .Ok(s) => { end(move s.f)
+ 1 }, .Err(e) => e } }
+=== plain_arm_destr_part | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+struct NN { s: S, k: u8 }
+fn on() -> Option<NN> { .Some(NN { s: mk(), k: 2 }) }
+fn ot() -> Option<(S, u8)> { .Some((mk(), 2)) }
+fn tt() -> ((S, u8), u8) { ((mk(), 2), 3) }
+struct V { f: Fd, g: Fd }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 2 } } }
+fn eatn(move n: NN) { eat(move n.s) }
+fn ov() -> Option<V> { .Some(mv()) }
+pub fn main() -> u8 { match ov() { .Some(V { f, g }) => { end(move f)
+ end(move g)
+ 1 }, .None => 1 } }
+=== plain_arm_part_read | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn eat(move s: S) { end(move s.f) }
+fn mk() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn opt(b: bool) -> Option<S> { if b { .Some(mk()) } else { .None } }
+struct X { a: Option<Fd>, b: Option<Fd> }
+fn ox(b: bool) -> Option<X> { if b { .Some(X { a: .Some(Fd { n: 1 }), b: .None }) } else { .None } }
+fn endo(move o: Option<Fd>) { if move o is .Some(f) { end(move f) } }
+struct N { s: S, k: u8 }
+fn nk() -> N { N { s: mk(), k: 2 } }
+fn two() -> (S, u8) { (mk(), 2) }
+linear struct L { a: u8 }
+fn ml() -> L { L { a: 1 } }
+struct NN { s: S, k: u8 }
+fn on() -> Option<NN> { .Some(NN { s: mk(), k: 2 }) }
+fn ot() -> Option<(S, u8)> { .Some((mk(), 2)) }
+fn tt() -> ((S, u8), u8) { ((mk(), 2), 3) }
+struct V { f: Fd, g: Fd }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 2 } } }
+fn eatn(move n: NN) { eat(move n.s) }
+pub fn main() -> u8 { match opt(true) { .Some(s) => { let u = s.u
+ eat(move s)
+ u }, .None => 1 } }
+=== plain_made_s_tail | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { ms().u }
+=== plain_made_s_let | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { let u = ms().u
+ u }
+=== plain_made_s_arg | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { id(ms().u) }
+=== plain_made_s_add | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { let x = 1 + ms().u
+ x }
+=== plain_made_s_ret | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { return ms().u }
+=== plain_made_s_if | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { if ms().u > 0 { 1 } else { 2 } }
+=== plain_made_s_set | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { let x: u8 = 0
+ x = ms().u
+ x }
+=== plain_made_q_tail | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { mq().u }
+=== plain_made_q_let | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { let u = mq().u
+ u }
+=== plain_made_q_arg | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { id(mq().u) }
+=== plain_made_q_add | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { let x = 1 + mq().u
+ x }
+=== plain_made_q_ret | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { return mq().u }
+=== plain_made_q_if | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { if mq().u > 0 { 1 } else { 2 } }
+=== plain_made_q_set | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { let x: u8 = 0
+ x = mq().u
+ x }
+=== plain_made_v_tail | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { mv().u }
+=== plain_made_v_let | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { let u = mv().u
+ u }
+=== plain_made_v_arg | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { id(mv().u) }
+=== plain_made_v_add | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { let x = 1 + mv().u
+ x }
+=== plain_made_v_ret | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { return mv().u }
+=== plain_made_v_if | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { if mv().u > 0 { 1 } else { 2 } }
+=== plain_made_v_set | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { let x: u8 = 0
+ x = mv().u
+ x }
+=== plain_made_t_tail | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { mt().1 }
+=== plain_made_t_let | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { let u = mt().1
+ u }
+=== plain_made_t_arg | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { id(mt().1) }
+=== plain_made_t_add | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { let x = 1 + mt().1
+ x }
+=== plain_made_t_ret | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { return mt().1 }
+=== plain_made_t_if | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { if mt().1 > 0 { 1 } else { 2 } }
+=== plain_made_t_set | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { let x: u8 = 0
+ x = mt().1
+ x }
+=== plain_made_lit_tail | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { S { f: Fd { n: 1 }, u: 3 }.u }
+=== plain_made_lit_let | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { let u = S { f: Fd { n: 1 }, u: 3 }.u
+ u }
+=== plain_made_lit_arg | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { id(S { f: Fd { n: 1 }, u: 3 }.u) }
+=== plain_made_lit_add | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { let x = 1 + S { f: Fd { n: 1 }, u: 3 }.u
+ x }
+=== plain_made_lit_ret | linear_not_consumed
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { return S { f: Fd { n: 1 }, u: 3 }.u }
+=== plain_made_lit_set | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { let x: u8 = 0
+ x = S { f: Fd { n: 1 }, u: 3 }.u
+ x }
+=== plain_made_v_part | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { end(move mv().f)
+ 1 }
+=== plain_made_v_part_let | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { let f = mv().f
+ end(move f)
+ 1 }
+=== plain_made_t_part | accept
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { let f = mt().0
+ end(move f)
+ 1 }
+=== generic_view_changed | live_view
+struct Own { a: str, n: u64 }
+struct Num { x: u64, y: u64 }
+struct Hold { v: view Num, n: u64 }
+struct Keep { o: [Own; 1], n: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn two<T>(a: [T]) -> view T from { a } { first(a) }
+fn at<K, V>(m: [V], k: K) -> view V from { m } { m[0] }
+fn eat(move k: Keep) -> u64 { k.n }
+fn own(n: u64) -> Own { Own { a: "x", n } }
+pub fn main() -> u8 { let xs = [own(40), own(1)]
+ let y = first(xs)
+ xs[0] = own(1)
+ (y.n + 2).to_u8() }
+=== generic_view_changed_number | live_view
+struct Own { a: str, n: u64 }
+struct Num { x: u64, y: u64 }
+struct Hold { v: view Num, n: u64 }
+struct Keep { o: [Own; 1], n: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn two<T>(a: [T]) -> view T from { a } { first(a) }
+fn at<K, V>(m: [V], k: K) -> view V from { m } { m[0] }
+fn eat(move k: Keep) -> u64 { k.n }
+fn own(n: u64) -> Own { Own { a: "x", n } }
+pub fn main() -> u8 { let xs = [Num { x: 40, y: 2 }]
+ let y = first(xs)
+ xs[0] = Num { x: 1, y: 1 }
+ (y.x + y.y).to_u8() }
+=== generic_view_used_first | accept
+struct Own { a: str, n: u64 }
+struct Num { x: u64, y: u64 }
+struct Hold { v: view Num, n: u64 }
+struct Keep { o: [Own; 1], n: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn two<T>(a: [T]) -> view T from { a } { first(a) }
+fn at<K, V>(m: [V], k: K) -> view V from { m } { m[0] }
+fn eat(move k: Keep) -> u64 { k.n }
+fn own(n: u64) -> Own { Own { a: "x", n } }
+pub fn main() -> u8 { let xs = [own(40), own(1)]
+ let y = first(xs)
+ let k = y.n + 2
+ xs[0] = own(1)
+ k.to_u8() }
+=== generic_view_twice | live_view
+struct Own { a: str, n: u64 }
+struct Num { x: u64, y: u64 }
+struct Hold { v: view Num, n: u64 }
+struct Keep { o: [Own; 1], n: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn two<T>(a: [T]) -> view T from { a } { first(a) }
+fn at<K, V>(m: [V], k: K) -> view V from { m } { m[0] }
+fn eat(move k: Keep) -> u64 { k.n }
+fn own(n: u64) -> Own { Own { a: "x", n } }
+pub fn main() -> u8 { let xs = [own(40), own(1)]
+ let y = two(xs)
+ xs[0] = own(1)
+ (y.n + 2).to_u8() }
+=== generic_view_tuple | live_view
+struct Own { a: str, n: u64 }
+struct Num { x: u64, y: u64 }
+struct Hold { v: view Num, n: u64 }
+struct Keep { o: [Own; 1], n: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn two<T>(a: [T]) -> view T from { a } { first(a) }
+fn at<K, V>(m: [V], k: K) -> view V from { m } { m[0] }
+fn eat(move k: Keep) -> u64 { k.n }
+fn own(n: u64) -> Own { Own { a: "x", n } }
+pub fn main() -> u8 { let xs = [own(40), own(1)]
+ let p = (first(xs), 2u64)
+ xs[0] = own(1)
+ (p.0.n + p.1).to_u8() }
+=== generic_view_option | live_view
+struct Own { a: str, n: u64 }
+struct Num { x: u64, y: u64 }
+struct Hold { v: view Num, n: u64 }
+struct Keep { o: [Own; 1], n: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn two<T>(a: [T]) -> view T from { a } { first(a) }
+fn at<K, V>(m: [V], k: K) -> view V from { m } { m[0] }
+fn eat(move k: Keep) -> u64 { k.n }
+fn own(n: u64) -> Own { Own { a: "x", n } }
+pub fn main() -> u8 { let xs = [own(40), own(1)]
+ let p = Option.Some(first(xs))
+ xs[0] = own(1)
+ match p { .Some(d) => (d.n + 2).to_u8(), .None => 1 } }
+=== generic_view_name_then_tuple | live_view
+struct Own { a: str, n: u64 }
+struct Num { x: u64, y: u64 }
+struct Hold { v: view Num, n: u64 }
+struct Keep { o: [Own; 1], n: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn two<T>(a: [T]) -> view T from { a } { first(a) }
+fn at<K, V>(m: [V], k: K) -> view V from { m } { m[0] }
+fn eat(move k: Keep) -> u64 { k.n }
+fn own(n: u64) -> Own { Own { a: "x", n } }
+pub fn main() -> u8 { let xs = [own(40), own(1)]
+ let y = first(xs)
+ let p = (y, 2u64)
+ xs[0] = own(1)
+ (p.0.n + p.1).to_u8() }
+=== generic_view_key | live_view
+struct Own { a: str, n: u64 }
+struct Num { x: u64, y: u64 }
+struct Hold { v: view Num, n: u64 }
+struct Keep { o: [Own; 1], n: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn two<T>(a: [T]) -> view T from { a } { first(a) }
+fn at<K, V>(m: [V], k: K) -> view V from { m } { m[0] }
+fn eat(move k: Keep) -> u64 { k.n }
+fn own(n: u64) -> Own { Own { a: "x", n } }
+pub fn main() -> u8 { let xs = [own(40), own(1)]
+ let y = at(xs, 3u64)
+ xs[0] = own(1)
+ (y.n + 2).to_u8() }
+=== generic_view_key_changed | accept
+struct Own { a: str, n: u64 }
+struct Num { x: u64, y: u64 }
+struct Hold { v: view Num, n: u64 }
+struct Keep { o: [Own; 1], n: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn two<T>(a: [T]) -> view T from { a } { first(a) }
+fn at<K, V>(m: [V], k: K) -> view V from { m } { m[0] }
+fn eat(move k: Keep) -> u64 { k.n }
+fn own(n: u64) -> Own { Own { a: "x", n } }
+pub fn main() -> u8 { let xs = [own(40), own(1)]
+ let k = own(7)
+ let y = at(xs, k.n)
+ k.n = 8
+ (y.n + 2).to_u8() }
+=== generic_view_moved | live_view
+struct Own { a: str, n: u64 }
+struct Num { x: u64, y: u64 }
+struct Hold { v: view Num, n: u64 }
+struct Keep { o: [Own; 1], n: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn two<T>(a: [T]) -> view T from { a } { first(a) }
+fn at<K, V>(m: [V], k: K) -> view V from { m } { m[0] }
+fn eat(move k: Keep) -> u64 { k.n }
+fn own(n: u64) -> Own { Own { a: "x", n } }
+pub fn main() -> u8 { let k = Keep { o: [own(40)], n: 2 }
+ let y = first(k.o)
+ let e = eat(move k)
+ (y.n + e).to_u8() }
+=== generic_view_moved_after | accept
+struct Own { a: str, n: u64 }
+struct Num { x: u64, y: u64 }
+struct Hold { v: view Num, n: u64 }
+struct Keep { o: [Own; 1], n: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn two<T>(a: [T]) -> view T from { a } { first(a) }
+fn at<K, V>(m: [V], k: K) -> view V from { m } { m[0] }
+fn eat(move k: Keep) -> u64 { k.n }
+fn own(n: u64) -> Own { Own { a: "x", n } }
+pub fn main() -> u8 { let k = Keep { o: [own(40)], n: 2 }
+ let y = first(k.o)
+ let n = y.n
+ let e = eat(move k)
+ (n + e).to_u8() }
+=== generic_view_returned | view_escapes
+struct Own { a: str, n: u64 }
+struct Num { x: u64, y: u64 }
+struct Hold { v: view Num, n: u64 }
+struct Keep { o: [Own; 1], n: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn two<T>(a: [T]) -> view T from { a } { first(a) }
+fn at<K, V>(m: [V], k: K) -> view V from { m } { m[0] }
+fn eat(move k: Keep) -> u64 { k.n }
+fn own(n: u64) -> Own { Own { a: "x", n } }
+fn f() -> view Own { let xs = [own(40)]
+ first(xs) }
+pub fn main() -> u8 { f().n.to_u8() }
+=== generic_view_returned_from | accept
+struct Own { a: str, n: u64 }
+struct Num { x: u64, y: u64 }
+struct Hold { v: view Num, n: u64 }
+struct Keep { o: [Own; 1], n: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn two<T>(a: [T]) -> view T from { a } { first(a) }
+fn at<K, V>(m: [V], k: K) -> view V from { m } { m[0] }
+fn eat(move k: Keep) -> u64 { k.n }
+fn own(n: u64) -> Own { Own { a: "x", n } }
+fn f(a: [Own]) -> view Own from { a } { first(a) }
+pub fn main() -> u8 { let xs = [own(42)]
+ f(xs).n.to_u8() }
+=== generic_view_field_returned | view_escapes
+struct Own { a: str, n: u64 }
+struct Num { x: u64, y: u64 }
+struct Hold { v: view Num, n: u64 }
+struct Keep { o: [Own; 1], n: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn two<T>(a: [T]) -> view T from { a } { first(a) }
+fn at<K, V>(m: [V], k: K) -> view V from { m } { m[0] }
+fn eat(move k: Keep) -> u64 { k.n }
+fn own(n: u64) -> Own { Own { a: "x", n } }
+fn f() -> Hold { let t = [Num { x: 40, y: 2 }]
+ let y = first(t)
+ Hold { v: y, n: 1 } }
+pub fn main() -> u8 { f().n.to_u8() }
+=== generic_view_number_returned | accept
+struct Own { a: str, n: u64 }
+struct Num { x: u64, y: u64 }
+struct Hold { v: view Num, n: u64 }
+struct Keep { o: [Own; 1], n: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn two<T>(a: [T]) -> view T from { a } { first(a) }
+fn at<K, V>(m: [V], k: K) -> view V from { m } { m[0] }
+fn eat(move k: Keep) -> u64 { k.n }
+fn own(n: u64) -> Own { Own { a: "x", n } }
+fn f() -> u64 { let t = [Num { x: 40, y: 2 }]
+ first(t).x + first(t).y }
+pub fn main() -> u8 { f().to_u8() }
+=== generic_view_arr_chg_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: [O; 1] = [o(40)]
+ let y = first(xs)
+ xs[0] = o(7)
+ (y.n + 2).to_u8() }
+=== generic_view_arr_chg_ok | accept
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: [O; 1] = [o(40)]
+ let y = first(xs)
+ let k = y.n
+ xs[0] = o(7)
+ (k + 2).to_u8() }
+=== generic_view_arr_set_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: [O; 1] = [o(40)]
+ let y = first(xs)
+ xs = [o(40)]
+ (y.n + 2).to_u8() }
+=== generic_view_arr_set_ok | accept
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: [O; 1] = [o(40)]
+ let y = first(xs)
+ let k = y.n
+ xs = [o(40)]
+ (k + 2).to_u8() }
+=== generic_view_arr_mov_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: [O; 1] = [o(40)]
+ let y = first(xs)
+ let c = move xs
+ (y.n + 2).to_u8() }
+=== generic_view_arr_mov_ok | accept
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: [O; 1] = [o(40)]
+ let y = first(xs)
+ let k = y.n
+ let c = move xs
+ (k + 2).to_u8() }
+=== generic_view_arr_eat_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+fn eat(move v: [O; 1]) { let _ = move v }
+pub fn main() -> u8 { let xs: [O; 1] = [o(40)]
+ let y = first(xs)
+ eat(move xs)
+ (y.n + 2).to_u8() }
+=== generic_view_arr_eat_ok | accept
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+fn eat(move v: [O; 1]) { let _ = move v }
+pub fn main() -> u8 { let xs: [O; 1] = [o(40)]
+ let y = first(xs)
+ let k = y.n
+ eat(move xs)
+ (k + 2).to_u8() }
+=== generic_view_arr_rec_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: [O; 1] = [o(40)]
+ let h = H { v: first(xs), k: 2 }
+ xs[0] = o(7)
+ (h.v.n + h.k).to_u8() }
+=== generic_view_arr_rec_ok | accept
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: [O; 1] = [o(40)]
+ let h = H { v: first(xs), k: 2 }
+ let k = h.v.n + h.k
+ xs[0] = o(7)
+ k.to_u8() }
+=== generic_view_arr_if_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: [O; 1] = [o(40)]
+ let w = true
+ let y = if w { first(xs) } else { first(xs) }
+ xs[0] = o(7)
+ (y.n + 2).to_u8() }
+=== generic_view_arr_same_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: [O; 1] = [o(40)]
+ let y = same(xs)
+ xs[0] = o(7)
+ (y.n + 2).to_u8() }
+=== generic_view_arr_same_ok | accept
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: [O; 1] = [o(40)]
+ let y = same(xs)
+ let k = y.n
+ xs[0] = o(7)
+ (k + 2).to_u8() }
+=== generic_view_arr_str_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: [O; 1] = [o(40)]
+ let y = first(xs)
+ let s: view str = y.a
+ xs[0] = o(7)
+ s.len().to_u8() }
+=== generic_view_arr_ret_bad | view_escapes
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+fn f() -> view O { let xs: [O; 1] = [o(40)]
+ first(xs) }
+pub fn main() -> u8 { (f().n + 2).to_u8() }
+=== generic_view_arr_ret2_bad | view_escapes
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+fn f() -> view O { let xs: [O; 1] = [o(40)]
+ let y = first(xs)
+ y }
+pub fn main() -> u8 { (f().n + 2).to_u8() }
+=== generic_view_arr_retrec_bad | view_escapes
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+fn f() -> H { let xs: [O; 1] = [o(40)]
+ H { v: first(xs), k: 1 } }
+pub fn main() -> u8 { (f().v.n + 2).to_u8() }
+=== generic_view_arr_loop_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: [O; 1] = [o(40)]
+ let s = 0u64
+ for i in 0u64..2u64 { let y = first(xs); xs[0] = o(7); s += y.n + i }
+ s.to_u8() }
+=== generic_view_arr_loop_ok | accept
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: [O; 1] = [o(40)]
+ let s = 2u64
+ for i in 0u64..1u64 { let y = first(xs); s += y.n + i; xs[0] = o(7) }
+ s.to_u8() }
+=== generic_view_arr_late_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let b0: [O; 1] = [o(40)]
+ let xs: [O; 1] = [o(40)]
+ let y = first(b0)
+ y = first(xs)
+ xs[0] = o(7)
+ (y.n + 2).to_u8() }
+=== generic_view_arr_opt_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: [O; 1] = [o(40)]
+ let y: Option<view O> = .Some(first(xs))
+ xs[0] = o(7)
+ match y { .Some(z) => (z.n + 2).to_u8(), .None => 1 } }
+=== generic_view_arr_param_ok | accept
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+fn g(xs: [O; 1]) -> view O from { xs } { first(xs) }
+pub fn main() -> u8 { let t: [O; 1] = [o(40)]
+ (g(t).n + 2).to_u8() }
+=== generic_view_bag_chg_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ let y = xs.top()
+ xs.items[0] = o(7)
+ (y.n + 2).to_u8() }
+=== generic_view_bag_chg_ok | accept
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ let y = xs.top()
+ let k = y.n
+ xs.items[0] = o(7)
+ (k + 2).to_u8() }
+=== generic_view_bag_set_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ let y = xs.top()
+ xs = Bag<O> { items: [o(40)] }
+ (y.n + 2).to_u8() }
+=== generic_view_bag_set_ok | accept
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ let y = xs.top()
+ let k = y.n
+ xs = Bag<O> { items: [o(40)] }
+ (k + 2).to_u8() }
+=== generic_view_bag_mov_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ let y = xs.top()
+ let c = move xs
+ (y.n + 2).to_u8() }
+=== generic_view_bag_mov_ok | accept
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ let y = xs.top()
+ let k = y.n
+ let c = move xs
+ (k + 2).to_u8() }
+=== generic_view_bag_eat_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+fn eat(move v: Bag<O>) { let _ = move v }
+pub fn main() -> u8 { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ let y = xs.top()
+ eat(move xs)
+ (y.n + 2).to_u8() }
+=== generic_view_bag_eat_ok | accept
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+fn eat(move v: Bag<O>) { let _ = move v }
+pub fn main() -> u8 { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ let y = xs.top()
+ let k = y.n
+ eat(move xs)
+ (k + 2).to_u8() }
+=== generic_view_bag_rec_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ let h = H { v: xs.top(), k: 2 }
+ xs.items[0] = o(7)
+ (h.v.n + h.k).to_u8() }
+=== generic_view_bag_rec_ok | accept
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ let h = H { v: xs.top(), k: 2 }
+ let k = h.v.n + h.k
+ xs.items[0] = o(7)
+ k.to_u8() }
+=== generic_view_bag_if_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ let w = true
+ let y = if w { xs.top() } else { xs.top() }
+ xs.items[0] = o(7)
+ (y.n + 2).to_u8() }
+=== generic_view_bag_same_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ let y = same(xs.items)
+ xs.items[0] = o(7)
+ (y.n + 2).to_u8() }
+=== generic_view_bag_same_ok | accept
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ let y = same(xs.items)
+ let k = y.n
+ xs.items[0] = o(7)
+ (k + 2).to_u8() }
+=== generic_view_bag_str_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ let y = xs.top()
+ let s: view str = y.a
+ xs.items[0] = o(7)
+ s.len().to_u8() }
+=== generic_view_bag_ret_bad | view_escapes
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+fn f() -> view O { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ xs.top() }
+pub fn main() -> u8 { (f().n + 2).to_u8() }
+=== generic_view_bag_ret2_bad | view_escapes
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+fn f() -> view O { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ let y = xs.top()
+ y }
+pub fn main() -> u8 { (f().n + 2).to_u8() }
+=== generic_view_bag_retrec_bad | view_escapes
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+fn f() -> H { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ H { v: xs.top(), k: 1 } }
+pub fn main() -> u8 { (f().v.n + 2).to_u8() }
+=== generic_view_bag_loop_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ let s = 0u64
+ for i in 0u64..2u64 { let y = xs.top(); xs.items[0] = o(7); s += y.n + i }
+ s.to_u8() }
+=== generic_view_bag_loop_ok | accept
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ let s = 2u64
+ for i in 0u64..1u64 { let y = xs.top(); s += y.n + i; xs.items[0] = o(7) }
+ s.to_u8() }
+=== generic_view_bag_late_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let b0: Bag<O> = Bag<O> { items: [o(40)] }
+ let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ let y = b0.top()
+ y = xs.top()
+ xs.items[0] = o(7)
+ (y.n + 2).to_u8() }
+=== generic_view_bag_opt_bad | live_view
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+pub fn main() -> u8 { let xs: Bag<O> = Bag<O> { items: [o(40)] }
+ let y: Option<view O> = .Some(xs.top())
+ xs.items[0] = o(7)
+ match y { .Some(z) => (z.n + 2).to_u8(), .None => 1 } }
+=== generic_view_bag_param_ok | accept
+struct O { a: str, n: u64 }
+struct H { v: view O, k: u64 }
+struct Bag<T> { items: [T; 1] }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn Bag.top<T>(b: Bag<T>) -> view T from { b } { b.items[0] }
+fn same<T>(a: [T]) -> view T from { a } { first(a) }
+fn o(n: u64) -> O { O { a: "a", n: n } }
+fn g(xs: Bag<O>) -> view O from { xs } { xs.top() }
+pub fn main() -> u8 { let t: Bag<O> = Bag<O> { items: [o(40)] }
+ (g(t).n + 2).to_u8() }
+=== copied_by_own_function_number_local_ok | accept
+fn one<T: Copy>(o: Option<view T>) -> Option<T> { match o { .Some(x) => .Some(x), .None => .None } }
+fn slot<T>(a: [T]) -> Option<view T> from { a } { .Some(a[0]) }
+fn find(n: u64) -> Option<u64> { let v: [u64; 1] = [n]
+ one(slot(v)) }
+pub fn main() -> u8 { match find(42) { .Some(s) => s.to_u8(), .None => 1 } }
+=== copied_by_own_function_record_local_bad | view_escapes
+fn one<T: Copy>(o: Option<view T>) -> Option<T> { match o { .Some(x) => .Some(x), .None => .None } }
+fn slot<T>(a: [T]) -> Option<view T> from { a } { .Some(a[0]) }
+@derive(Copy)
+struct H { v: [u64], n: u64 }
+fn find(n: u64) -> Option<H> { let t: [u64; 2] = [n, 2]
+ let v: [H; 1] = [H { v: t[..], n: 1 }]
+ one(slot(v)) }
+pub fn main() -> u8 { match find(40) { .Some(s) => (s.v[0] + s.v[1]).to_u8(), .None => 1 } }
+=== copied_by_own_function_slice_changed_bad | live_view
+fn one<T: Copy>(o: Option<view T>) -> Option<T> { match o { .Some(x) => .Some(x), .None => .None } }
+fn slot<T>(a: [T]) -> Option<view T> from { a } { .Some(a[0]) }
+pub fn main() -> u8 { let t: [u64; 2] = [40, 2]
+ let v: [[u64]; 1] = [t[..]]
+ let y = one(slot(v))
+ t[0] = 1
+ match y { .Some(s) => (s[0] + s[1]).to_u8(), .None => 1 } }
+=== copied_by_own_function_slice_local_bad | view_escapes
+fn one<T: Copy>(o: Option<view T>) -> Option<T> { match o { .Some(x) => .Some(x), .None => .None } }
+fn slot<T>(a: [T]) -> Option<view T> from { a } { .Some(a[0]) }
+fn find(n: u64) -> Option<[u64]> { let t: [u64; 2] = [n, 2]
+ let v: [[u64]; 1] = [t[..]]
+ one(slot(v)) }
+pub fn main() -> u8 { match find(40) { .Some(s) => (s[0] + s[1]).to_u8(), .None => 1 } }
+=== copied_by_own_function_slice_used_ok | accept
+fn one<T: Copy>(o: Option<view T>) -> Option<T> { match o { .Some(x) => .Some(x), .None => .None } }
+fn slot<T>(a: [T]) -> Option<view T> from { a } { .Some(a[0]) }
+pub fn main() -> u8 { let t: [u64; 2] = [40, 2]
+ let v: [[u64]; 1] = [t[..]]
+ match one(slot(v)) { .Some(s) => (s[0] + s[1]).to_u8(), .None => 1 } }

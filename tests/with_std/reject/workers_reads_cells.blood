@@ -1,0 +1,9 @@
+fn step(p: [std.cell.Cell<u64>]) -> u64 needs { std.tasks.Tasks } {
+    let v = std.tasks.run_workers<u64>(1u64, |k: u64| -> u64 { let _ = k; p[0].get() })
+    v[0]
+}
+fn main() -> u8 {
+    let p: Vec<std.cell.Cell<u64>> = [std.cell.Cell.new<u64>(42u64)]
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }
+    n.to_u8()
+}

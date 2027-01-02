@@ -1,0 +1,48 @@
+namespace callbacks
+
+@repr(C) @derive(Copy)
+struct S { limit: f64, count: u64, sign: i32 }
+
+extern service C {
+    fn map(xs: [f64], f: fn(f64) -> f64) -> f64 = "c_map"
+    fn ints(n: i64, f: fn(i64, i32) -> i64) -> i64 = "c_ints"
+    fn pick(xs: [f64], f: fn(f64) -> bool) -> u64 = "c_pick"
+    fn single(a: f32, f: fn(f32, f64) -> f32) -> f32 = "c_f32"
+    fn state(mut s: S, f: fn(mut S, f64)) -> u64 = "c_state"
+    fn keep(a: i64, b: i64, c: i64, d: i64, e: i64, f: fn(i64) -> i64) -> i64 = "c_keep"
+    fn regs(f: fn(i64, f64, i32, f64, u64, f32, i64, f64) -> f64) -> f64 = "c_regs"
+}
+
+fn half(x: f64) -> f64 { x / 2.0 }
+fn join(a: i64, b: i32) -> i64 { a * 10 + b.to_i64() }
+fn big(x: f64) -> bool { x > 1.0 }
+fn mixed(a: f32, b: f64) -> f32 { a * 3.0 + b.to_f32() }
+fn step(mut s: S, x: f64) { if x > s.limit { s.count += 1 }; s.limit = s.limit + 0.25; if s.sign < 0 { s.count += 5 } }
+// Uses the heap and many values, so it needs the registers and the memory that C and its caller also use.
+fn busy(a: i64) -> i64 {
+    let v: Vec<i64> = []
+    for i in 0..40 { v.push(a % 1000 + i.to_i64()) }
+    let s: i64 = 0
+    for x in v { s = s * 7 % 100003 + x }
+    s
+}
+fn all(a: i64, b: f64, c: i32, d: f64, e: u64, f: f32, g: i64, h: f64) -> f64 {
+    a.to_f64() + b * 10.0 + c.to_f64() * 100.0 + d * 1000.0 + e.to_f64() * 10000.0 + f.to_f64() * 100000.0 + g.to_f64() * 1000000.0 + h * 10000000.0
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { C } {
+        let kept: Vec<i64> = [11, 22, 33]
+        let xs: Vec<f64> = [0.5, 1.5, 3.0, -2.0]
+        std.sys.Stdio.write_out("map ${C.map(xs, half).to_bits()}\n")?
+        std.sys.Stdio.write_out("ints ${C.ints(6, join)}\n")?
+        std.sys.Stdio.write_out("pick ${C.pick(xs, big)}\n")?
+        std.sys.Stdio.write_out("f32 ${C.single(0.1, mixed).to_bits()}\n")?
+        let s = S { limit: 0.5, count: 1, sign: 1 }
+        let seen = C.state(mut s, step)
+        std.sys.Stdio.write_out("state ${seen} ${s.count} ${s.limit.to_bits()} ${s.sign}\n")?
+        std.sys.Stdio.write_out("keep ${C.keep(1, 2, 3, 4, 5, busy)}\n")?
+        std.sys.Stdio.write_out("regs ${C.regs(all).to_bits()}\n")?
+        std.sys.Stdio.write_out("kept ${kept[0]} ${kept[1]} ${kept[2]} ${xs[2]}\n")?
+    }
+}

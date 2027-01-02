@@ -1,0 +1,9 @@
+linear struct Fd { n: u64 }
+fn shut(move f: Fd) -> u64 { let Fd { n } = move f
+ n }
+struct Ig { k: u64 }
+struct Seed { id: u64, dir: view Fd, ig: view Ig }
+fn use(s: Seed) -> u64 { s.id + s.dir.n + s.ig.k }
+fn main() -> u8 { let d = Fd { n: 40 }
+ let ig = Ig { k: 1 }
+ use(Seed { id: 1, dir: d, ig }).to_u8() }

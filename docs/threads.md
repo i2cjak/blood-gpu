@@ -1,6 +1,18 @@
 # Linux threads in a static executable
 
-The x86-64 prototype runs a single computing worker through the private test library in `tests/thread_worker.py`. Public thread creation remains unsupported. The executable has no dynamic loader and uses Linux system calls directly.
+The x86-64 prototype runs a single computing worker through the private test library in `tests/thread_worker.py`. `std.sys.Thread` and the tasks of std still start none. A program can start threads of its own through an extern service, see the next section. The executable has no dynamic loader and uses Linux system calls directly.
+
+## pthread_create in an extern service of the program
+
+`pthread_create`, `pthread_join` and `pthread_kill` are routines of `tools/gen_process.py`. The thread runs a function marked `@c_fn`, with an 8 MiB stack above a guard page and up to 1 GiB of heap of its own. Attributes are refused with EINVAL. A trap in any thread ends the program.
+
+Generated code finds the heap limit, the heap floor and the state slots at fixed addresses. Each thread has its own copy of those two pages. A request that calls `pthread_create` sets `StartsThreads`, and `Writer::fixed` then writes each access as `fs:[rip+d]` instead of `[address]`, which has the same length. The base of fs is 0 in the main thread and the distance to the copy in another, so the measured offsets stay valid. Only the address of the thread block and the entry of a `@c_fn` function are longer. Other programs keep the plain addresses.
+
+* State slots 241 to 249 hold the thread's ID, its result and where its heap lies. `pthread_self` returns the address of the thread block.
+* A program that starts threads may not use `std.perf.heap_allocs`, `heap_bytes` or `buffer_copies`, as their counters are for one thread. The compiler refuses it with code 5 (`gaps/accept/c_thread_perf`).
+* The block of process state at `RtBss+3072` and the slots for constants are shared. A constant that a thread builds lies on the heap of that thread, so what a thread used of its heap stays mapped after join, and `pthread_join` gives back the rest. State slot 204 says how far that is. A program that starts many threads which allocate keeps that memory. When a callback ran in the thread (a signal handler), the 17 MiB for callbacks stay too.
+* The std functions for threads in `std.rt` are still refused, because the scheduler behind them is not ready for a second thread.
+* `tests/thread_blobs.py` runs the routines on the host without a compiler.
 
 ## Passing a numeric job
 
@@ -65,7 +77,7 @@ This audit covers the current static Linux image before adding thread code. The 
 | Slots 0–3, 4–5, 13–15 and 17 | Arena base, watermark, capacity and drops, heap allocation count and deadline, heap bytes, buffer copies and deadline, active scope. Slot setup initializes 5 and 15 to all ones. | Private to each thread. Initialize both deadlines before entering any runtime code. No budgeted worker or inherited scope in A. |
 | Slots 9, 10 and 16 | Startup writes argc, argv and environ, also read by runtime and local time helpers. | Main only. No worker argument, environment or local time operations. |
 | Slots 6–8, 11–12 and 18–254 | Unassigned by the state table in `std/rt/mem.blood`. Raw state writes can still reach them. | Main only. Never use a spare state slot as a thread control word. |
-| 0x0ffff7f8, slot 255 | `ErrnoWord` in `src/lower_extern.cuh` receives translated syscall errors and can escape as an address. | Main only. No worker extern calls. The trampoline keeps syscall errors in registers or its own control block. |
+| 0x0ffff7f8, slot 255, one word before the thread block | `ErrnoWord` in `src/lower_extern.cuh` receives translated syscall errors and can escape as an address. | Main only. No worker extern calls. The trampoline keeps syscall errors in registers or its own control block. |
 | 0x0ffff800–0x0ffffc00 | `MemTlsAddr` exposes the entire thread area. The library uses 512 bytes including flags, buffer caches, cancellation, profiling, job trap code at offset 152 and lock state. | Replace the fixed pointer with private TLS in threaded code. Initialize a fresh zeroed area for each child. Never copy the parent's pointers. |
 | 0x0ffffc00–0x10000000 | `MemRootAddr` exposes process state including scheduler, locks, signal tables and latches. | Main only. A worker cannot request the root address or call a service using it. |
 | 0x10000000 | Startup saves the kernel stack pointer for arguments and auxiliary vector lookup. | Written before creation. Workers may not traverse the initial stack. |

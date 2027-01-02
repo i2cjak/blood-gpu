@@ -1,0 +1,9 @@
+struct Nd { k: u64 }
+struct Ty { nodes: Vec<Nd> }
+struct Deps { sigs: Vec<Ty> }
+fn Deps.sv(d: Deps, i: u64) -> view Ty from { d } { d.sigs[i] }
+struct Sc { deps: view Deps, n: u64 }
+fn Sc.bump(mut s: Sc) { s.n += 1 }
+fn eat(move s: Sc) -> u64 { s.n }
+fn at(move sc: Sc) -> u64 { let s = sc.deps.sv(0); let n = eat(move sc); s.nodes[0].k + n }
+pub fn main() -> u8 { let d = Deps { sigs: [Ty { nodes: [Nd { k: 42 }] }] }; let e = Deps { sigs: [Ty { nodes: [Nd { k: 7 }] }] }; let sc = Sc { deps: d, n: 0 }; at(move sc).to_u8() }

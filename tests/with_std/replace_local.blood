@@ -1,0 +1,7 @@
+struct R { a: Vec<u64>, n: u64 }
+fn mk(n: u64) -> R { R { a: [n], n } }
+fn g() -> R { let x = mk(42u64)
+ let old = std.mem.replace(mut x, mk(1u64))
+ x.n = 9u64
+ old }
+pub fn main() -> u8 { g().n.to_u8() }

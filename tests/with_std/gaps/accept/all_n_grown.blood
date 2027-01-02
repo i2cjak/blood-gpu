@@ -1,0 +1,72 @@
+// GAP: std.tasks.all_n is refused: par_slot_buf_into_vec in std returns a local Vec<T> out of an arm while T is open. Without
+// that refusal this program compiles but crashes, for a reason not yet known.
+// The results of all_n grow in a program that also wipes memory, so growth clears the block it leaves. That block is the
+// one all_n gave its tasks. Two results are alive at once: clearing too much would show in the other one.
+struct Row { xs: Vec<u64> }
+fn row(i: u64) -> Row {
+    let xs: Vec<u64> = [i, i + 1]
+    Row { xs }
+}
+fn bytes(n: u64, by: u64) -> Vec<u8> needs { std.tasks.Tasks } {
+    match std.tasks.all_n<u8, u64>(n, 4, { i => Result<u8, u64>.Ok { value: (i * by % 251 + 1).to_u8() } }) {
+        .Ok(v) => v
+        .Err(_) => []
+    }
+}
+fn words(n: u64) -> Vec<u64> needs { std.tasks.Tasks } {
+    match std.tasks.all_n<u64, u64>(n, 4, { i => Result<u64, u64>.Ok { value: 0x100000000u64 + i } }) {
+        .Ok(v) => v
+        .Err(_) => []
+    }
+}
+fn rows(n: u64) -> Vec<Row> needs { std.tasks.Tasks } {
+    match std.tasks.all_n<Row, u64>(n, 4, { i => Result<Row, u64>.Ok { value: row(i) } }) {
+        .Ok(v) => v
+        .Err(_) => []
+    }
+}
+fn bytes_are(v: [u8], n: u64, by: u64) -> bool {
+    for i in 0..n { if v[i] != (i * by % 251 + 1).to_u8() { return false } }
+    true
+}
+fn words_are(v: [u64], n: u64) -> bool {
+    for i in 0..n { if v[i] != 0x100000000u64 + i { return false } }
+    true
+}
+fn rows_are(v: [Row], n: u64) -> bool {
+    for i in 0..n { if v[i].xs.len() != 2 || v[i].xs[0] != i || v[i].xs[1] != i + 1 { return false } }
+    true
+}
+fn check(n: u64) -> u8 needs { std.tasks.Tasks } {
+    let a = bytes(n, 3)
+    let b = bytes(n, 7)
+    let w = words(n)
+    let r = rows(n)
+    let z = words(n)
+    let kept = a.clone()
+    for i in 0u64..300u64 {
+        a.push((i % 200).to_u8())
+        if i == 0 && (!bytes_are(b.view_of(), n, 7) || !words_are(w.view_of(), n)) { return 1 }
+    }
+    if a.len() != n + 300 || !bytes_are(a.view_of(), n, 3) || !bytes_are(kept.view_of(), n, 3) { return 2 }
+    for i in 0u64..300u64 { if a[n + i] != (i % 200).to_u8() { return 3 } }
+    if b.len() != n || !bytes_are(b.view_of(), n, 7) { return 4 }
+    for i in 0u64..300u64 { w.push(i) }
+    if w.len() != n + 300 || !words_are(w.view_of(), n) || w[n + 299] != 299 { return 5 }
+    if r.len() != n || !rows_are(r.view_of(), n) || z.len() != n || !words_are(z.view_of(), n) { return 6 }
+    for i in 0u64..300u64 { r.push(row(n + i)) }
+    if r.len() != n + 300 || !rows_are(r.view_of(), n + 300) { return 7 }
+    a.zeroize()
+    for x in a { if x != 0 { return 8 } }
+    if !bytes_are(b.view_of(), n, 7) || !words_are(z.view_of(), n) { return 9 }
+    42
+}
+fn main() -> u8 {
+    provide { std.tasks.PoolTasks } {
+        for n in [1u64, 2, 73, 141] {
+            let got = check(n)
+            if got != 42 { return got }
+        }
+        42
+    }
+}

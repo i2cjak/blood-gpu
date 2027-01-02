@@ -1,0 +1,9 @@
+// The later use makes it a u8, and -7 is none.
+fn by(x: u8) -> u8 { x }
+fn wd(x: u16) -> u16 { x }
+fn run(c: bool) -> u8 {
+    let p = if c { -7 } else { 1 }
+    let w: i64 = p.to_i64()
+    if w < 0 { by(p) } else { 1 }
+}
+pub fn main() -> u8 { run(true) }

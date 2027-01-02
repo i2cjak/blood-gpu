@@ -1,0 +1,13 @@
+struct Bad { at: u64 }
+linear struct Fd { n: u64 }
+struct Pinned { fd: Fd, id: u64 }
+struct Two { a: Fd, b: Fd }
+struct Deep { p: Pinned, id: u64 }
+enum E { One { pinned: Pinned }, None }
+fn close(move f: Fd) -> u64 { let Fd { n } = move f; n }
+fn all(move p: Pinned) -> u64 { close(move p.fd) }
+fn open(n: u64) -> Result<Pinned, Bad> { if n == 0 { .Err(Bad { at: 1 }) } else { .Ok(Pinned { fd: Fd { n }, id: 7 }) } }
+fn two(n: u64) -> Result<Two, Bad> { if n == 0 { .Err(Bad { at: 1 }) } else { .Ok(Two { a: Fd { n }, b: Fd { n: 1 } }) } }
+fn deep(n: u64) -> Result<Deep, Bad> { if n == 0 { .Err(Bad { at: 1 }) } else { .Ok(Deep { p: Pinned { fd: Fd { n }, id: 7 }, id: 8 }) } }
+fn run(n: u64, c: bool) -> u64 { let .Ok(p) = open(n) else { return 0 }; if c { return close(move p.fd) }; all(move p) }
+pub fn main() -> u8 { let n = run(42, true); if n == 42 { 42 } else { 1 } }

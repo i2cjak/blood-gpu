@@ -1,0 +1,22 @@
+// As mut_pair_row, with the first call in a branch.
+fn mark(at: u64, mut a: [u32], mut b: [u32]) {
+    a[at] = a[at] + 1u32
+    b[at] = a[at] + b[at]
+}
+
+fn run(mut x: Vec<u32>, mut y: Vec<u32>, mut z: Vec<u32>, n: u64) -> u32 {
+    let a: [u32] = x.slice_mut(0, 4)
+    let b: [u32] = y.slice_mut(0, 4)
+    if n > 5u64 { mark(0u64, mut a, mut b) }
+    mark(0u64, mut a, mut b)
+    mark(0u64, mut a, mut b)
+    y.push(9u32)
+    a[0]
+}
+
+fn main() -> u8 {
+    let x: Vec<u32> = [1u32, 2u32, 3u32, 4u32]
+    let y: Vec<u32> = [1u32, 2u32, 3u32, 4u32]
+    let z: Vec<u32> = [1u32, 2u32, 3u32, 4u32]
+    if run(mut x, mut y, mut z, 1u64) > 0u32 { 42u8 } else { 1u8 }
+}

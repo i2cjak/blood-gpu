@@ -1,0 +1,16 @@
+// A std.json.Cursor over a field of a parameter that was taken out of an Option.
+struct Obj { raw: Vec<u8> }
+fn Obj.as_bytes(o: Obj) -> [u8] from { o } { o.raw }
+fn obj(b: [u8]) -> Obj { let raw: Vec<u8> = []; for x in b { raw.push(x) }; Obj { raw } }
+struct Filter { extra: Option<Obj> }
+fn has(f: Filter) -> bool {
+    let .Some(extra) = f.extra else { return false }
+    let cur = std.json.Cursor.new(extra.as_bytes())
+    loop {
+        let .Ok(step) = try cur.next_field() else { break }
+        let .Some(field) = step else { break }
+        if field.key_eq("b") { return true }
+    }
+    false
+}
+pub fn main() -> u8 { if has(Filter { extra: .Some(obj(b"{\"a\":1,\"b\":2}")) }) { 42 } else { 1 } }

@@ -1,0 +1,82 @@
+// Each form of an attribute that std and the packages write before a declaration and that an application may use too.
+namespace marks
+struct Options { path: str = "", public: bool = false, status: u64 = 0, encoding: Encoding = .Plain }
+enum Encoding { Plain, Packed }
+fn gen(mut b: std.meta.Builder, s: std.meta.Schema) { }
+@deriver(gen)
+trait Mark { }
+@deriver(marks.gen)
+pub trait Path { }
+@deriver(
+    marks.gen,
+    attrs: marks.Options,
+    uses: [
+        marks.gen,
+        std.text.concat,
+    ],
+)
+pub trait Route { }
+@deriver(gen, uses: [gen])
+trait Named { }
+@derive(Mark)
+fn one() -> u64 { 1 }
+@derive(marks.Path)
+pub fn two() -> u64 { 2 }
+@inline
+@derive(Mark, marks.Path,)
+fn three() -> u64 { 3 }
+@derive(Mark)
+service Plain { fn get() -> u64 }
+@derive(marks.Path)
+pub service Dotted {
+    @marks.Route(path: "/a")
+    fn a() -> u64
+    @marks.Route(path: "/b", public: true)
+    fn b() -> u64
+    @Route(path: "/c", encoding: .Packed, status: 201)
+    fn c() -> u64
+}
+layer Some: Plain {
+    @inline
+    fn get() -> u64 { 4 }
+}
+layer Other: Plain {
+    @inline(always)
+    fn get() -> u64 { 5 }
+}
+struct P { x: u64 }
+trait T { fn t(x: Self) -> u64; fn u(x: Self) -> u64; fn v(x: Self) -> u64; }
+impl T for P {
+    @inline
+    @overflow(wrap)
+    fn t(x: P) -> u64 { x.x }
+    @cold
+    @budget(max_heap_allocs: 50)
+    fn u(x: P) -> u64 { x.x }
+    @inline(always)
+    fn v(x: P) -> u64 { x.x }
+}
+@budget(max_heap_allocs: 50, runtime: true)
+fn six() -> u64 { 6 }
+@budget(max_steps: 500)
+const K: u64 = 7
+@skip("later")
+test "skipped" { }
+@tag("slow")
+@timeout(ms: 500)
+test "tagged" { }
+@target(os: "linux", os: "macos")
+@timeout(secs: 5)
+test "targeted" { }
+@seed(42)
+@trials(8)
+prop "both"(x: u64) { assert x == x }
+@trials(8)
+@timeout(secs: 5)
+prop "timed"(x: u64) { assert x == x }
+pub fn main() -> u8 {
+    let p = P { x: 2 }
+    let s = provide { Some } { Plain.get() }
+    let o = provide { Other } { Plain.get() }
+    (one() + two() + three() + s + o + six() + K + p.t() + p.u() + p.v() + 8).to_u8()
+}

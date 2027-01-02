@@ -1,0 +1,14 @@
+@derive(Copy)
+struct R { n: u64, s: [std.cell.Cell<u64>] }
+fn step(p: R) -> u64 needs { std.tasks.Tasks } {
+    let out = 0u64
+    scope { let t: std.tasks.Task<u64, std.tasks.NoError> = fork { p.s[0].get() }
+      out = std.tasks.Task.join_ok<u64>(move t) }
+    out
+}
+fn main() -> u8 {
+    let q: Vec<std.cell.Cell<u64>> = [std.cell.Cell.new<u64>(42u64)]
+    let p = R { n: 1u64, s: q.view_of() }
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }
+    n.to_u8()
+}

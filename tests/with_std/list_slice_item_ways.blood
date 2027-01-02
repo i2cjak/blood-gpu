@@ -1,0 +1,20 @@
+// Blood returns 42. The items of a list that show an array are changed in a loop over the list, and in a function
+// that gets a slice of it: the two ways around gaps/accept/list_slice_item_number and list_slice_item_set_twice.
+struct H { s: [u8], n: u8 }
+fn count(mut l: [H]) { for h in mut l { h.n += 1 } }
+fn put(mut l: [H], q: [u8]) {
+    for h in mut l { h.s = q }
+    for h in mut l { h.s = q }
+}
+pub fn main() -> u8 {
+    let q: [u8; 2] = [37, 1]
+    let p: [u8; 1] = [7]
+    let l: Vec<H> = []
+    l.push(H { s: p, n: 0 })
+    l.push(H { s: q, n: 3 })
+    for h in mut l { h.n += 1 }
+    count(mut l)
+    put(mut l, q)
+    for h in mut l { h.s = q }
+    l[0].s[0] + l[1].n
+}

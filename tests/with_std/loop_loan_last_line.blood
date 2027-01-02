@@ -1,0 +1,9 @@
+pub fn main() -> u8 { let a: Vec<u8> = [42, 1]
+ let b: Vec<u8> = [42, 2]
+ let last = a[..]
+ let n = 0u8
+ for i in 0u8..2 { n = last[0]
+ let cur = b[..]
+ last = cur[0..1] }
+ b.push(1)
+ n }

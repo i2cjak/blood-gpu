@@ -1,0 +1,4 @@
+fn w(a: str, b: str, c: bool) -> str { if c { a } else { b } }
+pub fn main() -> u8 { let s: str = "ab".clone()
+ let t = w(s, "x", true)
+ if t == "ab" && s == "ab" { 42 } else { 1 } }

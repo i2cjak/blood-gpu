@@ -22,6 +22,7 @@ template<class L> D __noinline__ bool lowerBytes(L&l,Decl&d,int x,int bufferKind
  if(op==ByteZero)valid&=slice&&d.count==1&&d.ret==Unit;
  else if(op==ByteRead)valid&=slice&&d.count==2&&d.types[1]==U64&&d.ret==scalar;
  else valid&=d.count==3&&d.types[1]==U64&&d.types[2]==scalar&&d.ret==Unit;
+ if(op==ByteZero)atomicOr(&l.self->flags,int(Wipes));
  if(!valid)l.fail(4,x);
  else l.emit(ByteOp,op,width);
  return true;

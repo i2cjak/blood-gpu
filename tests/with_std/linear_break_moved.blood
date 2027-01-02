@@ -1,0 +1,11 @@
+// The value of the break is a local that is moved.
+linear struct Doc { src: [u8], n: u64 }
+fn over(b: [u8]) -> Doc from { b } { Doc { src: b, n: 39u64 } }
+fn done(move d: Doc) -> u64 { let Doc { src, n } = move d
+ src.len() + n }
+pub fn main() -> u8 { let t: Vec<u8> = [1, 2, 3]
+ let d: Doc = loop { let x = over(t)
+  break move x }
+ let k = done(move d)
+ t.push(4)
+ k.to_u8() }

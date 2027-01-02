@@ -1,0 +1,2 @@
+fn u64.twice(n: u64) -> u64 { n * 2 }
+pub fn main() -> u8 { if u64.twice(21) == 42 && u64.MAX > 5 { 42 } else { 1 } }

@@ -1,0 +1,16 @@
+struct R { s: [u64], v: Vec<view str> }
+struct T2<T> { s: [u64], v: T }
+struct I { a: u64, t: [u64] }
+struct N { s: [u64], v: Vec<I> }
+struct Q { s: [u64], t: str, o: Option<str>, v: Vec<str> }
+fn mr(x: [u64], y: str) -> R from { x, y } { R { s: x, v: [y] } }
+fn mt(x: [u64]) -> T2<Vec<u64>> from { x } { T2 { s: x, v: [7, 8] } }
+fn mn(x: [u64]) -> N from { x } { N { s: x, v: [I { a: 1, t: x }] } }
+fn mq(x: [u64]) -> Q from { x } { Q { s: x, t: "ab".clone(), o: .Some("cd".clone()), v: ["ef".clone()] } }
+fn f(b: Vec<u64>, t: str) -> str from { b, t } {
+ let h = mq(b)
+ h.t.clone() }
+pub fn main() -> u8 {
+ let b: Vec<u64> = [40, 2]
+ if f(b, "xy").len() == 2 { 42 } else { 1 }
+}

@@ -1,0 +1,6 @@
+struct W { dst: [u8], at: u64 }
+fn W.see(mut w: W) -> [u8] { w.at += 1; w.dst[w.at - 1..w.at] }
+fn two() -> Vec<u8> { [40u8, 2u8] }
+fn W.go(mut w: W) { w.at += 1; w.dst[0] = 1u8 }
+fn g(mut raw: [u8]) -> u8 { let w = W { dst: raw, at: 0 }; let s = 0u8; let last: [u8] = b"abc"; for i in 0u64..2u64 { last = w.see(); if i == 1 { w.at = 0; w.go() } }; last[0] }
+pub fn main() -> u8 { let v = two(); g(mut v[..]) }

@@ -1,0 +1,11 @@
+
+fn make<T: std.Portable, E: std.Portable>() -> std.sync.Channel<std.Result<T, E>> { std.sync.Channel.new<std.Result<T, E>>(2) }
+fn main() -> u8 {
+ let c = make<u64, str>()
+ let _ = c.send(.Ok(40))
+ let _ = c.send(.Err("ab"))
+ let n: u64 = 0
+ while c.try_recv() is .Ok(got) { match got { .Ok(x) => { n += x }, .Err(e) => { n += e.len() } } }
+ c.release()
+ n.to_u8()
+}

@@ -1,0 +1,11 @@
+struct Hold<T, E> { r: std.Result<Vec<T>, E>, k: u64 }
+fn make<T: std.Portable, E: std.Portable>() -> std.sync.Channel<Hold<T, E>> { std.sync.Channel.new<Hold<T, E>>(2) }
+fn main() -> u8 {
+ let c = make<u64, str>()
+ let _ = c.send(Hold { r: .Ok([10, 10]), k: 10 })
+ let _ = c.send(Hold { r: .Err("ab"), k: 10 })
+ let n: u64 = 0
+ while c.try_recv() is .Ok(got) { n += got.k; match got.r { .Ok(x) => { n += x[0] + x[1] }, .Err(e) => { n += e.len() } } }
+ c.release()
+ n.to_u8()
+}

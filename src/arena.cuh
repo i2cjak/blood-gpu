@@ -33,6 +33,7 @@ D Shape shape(Job&g,const Decl&d,const int*text){
  // An item of the library that failed may lack its end.
  if(g.keeps()&&d.failure)return {0,0,0};
  int tokens=d.end-d.begin;
+ if(d.tag==Impl)return {0,int(sizeof(Room)/sizeof(Op)),0}; // for repeated()
  // Without a body there can still be defaults, of parameters, fields or an enum's payload, whose nodes
  // checkDefaults and fieldNodes keep.
  if(!d.code()&&d.tag!=Test)return {d.tag==Enum||d.tag==Struct||((d.tag==Fn||d.tag==Sig)&&(d.owner<0||g.d[d.owner].tag==Trait))?2*tokens+4:0,0,0};
@@ -63,13 +64,19 @@ D Shape scaledShape(Job&g,const Decl&d,const int*text,int shift){
 // Append produces offsets, never new requests. The input and output
 // arrays are disjoint, and only size[i].shift survives a retry.
 struct Append{__host__ D Slice operator()(Slice a,Slice b)const{return {a.bytes+b.bytes,a.space>b.space?a.space:b.space,0};}};
+// It also counts the warps in which the longest item is more than twice the average. Where most are like that, functions
+// that share a warp wait for each other, see analyse().
 KERNEL void measure(Job g,const int*text,Slice*size,bool replay){
- INDEX;if(i>g.cap)return; // the final zero makes the last offset the total
+ INDEX;U own=0;
+ if(i<=g.cap){ // the final zero makes the last offset the total
  int j=g.base+i;
  if(g.r->error||j>=g.r->nf)size[i]={0,0};
  else{
  int shift=replay?size[i].shift:0;
- size[i]={scaledShape(g,g.d[j],text,shift).bytes(),g.d[j].spaces,shift};}}
+ own=scaledShape(g,g.d[j],text,shift).bytes();size[i]={own,g.d[j].spaces,shift};}}
+ U most=own,all=own;
+ for(int k=16;k;k>>=1){U o=__shfl_xor_sync(~0u,most,k);most=max(most,o);all+=__shfl_xor_sync(~0u,all,k);}
+ if(!(threadIdx.x&31)&&most*16>all)atomicAdd(&static_cast<RequestReport*>(g.r)->uneven,1);}
 // offset counts from item g.base.
 KERNEL void assign(Job g,const int*text,Slice*offset,char*base,Slice*size,bool replay){
  INDEX+g.base;if(g.r->error||i>=g.r->nf)return;
@@ -96,11 +103,14 @@ KERNEL void assign(Job g,const int*text,Slice*offset,char*base,Slice*size,bool r
  rep->sizes=size;rep->growth=0;rep->firstShort=0x7fffffff;}}
 // Reads the report and returns the item count of the request, which sizes every later launch. The token count is known only for large
 // sources, where exact text lengths save more memory than they cost time. Function bodies go to `bodies`.
+// The sizes of the items lie behind their offsets, and behind them those of the items that derives add.
+inline Buffer itemSizes;
+inline int unevenWarps; // of the last request, see measure()
 inline int allot(Job g,int tokens,Report&r,Buffer&bodies=scratch,bool replay=false){
- static Buffer sizes,temp,texts;
+ static Buffer temp,texts;
  int n=g.cap+1;
  GPU(cudaMemset(g.names.slot,255,(g.names.mask+1)*sizeof(int)));
- Slice*size=sizes.get<Slice>(2*n),*offset=size+n,total;size_t need=0,more=0;
+ Slice*offset=itemSizes.get<Slice>(2*n),*size=offset+n,total;size_t need=0,more=0;
  GPU(cub::DeviceScan::ExclusiveScan(nullptr,need,size,offset,Append{},Slice{0,0},n));
  int*text=nullptr;
  if(tokens>=0){
@@ -111,8 +121,14 @@ inline int allot(Job g,int tokens,Report&r,Buffer&bodies=scratch,bool replay=fal
  text-=g.from;}
  measure<<<(n+63)/64,64>>>(g,text,size,replay);
  GPU(cub::DeviceScan::ExclusiveScan(temp.get<char>(need),need,size,offset,Append{},Slice{0,0},n));
- GPU(cudaMemcpy(&total,offset+g.cap,sizeof total,cudaMemcpyDeviceToHost));
- GPU(cudaMemcpy(&r,g.r,sizeof r,cudaMemcpyDeviceToHost));
+ // One wait for both, which saves 4 to 9 us a compile. To ask for the report first, so that the scan could leave
+ // out the unused tail, took longer than the tail does.
+ struct Back{Slice total;RequestReport r;};
+ static Back*back=nullptr;if(!back)GPU(cudaMallocHost(&back,sizeof*back));
+ GPU(cudaMemcpyAsync(&back->total,offset+g.cap,sizeof total,cudaMemcpyDeviceToHost));
+ GPU(cudaMemcpyAsync(&back->r,g.r,sizeof back->r,cudaMemcpyDeviceToHost));
+ GPU(cudaStreamSynchronize(nullptr));
+ total=back->total;r=back->r;unevenWarps=back->r.uneven;
  int items=r.error?1:std::max(1,std::min(r.nf-g.base,g.cap));
  assign<<<(items+63)/64,64>>>(g,text,offset,bodies.get<char>(total.bytes+16),size,replay);
  intern<<<(items+63)/64,64>>>(g);

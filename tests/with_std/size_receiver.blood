@@ -1,0 +1,59 @@
+// A generic function calls a method of a type without parameters, and the method asks for the size of the type it is
+// given. The receiver is a parameter, or a local whose type comes from a call, a record, a field or a pattern.
+struct R { n: u64 }
+struct W { r: R, k: u64 }
+struct Turn { ms: u64 }
+fn R.open(n: u64) -> R { R { n } }
+fn R.try_open(n: u64) -> R fails { NotFound } {
+    if n == 0 { fail NotFound {} }
+    R { n }
+}
+fn open(n: u64) -> R { R { n } }
+fn wrap(n: u64) -> W { W { r: R { n }, k: 1 } }
+fn name() -> str { "abc" }
+fn R.go<H>(r: R, h: H) -> u64 { r.n + std.mem.size_of<H>() }
+fn R.list<H: ?Discard>(mut r: R, t: Turn, mut h: H, by: u64) -> u64 {
+    r.n = r.n + by
+    r.n + t.ms + std.mem.size_of<H>()
+}
+fn R.view<H>(r: R, b: str, h: H) -> u64 { r.n + b.len + std.mem.size_of<H>() }
+fn param<H>(r: R, h: H) -> u64 { r.go(h) }
+fn typed<H>(h: H) -> u64 { let r: R = R.open(34); r.go(h) }
+fn called<H>(h: H) -> u64 { let r = R.open(34); r.go(h) }
+fn free<H>(h: H) -> u64 { let r = open(34); r.go(h) }
+fn record<H>(h: H) -> u64 { let r = R { n: 34 }; r.go(h) }
+fn passed<H>(h: H) -> u64 fails { NotFound } { let r = R.try_open(34)?; r.go(h) }
+fn pattern<H>(h: H) -> u64 { let W { r, k } = wrap(33); r.go(h) + k }
+fn field<H>(h: H) -> u64 { let w = wrap(33); w.r.go(h) + w.k }
+fn copy<H>(h: H) -> u64 { let q = R.open(34); let r = q; r.go(h) }
+fn direct<H>(h: H) -> u64 { R.open(34).go(h) }
+fn shadowed<H>(h: H) -> u64 { let r = wrap(34); let r = r.r; r.go(h) }
+fn named<H>(h: H) -> u64 { let b = name(); let r = R.open(31); r.view(b, h) }
+// As http.serve_handler calls Reactor.dispatch_with_sockets.
+fn turns<H: ?Discard>(mut h: H) -> u64 fails { NotFound } {
+    let r = R.try_open(30)?
+    let t = Turn { ms: 1 }
+    let last = 0u64
+    for _ in 0..3 { last = r.list(t, mut h, 1) }
+    last
+}
+fn all<H>(h: H, want: u64) -> u8 {
+    if param(R { n: 34 }, h) != want { return 1 }
+    if typed(h) != want || called(h) != want { return 2 }
+    if free(h) != want || record(h) != want { return 3 }
+    if (try { passed(h)? } catch { _ => 0 }) != want { return 4 }
+    if pattern(h) != want || field(h) != want { return 5 }
+    if copy(h) != want || direct(h) != want { return 6 }
+    if shadowed(h) != want || named(h) != want { return 7 }
+    0
+}
+pub fn main() -> u8 {
+    let a = all(7u64, 42)
+    if a != 0 { return a }
+    let b = all(7u8, 35)
+    if b != 0 { return 10 + b }
+    let c = all((7u64, 7u64), 50)
+    if c != 0 { return 20 + c }
+    let x = 7u64
+    (try { turns(mut x)? } catch { _ => 1 }).to_u8()
+}

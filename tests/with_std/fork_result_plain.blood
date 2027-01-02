@@ -1,0 +1,13 @@
+// A record of numbers shows nothing of the worker.
+struct A2 { n: u64, s: u64 }
+fn main() -> u8 {
+    let n = 0u64
+    provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } {
+        scope {
+            let t: std.tasks.Task<A2, std.tasks.NoError> = fork { let d: Vec<u8> = [1u8]; A2 { n: 42u64, s: d.len() } }
+            let s = std.tasks.Task.join_ok<A2>(move t)
+            n = s.n
+        }
+    }
+    n.to_u8()
+}

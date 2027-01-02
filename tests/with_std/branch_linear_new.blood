@@ -1,0 +1,9 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) -> u8 { let Fd { n } = move f
+ n }
+fn mk() -> Fd { Fd { n: 42 } }
+fn w(c: bool) -> Fd { let a = mk()
+ if c { let k = close(move a)
+ Fd { n: k } } else { a } }
+pub fn main() -> u8 { let g = w(false)
+ close(move g) }

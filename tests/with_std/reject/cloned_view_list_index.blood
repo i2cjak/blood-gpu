@@ -1,0 +1,8 @@
+// As cloned_view_list, with the list's own `get_cloned`.
+fn find(n: u64) -> Option<str> {
+    let t = "a text that is long enough for the heap $n"
+    let v: Vec<view str> = [t]
+    v.get_cloned(0)
+}
+
+fn main() -> u8 { match find(7) { .Some(s) => if s == "a text that is long enough for the heap 7" { 42 } else { 1 }, .None => 2 } }

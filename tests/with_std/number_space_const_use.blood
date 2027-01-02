@@ -1,0 +1,4 @@
+const TOP: u64 = u64.MAX - 1;
+struct S { n: u64 = u64.MAX, k: u8 = 1 }
+pub fn main() -> u8 { let s = S { k: 2 }
+ if s.n - TOP == 1 { 42 } else { 1 } }

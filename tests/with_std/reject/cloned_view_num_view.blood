@@ -1,0 +1,5 @@
+struct P { x: u64, y: u64 }
+fn find(n: u64) -> Option<view P> { let t: Vec<P> = [P { x: n, y: 2 }]
+ let v: Vec<view P> = [t[0]]
+ v.get_view(0).cloned() }
+pub fn main() -> u8 { match find(40) { .Some(s) => (s.x + s.y).to_u8(), .None => 1 } }

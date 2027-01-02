@@ -1,0 +1,7 @@
+// A function that stores a slice of one record in another: the other then shows it too.
+struct R { a: Vec<u64>, n: u64 }
+struct H { b: [u8], n: u64 }
+struct W { x: view R, n: u64 }
+struct B { b: view [u8], n: u64 }
+fn hh2(mut h: H, mut g: H) { h.b = g.b }
+fn main() -> u8 { let c: Vec<u8> = [42u8]; let b: Vec<u8> = [7u8]; let h = H { b: c[..], n: 0u64 }; let g = H { b: b[..], n: 1u64 }; hh2(mut h, mut g); b[0] = 9u8; h.b[0] }

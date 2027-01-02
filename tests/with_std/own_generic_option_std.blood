@@ -1,0 +1,14 @@
+// As own_generic_option_view, with the type written out in full.
+fn keep<T: Clone>(o: std.Option<view T>) -> Option<T> {
+    match o {
+        .Some(x) => Option<T>.Some(x.to_owned()),
+        .None => Option<T>.None,
+    }
+}
+
+fn find(i: u64) -> Option<u64> {
+    let v: Vec<u64> = [42]
+    keep(v.get_view(i))
+}
+
+fn main() -> u8 { match find(0) { .Some(s) => s.to_u8(), .None => 2 } }

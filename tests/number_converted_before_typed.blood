@@ -1,0 +1,26 @@
+// A number without a type is converted before a later use tells its type. The sign and the range are those of that type.
+fn by(x: u8) -> u8 { x }
+fn sg(x: i16) -> i16 { x }
+fn run(c: bool) -> u8 {
+    let a = if c { 200 } else { 1 }
+    let wide: u16 = a.to_u16() * 2
+    let low: i8 = a.to_i8()
+    if by(a) != 200 || wide != 400 || low != -56 { return 1 }
+    let b = if c { -2 } else { 1 }
+    let bits: u64 = b.to_u64()
+    if sg(b) != -2 || bits != 18446744073709551614 { return 2 }
+    let d = if c { 7.5 } else { 1.0 }
+    let whole: u16 = d.to_u16()
+    let half: f32 = d
+    if whole != 7 || half != 7.5 { return 3 }
+    let e = 7
+    let real: f64 = e.to_f64()
+    e = 9u32
+    if real != 7.0 || e != 9 { return 4 }
+    let pad = if c { 0 } else { 1 }
+    let chrome = 2 + pad.to_u16() * 2
+    let avail = if wide > chrome { wide - chrome } else { 0 }
+    if avail != 398 || by(pad) != 0 { return 5 }
+    42
+}
+pub fn main() -> u8 { run(true) }

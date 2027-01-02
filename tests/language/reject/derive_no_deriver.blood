@@ -1,0 +1,3 @@
+trait Plain { fn id(x: Self) -> u64; }
+@derive(Plain) struct B { c: u64 }
+pub fn main() -> u8 { let b = B { c: 1 }; Plain.id(b).to_u8() }

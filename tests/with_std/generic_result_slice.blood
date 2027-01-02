@@ -1,0 +1,5 @@
+struct C { a: Vec<u8>, n: u64 }
+struct B<T> { v: Vec<T>, n: u64 }
+fn put<T>(move b: B<T>, s: [u8]) -> (B<T>, bool) { b.n = s.len(); (move b, true) }
+fn run<T>(move b: B<T>) -> B<T> { let o: Vec<u8> = [1u8, 2u8]; let (c, ok) = put<T>(move b, o[..]); b = move c; b }
+fn main() -> u8 { let b = B<u64> { v: [1u64], n: 1 }; run<u64>(move b).n.to_u8() + 40 }

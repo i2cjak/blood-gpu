@@ -1,0 +1,9 @@
+// A later argument reads a number of a fresh record made from a view of what the call changes.
+enum E { A, B }
+struct C { k: u64 }
+struct V { a: Vec<u8>, b: Vec<u8>, e: E, c: C, n: u64 }
+struct W { k: u64, s: [u8] }
+fn pick(a: [u8], n: u64) -> [u8] { a[n..] }
+fn mw(x: [u8]) -> W { W { k: x.len(), s: x } }
+fn set(mut v: V, n: u64) { v.a.push(1u8); v.n = n }
+fn main() -> u8 { let v = V { a: [1u8, 2u8], b: [3u8], e: E.A, c: C { k: 1u64 }, n: 0u64 }; let h: [u8] = if v.n == 0u64 { pick(v.a, 0u64) } else { pick(v.b, 0u64) }; let g = pick(v.b, 0u64); set(mut v, mw(h).k); (v.n + 40u64).to_u8() }

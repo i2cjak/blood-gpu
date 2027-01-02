@@ -1,0 +1,22 @@
+struct C { src: [u8], at: u64 }
+fn C.part(mut c: C) -> [u8] { c.at += 1; c.src[c.at - 1..c.at] }
+struct Tok { s: [u8], n: u64 }
+struct Two { s: [u8], t: [u8], n: u64 }
+struct Deep { k: Tok, n: u64 }
+fn cnt(mut t: Tok) { t.n += 1 }
+fn wr(mut t: Tok) { t.s[0] = 1u8 }
+fn wr2(mut t: Tok) { let d = t.s; d[0] = 1u8 }
+fn wr3(mut t: Tok) { wr(mut t) }
+fn wrt(mut t: Two) { t.t[0] = 1u8 }
+fn cnt2(mut t: Two) { t.n += 1 }
+fn cntd(mut d: Deep) { d.k.n += 1 }
+fn wrd(mut d: Deep) { d.k.s[0] = 1u8 }
+fn two() -> Vec<u8> { [40u8, 2u8] }
+struct E4 { a: Big8, s1: [u8], s2: [u8], s3: [u8], s4: [u8], s5: [u8], s6: [u8], s7: [u8] }
+struct Big8 { b: Tok3, r1: [u8], r2: [u8], r3: [u8], r4: [u8], r5: [u8], r6: [u8], r7: [u8] }
+struct Tok3 { q1: [u8], q2: [u8], q3: [u8], n: u64 }
+fn wl(mut e: E4) { e.a.b.q1[0] = 1u8 }
+fn cl(mut e: E4) { e.a.b.n += 1 }
+fn k(mut c: C) -> u8 { let a = c.part(); let t = E4 { a: Big8 { b: Tok3 { q1: a, q2: a, q3: a, n: 1 }, r1: a, r2: a, r3: a, r4: a, r5: a, r6: a, r7: a }, s1: a, s2: a, s3: a, s4: a, s5: a, s6: a, s7: a }; wl(mut t); a[0] + 41 }
+fn g(mut raw: [u8]) -> u8 { let c = C { src: raw, at: 0 }; k(mut c) }
+pub fn main() -> u8 { let v = two(); g(mut v[..]) }

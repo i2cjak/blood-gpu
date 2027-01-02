@@ -1,0 +1,25 @@
+struct N { s: [u64], h: H }
+struct O { s: [u64], o: Option<[u64]> }
+struct L { s: [u64], l: Vec<[u64]> }
+struct W<T> { s: [u64], x: T }
+struct V { s: [u64], v: view Vec<u64> }
+struct R { s: [u64], t: (u64, [u64]) }
+fn mkn(x: [u64], y: [u64]) -> N from { x, y } { N { s: x, h: H { s: y, n: 0 } } }
+fn mko(x: [u64], y: [u64]) -> O from { x, y } { O { s: x, o: .Some(y) } }
+fn mkl(x: [u64], y: [u64]) -> L from { x, y } { L { s: x, l: [y] } }
+fn mkw<T>(x: [u64], move y: T) -> W<T> from { x, y } { W { s: x, x: y } }
+fn mkv(x: [u64], y: Vec<u64>) -> V from { x, y } { V { s: x, v: y } }
+fn mkr(x: [u64], y: [u64]) -> R from { x, y } { R { s: x, t: (0, y) } }
+struct H { s: [u64], n: u64 }
+struct G { s: [u64], t: [u64] }
+fn see(x: Vec<u64>) -> [u64] from { x } { x.view_of() }
+fn mk(x: [u64]) -> H from { x } { H { s: x, n: 0u64 } }
+fn two(x: [u64], y: [u64]) -> G from { x, y } { G { s: x, t: y } }
+pub fn main() -> u8 {
+ let a: Vec<u64> = [1, 40, 2]
+ let b: Vec<u64> = [40, 2]
+ let h = mkr(b, a)
+ h.s = b[..]
+ a = []
+ (h.t.1[1] + h.t.1[2]).to_u8()
+}

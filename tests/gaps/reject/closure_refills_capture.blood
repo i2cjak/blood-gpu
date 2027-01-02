@@ -1,0 +1,9 @@
+// GAP: a closure moves a captured value and puts a new one in its place. Blood: unsupported closure
+fn lock(a: u64, body: |u64| -> u64) -> u64 { body(a) }
+fn eat(move s: str) -> u64 { s.len() }
+fn send(a: u64, move val: str) -> u64 {
+    let n = lock(a, { q => let k = eat(move val)
+        val = "zz"
+        k })
+    n + val.len() - 2 }
+pub fn main() -> u8 { (send(3, "a") * 42).to_u8() }

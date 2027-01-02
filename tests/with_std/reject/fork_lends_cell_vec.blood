@@ -1,0 +1,16 @@
+// A Vec of cells, even an empty one.
+struct Box { v: Vec<std.cell.Cell<u64>> }
+fn step(p: Box) -> u64 needs { std.tasks.Tasks } {
+    let r = 0u64
+    scope {
+        let t: std.tasks.Task<u64, std.tasks.NoError> = fork { p.v.len() + 42u64 }
+        r = std.tasks.Task.join_ok<u64>(move t)
+    }
+    r
+}
+fn main() -> u8 {
+    let p: Box = Box { v: [] }
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }
+    
+    n.to_u8()
+}

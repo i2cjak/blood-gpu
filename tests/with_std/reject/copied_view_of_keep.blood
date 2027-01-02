@@ -1,0 +1,9 @@
+struct Name { s: str, v: Vec<u8> }
+@derive(Copy)
+struct L { a: view Name, k: u8 }
+fn keep(move l: L) -> u8 { l.a.v[0] + l.k }
+fn w(name: L) -> u8 { let t: Vec<L> = [name]
+ t[0].a.v[0] + keep(name) }
+pub fn main() -> u8 { let s = Name { s: "ab".clone(), v: [20] }
+ let l = L { a: s, k: 2 }
+ w(l) }

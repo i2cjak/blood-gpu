@@ -1,0 +1,6 @@
+// The derived hash of a record with a list of itself reaches a limit of the compiler.
+@derive(std.Hash)
+struct P { n: u64, kids: Vec<P> }
+pub fn main() -> u8 {
+    if std.Hash.hash(P { n: 1, kids: [P { n: 2, kids: [] }] }) == 10282602966885052169u64 { 42 } else { 1 }
+}

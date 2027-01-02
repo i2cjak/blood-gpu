@@ -1,0 +1,37 @@
+extern service T {
+    @c_symbol("ct_signal")
+    fn body() -> std.ffi.CFn<fn(u64) -> u64>;
+    fn create(mut tid: u64, attr: Option<std.ffi.Ptr<u8>>, start: std.ffi.CFn<fn(u64) -> u64>, arg: u64) -> i32 = "pthread_create";
+    fn join(tid: u64, ret: Option<std.ffi.Ptr<u8>>) -> i32 = "pthread_join";
+    fn self_id() -> u64 = "pthread_self";
+    fn kill_thread(tid: u64, sig: i32) -> i32 = "pthread_kill";
+}
+extern service H {
+    @c_symbol("ct_hit")
+    fn hit() -> std.ffi.CFn<fn(i32)>;
+    fn handle(sig: i32, to: u64) -> u64 = "signal";
+}
+@c_fn("ct_hit", signal_safe: true)
+pub fn ct_hit(_sig: i32) {
+}
+@c_fn("ct_signal")
+pub fn ct_signal(arg: u64) -> u64 {
+    provide { T } {
+        if T.kill_thread(arg, 0i32) != 0i32 { return 1u64 }
+        if T.kill_thread(arg, 10i32) != 0i32 { return 1u64 }
+        if T.kill_thread(T.self_id(), 10i32) != 0i32 { return 1u64 }
+        0u64
+    }
+}
+pub fn main() -> u8 {
+    provide { T, H } {
+        let _ = H.handle(10i32, std.ffi.CFn.raw(H.hit()))
+        let me = T.self_id()
+        if T.kill_thread(me, 10i32) != 0i32 { return 1 }
+        let tid: u64 = 0u64
+        if T.create(mut tid, .None, T.body(), me) != 0i32 { return 2 }
+        if T.join(tid, .None) != 0i32 { return 3 }
+        if T.self_id() != me { return 4 }
+        42
+    }
+}

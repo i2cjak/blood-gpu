@@ -1,0 +1,24 @@
+// space 8
+extern service T {
+    @c_symbol("tt_turn")
+    fn body() -> std.ffi.CFn<fn(u64) -> u64>;
+    fn create(mut tid: u64, attr: Option<std.ffi.Ptr<u8>>, start: std.ffi.CFn<fn(u64) -> u64>, arg: u64) -> i32 = "pthread_create";
+    fn join(tid: u64, mut ret: u64) -> i32 = "pthread_join";
+}
+@c_fn("tt_turn")
+pub fn tt_turn(arg: u64) -> u64 {
+    let text = "item ${arg}"
+    text.len() + arg
+}
+pub fn main() -> u8 {
+    provide { T } {
+        for i in 0u64..2000u64 {
+            let tid: u64 = 0u64
+            let got: u64 = 0u64
+            if T.create(mut tid, .None, T.body(), i) != 0i32 { return 1 }
+            if T.join(tid, mut got) != 0i32 { return 2 }
+            if got != "item ${i}".len() + i { return 3 }
+        }
+        42
+    }
+}

@@ -1,0 +1,40 @@
+// As mut_pair_row, with the two slices swapped every other time.
+fn mark(at: u64, mut a: [u32], mut b: [u32]) {
+    a[at] = a[at] + 1u32
+    b[at] = a[at] + b[at]
+}
+
+fn fill(n: u32) -> Vec<u32> {
+    let out: Vec<u32> = []
+    for i in 0..48 { out.push(n) }
+    return out
+}
+
+fn run(mut x: Vec<u32>, mut y: Vec<u32>) -> u32 {
+    let a: [u32] = x.slice_mut(0, 48)
+    let b: [u32] = y.slice_mut(0, 48)
+    mark(0u64, mut a, mut b)
+    mark(1u64, mut b, mut a)
+    mark(2u64, mut a, mut b)
+    mark(3u64, mut b, mut a)
+    mark(4u64, mut a, mut b)
+    mark(5u64, mut b, mut a)
+    mark(6u64, mut a, mut b)
+    mark(7u64, mut b, mut a)
+    mark(8u64, mut a, mut b)
+    mark(9u64, mut b, mut a)
+    mark(10u64, mut a, mut b)
+    mark(11u64, mut b, mut a)
+    mark(12u64, mut a, mut b)
+    mark(13u64, mut b, mut a)
+    mark(14u64, mut a, mut b)
+    mark(15u64, mut b, mut a)
+    return a[15] + b[14]
+}
+
+fn main() -> u8 {
+    let x = fill(3u32)
+    let y = fill(2u32)
+    if run(mut x, mut y) != 12u32 { return 1u8 }
+    return 42u8
+}

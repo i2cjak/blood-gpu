@@ -1,0 +1,13 @@
+linear struct Fd { n: u64 }
+fn shut(move f: Fd) -> u64 { let Fd { n } = move f
+ n }
+struct P { s: str, n: u64 }
+enum E { A { s: str }, B }
+fn id<T>(move v: T) -> T { v }
+fn fd(move f: Fd) -> Fd { f }
+fn pp(move p: P) -> P { p }
+fn ee(move e: E) -> E { e }
+fn main() -> u8 { let a = shut(fd(Fd { n: 30 }))
+ let p = id(pp(P { s: "ab", n: 5 }))
+ let b = match ee(E.A { s: "abc" }) { .A { s } => s.len(), .B => 0 }
+ (a + p.s.len() + p.n + b + id<u64>(2)).to_u8() }

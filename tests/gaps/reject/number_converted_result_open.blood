@@ -1,0 +1,8 @@
+// GAP: a converted number compared with a bare literal before the number has a type; Blood leaves both without one
+fn by(x: u8) -> u8 { x }
+fn run(c: bool) -> u8 {
+    let p = if c { 42 } else { 1 }
+    let w = p.to_u16()
+    if w == 42 { by(p) } else { 1 }
+}
+pub fn main() -> u8 { run(true) }

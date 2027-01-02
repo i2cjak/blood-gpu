@@ -1,0 +1,5 @@
+struct S {
+    @S
+    x: u64
+}
+pub fn main() -> u8 { 42 }

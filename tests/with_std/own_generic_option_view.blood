@@ -1,0 +1,14 @@
+// As cloned_local_list, for a function of this program.
+fn keep<T: Clone>(o: Option<view T>) -> Option<T> {
+    match o {
+        .Some(x) => Option<T>.Some(x.to_owned()),
+        .None => Option<T>.None,
+    }
+}
+
+fn find(i: u64) -> Option<u64> {
+    let v: Vec<u64> = [42]
+    keep(v.get_view(i))
+}
+
+fn main() -> u8 { match find(0) { .Some(s) => s.to_u8(), .None => 2 } }

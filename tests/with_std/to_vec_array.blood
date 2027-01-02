@@ -1,0 +1,8 @@
+// A copy of a slice of an array of texts.
+
+fn find(i: u64) -> Vec<str> { let t: str = "a text that is long enough for the heap"
+ let v: [str; 1] = [t.clone()]
+ let h = v[i..1]
+ h.to_vec() }
+fn main() -> u8 { let r = find(0u64)
+ if r.len() == 1 && r[0].len() > 30u64 { 42 } else { 1 } }

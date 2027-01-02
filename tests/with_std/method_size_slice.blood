@@ -1,0 +1,6 @@
+struct R { n: u64 }
+fn R.go<T>(r: R, s: [u8], v: T) -> u64 { r.n + s.len() + std.mem.size_of<T>() }
+fn bytes() -> Vec<u8> { [1, 2] }
+fn mid<T>(r: R, v: T) -> u64 { let b = bytes()
+ r.go(b, v) }
+pub fn main() -> u8 { mid(R { n: 32 }, 1u64).to_u8() }

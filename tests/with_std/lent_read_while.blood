@@ -1,0 +1,19 @@
+struct Frozen { a: Vec<u8>, b: Vec<u8> }
+fn Frozen.segment(f: Frozen, idx: u64, mut hdr: Vec<u8>) -> Option<[u8]> from { f } {
+    hdr.clear()
+    if idx > 1 { return .None }
+    hdr.push(idx.to_u8())
+    if idx == 0 { .Some(f.a) } else { .Some(f.b) }
+}
+fn collect(f: Frozen) -> (u64, Vec<u8>) {
+    let hdr: Vec<u8> = [0xAAu8, 0xBBu8]
+    let out: Vec<u8> = []
+    let idx = 0u64
+    while f.segment(idx, mut hdr) is .Some(slab) {
+        out.push_bytes(hdr.view_of())
+        out.push_bytes(slab)
+        idx += 1u64
+    }
+    (idx, move out)
+}
+pub fn main() -> u8 { let (n, out) = collect(Frozen { a: [1, 2], b: [3] }); if n == 2 && out.len() == 5 && out[4] == 3 { 42 } else { 1 } }

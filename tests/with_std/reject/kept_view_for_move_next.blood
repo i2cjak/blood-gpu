@@ -1,0 +1,8 @@
+struct L { a: view str, k: u8 }
+struct N { t: str, n: u8 }
+pub fn main() -> u8 { let p: Vec<str> = ["ab".clone(), "cd".clone()]
+ let n = 38u8
+ let out: Option<L> = .None
+ for s in move p { n += match out { .Some(m) => m.a.len().to_u8(), .None => 1 }
+  out = .Some(L { a: s, k: 1 }) }
+ n }

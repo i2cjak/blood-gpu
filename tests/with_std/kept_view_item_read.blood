@@ -1,0 +1,7 @@
+struct L { a: view str, k: u8 }
+struct N { t: str, n: u8 }
+pub fn main() -> u8 { let p: Vec<N> = [N { t: "ab".clone(), n: 2 }, N { t: "c".clone(), n: 1 }]
+ let n = 0u8
+ for q in p { let l = L { a: q.t, k: 1 }
+  n += p.len().to_u8() * 9 + l.a.len().to_u8() }
+ n + 3 }

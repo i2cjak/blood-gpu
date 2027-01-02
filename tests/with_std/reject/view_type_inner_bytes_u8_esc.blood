@@ -1,0 +1,4 @@
+struct W<T> { s: [T] }
+fn wrap<T>(x: [T], t: [u8]) -> W<T> { W { s: x } }
+fn make<T>(x: [T], n: u64) -> W<T> { let t: Vec<u8> = [1u8]; wrap<T>(x, t) }
+fn main() -> u8 { let d: Vec<u8> = [42]; let a = make<u8>(d, 2u64); if a.s[0] == 42 { 42u8 } else { 1u8 } }

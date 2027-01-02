@@ -14,6 +14,9 @@ using U=unsigned long long;
 #include "keywords.cuh"
 enum {Eq=256,Ne,Le,Ge,And,Or,Arrow,Range,PlusEq,MinusEq,Text,Hole,Dots};
 struct Token{int pos,len,k,mate;};
+// The functions a deriver writes are tokens too, see plan_text.cuh. There an identifier can stand for one
+// declaration or type, whatever its text finds: its mate is DeclToken or TypeToken less the number.
+constexpr int DeclToken=-1000,TypeToken=-(1<<29);
 // Empty tokens around the stream, so that looking around needs no bounds check. The names of
 // hidden locals are below 0 and are looked up there too.
 constexpr int Before=4,After=16;
@@ -25,7 +28,7 @@ D inline U stackAt(){U a;asm volatile("stacksave.u64 %0;":"=l"(a));return a;} //
 D inline bool stackLow(U top){return top-stackAt()>StackBytes-StackReserve;}
 // Which functions a launch handles. In large programs main is by far the
 // longest and one lane reads it, so it runs beside the others, in a stream of its own.
-enum Part{Everyone,Others,Main};
+enum Part{Everyone,Others,Main,DeriveOnly};
 // Stages that may overlap order their errors: an error of parse comes before one of resolve, and
 // that before one of own, whichever is found first. The number lies above the byte in Report.pos.
 enum Stage{Alone,Parsing,Resolving,Owning};
@@ -36,8 +39,13 @@ enum ReportFeature:int{
  FeatureLayouts=4, // a generic function: finishLayouts settles which layout words it needs
  LocalCloneTarget=8, // a type of the request can need a generated clone
  ReachedWorker=32, // worker binding reached by this request
- HasPayloadTypes=1024, // a request enum or struct may contain a linear type
+ ReachedCounter=64, // std.perf.heap_allocs, heap_bytes or buffer_copies is reached: see counter.cuh
+ ReachedWipe=128, // an operation that wipes memory is reached: see wipe.cuh
+ HoldsQuote=256, // a function in the image has a quote that only a deriver can evaluate: see refuseQuotes()
+ HasPayloadTypes=1024, // the request declares a type that may contain another one
  HasLinearType=2048, // the request declares a linear type
+ StartsThreads=16384, // the request calls pthread_create, see Writer::fixed
+ FeatureDeriveSlots=4096, // a type lists derives that run a @deriver
  Doubtful=8192}; // main was refused before it was known what its callees write, see ownBody()
 // CUDA is little-endian. Reduce (stage,byte,code) as one aligned unsigned key.
 // grid identifies the first failed kernel launch. Only its workers may continue.
@@ -108,12 +116,16 @@ struct Source{
  // The number of the keyword at token i, or 0.
  D int word(int i){if(k(i)!='a')return 0;int m=t[i].mate;return m<-1?-1-m:0;}
  D bool eq(int i,int w){return word(i)==w;}
+ // The declaration that token i stands for, or -1.
+ D static int meant(const Token&v){return v.mate<=DeclToken&&v.mate>TypeToken&&v.k=='a'?DeclToken-v.mate:-1;}
+ D int meant(int i){return meant(t[i]);}
  D bool eq(int i,const char*p){
  if(!k(i))return false;
  auto a=t[i];for(int j=0;j<a.len;j++)if(!p[j]||p[j]!=s[a.pos+j])return false;
  return !p[a.len];}
  // One bit for the spelling of token name.
- D U mark(int name){Token v=t[name];return 1ull<<((s[v.pos]*5+s[v.pos+v.len-1]*3+v.len)&63);}
+ D U mark(int name){return mark(t[name]);}
+ D U mark(Token v){return 1ull<<((s[v.pos]*5+s[v.pos+v.len-1]*3+v.len)&63);}
  // The n bytes of text from `at`, 1 to 8 of them, the first one lowest. Reads whole aligned words, and
  // only such that hold one of these bytes, so never outside the allocation. One load per byte would
  // wait for each of them.

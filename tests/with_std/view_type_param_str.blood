@@ -1,0 +1,4 @@
+struct A { s: [u64] }
+fn same<T>(move x: T, t: str) -> T { x }
+fn make(q: [u64], n: u64) -> A { let t = "a${n}"; same<A>(A { s: q }, t) }
+fn main() -> u8 { let q: Vec<u64> = [42u64]; let a = make(q, 3u64); if a.s[0] == 42u64 { 42u8 } else { 1u8 } }

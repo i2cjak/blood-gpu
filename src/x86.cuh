@@ -20,15 +20,24 @@ static_assert(SlotSetup==sizeof(Elf64_Ehdr)+3*sizeof(Elf64_Phdr)&&SlotSetup+Slot
 #include "x86_simd.cuh"
 #include "x86_atomic.cuh"
 // A null buffer only measures. Every operation has the same length in both modes.
-struct Writer{
+// Plain: it writes, and the program starts no thread. Then buf is set and seg is 0, and no byte needs to ask for either.
+template<bool Plain> struct WriterOf{
  unsigned char*buf;int n;
- D void put(int at,unsigned v){if(buf)buf[at]=v;}
+ int seg=0; // in a program that starts threads, the address of buf[0], see fixed()
+ D bool threads()const{return !Plain&&seg;}
+ D void put(int at,unsigned v){if(Plain||buf)buf[at]=v;}
  D void byte(unsigned v){put(n++,v);}
  D void word(unsigned v){for(int j=0;j<4;j++)byte(v>>(8*j));}
  D void quad(U v){word(v);word(v>>32);}
  D void patch(int at,int v){for(int j=0;j<4;j++)put(at+j,v>>(8*j));}
  // Instruction bytes in disassembly order. Use word/quad for little-endian immediates.
  D void ins(U v){int b=56;while(b&&!(v>>b))b-=8;for(;b>=0;b-=8)byte(v>>b);}
+ // Instruction v with the operand [at], an address of the runtime page or the first heap words. v ends in its ModRM byte
+ // for a SIB byte and that, 0x25. tail: the bytes of an immediate that follow. With threads it is fs:[rip+d] instead,
+ // which is as long. The base of fs is 0 in the main thread, and in another how far its copy lies from `at`.
+ D void fixed(U v,int at,int tail=0){
+ if(threads()){byte(0x64);ins(v>>8|1);word(at-(seg+n+4+tail));}
+ else{ins(v);word(at);}}
  // Fatal traps and normal process completion must terminate every thread.
  static constexpr int ExitGroup=231;
  D void stop(int code){byte(0xbf);word(code);byte(0xb8);word(ExitGroup);ins(0x0f05);}
@@ -41,7 +50,7 @@ struct Writer{
  for(int j=0;j<len;j++)byte(msg[j]);}
  D void require(int cc,Trap trap=OverflowTrap){
  byte(cc);byte(7);byte(0xb8);word(Base+trap);ins(0xffe0);}
- D void bump(){ins(0x4c3b3c25);word(Heap+8);require(0x76,HeapTrap);}
+ D void bump(){fixed(0x4c3b3c25,Heap+8);require(0x76,HeapTrap);}
  D void local(Local l,int id,bool write){
  if(!l.reg){ins(write?0x488985:0x488b85);word(-40-8*id);}
  else{ins(l.reg<8?0x48:0x49);byte(write?0x89:0x8b);byte(0xc0+(l.reg&7));}}
@@ -196,11 +205,14 @@ struct Writer{
  if(a==RtLocaltime){
    if(!buf)atomicOr(&g.r->bytes,2);
    n=emitLocaltimeCall(*this,buf?g.r->ltStart-h.start:0);
- }else n=emitRt(*this,a,u.val);
+ }else{
+   if(!buf&&a==RtCBack)seg=g.r->features&StartsThreads; // only then its length depends on it
+   n=emitRt(*this,a,u.val);}
  break;
  case LinuxOp:emitLinux(*this,a,u.val);break;
  case MemOp:
  if(!buf&&(a==MemStateGet||a==MemStateSet))atomicOr(&g.r->bytes,4); // see SlotSetup
+ if(!buf&&a==MemTlsAddr)seg=g.r->features&StartsThreads;
  n=emitMem(*this,a,u.val);break;
  case AtomicOp:n=emitAtomic(*this,a,u.val);break;
  case SimdOp:n=emitSimd(*this,a,u.val);break;
@@ -225,7 +237,7 @@ struct Writer{
  case ViewAddr:ins(0x595a483b4a08);require(0x72,BoundsTrap);ins(0x488b12488d04ca50);break;
  case LoadInd:ins(0x58ff30);break;
  case HeapMark:ins(0x4c89bd);word(-40-8*a);break;
- case HeapReset:regionLoad(*this,a);ins(0x4989cf);break;
+ case HeapReset:regionLoad(*this,a);poisonOpen(*this);ins(0x4989cf);poisonClose(*this);break;
  case HeapNop:break;
  case StoreInd:ins(0x5958488908);if(h.mark==RegionConst)regionPin(*this);break;
  case Fill:
@@ -256,6 +268,7 @@ struct Writer{
  case Index:ins(0x5958483b08);require(0x72,BoundsTrap);ins(0xff74c808);break;
  default:binary(u.op,a);break;}}
 };
+using Writer=WriterOf<false>;
 // Keep the variable-length encoder separate from the block scan. With the two
 // inlined together on sm_120, divergent opcodes in Vec.retain produced wrong
 // offsets even for a fixed-size comparison. The return value is just a length.
@@ -264,7 +277,8 @@ D __noinline__ int operationBytes(char*s,Report*r,Function&h,Op u){
  Job g;g.s=s;g.r=r;Writer w{nullptr,0};w.render(g,h,u);return w.n;}
 // One block scans each function's operations. Stage lengths densely in
 // the idle ELF buffer, even when the declaration ids are sparse.
-template<int Lanes> D __forceinline__ void measureFunction(Job g,int i,int slot){
+// image: the function is part of a program, maybe without main reaching it. Notes a quote that only a deriver can evaluate.
+template<int Lanes,bool image=false> D __forceinline__ void measureFunction(Job g,int i,int slot){
  int*lengths=reinterpret_cast<int*>(g.out);
  Decl&d=g.d[i];if(!d.hasBody()){
  if(!threadIdx.x)lengths[slot]=0;return;}
@@ -276,6 +290,7 @@ template<int Lanes> D __forceinline__ void measureFunction(Job g,int i,int slot)
  for(int first=0;first<h.no;first+=Lanes){
  int j=first+threadIdx.x,offset,sum;
  int len=j<h.no?operationBytes(g.s,g.r,h,h.ir[j]):0;
+ if(image&&j<h.no&&h.ir[j].op==Check&&h.ir[j].a==QuoteCheck)atomicOr(&g.r->features,HoldsQuote);
  Scan(scratch).ExclusiveSum(len,offset,sum);
  if(j<h.no)h.pc[j]=total+offset;
  total+=sum;
@@ -410,9 +425,9 @@ D __forceinline__ void layoutFunctions(Job g,const int*ids,int count){
 // A failed publication is reported before the host downloads or executes an ELF.
 constexpr int InvalidCodeOffset=18;
 // Offsets are final, so each operation is written in place with its displacement resolved.
-D __forceinline__ void publishFunction(Job g,int i){
+template<bool Plain> D __forceinline__ void publishFunction(Job g,int i){
  Decl&d=g.d[i];if(!d.hasBody())return;
- Function&h=g.f[i];Writer w{g.out+h.start,0};
+ Function&h=g.f[i];WriterOf<Plain> w{g.out+h.start,0,!Plain&&g.r->features&StartsThreads?Base+h.start:0};
  if(!threadIdx.x){
  w.prologue(h,d.flags&HasCloneFn?1:d.inputs());
  if(w.n!=h.pc[0])g.error(InvalidCodeOffset,g.n);}
@@ -426,9 +441,15 @@ D __forceinline__ void publishFunction(Job g,int i){
  if(w.n!=end){g.error(InvalidCodeOffset,g.n);return;}}}
 
 KERNEL void layout(Job g){if(!g.r->idle())layoutFunctions<false>(g,nullptr,g.r->nf-g.base);}
+// The host does not know yet whether resolve found a program that starts threads. This one leaves such a
+// program alone, and the host launches publishThreads once it has the report.
 KERNEL void publish(Job g){
  int i=g.base+blockIdx.x;
- if(!g.r->idle()&&i<g.r->nf)publishFunction(g,i);
+ if(!g.r->idle()&&!(g.r->features&StartsThreads)&&i<g.r->nf)publishFunction<true>(g,i);
+}
+KERNEL void publishThreads(Job g){
+ int i=g.base+blockIdx.x;
+ if(!g.r->idle()&&i<g.r->nf)publishFunction<false>(g,i);
 }
 
 // Resident std path. Marking supplies the sorted, closed set of code ids
@@ -449,7 +470,7 @@ KERNEL void generateReached(Job g,const int*ids,const int*count){
      if(!threadIdx.x)g.error(8,g.n);
      return;
    }
-   measureFunction<64>(g,i,j);
+   measureFunction<64,true>(g,i,j);
  }
 }
 template<class=void>
@@ -458,7 +479,13 @@ KERNEL void layoutReached(Job g,const int*ids,const int*count){
 }
 template<class=void>
 KERNEL void publishReached(Job g,const int*ids,const int*count){
+ if(g.r->error||g.r->features&StartsThreads)return; // see publish
+ int n=*count;
+ for(int j=blockIdx.x;j<n;j+=gridDim.x)publishFunction<true>(g,ids[j]);
+}
+template<class=void>
+KERNEL void publishReachedThreads(Job g,const int*ids,const int*count){
  if(g.r->error)return;
  int n=*count;
- for(int j=blockIdx.x;j<n;j+=gridDim.x)publishFunction(g,ids[j]);
+ for(int j=blockIdx.x;j<n;j+=gridDim.x)publishFunction<false>(g,ids[j]);
 }

@@ -1,0 +1,4 @@
+struct Box<T> { v: T, n: u64 }
+fn Box.get<T: std.Copy>(b: Box<T>) -> T { b.v }
+fn g() -> [u8] { let b: Vec<u8> = [42u8]; let r: [u8] = Box<[u8]> { v: b[..], n: 1 }.get(); r }
+fn main() -> u8 { g()[0] }

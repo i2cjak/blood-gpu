@@ -1,0 +1,12 @@
+// A task may not borrow a Mutex that holds a function value.
+fn look(x: std.sync.Mutex<fn(u64) -> u64>) -> u64 { 42u64 }
+fn step(p: std.sync.Mutex<fn(u64) -> u64>) -> u64 needs { std.tasks.Tasks } {
+    let r = 0u64
+    scope {
+        let t: std.tasks.Task<u64, std.tasks.NoError> = fork { look(p) }
+        r = std.tasks.Task.join_ok<u64>(move t)
+    }
+    r
+}
+fn identity(n: u64) -> u64 { n }
+pub fn main() -> u8 { let p = std.sync.Mutex.new<fn(u64) -> u64>(identity); let ans = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }; let _ = std.sync.Mutex.into_inner<fn(u64) -> u64>(move p); ans.to_u8() }

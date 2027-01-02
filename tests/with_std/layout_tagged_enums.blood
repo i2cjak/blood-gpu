@@ -1,0 +1,30 @@
+// The sizes of enums whose parts have no spare bit patterns: a tag in front of the payload, also beside variants
+// without one, and inside an Option or another enum. As in std.sys.PipeEnd and std.sys.ChildPhase.
+enum End { Open { raw: i32 }, Closed }
+struct Ends { read: End, write: End }
+enum Exit { Code { code: u8 }, Signal { number: u8 }, Unknown }
+enum Phase { Built, Spawned { pid: i32 }, Reaped { exit: Exit, pgid: Option<i32> } }
+struct Item { end: End, n: u8 }
+enum Mixed { A { x: u8, y: u64, z: u8 }, B { x: i16 }, C, D { end: End, n: u8 } }
+enum Deep { A { end: End }, B { n: u8 } }
+enum Key { P, Q, R }
+enum Three { A { x: u8, k: Key }, B }
+enum Keys { A { k: Key }, B { k: Key }, C }
+
+fn same(a: u64, b: u64, size: u64, align: u64) -> bool { a == size && b == align }
+pub fn main() -> u8 {
+    if !same(std.mem.size_of<End>(), std.mem.align_of<End>(), 8, 4) { return 1 }
+    if !same(std.mem.size_of<Ends>(), std.mem.align_of<Ends>(), 16, 4) { return 2 }
+    if !same(std.mem.size_of<Exit>(), std.mem.align_of<Exit>(), 2, 1) { return 3 }
+    if !same(std.mem.size_of<Option<Exit>>(), std.mem.align_of<Option<Exit>>(), 3, 1) { return 4 }
+    if !same(std.mem.size_of<Phase>(), std.mem.align_of<Phase>(), 16, 4) { return 5 }
+    if !same(std.mem.size_of<Option<Item>>(), std.mem.align_of<Option<Item>>(), 16, 4) { return 6 }
+    if !same(std.mem.size_of<Mixed>(), std.mem.align_of<Mixed>(), 32, 8) { return 7 }
+    if !same(std.mem.size_of<Deep>(), std.mem.align_of<Deep>(), 12, 4) { return 8 }
+    if !same(std.mem.size_of<Three>(), std.mem.align_of<Three>(), 3, 1) { return 9 }
+    if !same(std.mem.size_of<Keys>(), std.mem.align_of<Keys>(), 2, 1) { return 10 }
+    if !same(std.mem.size_of<Option<Option<i32>>>(), std.mem.align_of<Option<Option<i32>>>(), 12, 4) { return 11 }
+    if std.mem.size_of<std.sys.Child>() != 168 { return 12 }
+    if std.mem.size_of<std.sys.ReadPipeChild>() != 328 { return 13 }
+    42
+}

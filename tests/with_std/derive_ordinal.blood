@@ -1,0 +1,11 @@
+@derive(std.Eq, Copy, std.arena.Ordinal)
+enum Lang { Blood, Rust, Zig }
+@derive(Copy, std.arena.Ordinal)
+struct Row { raw: u32 }
+const NAMES: [str; 3] = ["a", "bb", "ccc"]
+fn Lang.name(l: Lang) -> str { NAMES[l.index()] }
+fn main() -> u8 {
+    let z: Lang = std.arena.Ordinal.of(2)
+    let r = Row { raw: 30 }
+    if Lang.Rust.index() == 1 && z == Lang.Zig { (r.index() + Lang.Zig.name().len() + 9).to_u8() } else { 1 }
+}

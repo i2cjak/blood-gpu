@@ -1,0 +1,11 @@
+// As to_vec_views. Only the function that makes the list says that it is one of views.
+fn names(t: str) -> Vec<view str> from { t } { [t] }
+
+fn find(n: u64) -> Vec<view str> {
+    let t = "a text that is long enough for the heap $n"
+    let v = names(t)
+    let h = v.view_of()
+    h[0..1].to_vec()
+}
+
+fn main() -> u8 { let r = find(7); if r[0].len() == 41 { 42 } else { 1 } }

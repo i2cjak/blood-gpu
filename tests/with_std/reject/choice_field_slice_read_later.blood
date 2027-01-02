@@ -1,0 +1,14 @@
+// Blood reports live_view: t is read after the call that took a slice out of s or t.
+struct S { v: Vec<u64> }
+fn g(mut s: S, v: [u64]) -> u64 {
+    s.v[0] = 90
+    v[0]
+}
+fn main() -> u8 {
+    let s = S { v: [42, 1] }
+    let t = S { v: [7, 2] }
+    let c = s.v.len() == 2
+    let r = g(mut s, (if c { s } else { t }).v)
+    if t.v[0] != 7 { return 1 }
+    r.to_u8()
+}

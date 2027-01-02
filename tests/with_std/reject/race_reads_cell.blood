@@ -1,0 +1,10 @@
+// An arm of race_ok may not read a Cell.
+fn step(p: std.cell.Cell<u64>) -> u64 needs { std.tasks.Tasks } {
+    scope { race_ok { { p.get() }, { 42u64 } } }
+}
+fn main() -> u8 {
+    let p: std.cell.Cell<u64> = std.cell.Cell.new<u64>(42u64)
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }
+    
+    n.to_u8()
+}

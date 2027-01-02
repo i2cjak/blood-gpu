@@ -1,0 +1,11 @@
+fn step(p: [std.cell.Cell<u64>]) -> u64 needs { std.tasks.Tasks } {
+    let out = 0u64
+    scope { let t: std.tasks.Task<u64, std.tasks.NoError> = fork { p[0].get() }
+      out = std.tasks.Task.join_ok<u64>(move t) }
+    out
+}
+fn main() -> u8 {
+    let p: Vec<std.cell.Cell<u64>> = [std.cell.Cell.new<u64>(42u64)]
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }
+    n.to_u8()
+}

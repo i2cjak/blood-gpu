@@ -1,0 +1,9 @@
+// A written type argument other than a number, bool, str or (), in a quote that the program itself builds.
+fn q(mut b: std.meta.Builder, tr: std.meta.Def) -> std.meta.Expr { quote { $tr.size::<Vec<u8>>() } }
+pub fn main() -> u8 {
+    let d = std.meta.Def { id: 7 }
+    let b = std.meta.builder(std.meta.Schema { target: d, trait_def: d, defs: [], types: [], implemented: [], uses: [] })
+    let e = q(mut b, d)
+    if e.id >= b.exprs.len() { return 1 }
+    42
+}

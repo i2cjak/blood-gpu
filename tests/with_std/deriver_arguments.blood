@@ -1,0 +1,6 @@
+// What @deriver takes: a path, and lists in brackets and paths behind a name.
+struct Marks { short: bool = false }
+fn twice(x: u64) -> u64 { x * 2 }
+@deriver(std.meta.derive_eq, attrs: Marks, uses: [twice, std.text.concat],)
+trait Kept { fn keep(a: Self, b: Self) -> bool; }
+pub fn main() -> u8 { twice(21).to_u8() }

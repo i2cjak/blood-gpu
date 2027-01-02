@@ -17,9 +17,8 @@ import verify as V
 sys.path.insert(0, str(V.ROOT / 'tools'))
 import packages as P
 
-# Blood accepts these. What we refuse for now: a generic function given to C, vectors, a linear handle.
-GAPS = {'fn a(x: [simd<f32, 4>]) = "zz_a"', 'fn a(x: LinH) = "zz_a"',
-        'f: fn(f64, mut Above), mut c: Above | fn cb<T>(x: T, mut a: Above) { } | cb, mut c'}
+# Blood accepts these. What we refuse for now: a generic function given to C.
+GAPS = {'f: fn(f64, mut Above), mut c: Above | fn cb<T>(x: T, mut a: Above) { } | cb, mut c'}
 
 
 def split(text):

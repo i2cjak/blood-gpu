@@ -1,0 +1,14 @@
+// GAP: the linear part is taken out of a struct marked linear that was just made
+linear struct Fd { n: u8 }
+struct S { f: Fd, u: u8 }
+linear struct Q { f: Fd, u: u8 }
+struct V { f: Fd, g: Fd, u: u8 }
+fn end(move fd: Fd) { let Fd { .. } = move fd }
+fn ms() -> S { S { f: Fd { n: 1 }, u: 1 } }
+fn mq() -> Q { Q { f: Fd { n: 1 }, u: 1 } }
+fn mv() -> V { V { f: Fd { n: 1 }, g: Fd { n: 1 }, u: 1 } }
+fn mt() -> (Fd, u8) { (Fd { n: 1 }, 2) }
+fn mo() -> Option<Fd> { .Some(Fd { n: 1 }) }
+fn id(x: u8) -> u8 { x }
+pub fn main() -> u8 { end(move mq().f)
+ 1 }

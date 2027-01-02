@@ -1,0 +1,6 @@
+struct C<T> { src: [T], at: u64 }
+fn C.step<T>(mut c: C<T>) -> [T] { c.at += 1; c.src[c.at - 1..c.at] }
+fn C.put<T: Copy>(mut c: C<T>, x: T) { c.at += 1; c.src[0] = x }
+fn C.skip<T>(mut c: C<T>) { c.at += 1 }
+fn g<T: Copy>(mut raw: [T], x: T) -> T { let c = C<T> { src: raw, at: 0 }; let a = c.step(); c.put(x); a[0] }
+pub fn main() -> u8 { let v: Vec<u64> = [40, 2]; (g(mut v[..], 1) + 41).to_u8() }

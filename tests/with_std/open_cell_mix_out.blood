@@ -1,0 +1,26 @@
+// Made in generic code, used where the types are known. What is left in it is dropped at the end.
+fn make<V: std.Portable + std.Shareable, E: std.Portable>() -> std.sync.Channel<std.Result<std.sync.Shared<V>, E>> { std.sync.Channel.unbounded<std.Result<std.sync.Shared<V>, E>>() }
+fn put(c: std.sync.Channel<std.Result<std.sync.Shared<str>, Vec<u64>>>, move r: std.Result<std.sync.Shared<str>, Vec<u64>>) {
+ match c.send(move r) {
+  .Ok(_) => {},
+  .Err(e) => { let back = match move e { .Full { item } => move item, .Closed { item } => move item }
+   match move back { .Ok(s) => { s.release() }, .Err(_) => {} } },
+ }
+}
+fn round(i: u64) -> u64 {
+ let c = make<str, Vec<u64>>()
+ let text = "ab${i % 10}"
+ put(c, .Ok(std.sync.Shared.new<str>(move text)))
+ put(c, .Err([i, 2, 3]))
+ put(c, .Ok(std.sync.Shared.new<str>("left")))
+ put(c, .Err([4, 5]))
+ let n: u64 = 0
+ for k in 0..2 {
+  if c.try_recv() is .Ok(got) { match move got { .Ok(s) => { n += s.with(|t: str| -> u64 { t.len() }); s.release() }, .Err(e) => { n += e[0] - i + e[1] + e[2] } } }
+ }
+ std.sync.Channel.close_drain(move c, { move r => match move r { .Ok(v) => { std.sync.Shared.release(move v) }, .Err(_) => {} } })
+ n
+}
+fn main() -> u8 { let sum: u64 = 0
+ for i in 0..500 { sum += round(i) }
+ if sum == 4000 { 42 } else { 1 } }

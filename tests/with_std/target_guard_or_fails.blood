@@ -1,0 +1,14 @@
+// A guard with || whose block fails.
+extern service Win {
+    @target(os: "windows")
+    priv fn tick(h: u64) -> u32 = "GetTickThing"
+}
+struct Bad { n: u8 }
+fn run(h: u64) -> u8 needs { Win } fails { Bad } {
+    if !(std.os.target() is .Windows) || h == 0 {
+        let n: u8 = 40
+        fail Bad { n: n + 2 }
+    }
+    Win.tick(h).to_u8()
+}
+pub fn main() -> u8 { provide { Win } { try { run(1)? } catch { Bad { n } => n } } }

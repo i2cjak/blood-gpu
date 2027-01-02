@@ -1,0 +1,18 @@
+// The names in defaults nobody uses, all of which mean something.
+const lib.LIMIT: u64 = 40
+const TOP: u64 = 2
+fn lib.twice(x: u64) -> u64 { x * 2 }
+enum Mode { On, Off { n: u64 } }
+struct Inner { n: u64 = lib.LIMIT, m: u64 = TOP }
+struct Outer { a: u64 = lib.twice(3), b: u64 = TOP
+    c: Inner = Inner {}
+    d: Inner = Inner { n: TOP }
+    e: Mode = Mode.On
+    f: Mode = .Off { n: TOP }
+    g: Option<u64> = Option.Some(TOP)
+    h: [u64; 2] = [TOP, lib.LIMIT] }
+pub fn main() -> u8 {
+    let i: Inner = Inner {}
+    let o: Outer = Outer { a: i.n, b: i.m, c: Inner {}, d: Inner {}, e: Mode.On, f: Mode.On, g: Option.None, h: [0, 0] }
+    (o.a + o.b).to_u8()
+}

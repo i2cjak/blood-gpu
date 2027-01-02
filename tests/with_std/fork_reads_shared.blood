@@ -1,0 +1,15 @@
+// A worker may read through a Shared.
+fn step(p: std.sync.Shared<u64>) -> u64 needs { std.tasks.Tasks } {
+    let r = 0u64
+    scope {
+        let t: std.tasks.Task<u64, std.tasks.NoError> = fork { std.sync.Shared.with<u64, u64>(p, { x => x + 1u64 }) }
+        r = std.tasks.Task.join_ok<u64>(move t)
+    }
+    r
+}
+fn main() -> u8 {
+    let p: std.sync.Shared<u64> = std.sync.Shared.new<u64>(41u64)
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }
+    std.sync.Shared.release<u64>(move p)
+    n.to_u8()
+}

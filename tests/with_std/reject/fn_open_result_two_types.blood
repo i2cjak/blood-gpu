@@ -1,0 +1,4 @@
+fn ag<T>(f: |u64| -> T, x: T) -> T { f(21) }
+fn w(x: u64) -> u64 { 42 }
+pub fn main() -> u8 { ag(w, "a")
+    42 }

@@ -1,0 +1,14 @@
+fn scan_state_only(line: [u8], mut lex: u8) { lex = line[0] }
+fn render(data: [u8], trim_cr: bool) -> u8 {
+    let lex: u8 = 0
+    let line: [u8] = data[0..data.len()]
+    let src: [u8] = line
+    let lex_src: [u8] = if src.len() > 0 && src[src.len()-1] == 13u8 { src[0..src.len()-1] } else { src }
+    if trim_cr { src = lex_src }
+    scan_state_only(lex_src, mut lex)
+    lex
+}
+pub fn main() -> u8 {
+    let data: Vec<u8> = [42u8,13u8]
+    render(data.view_of(),true)
+}

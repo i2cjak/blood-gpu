@@ -1,0 +1,5 @@
+linear struct Fd { n: u64 }
+fn shut(move f: Fd) -> u64 { let Fd { n } = move f
+ n }
+fn one(move a: Fd, move b: Fd) -> Fd { a }
+fn main() -> u8 { shut(one(Fd { n: 42 }, Fd { n: 1 })).to_u8() }

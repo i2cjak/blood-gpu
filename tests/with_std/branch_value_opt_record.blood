@@ -1,0 +1,10 @@
+struct S { v: Vec<u64>, n: u64 }
+fn g(a: Option<(S, u64)>, c: bool) -> Option<(S, u64)> { if c { a } else { .None } }
+fn main() -> u8 {
+    let a: Vec<u64> = Vec.new()
+    a.push(1u64)
+    let o: Option<(S, u64)> = .Some((S { v: a, n: 1u64 }, 2u64))
+    let r = g(o, true)
+    match r { .Some(p) => p.0.v.push(1u64), .None => () }
+    match o { .Some(p) => (p.0.v.len() * 42u64).to_u8(), .None => 1u8 }
+}

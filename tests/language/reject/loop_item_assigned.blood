@@ -1,0 +1,7 @@
+fn main() -> u8 {
+    let a: [u64; 3] = [1, 2, 3]
+    let n: u64 = 0
+    for x in a { x = x + 5
+        n = n + x }
+    n.to_u8()
+}

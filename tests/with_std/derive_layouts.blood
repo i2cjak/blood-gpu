@@ -1,0 +1,50 @@
+// What a deriver reads with std.meta.layout: @repr, @align and the @align of each field, of the target and of
+// other definitions it names.
+@deriver(derive_told)
+pub trait Told { fn told(x: Self) -> u64 }
+fn number(l: std.meta.Layout) -> u64 {
+    let n: u64 = match l.repr {
+        .Default => 1,
+        .C { nopad } => if nopad { 3 } else { 2 },
+        .Transparent => 4,
+        .Int { int } => if int is .U8 { 5 } else if int is .I32 { 6 } else { 9 },
+        .CInt { int } => if int is .U32 { 7 } else { 9 },
+    }
+    n = n * 1000 + l.align.to_u64()
+    for a in l.fields { n = n * 100 + a.to_u64() + 1 }
+    n
+}
+pub fn derive_told(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let b = std.meta.builder(s)
+    let n = number(std.meta.layout(s, s.target))
+    if std.meta.def_info(s, s.target).shape is .Struct { fields, .. } {
+        for f in fields { if std.meta.ty_node(s, f.ty) is .Named { def, .. } { n = n + number(std.meta.layout(s, def)) } }
+    }
+    let body = std.meta.push_expr(mut b, .LitU64 { value: n })
+    std.meta.emit(b, [std.meta.ImplFn { name: "told", overflow: .Default, body }])
+}
+@derive(Told) pub struct Plain { a: u64, b: u8 }
+@derive(Told) @repr(C) pub struct InC { a: u64 }
+@derive(Told) @repr(C, nopad) pub struct Full { a: u64, b: u64 }
+@derive(Told) @repr(transparent) pub struct Through { a: u64 }
+@derive(Told) @repr(u8) pub enum Byte { A, B }
+@derive(Told) @repr(i32) pub enum Word { A, B }
+@derive(Told) @repr(C, u32) pub enum Tagged { A { x: u64 }, B }
+@derive(Told) @align(16) pub struct Wide { a: u64 }
+@derive(Told) @repr(C) pub struct Parts { a: u8, @align(8) pub b: u8, @align(16) c: u8, d: u8 }
+@derive(Told) pub struct Holds { a: Byte, b: Parts }
+@derive(Told) pub enum Free { A, B }
+pub fn main() -> u8 {
+    if Told.told(Plain { a: 1, b: 2 }) != 10000101 { return 1 }
+    if Told.told(InC { a: 1 }) != 200001 { return 2 }
+    if Told.told(Full { a: 1, b: 2 }) != 30000101 { return 3 }
+    if Told.told(Through { a: 1 }) != 400001 { return 4 }
+    if Told.told(Byte.A) != 5000 { return 5 }
+    if Told.told(Word.B) != 6000 { return 6 }
+    if Told.told(Tagged.B) != 7000 { return 7 }
+    if Told.told(Wide { a: 1 }) != 101601 { return 8 }
+    if Told.told(Parts { a: 1, b: 2, c: 3, d: 4 }) != 200001091701 { return 9 }
+    if Told.told(Holds { a: .A, b: Parts { a: 1, b: 2, c: 3, d: 4 } }) != 10000101 + 5000 + 200001091701 { return 10 }
+    if Told.told(Free.A) != 1000 { return 11 }
+    42
+}

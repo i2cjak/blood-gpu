@@ -1,0 +1,3 @@
+pub fn main() -> u8 { let m = u32.MAX
+ let k: u8 = u8.MAX
+ if m == 0xffffffffu32 && k == 255 { 42 } else { 1 } }

@@ -1,0 +1,15 @@
+struct Ctx { path: str, n: u64 }
+enum Item { Text { s: str }, Store { ctx: Ctx, hint: str } }
+fn item(n: u64) -> Item { .Store { ctx: Ctx { path: "old", n }, hint: "h" } }
+fn num(move i: Item) -> u64 { match move i { .Store { ctx, .. } => ctx.n, .Text { s } => s.len() } }
+fn go(mut m: Map<u64, Vec<Item>>, mut bulk: Vec<Vec<Item>>) { let buckets: [Vec<Item>] = m.values_view_mut()
+ for bucket in mut buckets { if bucket.len() != 0 {
+  let rows = std.mem.take<Vec<Item>>(mut bucket)
+  let all: [Item] = rows.view_of_mut()
+  for i in mut all { i = item(42) }
+  bulk.push(move rows) } } }
+fn main() -> u8 { let m: Map<u64, Vec<Item>> = Map.new()
+ m.insert(1, [item(3), item(4)])
+ let bulk: Vec<Vec<Item>> = []
+ go(mut m, mut bulk)
+ match bulk[0][1] { .Store { ctx, .. } => ctx.n.to_u8(), _ => 1 } }

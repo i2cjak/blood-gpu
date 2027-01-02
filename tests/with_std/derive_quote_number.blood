@@ -1,0 +1,11 @@
+// A quote of one number with a suffix, and nothing spliced in.
+fn derive_t(s: std.meta.Schema) -> std.meta.DerivePlan {
+    let b = std.meta.builder(s)
+    let e = quote { 42u8 }
+    std.meta.emit_one(b, "val", std.meta.OverflowMode.Default, e)
+}
+@deriver(derive_t)
+trait T { fn val(x: Self) -> u8; }
+@derive(T)
+struct S { x: u64 }
+pub fn main() -> u8 { T.val(S { x: 1 }) }

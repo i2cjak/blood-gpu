@@ -1,0 +1,10 @@
+// GAP: a slice taken out of an item in a loop outlives the loop, and its source changes; Blood reports live_view
+struct H { s: [u8], n: u8 }
+pub fn main() -> u8 {
+    let q: Vec<u8> = [42, 1]
+    let l: Vec<H> = [H { s: q[..], n: 0 }]
+    let k: [u8] = []
+    for h in mut l { k = h.s }
+    q[0] = 9
+    k[0]
+}

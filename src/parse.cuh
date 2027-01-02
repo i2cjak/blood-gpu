@@ -140,24 +140,27 @@ struct Parser:Cursor{
  // after provide, parseGive a provide block, parseList arguments and elements, parseOper an expression with its
  // operators, parsePrim a single operand, parseStmt let and defer.
  D __noinline__ int parseOper(int minp);
- D __noinline__ int raceOk(){
+ D __noinline__ int taskGroup(){
  int x=p;p+=2;List arms;
  while(!r->error&&!at('}')){
  int start=p,body=expr();
  if(r->error)return 0;
  push(arms,add(TaskFork,start,0,body));
  if(!take(','))break;}
- if(!arms.head)fail(3,x);
+ if(!arms.head||(!node(arms.head).next&&!eq(x,"race_ok")))fail(3,x);
  expect('}');
  if(r->error)return 0;
- return add(TaskScope,x,0,add(RaceOk,x,arms.head));}
+ return add(TaskScope,x,0,add(TaskGroup,x,arms.head));}
  D __noinline__ int typed(int j,int name,int next);
  // Defer a block to parseOper() so parsePrim()'s frame is gone when its statements recurse.
  enum {PendingBlock=-1}; // node numbers are nonnegative
  D __noinline__ int parsePrim();
- D __noinline__ bool contextual();
- D __noinline__ int timeout();
+ D __noinline__ int grouped(int j);
+ // Whether the brace at p belongs to with_timeout(..), and is no closure for the call. See grouped().
+ D __noinline__ bool timed(){int x=t[p-1].mate-1;return !quoting&&t[x].len==12&&k(x-1)!='.'&&eq(x,"with_timeout");}
  D __noinline__ int control(int w);
+ D __noinline__ bool plain(int j,int depth);
+ D __noinline__ int quoted_(int x);
  D __noinline__ int branches();
  D __noinline__ int loop();
  D __noinline__ int loopFor(int item=0);
@@ -287,7 +290,7 @@ struct Parser:Cursor{
  else push(l,expr());
  if(!comma()){expect(end);break;}}
  cons=old;
- if(end==')'&&cons&&at('{')&&!line(p))push(l,trailing());
+ if(end==')'&&cons&&at('{')&&!line(p)&&!timed())push(l,trailing());
  return l.head;}
  D __noinline__ int trailing(){
  if(closureAhead())return closure();
@@ -364,7 +367,7 @@ struct Parser:Cursor{
  if(k(p+1)==Range)return k(p+2)!='=';
  if(k(p+1)=='a'&&(k(p+2)==','||(k(p+2)==':'&&k(p+3)!='=')))return true;
  return k(q)=='{'&&!line(p)&&k(p+1)=='a'&&k(p+2)=='}';}
- D bool binds(int j){Node&v=node(j);return (v.op==PatBind&&!upper(v.pos))||(v.op==PatField&&!v.a);}
+ D bool binds(int j){Node&v=node(j);return (v.op==PatBind&&!v.c&&!upper(v.pos))||(v.op==PatField&&!v.a);}
  // A pattern binds a name once. head is the first of two or more items next to each other, whose
  // nodes follow one another, each item last. The alternatives of one item may repeat a name.
  D __noinline__ void distinct(int head){
@@ -428,6 +431,9 @@ struct Parser:Cursor{
  if(dotted){
  if(patternBrace()){int l=patternFields(rest);return add(PatVariant,name,l,qualifier,rest|2);}
  if(!line(p)&&take('(')){if(at(')'))fail(3,p);return add(PatVariant,name,patternList(),qualifier);}
+ if(qualifier>=0&&!quoting){
+ int end=p;p=x;int j=dottedPath();p=end;
+ if(j>=0&&d[j].tag==Const)return add(PatBind,name,0,0,j+1);}
  return add(PatVariant,name,0,qualifier);}
  if(patternBrace()){int l=patternFields(rest);return add(PatStruct,name,l,0,rest);}
  // The dot of a variant is optional. Upper case tells a bare one from a binding.
@@ -489,7 +495,7 @@ D __noinline__ int Parser::grow(int item){
 // A for loop, or with item the one of a list comprehension.
 D __noinline__ int Parser::loopFor(int item){
  int x=p++,j;
- int pat=pattern(),ty=0;
+ int pat=pattern(),ty=0;if(node(pat).op==PatBind&&node(pat).c)fail(4,x); // names no variable
  if(take(':')){if(at('$')&&quoting){p++;ty=-spliceVal();}else ty=type();}
  if(!eat(W("in")))fail(3,p);
  int y=p;int m=word(p);int access=m==W("mut")?Mut:m==W("move")?Move:0;if(access)p++;
@@ -571,6 +577,71 @@ D __noinline__ int Parser::control(int w){
  case W("assert"):return add(Assert,x,expr());
  }
  return 0;}
+// Whether node j names std.Option.
+D __noinline__ bool dotted(Parser&c,int j,Path&q,int&depth);
+D __noinline__ bool optional(Parser&c,int j){
+ if(!j)return false;
+ const Node v=c.node(j);
+ if(v.op==TypeName)return v.a==Named+OptionItem||c.types.kind(v.a)==OptionOf;
+ if(v.op==Var)return c.find(v.pos)==OptionItem;
+ Path q;int depth=0;
+ return v.op==Member&&dotted(c,v.a,q,depth)&&q.find(c,v.pos)==OptionItem;}
+// Whether the quote's node j has only forms that quoteWalk turns into calls of the builder. What a call
+// or a record means hangs on the type of its head, so those are not among them.
+D __noinline__ bool Parser::plain(int j,int depth){
+ if(depth>48||stackLow(top))return false;
+ Node v=node(j);
+ switch(v.op){
+ case Empty:case Splice:case Part:return true;
+ case Literal:{
+ if(k(v.pos)=='a')return true;
+ Token x=t[v.pos];int z=0;
+ while(z<x.len&&((s[x.pos+z]>='0'&&s[x.pos+z]<='9')||s[x.pos+z]=='_'))z++;
+ return z==x.len||(x.len-z==3&&s[x.pos+z]=='u'&&s[x.pos+z+1]=='6'&&s[x.pos+z+2]=='4');}
+ case Block:
+ if(v.a&&!node(v.a).next&&node(v.a).op==SpliceList)return true;
+ for(int z=v.a;z;z=node(z).next)if(!plain(z,depth+1))return false;
+ return true;
+ case Member:if(eq(v.pos,"None")&&optional(*this,v.a))return true;
+ case SpliceField:return plain(v.a,depth+1);
+ case Match:{
+ if(!v.b||node(v.b).op!=SpliceList||!plain(v.a,depth+1))return false;
+ if(!node(v.b).next)return true;
+ Node z=node(node(v.b).next);
+ return z.op==Arm&&!z.next&&!z.c&&node(z.b).op==PatWild&&plain(z.a,depth+1);}
+ case If:return plain(v.a,depth+1)&&plain(v.b,depth+1)&&plain(v.c,depth+1);
+ // As quoteEnumRecord in lower_quote.cuh has it.
+ case Variant:case QuoteRecord:{
+ if(v.op==Variant){if(v.b!=2||!optional(*this,v.c))return false;}
+ else if(int q=node(v.a).op;(q!=SpliceField&&q!=Member)||node(node(v.a).a).op!=Splice)return false;
+ for(int z=v.op==Variant?v.a:v.b;z;z=node(z).next)if(node(z).op!=Member||!plain(node(z).a,depth+1))return false;
+ return true;}
+ default:return prec(v.op)>=0&&v.op!=Is&&v.op!=Default&&plain(v.a,depth+1)&&plain(v.b,depth+1);}}
+// The braces of a quote, at p. Only their tree, when quoteWalk knows all of it, else also the values of the
+// splices: then whoever writes the plan's code copies the tokens around them, see plan_text.cuh. The tree is
+// missing when they do not parse as code. c is 2 when that is for their depth.
+D __noinline__ int Parser::quoted_(int x){
+ if(quoting){fail(5,x);return 0;}
+ int start=p,from=f->nn,end=t[p].mate,deep=depth;
+ bool old=cons;Counter*loops=counters;Report before=*r;
+ // What does not parse here is no error yet, so nobody else hears of it: own takes it. The first one counts.
+ U unused=0;r->own=&unused;r->special=0;quoting=true;int body=block();quoting=false;
+ const bool whole=!r->error,known=whole&&plain(body,0),limit=r->error==8;
+ *r=before;cons=old;depth=deep;counters=loops;
+ if(known)return add(Quote,x,body);
+ if(!whole){f->nn=from;body=0;}
+ List l;
+ for(int q=start+1;q<end&&!r->error;q++){
+ if(word(q)==W("quote")&&k(q+1)=='{'){fail(5,q);return 0;}
+ // Blood wants the type written here, and no text with holes. An is that binds is not for a quote either.
+ if((word(q)==W("let")||word(q)==W("for"))&&k(q+1)=='a'&&!word(q+1)&&!upper(q+1)&&k(q+2)!=':'){fail(5,q+1);return 0;}
+ if(k(q)==Hole){fail(5,q);return 0;}
+ if(word(q)==W("is")){
+ int z=q+1;while(k(z)=='a'||k(z)=='.'||k(z)=='$')z++;
+ if(k(z)=='{'&&k(z+1)=='a'&&!line(z)&&(k(t[z].mate+1)=='{'||k(t[z].mate+1)==And||k(t[z].mate+1)==Or)){fail(5,z);return 0;}}
+ if(k(q)!='$')continue;
+ p=q+1;int v=spliceVal();push(l,add(Splice,q,v,0,p));q=p-1;}
+ p=end+1;return add(Quote,x,body,l.head,limit?2:1);}
 D __noinline__ int Parser::parsePrim(){
  int x=p;
  switch(k(p)){
@@ -611,7 +682,7 @@ D __noinline__ int Parser::parsePrim(){
  default:fail(3,x);return 0;}
  int w=word(p);
  switch(w){
- case 0:if((k(p+1)=='{'||k(p+1)=='(')&&contextual())return k(p+1)=='{'?raceOk():timeout();break;
+ case 0:break;
  case W("true"):case W("false"):p++;return add(Literal,x);
  case W("if"):return branches();
  case W("match"):case W("while"):
@@ -622,7 +693,7 @@ D __noinline__ int Parser::parsePrim(){
  case W("scope"):if(cons&&!quoting&&(k(p+1)=='{'||k(p+1)=='('))return control(w);break;
  case W("fork"):if(cons&&!quoting&&k(p+1)=='{')return control(w);break;
  case W("provide"):if(k(p+1)=='{')return parseGive();break;
- case W("quote"):if(cons&&k(p+1)=='{'){if(quoting){fail(5,x);return 0;}p++;quoting=true;int body=block();quoting=false;return add(Quote,x,body);}break;
+ case W("quote"):if(cons&&k(p+1)=='{'){if(quoting){fail(5,x);return 0;}p++;return quoted_(x);}break;
  case W("try"):case W("fail"):case W("assert"):{
  // These are names unless an operand follows on the same line.
  int c=k(p+1);
@@ -638,7 +709,9 @@ D __noinline__ int Parser::parsePrim(){
  int next=at('<')?typesAhead():0;
  if(next=='('){int l=typeList();expect('(');return add(Call,x,parseList(')'),-1-l);}
  if(next){p=x;int ty=type();return add(TypeName,x,ty);}
- if(!line(p)&&take('('))return add(Call,x,parseList(')'));
+ // Only with_timeout may have its parenthesis on the next line, see grouped().
+ bool split=t[x].len==12&&at('(')&&cons&&!quoting&&k(t[p].mate+1)=='{'&&eq(x,"with_timeout");
+ if((split||!line(p))&&take('('))return add(Call,x,parseList(')'));
  return add(Var,x);}
 // Adds the names of a dotted expression to q. False when it is anything else. Out of line for the same reason
 // as Cursor::dottedPath.
@@ -685,25 +758,26 @@ D __noinline__ int Parser::typed(int j,int name,int next){ // next: what typeArg
  if(next!='.'&&next!='{'){int l=typeList();node(j).next=l;return add(Variant,name,0,0,j);}
  if(node(z).op!=Var||from+2*parts!=name){fail(3,p);return j;}
  p=from;int ty=type();return add(TypeName,from,ty);}
-// Whether race_ok { .. } or with_timeout(duration) { .. } begins at p. Both words are ordinary names elsewhere.
-// parseOper() asks only for a name of their length and leaves the rest to parsePrim(), so that no other
-// expression pays for them, in time or in stack.
-D __noinline__ bool Parser::contextual(){
- if(!cons||quoting)return false;
- if(k(p+1)=='{')return eq(p,"race_ok");
- return k(p+1)=='('&&eq(p,"with_timeout")&&t[p+1].mate>p+1&&k(t[p+1].mate+1)=='{';}
-// with_timeout(duration) { body } at p.
-D __noinline__ int Parser::timeout(){
- int x=p;p+=2;int duration=expr();expect(')');
- return r->error?0:add(TaskTimeout,x,duration,block());}
+// all { .. }, race { .. }, race_ok { .. } or with_timeout(duration) { .. }, whose brace is at p, once j was read
+// as a name or a call, or 0. These words are ordinary names elsewhere, so only a brace behind an operand asks for them, and no other
+// expression pays, in time or in stack.
+D __noinline__ int Parser::grouped(int j){
+ const Node v=node(j);int x=v.pos;
+ if(quoting||x>=p)return 0;
+ if(v.op==Var&&x==p-1&&(eq(x,"all")||eq(x,"race")||eq(x,"race_ok"))){if(j==f->nn)f->nn--;p=x;return taskGroup();}
+ if(v.op!=Call||v.b||k(x+1)!='('||t[x+1].mate!=p-1||!eq(x,"with_timeout"))return 0;
+ // One duration, without a label, mut or a comma.
+ if(!v.a||node(v.a).next||node(v.a).op==Mut||k(p-2)==','||(k(x+2)=='a'&&k(x+3)==':')){fail(3,x+2);return 0;}
+ node(j).op=Empty;node(j).a=0;
+ return add(TaskTimeout,x,v.a,block());}
 D __noinline__ int Parser::parseOper(int minp){
  if(r->error||++depth>200||stackLow(top)){fail(8,p);return 0;}
  // A single ordinary text token needs the same Part as quoted(), with no list or indentation work.
  int j,first=k(p),after=k(p+1);
  if(first=='0')j=add(Literal,p++);
  else if(first=='"'&&after==Text&&k(p+2)=='"'&&t[p].len==1&&s[t[p].pos]=='"'){j=add(Part,p+1);p+=3;}
- else if(first=='a'&&!word(p)&&after!='('&&after!='<'&&!(after=='{'&&t[p].len==7&&contextual()))j=add(Var,p++);
- else if(first=='a'&&!word(p)&&after=='('&&!(t[p].len==12&&contextual())&&!line(p+1)){int x=p;p+=2;j=add(Call,x,parseList(')'));}
+ else if(first=='a'&&!word(p)&&after!='('&&after!='<')j=add(Var,p++);
+ else if(first=='a'&&!word(p)&&after=='('&&!line(p+1)){int x=p;p+=2;j=add(Call,x,parseList(')'));}
  else j=parsePrim();
  if(j==PendingBlock)j=block();
  while(!r->error){
@@ -722,6 +796,8 @@ D __noinline__ int Parser::parseOper(int minp){
  if(c!='['&&c!='('&&c!='{'){
  if(c==':'&&quoting&&k(p+1)==':'&&k(p+2)=='<'){int ta=quoteTypeArgs();expect('(');j=add(CallOf,y,j,parseList(')'),ta);continue;}
  break;}
+ // Not behind a name in upper case: that is a record, and there are many of them.
+ if(c=='{'&&cons&&!upper(p-1))if(int all=grouped(j)){j=all;continue;}
  if(line(p))break;
  if(c=='('){p++;j=add(CallOf,y,j,parseList(')'));continue;}
  if(c=='['){
@@ -786,12 +862,32 @@ D __noinline__ unsigned layoutParams(Parser&c,int ty){
  if(n==16)return 0;
  work[n++]=c.types.subst(part,args);}}}
  return mask;}
-D void layoutLink(Parser&c,int caller,int&edge,unsigned&mask,unsigned&tidMask,int id,int slot,int ty,int pos){
+// The type parameters that ty mentions anywhere. All of them are part of its type id, also one that no field uses.
+D __noinline__ unsigned mentioned(Parser&c,int ty,int level=0){
+ if(ty>=Param&&ty<Param+MaxFields)return 1u<<(ty-Param);
+ if(ty<Composite||level>16)return 0;
+ int kind=c.types.kind(ty);
+ return mentioned(c,c.types.a(ty),level+1)|(kind==ArrayOf||kind==SimdOf?0:mentioned(c,c.types.b(ty),level+1));}
+// A call gives parameter `slot` of function id a composed type. If id asks for the id of its parameter, the caller
+// has to know those of the parameters in ty.
+D __noinline__ void typeIdLink(Parser&c,int caller,int&edge,unsigned&tidMask,int id,int slot,int ty,int pos){
+ Decl&target=c.d[id];if(slot>=target.generics||target.owner>=0||target.intrinsic)return;
+ if(id<c.base&&!(target.typeIds>>slot&1))return;
+ unsigned bits=mentioned(c,ty)&((1u<<c.d[caller].generics)-1);
+ if(id<c.base){tidMask|=bits;return;}
+ if(!bits||c.Job::f[id].ops<2*target.generics)return;
+ for(;bits;bits&=bits-1){
+ if(edge+1>c.f->ops){shortBody(c.r,c.t[pos].pos);return;}
+ Op&link=c.f->ir[edge];link.a=__ffs(bits)-1;
+ link.val=atomicExch(&c.Job::f[id].ir[target.generics+slot].val,U(caller)<<32|unsigned(edge));
+ edge++;}}
+D void layoutLink(Parser&c,int caller,int&edge,unsigned&mask,unsigned&tidMask,int id,int slot,int ty,int pos,bool ofImpl=false){
  bool bare=ty>=Param&&ty<Param+MaxFields;int wrapper=bare?0:ty;
+ if(!bare&&ty>=Composite)typeIdLink(c,caller,edge,tidMask,id,slot,ty,pos);
  if(!bare){int kind=c.types.kind(ty);if(kind!=ArrayOf&&kind!=TupleOf&&kind!=Instance)return;}
  unsigned bits=(bare?1u<<(ty-Param):layoutParams(c,ty))&((1u<<c.d[caller].generics)-1);
  if(!bits)return;
- Decl&target=c.d[id];if(slot>=target.generics||target.owner>=0)return;
+ Decl&target=c.d[id];if(slot>=target.generics||(target.owner>=0&&!ofImpl))return;
  if(target.intrinsic&&(!wrapper||(!c.eq(pos,"size_of")&&!c.eq(pos,"align_of"))))return;
  // The reverse list is scratch. Keep the forward direction for callers
  // supplying concrete types, including callers in a later request.
@@ -827,44 +923,64 @@ D int& layoutLocal(Parser&c,int x){
  for(int left=n;left&&table[k]&&!c.same(c.node(table[k]).pos,x);left--)
  if(++k==n)k=0;
  return table[k];}
-D __noinline__ int layoutArg(Parser&c,const Decl&h,int j,int before=1<<30,int level=0);
-// The type of a variable or of a field of one, or 0. Without a written type a local has that of its value, where a
-// name means the last `let` of it before that one. Each Let has the one it hides in c, see forwardedLayouts().
-D int layoutPlace(Parser&c,const Decl&h,int j,int before=1<<30,int level=0){
- if(!j)return 0;
- Node v=c.node(j);
- if(v.op==Mut||v.op==Move)v=c.node(v.a);
- int name=v.op==Member?v.pos:0;
- if(name)v=c.node(v.a);
+// The type of a variable, as far as it is written down, or 0.
+D int layoutPlace(Parser&c,const Decl&h,Node v){
  if(v.op!=Var)return 0;
- int local=layoutLocal(c,v.pos);while(local>=before)local=c.node(local).c;
- int ty=local?c.node(local).b:0;
- if(local&&!ty&&level<16)ty=layoutArg(c,h,c.node(local).a,local,level+1);
- if(!local)for(int k=0;k<h.count;k++)if(c.same(v.pos,h.fields[k])){ty=h.types[k];break;}
- if(!name||!ty)return ty;
- if(c.types.kind(ty)!=Instance)return 0;
- int record=c.types.a(ty)-Named;
+ if(int local=layoutLocal(c,v.pos))return c.node(local).b?c.node(local).b:c.node(local).c; // c: see forwardedLayouts()
+ for(int k=0;k<h.count;k++)if(c.same(v.pos,h.fields[k]))return h.types[k];
+ return 0;}
+// The type of field `name` of a record of type of, or 0.
+D __noinline__ int layoutField(Parser&c,int of,int name){
+ bool generic=c.types.kind(of)==Instance;
+ if(!generic&&(of<Named||of>=Open))return 0;
+ int record=(generic?c.types.a(of):of)-Named;
  if(unsigned(record)>=unsigned(c.r->nf)||c.d[record].tag!=Struct)return 0;
  Decl&d=c.d[record];int*args=c.f->pc+MaxFields;int n=0;
  for(int k=0;k<MaxFields;k++)args[k]=0;
- for(int q=c.types.b(ty);q&&n<MaxFields;q=c.types.b(q))args[n++]=c.types.a(q);
+ for(int q=generic?c.types.b(of):0;q&&n<MaxFields;q=c.types.b(q))args[n++]=c.types.a(q);
  for(int k=0;k<d.count;k++)if(c.same(name,d.fields[k]))return c.types.subst(d.types[k],args);
  return 0;}
-// The same for an argument, which may also be a method call on such a place: a.view_of().eq(..).
-D __noinline__ int layoutArg(Parser&c,const Decl&h,int j,int before,int level){
- if(!j)return 0;
+// The method `name` of a value of type of, or -1.
+D __noinline__ int layoutMethod(Parser&c,int of,int name){
+ int kind=c.types.kind(of);
+ if(kind==BufOf)return c.entry(name,0,StdBufSpace);
+ if(kind!=Instance&&(of<Named||of>=Open))return -1;
+ int decl=(kind==Instance?c.types.a(of):of)-Named;
+ if(unsigned(decl)>=unsigned(c.r->nf))return -1;
+ int id=c.entry(c.d[decl].name,name,c.d[decl].space);
+ return id<0&&c.home!=c.d[decl].space&&!c.dottedType(decl)?c.entry(c.d[decl].name,name,c.home):id;}
+// What a call without a receiver calls, or -1. Apart, so that its path is not on the stack of layoutArg.
+D __noinline__ int layoutCallee(Parser&c,const Decl&h,Node v){
+ if(v.b<=0)return c.find(v.pos);
+ Path q;int depth=0;
+ if(!dotted(c,v.b,q,depth))return -1;
+ Node u=c.node(v.b);while(u.op==Member)u=c.node(u.a);
+ if(layoutLocal(c,u.pos))return -1; // a local whose type is not known
+ for(int k=0;k<h.count;k++)if(c.same(u.pos,h.fields[k]))return -1;
+ return q.find(c,v.pos);}
+// The same for an argument, which may also be a record by its name, or a call: a.view_of().eq(..), R.open(..)?.go(..).
+D __noinline__ int layoutArg(Parser&c,const Decl&h,int j,int level=0){
+ if(!j||level>16)return 0;
  Node v=c.node(j);
- if(v.op!=Call)return layoutPlace(c,h,j,before,level);
- if(v.b<=0||c.node(v.b).next)return 0;
- int of=layoutPlace(c,h,v.b,before,level),id=-1;
- if(c.types.kind(of)==Instance){
- int decl=c.types.a(of)-Named;
- if(unsigned(decl)<unsigned(c.r->nf))id=c.entry(c.d[decl].name,v.pos,c.d[decl].space);}
- else if(c.types.kind(of)==BufOf)id=c.entry(v.pos,0,StdBufSpace);
+ if(v.op==Mut||v.op==Move||v.op==Propagate)return layoutArg(c,h,v.a,level+1);
+ if(v.op==Member)return layoutField(c,layoutArg(c,h,v.a,level+1),v.pos);
+ if(v.op==Build){
+ int of=v.c>0?v.c:v.c?-1:c.find(v.pos)+Named;
+ if(of>=Composite)return of;
+ return of>=Named&&of<Open&&of-Named<c.r->nf&&c.d[of-Named].tag==Struct&&!c.d[of-Named].generics?of:0;}
+ if(v.op!=Call)return layoutPlace(c,h,v);
+ if(v.b==-1)return 0;
+ int list=v.b<-1?-1-v.b:v.b>0?c.node(v.b).next:0;
+ int of=v.b>0?layoutArg(c,h,v.b,level+1):0,id=of?layoutMethod(c,of,v.pos):layoutCallee(c,h,v);
  if(id<0||c.d[id].tag!=Fn)return 0;
- Decl&d=c.d[id];int*args=c.f->pc+MaxFields;
+ Decl&d=c.d[id];
+ if(!d.generics&&!of)return d.ret;
+ int*args=c.f->pc+MaxFields,n=0;
  for(int k=0;k<MaxFields;k++)args[k]=0;
- return d.count&&c.types.unify(d.types[0],of,args)?c.types.subst(d.ret,args):0;}
+ for(;list&&n<d.generics;list=c.node(list).next)args[n++]=c.node(list).a;
+ if(of&&(!d.count||!c.types.unify(d.types[0],of,args)))return 0;
+ for(int k=0;k<d.generics;k++)if(!args[k])return 0; // an open parameter of the callee is none of the caller
+ return c.types.subst(d.ret,args);}
 // Only retained library declarations have final masks. In this package
 // a callee can still acquire hidden arguments through spreadLayouts.
 D __noinline__ int namespaceLayoutTarget(Parser&c,Node v){
@@ -873,16 +989,24 @@ D __noinline__ int namespaceLayoutTarget(Parser&c,Node v){
  int id=q.find(c,v.pos);
  if(id>=0&&id<c.base&&!(c.d[id].layouts|c.d[id].wrappedLayouts|c.d[id].typeIds))return -1;
  return id;}
+// A room for implOf() in ir, behind the edges recorded so far: no other worker looks there. Null if the body is too short for it.
+D Room*matching(Parser&c,int edge,int pos){
+ if(edge+int(sizeof(Room)/sizeof(Op))<=c.f->ops)return reinterpret_cast<Room*>(c.f->ir+edge);
+ shortBody(c.r,c.t[pos].pos);return nullptr;}
+static_assert(sizeof(Room)%sizeof(Op)==0);
 // A call of an operation of `trait` on a buf or a generic type reaches the impl, which may ask for the size of its type
-// parameters. Only an impl of the library: what one of this request asks for is not known before spreadLayouts.
+// parameters. What an impl of this request asks for is not known before spreadLayouts, so each of its operations gets an edge.
 D __noinline__ void implLayouts(Parser&c,int caller,int&edge,unsigned&mask,unsigned&tidMask,int trait,int ty,int pos){
  int kind=c.types.kind(ty);if(kind!=BufOf&&kind!=Instance)return;
- int impl=implOf(c,trait,ty);if(impl<0||impl>=c.base)return;
- Decl&d=c.d[impl];if(!(d.layouts|d.wrappedLayouts|d.typeIds))return;
+ Room*room=matching(c,edge,pos);if(!room)return;
+ int impl=implOf<false>(c,trait,ty,room);if(impl<0)return;
+ Decl&d=c.d[impl];if(impl<c.base&&!(d.layouts|d.wrappedLayouts|d.typeIds))return;
  int*args=c.f->pc;for(int k=0;k<MaxFields;k++)args[k]=0;
  if(!c.types.unify(d.types[0],ty,args))return;
- for(int k=0;k<d.generics;k++)if(args[k])layoutLink(c,caller,edge,mask,tidMask,impl,k,args[k],pos);}
-// The library trait of a call like std.Eq.eq(a, b), or -1. Its operations are not in the table of names.
+ for(int k=0;k<d.generics;k++)if(args[k]){
+ if(impl<c.base)layoutLink(c,caller,edge,mask,tidMask,impl,k,args[k],pos);
+ else for(int j=1;j<=d.ops;j++)layoutLink(c,caller,edge,mask,tidMask,impl+j,k,args[k],pos,true);}}
+// The trait of a call like std.Eq.eq(a, b), or -1. Its operations are not in the table of names.
 D __noinline__ int calledTrait(Parser&c,Node v){
  Node u=c.node(v.b);int id;
  if(u.op==Var)id=c.find(u.pos);
@@ -890,35 +1014,37 @@ D __noinline__ int calledTrait(Parser&c,Node v){
  Path q;int depth=0;
  if(u.op!=Member||!dotted(c,u.a,q,depth))return -1;
  id=q.find(c,u.pos);}
- return id>=0&&id<c.base&&c.d[id].tag==Trait&&operation(c,id,v.pos)>=0?id:-1;}
-D __noinline__ void inferredLayouts(Parser&c,int caller,int&edge,unsigned&mask,unsigned&tidMask,Node v){
+ return id>=0&&c.d[id].tag==Trait&&operation(c,id,v.pos)>=0?id:-1;}
+// want: the type that is expected of the call, or 0. Then only what the arguments leave open is linked.
+D __noinline__ void inferredLayouts(Parser&c,int caller,int&edge,unsigned&mask,unsigned&tidMask,Node v,int want=0){
  Decl&h=c.d[caller];int id=-1,receiver=0;
  if(v.b>0){
  receiver=layoutArg(c,h,v.b);
  // A dotted prefix may be a namespace rather than an argument. Infer
  // from the written arguments just as for an unqualified call, so e.g.
  // std.json.encode(value) can forward the caller's type ID to same_type.
- if(!receiver&&v.a){
+ if(!receiver&&(v.a||want)){
  int trait=calledTrait(c,v);
- if(trait>=0){implLayouts(c,caller,edge,mask,tidMask,trait,layoutArg(c,h,v.a),v.pos);return;}
+ if(trait>=0){
+ int of=want?c.d[operation(c,trait,v.pos)].ret==SelfType?want:0:layoutArg(c,h,v.a);
+ if(of)implLayouts(c,caller,edge,mask,tidMask,trait,of,v.pos);
+ return;}
  id=namespaceLayoutTarget(c,v);}
- else if(c.types.kind(receiver)==Instance){
- int decl=c.types.a(receiver)-Named;
- if(unsigned(decl)>=unsigned(c.r->nf))return;
- id=c.entry(c.d[decl].name,v.pos,c.d[decl].space);
- if(id<0&&c.home!=c.d[decl].space&&!c.dottedType(decl))id=c.entry(c.d[decl].name,v.pos,c.home);}
+ else if(c.types.kind(receiver)==Instance||(receiver>=Named&&receiver<Open))id=layoutMethod(c,receiver,v.pos);
  else if(c.types.elem(receiver)){
  id=c.entry(v.pos,0,StdSliceSpace);
  if(id>=0&&c.d[id].tag==Fn)
  layoutLink(c,caller,edge,mask,tidMask,id,0,c.types.elem(receiver),v.pos);
  return;}}
- else if(v.a)id=c.find(v.pos);
+ else if(v.a||want)id=c.find(v.pos);
+ if(want&&receiver&&id<0)return;
  if(id<0&&receiver){ // no method of the type: a trait operation
  int trait=c.eq(v.pos,"eq")?EqTrait:c.eq(v.pos,"cmp")?OrdTrait:-1;
  // Unlike Eq and Ord, Hash has no fixed prelude index. Resolve the
  // method as in Lower::traitMethod, only for a retained generic impl.
  if(trait<0&&c.base&&!v.a&&c.eq(v.pos,"hash")&&c.types.kind(receiver)==Instance){
- int sig=implOperation(c,receiver,v.pos);
+ Room*room=matching(c,edge,v.pos);if(!room)return;
+ int sig=implOperation<false>(c,receiver,v.pos,room);
  if(sig>=0&&sig<c.base)trait=c.d[sig].owner;}
  if(trait>=0)implLayouts(c,caller,edge,mask,tidMask,trait,receiver,v.pos);
  return;}
@@ -927,21 +1053,76 @@ D __noinline__ void inferredLayouts(Parser&c,int caller,int&edge,unsigned&mask,u
  for(int k=0;k<MaxFields;k++)args[k]=0;
  if(receiver&&(!d.count||!c.types.unify(d.types[n++],receiver,args)))return;
  for(int j=v.a;j&&n<d.count;j=c.node(j).next,n++){
- int ty=layoutArg(c,h,j);
- if(ty&&!c.types.unify(d.types[n],ty,args))return;}
- for(int k=0;k<d.generics;k++)if(args[k])layoutLink(c,caller,edge,mask,tidMask,id,k,args[k],v.pos);}
+  int ty=layoutArg(c,h,j),*old=c.f->pc+MaxFields; // layoutArg() is done with that span
+  if(!ty||(c.types.isSlice(d.types[n])&&!c.types.isSlice(ty)))continue; // a Vec or an array is lent as a slice
+ for(int k=0;k<d.generics;k++)old[k]=args[k];
+ // One that does not fit says nothing here, but the others still do. Lowering checks the call.
+ if(!c.types.unify(d.types[n],ty,args))for(int k=0;k<d.generics;k++)args[k]=old[k];}
+ unsigned known=0;
+ if(want){
+ for(int k=0;k<d.generics;k++)known|=unsigned(args[k]!=0)<<k;
+ if(!c.types.unify(d.ret,want,args))return;}
+ for(int k=0;k<d.generics;k++)if(args[k]&&!(known>>k&1))layoutLink(c,caller,edge,mask,tidMask,id,k,args[k],v.pos);}
+// The calls in the value j whose type parameters only the type expected of j tells. What does not fit in work is left
+// out, and lowering then reports the call.
+D __noinline__ void expectedLayouts(Parser&c,int caller,int&edge,unsigned&mask,unsigned&tidMask,int j,int ty){
+ constexpr int Room=12;
+ int work[Room][2],n=0;
+ auto later=[&](int node,int of){if(node&&of>=Param&&n<Room){work[n][0]=node;work[n++][1]=of;}};
+ later(j,ty);
+ while(n&&!c.r->error){
+ Node v=c.node(work[--n][0]);ty=work[n][1];
+ switch(v.op){
+ case Propagate:case Move:later(v.a,ty);break;
+ case Contract:later(v.b,ty);break;
+ case Try:later(v.a,ty);for(int q=v.b;q;q=c.node(q).next)later(c.node(q).a,ty);break;
+ case Block:{int q=v.a;while(q&&c.node(q).next)q=c.node(q).next;later(q,ty);break;}
+ case If:later(v.b,ty);later(v.c,ty);break;
+ case Match:for(int q=v.b;q;q=c.node(q).next)later(c.node(q).a,ty);break;
+ case Call:
+ if(v.b==-1||(v.b<-1?-1-v.b:v.b>0?c.node(v.b).next:0))break; // written out
+ inferredLayouts(c,caller,edge,mask,tidMask,v,ty);break;
+ case Build:{
+ int of=v.c,named=of?-1:c.find(v.pos); // a plain name is looked up by lowering
+ if(!of){if(named<0)break;of=Named+named;}
+ if(of==-1||(c.types.kind(ty)==Instance&&c.types.a(ty)==of))of=ty;
+ bool generic=c.types.kind(of)==Instance;
+ int record=(generic?c.types.a(of):of)-Named;
+ if(unsigned(record)>=unsigned(c.r->nf)||c.d[record].tag!=Struct||(!generic&&c.d[record].generics))break;
+ Decl&d=c.d[record];int*args=c.f->pc+MaxFields,k=0;
+ for(int q=generic?c.types.b(of):0;q&&k<MaxFields;q=c.types.b(q))args[k++]=c.types.a(q);
+ while(k<MaxFields)args[k++]=0;
+ for(int q=v.a;q;q=c.node(q).next){
+ if(c.node(q).op!=Member)continue;
+ for(int i=0;i<d.count;i++)if(c.same(c.node(q).pos,d.fields[i])){later(c.node(q).a,c.types.subst(d.types[i],args));break;}}
+ break;}
+ default:break;}}}
+// let W { r, k } = w: each name has the type of its field. It waits in c, as for a `let`.
+D __noinline__ void layoutPattern(Parser&c,Node v){
+ int record=c.find(v.pos);
+ if(record<0||c.d[record].tag!=Struct||c.d[record].generics)return;
+ Decl&d=c.d[record];
+ for(int j=v.a;j;j=c.node(j).next){
+ Node&field=c.node(j);if(field.a)continue;
+ for(int k=0;k<d.count;k++)if(c.same(field.pos,d.fields[k])){
+ field.c=d.types[k];layoutLocal(c,field.pos)=j;break;}}}
 // Keep reverse edges from a formal to each explicit type parameter
 // forwarded to it. Retained declarations already have their final masks.
 D __noinline__ void forwardedLayouts(Parser&c,const Decl&h,int caller){
  // During parse the first two spans of pc are scratch for call and field inference.
  if(c.f->ops<6*h.generics||c.f->ops<2*MaxFields+c.f->nn){shortBody(c.r,c.t[h.name].pos);return;}
  unsigned mask=h.directLayouts,tidMask=h.directTypeIds;
- int edge=2*h.generics,first=1,lets=0;
+ int edge=2*h.generics;
  for(int j=0;j<c.f->nn;j++)c.f->pc[2*MaxFields+j]=0;
  for(int i=1;i<=c.f->nn;i++){
  Node v=c.node(i);
- // c, where resolve puts the local later, holds the `let` of the same name before this one until the end.
- if(v.op==Let){int&last=layoutLocal(c,v.pos);c.node(i).c=last;last=i;if(!lets)first=i;lets=i;continue;}
+ // Without a written type a local has that of its value, which is asked for here, while the names in it mean
+ // what they do there. It waits in c, where resolve puts the local later.
+ if(v.op==Let){if(!v.b)c.node(i).c=layoutArg(c,h,v.a);layoutLocal(c,v.pos)=i;
+ if(v.b)expectedLayouts(c,caller,edge,mask,tidMask,v.a,v.b);
+ continue;}
+ if(v.op==Return){expectedLayouts(c,caller,edge,mask,tidMask,v.a,h.ret);continue;}
+ if(v.op==PatStruct){layoutPattern(c,v);continue;}
  if(v.op==Eq||v.op==Ne||v.op=='<'||v.op=='>'||v.op==Le||v.op==Ge){
  if(int ty=layoutArg(c,h,v.a);ty>=Composite)implLayouts(c,caller,edge,mask,tidMask,v.op==Eq||v.op==Ne?EqTrait:OrdTrait,ty,v.pos);
  continue;}
@@ -949,18 +1130,14 @@ D __noinline__ void forwardedLayouts(Parser&c,const Decl&h,int caller){
  int list=v.b<-1?-1-v.b:v.b>0?c.node(v.b).next:0;
  if(!list&&v.b<=0&&!v.a)continue; // nothing to infer from
  if(!list){inferredLayouts(c,caller,edge,mask,tidMask,v);continue;}
- int id;
- if(v.b>0){
- Path q;int depth=0;
- if(!dotted(c,v.b,q,depth))continue;
- id=q.find(c,v.pos);}
- else id=c.find(v.pos);
+ int of=v.b>0?layoutArg(c,h,v.b):0,id=of?layoutMethod(c,of,v.pos):layoutCallee(c,h,v);
  if(id<0||c.d[id].tag!=Fn)continue;
  Decl&target=c.d[id];
  if(target.owner>=0)continue;
  for(int slot=0;list&&slot<target.generics;list=c.node(list).next,slot++){
  layoutLink(c,caller,edge,mask,tidMask,id,slot,c.node(list).a,v.pos);}}
- for(int i=first;i<=lets;i++)if(c.node(i).op==Let)c.node(i).c=0;
+ expectedLayouts(c,caller,edge,mask,tidMask,c.f->root,h.ret);
+ for(int i=1;i<=c.f->nn;i++)if(c.node(i).op==Let||c.node(i).op==PatField)c.node(i).c=0;
  c.d[caller].layouts=mask;c.d[caller].wrappedLayouts=mask>>16;c.d[caller].typeIds=tidMask;
  c.f->ir[0].op=mask;c.f->ir[0].a=tidMask;}
 // ir[0].op propagates layouts (low 16) and wrappedLayouts (high 16);
@@ -1012,10 +1189,12 @@ KERNEL void publishLayouts(Job g){
  for(int j=i+1;j<g.r->nf&&g.d[j].owner==i;j++)if(!g.d[j].failure&&g.f[j].root){
  m|=g.f[j].ir[0].op;tm|=g.f[j].ir[0].a;}
  d.layouts=m;d.wrappedLayouts=m>>16;d.typeIds=tm;if(m>>16)d.labels[0]=-1;}}
+#ifndef KERNELS_ELSEWHERE
 inline void finishLayouts(Job g,int count){
  int blocks=(count+63)/64;
  spreadLayouts<<<blocks,64>>>(g);
  publishLayouts<<<blocks,64>>>(g);}
+#endif
 // Whether node q of a default can be copied by Lower::fetch.
 D bool copied(Parser&c,int q){
  int op=c.node(q).op,a=c.node(q).a;
@@ -1079,6 +1258,18 @@ D __noinline__ void checkDefaults(Parser&c,Decl&d){
  else for(int j=0;j<d.count&&!c.r->error;j++)if(d.optional>>j&1){
  c.p=d.params[j];int end=defaultValue(c,&d-c.d);if(!c.r->error)d.params[j]=-end;}
  keepDefaults(c);c.p=d.body;c.checkingDefaults=false;}
+// Fails for a name in nodes first.. of a default that names nothing. The default is written from token `from` to c.p.
+// Nodes from elsewhere are the defaults of another struct, which checks its own.
+D __noinline__ void knownNames(Parser&c,int first,int from){
+ int last=c.f->nn;bool names=true;
+ for(int q=first;q<=last;q++){
+ Node&n=c.node(q);int child=n.op==Member?n.a:n.op==Call?n.b:0;
+ if(n.op==Closure||n.op==Block)names=false; // these bind names of their own
+ // The start of a path, as a namespace. In a record the name of a field comes before its value.
+ if(child>=first&&child<q&&(n.op==Call||n.pos>c.node(child).pos))c.node(child).ty=-1;}
+ for(int q=first;q<=last;q++){
+ Node&n=c.node(q);bool path=n.ty<0;if(path)n.ty=0;
+ if(names&&!path&&n.pos>=from&&n.pos<c.p&&(n.op==Var||(n.op==Call&&!n.b))&&c.find(n.pos)<0)c.fail(10,n.pos);}}
 // The field defaults of a struct, kept in the same way. A written record reads them while it is parsed, see
 // Parser::defaults. Named arguments get their record only from the callee, so resolve copies these, see
 // optionFields. labels[j] is the last node of the default of field j, its Member, or 0 if it cannot be
@@ -1087,11 +1278,12 @@ D __noinline__ void fieldNodes(Parser&c,Decl&d){
  Report*outer=c.r,own=*outer;U unused=0;own.own=&unused;c.r=&own;
  for(int j=0;j<d.count;j++){
  if(!d.params[j])continue;
- int before=c.f->nn;c.p=d.params[j];c.cons=true;
+ int before=c.f->nn,from=d.params[j];c.p=from;c.cons=true;
  int value=c.open();
- // Bad syntax and what is left behind a whole value are errors of the struct, used or not.
+ // Bad syntax, a name that means nothing and what is left behind a whole value are errors of the struct, used or not.
  if(own.error==3||!own.error){
- c.r=outer;if(own.error)c.fail(3,c.p);else defaultEnd(c);
+ c.r=outer;
+ if(own.error)c.fail(3,c.p);else{defaultEnd(c);knownNames(c,before+1,from);}
  if(outer->error)break;
  c.r=&own;}
  bool good=true;

@@ -1,0 +1,12 @@
+// A cursor over a slice has no memory of its own, so what it gives out stays good when it goes on.
+struct Pos { at: u64, end: u64 }
+struct Cur { src: [u8], pos: Pos }
+struct Own { buf: Vec<u8>, at: u64 }
+struct Arr { buf: [u8; 4], at: u64 }
+struct See { o: view Own, at: u64 }
+fn Cur.key(mut c: Cur) -> Option<[u8]> { if c.pos.at >= c.src.len { return .None }; c.pos.at += 1; .Some(c.src[c.pos.at - 1..c.pos.at]) }
+fn Cur.part(mut c: Cur) -> [u8] { c.pos.at += 1; c.src[c.pos.at - 1..c.pos.at] }
+fn Own.part(mut c: Own) -> [u8] { c.at += 1; c.buf[c.at - 1..c.at] }
+fn Arr.part(mut c: Arr) -> [u8] { c.at += 1; c.buf[c.at - 1..c.at] }
+fn See.part(mut c: See) -> [u8] { c.at += 1; c.o.buf[c.at - 1..c.at] }
+fn main() -> u8 { let v: Vec<u8> = [1u8, 2u8]; let p = Cur { src: v[..], pos: Pos { at: 0, end: 0 } }; let .Some(a) = p.key() else { return 0 }; let .Some(b) = p.key() else { return 0 }; a[0] + b[0] + 39 }

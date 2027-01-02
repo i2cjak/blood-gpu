@@ -1,0 +1,11 @@
+// The literal of a generic record by its dotted name. No field tells T, only the type that is expected.
+pub struct a.b.Ph<T> { data: u64 = 0u64, count: u64 }
+pub fn a.b.empty<T>() -> a.b.Ph<T> {
+    a.b.Ph { data: 0u64, count: 2u64 }
+}
+fn id(p: a.b.Ph<str>) -> a.b.Ph<str> { p }
+pub fn main() -> u8 {
+    let e = a.b.empty<str>()
+    let f: a.b.Ph<str> = a.b.Ph { count: 20u64 }
+    (id(e).count + id(f).count + id(a.b.Ph { data: 1u64, count: 20u64 }).count).to_u8()
+}

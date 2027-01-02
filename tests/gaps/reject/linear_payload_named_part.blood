@@ -1,0 +1,11 @@
+// GAP: a linear field is taken out of the payload of a named value, which is matched without move. Blood: linear_not_consumed
+struct Bad { at: u64 }
+linear struct Fd { n: u64 }
+struct Pinned { fd: Fd, id: u64 }
+struct Two { a: Fd, b: Fd }
+fn close(move f: Fd) -> u64 { let Fd { n } = move f; n }
+fn open(n: u64) -> Result<Pinned, Bad> { if n == 0 { .Err(Bad { at: 1 }) } else { .Ok(Pinned { fd: Fd { n }, id: 7 }) } }
+fn two(n: u64) -> Result<Two, Bad> { if n == 0 { .Err(Bad { at: 1 }) } else { .Ok(Two { a: Fd { n }, b: Fd { n: 1 } }) } }
+fn run(n: u64) -> u64 { let o = open(n)
+    match o { .Ok(p) => close(move p.fd), .Err(_) => 0 } }
+pub fn main() -> u8 { run(42).to_u8() }

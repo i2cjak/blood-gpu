@@ -1,0 +1,14 @@
+// The break leaves only the loop inside the guard, so Linux goes on to the call.
+extern service Win {
+    @target(os: "windows")
+    priv fn tick(h: u64) -> u32 = "GetTickThing"
+}
+struct Bad { n: u8 }
+fn run(h: u64) -> u8 needs { Win } {
+    if std.os.target() != .Windows {
+        loop { break }
+        for i in 0u64..h { if i == 0 { continue } }
+    }
+    Win.tick(h).to_u8()
+}
+pub fn main() -> u8 { provide { Win } { run(1) } }

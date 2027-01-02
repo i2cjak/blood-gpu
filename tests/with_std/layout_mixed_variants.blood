@@ -1,0 +1,47 @@
+// Reduced from md.Block and bsqlite.PinnedGuardExpr.
+enum Fit { Tight, Loose }
+enum Position { First { fit: Fit }, Next }
+enum Kind { Bullet, Ordered { start: u64 } }
+struct Span { start: u64, end: u64 }
+struct Table { start: u64, end: u64, body: u64 }
+enum Block {
+    Item { kind: Kind, position: Position },
+    EndItem, Rule,
+    Para { text: Span, parent: Option<u64> },
+    TableBlock { text: Span, layout: Table },
+}
+enum Val { Null, Int(i64), Real(f64), Text { off: u32, len: u32 } }
+enum TestKind { In(bool), Scalar(Val, u64), RowHold }
+struct Id { raw: u32 }
+struct SetTest { probe: Id, id: u32, kind: TestKind }
+enum ExprKind { Lit(Val), Rowid, Truth(bool), Set(SetTest) }
+enum Collation { Binary, NoCase, RTrim, Unknown }
+struct StrSpan { off: u32, len: u32 }
+struct ExprNode {
+    kind: ExprKind, qualifier: Option<StrSpan>, outer_col: u32,
+    a: bool, b: bool, c: bool, hint: u8, lit: Fit, affinity: Fit,
+    register_coll: Option<Collation>, collate: Option<Collation>,
+}
+struct Facts {
+    aff: Fit, declared: Option<Collation>, explicit: Option<Collation>,
+    ep: bool, depth: u32, aggregate: bool, window: bool, need: u64,
+}
+struct PinnedGuardExpr { id: Id, node: ExprNode, facts: Facts, has_facts: bool }
+// Seeds 19 and 24. The largest payload has a smaller alignment than
+// another variant. Padding all tags to that larger alignment overcounts.
+enum T52 { V0, V1 { p0: i32, p1: [([i8; 2], u32); 2] }, V2 { p0: f64 } }
+struct T4 { f0: bool, f1: Option<i8> }
+enum T6 { V0 { p0: Option<u16> }, V1 { p0: Option<[T4; 4]> }, V2 { p0: [i32; 3] }, V3 }
+fn main() -> u8 {
+    if std.mem.size_of<Position>() != 1 || std.mem.size_of<Kind>() != 16 { return 1 }
+    if std.mem.size_of<Block>() != 48 || std.mem.align_of<Block>() != 8 { return 2 }
+    if std.mem.size_of<Val>() != 16 || std.mem.size_of<TestKind>() != 32 { return 3 }
+    if std.mem.size_of<ExprKind>() != 48 || std.mem.size_of<ExprNode>() != 72 { return 4 }
+    if std.mem.size_of<Facts>() != 24 || std.mem.size_of<Option<Collation>>() != 1 { return 5 }
+    if std.mem.size_of<PinnedGuardExpr>() != 104 || std.mem.align_of<PinnedGuardExpr>() != 8 { return 6 }
+    if std.mem.size_of<Option<std.NonMaxU32>>() != 4 { return 7 }
+    if std.mem.size_of<(u32, Option<std.NonMaxU32>)>() != 8 { return 8 }
+    if std.mem.size_of<T52>() != 24 || std.mem.align_of<T52>() != 8 { return 9 }
+    if std.mem.size_of<T6>() != 16 || std.mem.align_of<T6>() != 4 { return 10 }
+    42
+}

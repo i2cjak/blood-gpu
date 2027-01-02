@@ -1,0 +1,4 @@
+service S { fn a() -> u64 }
+@nope
+layer L: S { fn a() -> u64 { 1 } }
+pub fn main() -> u8 { 42 }

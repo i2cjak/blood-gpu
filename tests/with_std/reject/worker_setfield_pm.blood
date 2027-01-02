@@ -1,0 +1,11 @@
+// A callback of par_map may not write a field of a record of the caller.
+struct Z { n: u64 }
+fn step(n: u64) -> u64 needs { std.tasks.Tasks } {
+    let z = Z { n }
+    let v = std.tasks.par_map<u64, u64>([1u64], |k: u64| -> u64 { z.n = k
+        k })
+    v[0] + z.n
+}
+pub fn main() -> u8 {
+    provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(41) }.to_u8()
+}

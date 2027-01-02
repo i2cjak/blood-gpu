@@ -1,0 +1,2 @@
+fn pick(a: [u8], mut h: Vec<u8>) -> [u8] from { a } { h.push(1); a[0..1] }
+pub fn main() -> u8 { let a: Vec<u8> = [41, 2]; let h: Vec<u8> = []; let s = pick(a, mut h); h.push(3); h = []; s[0] + 1 }

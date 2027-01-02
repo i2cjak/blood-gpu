@@ -15,8 +15,10 @@ constexpr int MaxNeeds=8,MaxServices=24,MaxOps=64;
 enum {Fn,Struct,Enum,Service,Layer,Sig,Group,Trait,Impl,Test,Const,Refined}; // Trait and Impl: traits.cuh
 // Everywhere: marked @prelude, so found without its namespace. LikeC: @repr(C), and not a union.
 // Bare: @repr(transparent).
-enum {Pub=1,Priv=2,Linear=4,Copied=8,DeriveEq=16,DeriveOrd=32,DeriveShow=64,Everywhere=128,InlineHint=256,LikeC=512,Bare=1024,Wraps=2048,NeedClone=4096,HasCloneFn=8192,DeriveBits=1<<16,DeriveHash=1<<17,DeriveOther=1<<18,OtherTarget=1<<22,WorkerBinding=1<<23,CustomLayout=1<<24,
- CallsBack=1<<25}; // Decl.flags. An @inline function with a callback that has no `fails E`: see calledBack()
+enum {Pub=1,Priv=2,Linear=4,Copied=8,DeriveEq=16,DeriveOrd=32,DeriveShow=64,Everywhere=128,InlineHint=256,LikeC=512,Bare=1024,Wraps=2048,NeedClone=4096,HasCloneFn=8192,DeriveHelper=1<<15,DeriveBits=1<<16,DeriveHash=1<<17,DeriveOther=1<<18,OtherTarget=1<<22,WorkerBinding=1<<23,CustomLayout=1<<24,
+ CallsBack=1<<25, // An @inline function with a callback that has no `fails E`: see calledBack()
+ Wipes=1<<27,ReadsHeap=1<<29, // bit 28 is TestName
+ Attributed=1<<26}; // Decl.flags. More than one plain @inline, @cold or @overflow of a function: see markedBefore()
 // Match the same dotted namespace state as Names::extend. Keep this constant
 // so recognition never needs to rescan a namespace.
 constexpr U spaceOf(const char*name){
@@ -157,7 +159,7 @@ enum NodeKind{Block=300,Let,Assign,While,If,Return,Call,Var,Member,Literal,Part,
  Closure,   // a=ParamDecl list, b=body
  ParamDecl, // pos=name, a=type or 0, b=1 mut, 2 move
  Mut,Move,  // a=place, at a call site. Same value as a
- PatBind,PatWild,PatLit, // pos=token, PatLit a=Literal
+ PatBind,PatWild,PatLit, // pos=token, PatLit a=Literal. PatBind c: 1 + the const a dotted name stands for
  PatVariant,// pos=name, a=pattern list, b=qualifier token or -1,
             // c: bit 0 with .., bit 1 written with braces, so a=PatField list
  PatTuple,PatOr, // a=pattern list
@@ -177,7 +179,7 @@ enum NodeKind{Block=300,Let,Assign,While,If,Return,Call,Var,Member,Literal,Part,
  Using,     // an entry of Provide. pos=layer, a=arguments, b=1+service of S = L
  Gather,    // [e for p in xs if c]: a=For or ForIn, whose body is Grow or an If around it, b=Grow
  Grow,      // a=e. Resolve puts the local with the buffer in b, +1, and the type wanted for the items, or 0, in c
- Quote,     // a=body block of `quote { ... }`
+ Quote,     // a=body block of `quote { ... }`, or 0. c=1 when not plain(): then b=its Splice list, whose c is the token behind each
  Splice,    // a=expression of `$ident` or `$(expr)` inside quote
  SpliceList,// a=expression of `..$ident` or `..$(expr)` inside quote
  SpliceField,// a=base, b=name expression of `$base.$name` inside quote
@@ -185,7 +187,7 @@ enum NodeKind{Block=300,Let,Assign,While,If,Return,Call,Var,Member,Literal,Part,
  QuoteLet, // pos=name (or 0 if spliced), a=value, b=spliced type expr, c=spliced name expr (if pos==0)
  TaskTimeout, // a=duration expression, b=isolated body
  TaskScope, // a=optional max_concurrency literal token, b=body
- RaceOk,    // a=linked worker arms, b=escaping errors, c=all arm errors
+ TaskGroup, // all/race/race_ok. a=linked worker arms, b=escaping errors, c=all arm errors
  TaskFork,  // a=first worker local + 1, b=body, c=scope token local + 1, negated for a generated race arm
  DivCandidate,RemCandidate}; // / or % with a potentially zero literal expression
 D int sourceOp(int op){return op==DivCandidate?'/':op==RemCandidate?'%':op;}
@@ -201,6 +203,7 @@ D int sourceOp(int op){return op==DivCandidate?'/':op==RemCandidate?'%':op;}
 // PatBind.b and PatField.b, the field in Member.c, the declaration in Call.c.
 struct Node{int op,pos,a,b,c,next,ty;};
 constexpr int Viewed=1<<20; // in c of a place: an array here became a slice
+constexpr int LentList=1<<21; // in c of an Index while resolve is at its index: the list is part of a constant
 struct Op{int op,a;U val;};
 struct Local{int name,ty,weight,reg,ref;};
 // Arrays live in the shared arena. nodes, ops and names are their capacities.
@@ -216,7 +219,7 @@ constexpr U LowerGrowthLimit=128ull<<20;
 // growth requested by this item, independently of worker order.
 struct Slice{U bytes;int space,shift;};
 static_assert(sizeof(Slice)==16);
-struct RequestReport:Report{Slice*sizes;U growth;int firstShort;};
+struct RequestReport:Report{Slice*sizes=nullptr;U growth=0;int firstShort=0,uneven=0;}; // uneven: see measure()
 constexpr int GrowBody=4;
 constexpr int LastParse=((Parsing+1)<<StageShift)-1;
 constexpr int LastResolve=((Resolving+1)<<StageShift)-1;
@@ -266,6 +269,13 @@ struct Job:Source{Decl*d;Function*f;unsigned char*out;int room;Names names;Types
  if(named(j,name,member,space))return visible(j)?j:-1;}
  return -1;}
  D bool upper(int x){char c=s[t[x].pos];return c>='A'&&c<='Z';}
+ // Whether token x is written like u64 or f32. std declares the constants and functions of those types in
+ // std.u64 and so on, and Blood also takes their names without std.
+ D bool numberName(int x){
+ const char*c=s+t[x].pos;int n=t[x].len;
+ if(n<2||n>4||(*c!='u'&&*c!='i'&&*c!='f'))return false;
+ while(--n)if(c[n]<'0'||c[n]>'9')return false;
+ return true;}
  // Below the path of the item itself. x is the last token of a dotted name, or its only one.
  D __noinline__ int beside(int x,int member){
  const Decl&e=d[~reads],&o=e.owner<0?e:d[e.owner];
@@ -276,8 +286,10 @@ struct Job:Source{Decl*d;Function*f;unsigned char*out;int room;Names names;Types
  // A bare name belongs to the current namespace, or else to the path of the item, or else to the
  // root, or else to the prelude of std.
  D int find(int name,int member=0){
- if(!k(name))return -1;
- int j=entry(name,member,home);
+ const Token v=t[name];if(!v.k)return -1;
+ int j=meant(v);
+ if(j>=0)return member?entry(d[j].name,member,d[j].space):j;
+ j=entry(name,member,home);
  if(j<0&&reads<0)j=beside(name,member);
  if(j<0&&home)j=entry(name,member,0);
  return j<0?shared(name,member):j;}
@@ -337,8 +349,10 @@ D bool taskMap(Job&g,Decl&d){
 struct Path{
  U below=0,root=0;
  U belowType=0,rootType=0;int type=-1; // the path before its last name, when that is a type
+ int only=0;            // the first name, as long as no other follows
  D void add(Job&g,int name){
- type=g.upper(name)?name:-1;belowType=root?below:g.home;rootType=root;
+ if(int j=g.meant(name);j>=0){type=g.upper(name)?name:-1;below=belowType=0;only=0;rootType=g.d[j].space;root=Names::extend(g,rootType,name);return;}
+ type=g.upper(name)?name:-1;only=root?0:name;belowType=root?below:g.home;rootType=root;
  if(root){below=below?Names::extend(g,below,name):0;root=Names::extend(g,root,name);}
  else{below=g.home?Names::extend(g,g.home,name):0;root=Names::extend(g,0,name);}}
  D int find(Job&g,int name,int member=0){
@@ -350,6 +364,7 @@ struct Path{
  if(j<0&&!member&&type>=0){
  if(belowType)j=g.entry(type,name,belowType);
  if(j<0)j=g.entry(type,name,rootType);}
+ if(j<0&&only&&g.numberName(only))j=g.entry(name,member,Names::extend(g,StdSpace,only));
  return j>=0&&g.foreign(j)?-1:j;}
 };
 struct Cursor:Job{
@@ -405,17 +420,19 @@ struct Cursor:Job{
  else if(c!='a'&&c!='.'&&c!=','&&c!=Arrow)return 0;}
  return 0;}
  // Finds type parameter names without copying them. q is one name, the result the next, or 0.
+ // Between two of them stands a comma or a line break. Behind `:`, `+` or `=` a new line goes on with the same one.
  D int nextGeneric(int q){
- for(int angle=0;k(q);q++){
+ for(int angle=0,from=q;k(q);q++){
  int c=k(q);
  if(c=='<')angle++;
  else if(c=='>'){if(!angle)return 0;angle--;}
- else if(c==','&&!angle)return k(q+1)=='>'?0:q+1;}
+ else if(c==','&&!angle)return k(q+1)=='>'?0:q+1;
+ else if(c=='a'&&!angle&&q>from&&line(q)&&(k(q-1)=='a'||k(q-1)=='>'||k(q-1)==']'||k(q-1)==')'))return q;}
  return 0;}
  D int generics(){ // at <. Leaves p after >
  int n=0,q=p+1;
  for(int z=q;z&&n<=MaxFields&&!r->error;z=nextGeneric(z)){
- if(k(z)!='a')fail(3,z);
+ int w=word(z);if(k(z)!='a'||(w&&(keyword::reserved(w)||w==W("_"))))fail(3,z);
  // Behind the name come its bounds, its default, a comma or line break, or the end.
  int c=k(z+1);if(c==':'?k(z+2)!='a'&&k(z+2)!='?':c!=','&&c!='>'&&c!='='&&!line(z+1))fail(3,z+1);
  n++;}
@@ -443,6 +460,7 @@ struct Cursor:Job{
  if(a.k=='a'&&a.len<=3&&k(p+1)!=Arrow){int ty=scalarName(s+a.pos,a.len);if(ty){p++;view=false;return ty;}}
  return compound();}
  D __noinline__ int compound(){
+ if(at('a')&&t[p].mate<=TypeToken){view=false;return TypeToken-t[p++].mate;}
  if(++nest>40||stackLow(top)){fail(8,p);return 0;}
  bool borrowed=false,closed=false,canClose=allowClosure;allowClosure=false;int ty=0,x=p;
  while(eq(p,W("view"))&&!line(p+1)&&(k(p+1)=='a'||k(p+1)=='('||k(p+1)=='[')){p++;borrowed=inner=true;}
@@ -522,7 +540,14 @@ D __noinline__ void attributeValue(Cursor&c,bool alone){
  int deep=0;while(c.take('('))deep++;
  int x=c.p;
  if(c.take('"')){
- if(c.at(Text)){if(c.t[c.p].mate>1)c.fail(3,c.p);c.p++;} // b".." or c".."
+ if(c.at(Text)){
+ Token v=c.t[c.p];const char*q=c.s+v.pos;
+ if(v.mate>1)c.fail(3,c.p); // b".." or c".."
+ // $name is a hole inside the text, $$ a plain $. A raw text, whose mate is 1, has neither. That of a plain one is -1.
+ if(v.mate<0)for(int j=0;j+1<v.len;j++){
+ if(q[j]=='\\'||(q[j]=='$'&&q[j+1]=='$'))j++;
+ else if(q[j]=='$'&&(q[j+1]=='_'||((q[j+1]|32)>='a'&&(q[j+1]|32)<='z'))){c.fail(3,c.p);break;}}
+ c.p++;}
  c.expect('"');}
  else if(c.take('.')){c.expect('a');if((c.at('(')||c.at('.'))&&!c.line(c.p))c.fail(3,c.p);}
  else if(c.take('-')||c.at('0')){int q=c.expect('0');if(!c.r->error&&!plainInteger(c,q))c.fail(3,q);}
@@ -534,23 +559,56 @@ D __noinline__ void attributeValue(Cursor&c,bool alone){
  bool open=!c.names.library()&&!c.keeps()&&c.k(x+1)=='.';int last;
  if(c.path(last)<0&&!open)c.fail(10,x);}
  while(deep--&&!c.r->error)c.expect(')');}
-// @a.b(..) any number of times. The name is that of a declaration, and arguments are `name: value` or a name alone. The
-// first may also be a value. Names are not checked in std, nor @ptr of an extern service. Without std, one that nothing
-// declares may be std's. `one` stops behind the first attribute, whose name the caller has checked.
-D __noinline__ void attributes(Cursor&c,bool one=false){
- while(c.take('@')&&!c.r->error){
- int x=c.p,last,to=c.path(last);if(c.r->error)return;
- if(to<0&&!one&&c.names.library()&&!c.keeps()&&!(c.eq(x,"ptr")&&c.p==x+1)){c.fail(10,x);return;}
- if(c.at('(')&&!c.line(c.p)){
+// The arguments of an attribute, `name: value` or a name alone. The first may also be a value, and each one of a @tag.
+D __forceinline__ void attributeArguments(Cursor&c,bool values=false){
  int end=c.t[c.p].mate;c.p++;
  for(bool first=true;c.p<end&&!c.r->error;first=false){
  if(c.at('a')&&!c.eq(c.p,W("true"))&&!c.eq(c.p,W("false"))&&c.k(c.p+1)==':'){
  if(!attrName(c,c.p)){c.fail(3,c.p);return;}
  c.p+=2;attributeValue(c,false);}
- else if(first||c.at('a'))attributeValue(c,true);
+ else if(first||values||c.at('a'))attributeValue(c,true);
  else c.fail(3,c.p);
  if(c.p<end&&!c.comma())c.fail(3,c.p);}
  c.expect(')');}
+// The arguments of @deriver before a trait: paths, and lists in brackets, each with or without `name:`. What they name is
+// looked up where a derive runs.
+D __noinline__ void deriverArguments(Cursor&c){
+ int end=c.t[c.p].mate;c.p++;
+ while(c.p<end&&!c.r->error){
+ if(c.at('a')&&c.k(c.p+1)==':')c.p+=2;
+ if(c.at('['))c.skip();
+ else{c.expect('a');while(!c.r->error&&c.take('.'))c.expect('a');}
+ if(c.p<end&&!c.comma())c.fail(3,c.p);}
+ c.expect(')');}
+// A field alignment is one unsigned decimal literal, optionally parenthesized.
+D __noinline__ int fieldAlignment(Job&g,int p){
+ if(g.k(p)!='('||g.line(p))return 0;
+ int end=g.t[p].mate;
+ if(end<=p+1)return 0;
+ if(g.k(end-1)==',')end--;
+ p++;
+ while(p<end&&g.k(p)=='('&&g.t[p].mate==end-1){p++;end--;}
+ if(p+1!=end||g.k(p)!='0')return 0;
+ Token n=g.t[p];U v=0;
+ for(int q=n.pos;q<n.pos+n.len;q++){
+ if(g.s[q]=='_')continue;
+ unsigned digit=g.s[q]-'0';
+ if(digit>9)return 0;
+ v=10*v+digit;if(v>(1u<<29))return 0;}
+ return v&&(v&(v-1))==0?int(v):0;}
+// @a.b(..) any number of times. The name is that of a declaration. Names are not checked in std, nor is @ptr of
+// an extern service. Without std, a name that nothing declares may be std's. `one` stops behind the first
+// attribute, whose name the caller has checked. None may name `own`, the declaration it stands in or before.
+D __noinline__ void attributes(Cursor&c,int own,bool one=false){
+ bool aligned=false;
+ while(c.take('@')&&!c.r->error){
+ if(!one&&own>=0&&c.d[own].tag==Struct&&c.eq(c.p,"align")&&c.k(c.p+1)!='.'){
+ if(aligned||!fieldAlignment(c,c.p+1)){c.fail(3,c.p);return;}
+ aligned=true;c.p++;c.skip();continue;}
+ int x=c.p,last,to=c.path(last);if(c.r->error)return;
+ if(to>=0&&to==own){c.fail(5,x);return;}
+ if(to<0&&!one&&c.names.library()&&!c.keeps()&&!(c.eq(x,"ptr")&&c.p==x+1)){c.fail(10,x);return;}
+ if(c.at('(')&&!c.line(c.p))attributeArguments(c);
  if(one)return;}}
 // A value that some other worker parses. It ends at a comma, the closing bracket, or a line that
 // starts the next field.
@@ -570,7 +628,7 @@ D void between(Cursor&c,int stop){
  while(c.p<stop&&!c.r->error){
  if(c.eat(W("namespace"))){c.spaces=c.expect('a');while(c.take('.'))c.expect('a');
  if(!c.take(';')&&c.p<c.r->nt&&!c.line(c.p))c.fail(3,c.p);continue;}
- if(c.take('@')){c.expect('a');while(c.take('.'))c.expect('a');if(c.at('(')&&!c.line(c.p))c.skip();continue;}
+ if(c.take('@')){c.expect('a');while(c.take('.'))c.expect('a');if(c.at('(')&&!c.line(c.p))c.skip();if(c.p>=c.r->nt)c.fail(3,c.p);continue;}
  if(c.p<stop&&stop<c.r->nt&&c.p>=stop-3&&!c.line(c.p+1)&&(c.eat(W("pub"))||c.eat(W("priv"))||c.eat(W("linear"))||(c.k(stop)&&c.eq(stop,W("service"))&&(c.eq(c.p,"shareable")||c.eq(c.p,"extern"))&&++c.p)))continue;
  c.fail(5,c.p);
  while(c.p<stop){
@@ -635,8 +693,8 @@ D __noinline__ void externTarget(Job&g,Decl&d){
 // The flag of a derived trait, by its last word.
 D int derived(Job&g,int q){return g.eq(q,"Copy")?Copied:g.eq(q,"Eq")?DeriveEq:g.eq(q,"Ord")?DeriveOrd:g.eq(q,"Show")?DeriveShow:g.eq(q,"Hash")?DeriveHash:g.eq(q,"BitFlags")?DeriveBits:0;}
 // Reads visibility, linear and attributes backwards from a declaration keyword.
-D int modifiers(Job&g,int j,int ops){
- int keyword=j;
+D int modifiers(Job&g,int j,Head&d){
+ const int keyword=j,ops=d.ops;
  int flags=0;bool listed=false,marked=false,overflow=false;
  for(j--;j>=0;){
  int bit=g.eq(j,W("pub"))?Pub:g.eq(j,W("priv"))?Priv:g.eq(j,W("linear"))?Linear:0;
@@ -646,19 +704,27 @@ D int modifiers(Job&g,int j,int ops){
  if(m<2||g.k(m-1)!='a')break;
  int at=m-2;while(at>1&&g.k(at)=='.')at-=2;
  if(g.k(at)!='@')break;
+ if(marked||at!=m-2||!g.eq(keyword,W("fn"))||!(g.eq(m-1,"overflow")||(m>j&&(g.eq(m-1,"inline")||g.eq(m-1,"cold")))))flags|=Attributed;
  marked=true;
  if(g.base&&at==m-2&&g.eq(m-1,"target")&&g.eq(keyword,W("service"))&&(!ops||!externAt(g,keyword-1)))g.fail(5,at);
  if(g.eq(m-1,W("derive"))){
  // One list of paths, with a comma or a new line between two of them.
- bool next=true;if(m>=j-1||listed)g.fail(m>=j-1?3:7,m-1);
+ bool next=true,custom=false;if(m>=j-1||listed)g.fail(m>=j-1?3:7,m-1);
  listed=true;
  for(int q=m+1;q<j;q++){
  if(!next&&g.k(q)==','){next=true;continue;}
  if(g.k(q)!='a'||!(next||g.line(q))){g.fail(3,q);break;}
+ int start=q;
  while(g.k(q+1)=='.'&&g.k(q+2)=='a')q+=2;
- int trait=derived(g,q);
- if(flags&trait)g.fail(7,q);
- flags|=trait?trait:DeriveOther;next=false;}}
+  int trait=derived(g,q);
+  if(flags&trait)g.fail(7,q);
+  // A path that is not std's may end in the same word, see ownDerives().
+  if(!trait||(q>start&&!g.eq(start,W("std"))))custom=true;
+  flags|=trait?trait:DeriveOther;next=false;}
+ if(custom&&(d.tag==Struct||d.tag==Enum)){
+  d.io=m;
+  atomicOr(&g.r->shared->features,FeatureDeriveSlots);}}
+ if(at==m-2&&g.eq(m-1,"deriver")&&d.tag==Trait&&m<j)d.io=m;
  if(at==m-2&&g.eq(m-1,"prelude"))flags|=Everywhere;
  if(at==m-2&&g.eq(m-1,"align"))flags|=CustomLayout;
  if(at==m-2&&g.eq(m-1,"repr")){
@@ -749,7 +815,7 @@ D __forceinline__ void item(Job&g,int i,Head&d){
  case W("test"):case W("prop"):d.tag=Test;break;case W("const"):d.tag=Const;break;case W("type"):d.tag=Refined;break;
  default:d.tag=Layer;}
  c.p=first+1;
- d.flags=nested?0:modifiers(g,first,d.ops);c.owner=&d;
+ d.flags=nested?0:modifiers(g,first,d);c.owner=&d;
  if(nested){
  int j=i-1;while(j>=g.base&&g.heads[j]<0&&i-j<=MaxOps)j--;
  if(j<g.base||g.heads[j]<0){g.fail(8,first);return;}
@@ -767,7 +833,7 @@ D __forceinline__ void item(Job&g,int i,Head&d){
  d.flags|=TestName;d.name=c.expect('"');
  if(!c.r->error){c.p=testTitle(c.t,c.s,c.r,d.name,stop);c.expect('"');}
  if(!c.at('{')&&!c.at('('))c.fail(3,c.p);
- }else d.name=d.tag==Impl?first:c.expect('a');
+ }else d.name=d.tag==Impl?first:c.word(c.p)?c.declaredName():c.expect('a');
  bool dotted=!nested&&c.at('.');
  if(dotted){Cursor q=c;q.owner=nullptr;Head e=d;declaredPath(q,e);c.p=q.p;d.name=e.name;d.member=e.member;} // a copy, so that c can stay in registers
  d.begin=c.p;if(d.tag!=Service&&d.tag!=Layer&&c.at('<')){if(nested)g.fail(5,c.p);d.generics=c.generics();}
@@ -835,6 +901,15 @@ D void place(Decl&d,const Head&h,int*pool,int first){
 // The pool moved while a library is kept.
 KERNEL void rebase(Decl*d,long long by,int n){
  INDEX;if(i<n)for(Members*m:{&d[i].fields,&d[i].types,&d[i].params,&d[i].labels})m->far+=by;}
+// The last namespace declared between top-level item i, which failed, and the next one, or 0. item() may have returned
+// before it came to between(), and the items behind would be taken for some other namespace's.
+D __noinline__ int spaceBehind(Job&g,int i){
+ int p=g.heads[i],next=i+1,found=0;if(p<0)return 0;
+ while(next<g.r->nf&&g.heads[next]<0)next++;
+ for(const int stop=next<g.r->nf?g.heads[next]:g.r->nt;p<stop;p++){
+ if(g.word(p)==W("namespace")&&g.line(p)&&g.k(p+1)=='a')found=p+1;
+ else if(int m=g.k(p)=='{'||g.k(p)=='('||g.k(p)=='['?g.t[p].mate:0;m>p&&m<stop)p=m;}
+ return found;}
 KERNEL void items(Job g,int*pool){
  INDEX+g.base;if(i>=max(g.base+1,g.r->nf))return; // most workers have no item, and leave after one load
  Report localReport;if(!g.worker(localReport,false))return;
@@ -843,9 +918,10 @@ KERNEL void items(Job g,int*pool){
  // Others may read an item of the library even if it fails.
  U*failure=&g.d[i].failure;if(g.keeps()){g.d[i]={};localReport.own=failure;}
  item(g,i,d);
+ if(localReport.error&&!d.spaces)d.spaces=spaceBehind(g,i);
  // A linear declaration is already marked. Only its containers need propagation.
  if(d.flags&Linear)atomicOr(&localReport.shared->features,HasLinearType);
- else if(d.tag==Enum||d.tag==Struct)atomicOr(&localReport.shared->features,HasPayloadTypes);
+ else if(d.tag==Enum||d.tag==Struct||d.tag==Refined)atomicOr(&localReport.shared->features,HasPayloadTypes);
  if(d.tag==Fn&&d.generics&&d.owner<0&&!d.intrinsic)atomicOr(&localReport.shared->features,FeatureLayouts);
  if(g.base&&(d.tag==Struct||d.tag==Enum)&&!d.generics)atomicOr(&localReport.shared->features,LocalCloneTarget);
  // Rules containing neither calls nor equality need no helper certificates.
@@ -922,7 +998,7 @@ D void fields(Cursor&c,Decl&d){
  int most=(d.tag==Fn||d.tag==Sig)&&!d.intrinsic?MaxParams:MaxFields;
  while(!c.take(')')&&!c.r->error){
  if(d.count==most){c.fail(8,c.p);return;}
- if(c.at('@')&&!d.intrinsic)attributes(c);
+ if(c.at('@')&&!d.intrinsic)attributes(c,d.tag==Sig?d.owner:-1);
  if(d.tag==Sig&&d.intrinsic){c.take(Dots);if(c.take('@')){if(!c.eq(c.p,"ptr"))c.fail(3,c.p);c.p++;}}
  if(c.eat(W("mut")))d.muts|=1ull<<d.count;else if(c.eat(W("move")))d.moves|=1ull<<d.count;
  int j=d.count++;d.fields[j]=c.declaredName(true);
@@ -1006,12 +1082,7 @@ D __noinline__ void memberPrefix(Cursor&c,int i,int owner){
      c.eq(p,"budget")?8:c.eq(p,"todo")?16:c.eq(p,"target_feature")?32:0;
  if(!bit||(seen&bit&&bit!=4)||(bit<=2&&(seen&3))){c.fail(bit?7:3,a);return;}
  seen|=bit;p++;
- if(c.k(p)=='('&&!c.line(p)){
- int end=c.t[p].mate;
- if(bit<=2&&end!=p+1){
- int last=end-(c.k(end-1)==',');
- if(bit==2||last!=p+2||(!c.eq(p+1,"always")&&!c.eq(p+1,"never"))){c.fail(3,a);return;}}
- p=end+1;}}
+ if(c.k(p)=='('&&!c.line(p))p=c.t[p].mate+1;} // see markedBefore
  if(p<first&&((c.eq(p,W("pub"))&&!c.line(p+1))||(o.tag==Trait&&c.eq(p,W("priv")))))p++;
  if(p!=first)c.fail(3,p);}
 // Whether the receiver of d can be a number: its own type, that of a blanket impl, or Self in a default.
@@ -1030,8 +1101,8 @@ D __noinline__ void indexMembers(Job&g,Decl&d){
  d.fields[n+q]=j;}}
 // Type attributes other than the built-ins name declarations. Resolve
 // them after indexing so a later declaration in the same file is visible.
-D __noinline__ void nominalAttributes(Cursor&c,int first){
- int end=c.p;
+D __noinline__ void nominalAttributes(Cursor&c,int own){
+ int end=c.p,first=c.heads[own];
  for(int j=first-1;j>=c.from&&!c.r->error;){
  if(c.eq(j,W("pub"))||c.eq(j,W("priv"))||c.eq(j,W("linear"))){j--;continue;}
  int name=(c.k(j)==')'?c.t[j].mate:j+1)-1;
@@ -1041,17 +1112,110 @@ D __noinline__ void nominalAttributes(Cursor&c,int first){
  // A previous function can end with = @intrinsic(...) without a semicolon.
  if(c.k(at)!='@'||(at>c.from&&c.k(at-1)=='='))break;
  if(at!=name-1||!(c.eq(name,W("derive"))||c.eq(name,"prelude")||c.eq(name,"repr")||
-                  c.eq(name,"align")||c.eq(name,"interior_mut")||(c.keeps()&&c.eq(name,"lang")))){
+                  c.eq(name,"align")||(c.keeps()&&(c.eq(name,"interior_mut")||c.eq(name,"lang"))))){
  c.p=at+1;int x;
  if(c.path(x)<0)c.fail(10,at+1);
- c.p=at;attributes(c,true);}
+ c.p=at;attributes(c,own,true);}
+ else if(!c.keeps()&&!c.eq(name,W("derive"))&&c.k(name+1)=='('&&!c.line(name+1)){c.p=name+1;attributeArguments(c);}
  j=at-1;}
  c.p=end;}
+// Whether the token p is decimal digits that fit in u64, which n then holds.
+D __noinline__ bool decimalArgument(Cursor&c,int p,U&n){
+ const char*q=c.s+c.t[p].pos;n=0;bool good=c.k(p)=='0';
+ for(int j=0;good&&j<c.t[p].len;j++)if(q[j]!='_'){
+ U digit=U(q[j]-'0');good=digit<10&&n<=(~0ull-digit)/10;n=n*10+digit;}
+ return good;}
+// The arguments of @budget from p to end: limits, each once, and whether they hold at run time.
+D __forceinline__ void budgetArguments(Cursor&c,int p,int end){
+ int seen=0;bool counts=false;
+ while(p<end){
+ int key=p,bit=c.eq(p,"max_heap_allocs")?1:c.eq(p,"max_steps")?2:c.eq(p,"max_buffer_copies")?4:c.eq(p,"runtime")?8:0;
+ if(!bit||c.k(p+1)!=':'){c.fail(3,key);return;}
+ if(seen&bit){c.fail(7,key);return;}
+ seen|=bit;p+=2;
+ int deep=0;while(c.k(p)=='('){p++;deep++;}
+ bool good=true;
+ if(bit==8){counts=c.eq(p,W("true"));good=counts||c.eq(p,W("false"));}
+ else{U n;good=decimalArgument(c,p,n);}
+ if(!good){c.fail(3,p);return;}
+ p+=1+deep;if(c.k(p)==',')p++;}
+ if(!(seen&7)||(counts&&!(seen&1)))c.fail(3,end);}
+// What only a test or a prop has before it, as bits of markedBefore().
+enum{Seeded=8,Trials=16,Skips=32,Timed=64,Tagged=128};
+// The arguments of one of these from p to end: one number, for @timeout behind its unit, one text that says something, or the
+// words of a @tag. attributeArguments() has read them, so a text here has no holes.
+D __noinline__ void testArguments(Cursor&c,int bit,int p,int end){
+ int x=p,count=0;bool good=true;
+ for(;good&&p<end;count++){
+ U most=bit==Trials?1000000:~0ull;
+ if(bit==Timed){
+ if(c.eq(p,"secs"))most/=1000;else good=c.eq(p,"ms");
+ good=good&&c.k(p+1)==':';p+=2;}
+ int deep=0;while(c.k(p)=='('){p++;deep++;}
+ if(bit&(Skips|Tagged)){
+ good=good&&c.k(p)=='"'&&c.k(p+1)==Text;
+ if(!good)break;
+ const char*q=c.s+c.t[p+1].pos;bool says=false,word=true;
+ for(int j=0;j<c.t[p+1].len;j++){
+ says|=q[j]>' '||q[j]<0;word&=(q[j]>='a'&&q[j]<='z')||(q[j]>='0'&&q[j]<='9')||q[j]=='_'||q[j]=='-';}
+ good=bit==Skips?says:says&&word;p+=3;}
+ else{U n;good=good&&decimalArgument(c,p,n)&&n<=most&&(n||bit==Seeded);p++;}
+ p+=deep;if(c.k(p)==',')p++;}
+ if(!good||!count||(count>1&&bit!=Tagged))c.fail(3,min(x,end));}
+// Whether the attribute x may stand before a declaration of this kind.
+D __forceinline__ bool allowedBefore(Cursor&c,int tag,int x,bool prop){
+ switch(tag){
+ case Fn:return c.eq(x,"inline")||c.eq(x,"cold")||c.eq(x,"overflow")||c.eq(x,"budget")||c.eq(x,"export")||
+                c.eq(x,"c_fn")||c.eq(x,"target")||c.eq(x,"interpolator")||c.eq(x,"todo");
+ case Const:return c.eq(x,"budget")||c.eq(x,"export");
+ case Test:return c.eq(x,"skip")||c.eq(x,"timeout")||c.eq(x,"tag")||c.eq(x,"target")||(prop&&(c.eq(x,"seed")||c.eq(x,"trials")));
+ case Trait:return c.eq(x,"deriver")||c.eq(x,"attrs")||c.eq(x,"uses");}
+ return false;}
+// The attributes before a declaration other than a struct or an enum, whose keyword is at j. Those of a service
+// and its operations name declarations, like those of a struct. An extern service has more of its own.
+D __noinline__ void markedBefore(Cursor&c,const Decl&d,int j){
+ const bool prop=c.word(j)==W("prop");
+ while(c.eq(j-1,W("pub"))||c.eq(j-1,W("priv"))||c.eq(j-1,W("linear"))||c.eq(j-1,"extern")||c.eq(j-1,"shareable"))j--;
+ int back=c.p,seen=0;c.p=attributesFrom(c,j);
+ bool serves=d.tag==Service||d.tag==Sig,foreign=serves&&(d.tag==Sig?isExtern(c,d.owner):externAt(c,c.heads[&d-c.d]-1));
+ while(c.p<j&&!c.r->error){
+ // A function before this one can end with = @intrinsic(...).
+ bool value=c.p>c.from&&c.k(c.p-1)=='=';
+ const int at=c.p++,x=c.expect('a');while(c.take('.'))c.expect('a');
+ bool single=c.p==x+1;
+ int open=c.at('(')&&!c.line(c.p)?c.p:0;
+ if(value){if(open)c.skip();continue;}
+ // modifiers() has read the list of a @derive. A function or service takes only traits that run a @deriver.
+ if(single&&c.word(x)==W("derive")&&(d.tag==Fn||d.tag==Service)&&d.owner<0){
+ if(d.flags&(Copied|DeriveEq|DeriveOrd|DeriveShow|DeriveHash|DeriveBits))c.fail(5,x);
+ if(open)c.skip();else c.fail(3,x);
+ continue;}
+ if(serves&&!foreign){
+ int last;c.p=x;
+ if(c.path(last)<0&&c.names.library())c.fail(10,x);
+ if(c.r->error)break;
+ c.p=at;attributes(c,d.tag==Sig?d.owner:int(&d-c.d),true);continue;}
+ if(!foreign&&!(single&&allowedBefore(c,d.tag,x,prop))){c.fail(10,x);break;}
+ // @target(os = "..") is an older form, see targetSystems().
+ if(open){if(c.k(open+2)=='=')c.skip();else if(d.tag==Trait)deriverArguments(c);else attributeArguments(c,d.tag==Test&&c.eq(x,"tag"));}
+ if(c.r->error||foreign)continue;
+ int bit=c.eq(x,"inline")?1:c.eq(x,"cold")?2:c.eq(x,"budget")?4:c.eq(x,"seed")?Seeded:c.eq(x,"trials")?Trials:
+         c.eq(x,"skip")?Skips:c.eq(x,"timeout")?Timed:c.eq(x,"tag")?Tagged:0;
+ if((seen&bit&~Tagged)||(bit&3&&seen&3)){c.fail(7,x);break;}
+ seen|=bit;
+ if(!bit)continue;
+ int lo=open+1,hi=open?c.t[open].mate:lo;
+ if(hi>lo&&c.k(hi-1)==',')hi--;
+ if(bit==4){budgetArguments(c,lo,hi);continue;}
+ if(bit>4){testArguments(c,bit,lo,hi);continue;}
+ while(lo<hi&&c.k(lo)=='('&&c.t[lo].mate==hi-1){lo++;hi--;}
+ if(hi>lo&&(bit==2||hi!=lo+1||!(c.eq(lo,"always")||c.eq(lo,"never"))))c.fail(3,lo);}
+ c.p=back;}
 // Reads the signature of a function with nothing but parameters and a result of scalar types, which most
 // functions are. True when that was all of it. Otherwise nothing it wrote counts, and signature() reads it
 // from the start, which also reports every error.
 D __forceinline__ bool plainSignature(Job&g,Decl&d,int i){
- constexpr int Extra=Copied|DeriveEq|DeriveOrd|DeriveShow|DeriveHash|DeriveBits|DeriveOther;
+ constexpr int Extra=Attributed|Copied|DeriveEq|DeriveOrd|DeriveShow|DeriveHash|DeriveBits|DeriveOther;
  if(d.tag!=Fn||d.owner>=0||d.member||d.generics||d.intrinsic||d.flags&Extra||g.r->entry<0||i==g.r->entry)return false;
  const int end=d.rules?d.rules:d.body;
  if(g.k(end-1)=='}')return false; // a needs or fails row
@@ -1084,10 +1248,16 @@ D __noinline__ void signature(Job&g,int i){
  if(d.flags&(Copied|DeriveEq|DeriveOrd|DeriveShow|DeriveHash|DeriveBits|DeriveOther))ownDerives(c,d);
  if(d.owner>=0&&(g.d[d.owner].tag==Impl||g.d[d.owner].tag==Trait)){
  memberPrefix(c,i,d.owner);if(g.r->error)return;}
+ if(!g.keeps()&&(d.owner>=0||d.flags&Attributed)&&d.tag!=Struct&&d.tag!=Enum){
+ int j=g.heads[i];markedBefore(c,d,j<0?~j:j);if(g.r->error)return;}
  if((d.tag==Impl||d.tag==Trait)&&!d.ops&&d.body+1!=d.end-1){g.fail(3,d.body+1);return;}
  implement(c,d,i);if(d.tag==Impl||g.r->error)return;
  // One slot in a trait operation's substitution vector is reserved for Self.
- if(d.tag==Trait){if(d.generics>=MaxFields)g.fail(8,d.name);return;}
+ if(d.tag==Trait){
+ if(d.generics>=MaxFields)g.fail(8,d.name);
+ // Only read for its errors: what a trait asks of its parameters is not kept.
+ else if(d.generics){bounds(c,d);d.bounds=0;d.copied=0;}
+ return;}
  if(d.generics&&d.owner<0){
  if(i==g.r->entry){g.fail(6,d.name);return;}
  for(int q=d.generic;q;q=c.nextGeneric(q))for(int z=d.generic;z!=q;z=c.nextGeneric(z))if(g.same(q,z)){g.fail(7,q);return;}
@@ -1096,11 +1266,11 @@ D __noinline__ void signature(Job&g,int i){
  else if(d.generics&&d.owner>=0&&g.d[d.owner].tag==Impl&&d.tag==Fn&&!d.intrinsic&&!g.r->error){
  unsigned m=layoutMask(c,d);d.directLayouts=m;d.directTypeIds=m>>16;}
  if(d.tag==Struct||d.tag==Enum){
- nominalAttributes(c,g.heads[i]);
+ nominalAttributes(c,i);
  c.expect('{');
  while(!c.take('}')&&!g.r->error){
  if(d.count==MaxMembers){g.fail(8,c.p);return;}
- if(c.at('@')){d.fieldAttributes=true;attributes(c);}
+ if(c.at('@')){d.fieldAttributes=true;attributes(c,i);}
  if(g.k(c.p+1)=='a'&&!c.eat(W("pub"))&&c.eat(W("priv")))d.privs|=1ull<<min(d.count,63);
  int j=d.count++;d.fields[j]=c.declaredName();
  if(j<64)for(int q=0;q<j;q++)if(g.same(d.fields[q],d.fields[j])){g.fail(7,d.fields[j]);return;}
@@ -1112,7 +1282,7 @@ D __noinline__ void signature(Job&g,int i){
  int end=c.take('(')?')':c.take('{')?'}':0;
  if(end&&!(end=='}'&&c.at(end)))do{
  if(d.arity-d.types[j]==MaxPayload){g.fail(8,c.p);return;}
- d.labels[d.arity]=0;if(c.at('@')){d.fieldAttributes=true;attributes(c);}
+ d.labels[d.arity]=0;if(c.at('@')){d.fieldAttributes=true;attributes(c,i);}
  // One private field makes the variant private.
  if(end=='}'&&g.k(c.p+1)=='a'&&!c.eat(W("pub"))&&c.eat(W("priv")))d.privs|=1ull<<min(j,63);
  if(end=='}'||(c.at('a')&&g.k(c.p+1)==':')){

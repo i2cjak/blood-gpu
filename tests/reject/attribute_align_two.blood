@@ -1,0 +1,3 @@
+@align(16 16)
+struct P { x: u64 }
+pub fn main() -> u8 { 42 }

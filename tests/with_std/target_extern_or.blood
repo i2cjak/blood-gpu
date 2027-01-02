@@ -1,0 +1,48 @@
+// One side of || that holds on Linux is enough: what only Windows has is never called. As in
+// apps/bbench/exec_win.blood:474. Each p is one that the other sides let pass.
+extern service Win {
+    @target(os: "windows")
+    fn close_handle(h: u64) -> i32 = "CloseHandle";
+}
+fn first(p: u64) -> u64 needs { Win } {
+    if std.os.target_os() != 2u8 || p == 0u64 { return 6 }
+    let _ = Win.close_handle(p)
+    1
+}
+fn last(p: u64) -> u64 needs { Win } {
+    if p == 0u64 || p == 9 || std.os.target_os() != 2u8 { return 6 }
+    let _ = Win.close_handle(p)
+    1
+}
+fn inner(p: u64) -> u64 needs { Win } {
+    if (p == 0u64 || std.os.target_os() != 2u8) || p == 3u64 { return 6 }
+    if p != 5u64 {
+        let _ = Win.close_handle(p)
+    }
+    1
+}
+fn negated(p: u64) -> u64 needs { Win } {
+    if !(std.os.target_os() == 2u8 && p != 0u64) { return 6 }
+    let _ = Win.close_handle(p)
+    1
+}
+fn pattern(p: u64) -> u64 needs { Win } {
+    if !(std.os.target() is .Windows) || p == 0u64 { return 6 }
+    let _ = Win.close_handle(p)
+    1
+}
+fn other(p: u64) -> u64 needs { Win } {
+    if std.os.target_os() != 2u8 || p == 0u64 { 6 } else {
+        let _ = Win.close_handle(p)
+        1
+    }
+}
+fn neither(p: u64) -> u64 needs { Win } {
+    if std.os.target_os() == 2u8 || std.os.target_os() == 1u8 {
+        let _ = Win.close_handle(p)
+    }
+    6
+}
+pub fn main() -> u8 {
+    provide { Win } { (first(7) + last(7) + inner(7) + negated(7) + pattern(7) + other(7) + neither(7)).to_u8() }
+}

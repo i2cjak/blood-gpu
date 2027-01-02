@@ -1,0 +1,12 @@
+// A list or a slice may go through a generic call, as long as its owner lives.
+fn idt<T>(move r: T) -> T { move r }
+fn idc<T: std.Copy>(r: T) -> T { r }
+fn first<T, U>(move x: T, move y: U) -> T { let _ = move y; move x }
+fn second<T, U>(move x: T, move y: U) -> U { let _ = move x; move y }
+fn rp<T>(mut p: T, move v: T) -> T { let o = move p; p = move v; move o }
+struct A { s: [u64] }
+fn pack(d: [u64]) -> A { A { s: d } }
+fn len(d: [u64]) -> u64 { d.len() + 41u64 }
+fn mk(n: u64) -> Vec<u64> { [n] }
+fn make(n: u64) -> u64 { let s: [u64] = idt<Vec<u64>>(mk(n)); s[0] }
+pub fn main() -> u8 { make(42u64).to_u8() }

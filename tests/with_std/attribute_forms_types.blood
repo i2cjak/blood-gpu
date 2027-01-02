@@ -1,0 +1,71 @@
+// Each form of an attribute that std and the packages write before a struct or an enum and that an application may use too.
+@repr(C)
+struct C1 { a: u8, b: u32 }
+@repr(C, nopad)
+struct C2 { a: u32, b: u32 }
+@repr(transparent)
+struct C3 { a: u64 }
+@repr(C)
+@align(16)
+struct C4 { a: u8 }
+@align(64)
+struct C5 { a: u8 }
+@repr(u8)
+enum E1 { A, B }
+@repr(u16)
+enum E2 { A, B }
+@repr(u32)
+@derive(Copy, std.Eq)
+enum E3 { A, B }
+@repr(i32)
+enum E4 { A, B }
+@repr(C, u8)
+enum E5 { A(u32), B }
+@align(8)
+enum E6 { A, B }
+@derive(std.Eq, std.Ord, std.Hash, std.Show, Copy)
+struct D1 { a: u8 }
+@derive(std.Json)
+@std.Json(transparent)
+struct J1 { a: u8 }
+@derive(std.Json)
+@std.Json(transparent: true)
+struct J2 { a: u8 }
+@derive(std.Json)
+@std.Json(transparent: false, rename_all: "camelCase")
+struct J3 { a_b: u8 }
+@derive(std.Json)
+@std.Json(deny_unknown_fields: true)
+struct J4 { a: u8 }
+@derive(std.Json)
+@std.Json(tag: "kind")
+enum J5 { A, B }
+@derive(std.Json)
+@std.Json(tag: "kind", rename_all: "snake_case", rename_all_fields: "camelCase", deny_unknown_fields: true)
+enum J6 { One { a_b: u8 }, Two }
+@deriver(expand_derives: [std.Eq, std.Show])
+trait Both { }
+@derive(Both)
+struct D2 { a: u8 }
+fn gen(mut b: std.meta.Builder, s: std.meta.Schema) { }
+@deriver(gen, attr_owner: std.Json, uses: [std.Option])
+trait Owned { }
+@deriver(
+    gen,
+    outputs: [
+        "struct {T}.Made",
+        "fn {T}.made",
+    ],
+)
+trait Makes { }
+@budget(max_buffer_copies: 0)
+const Z: u64 = 1
+@skip("later")
+@tag("slow", "other")
+test "skipped with tags" { }
+@target(os: "linux", os: "macos", os: "windows")
+test "three systems" { }
+pub fn main() -> u8 {
+    let sizes = std.mem.size_of<C1>() + std.mem.size_of<C2>() + std.mem.size_of<C3>()
+    if sizes == 24 && std.mem.size_of<C4>() == 16 && std.mem.size_of<C5>() == 64 && Z == 1 { 42 } else { 1 }
+}

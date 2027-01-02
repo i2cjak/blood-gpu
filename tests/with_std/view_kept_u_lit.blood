@@ -1,0 +1,15 @@
+enum E { A, B }
+struct C { k: u64 }
+struct V { a: Vec<u8>, b: Vec<u8>, e: E, c: C, n: u64 }
+struct W { k: u64, s: [u8] }
+fn pick(a: [u8], n: u64) -> [u8] { a[n..] }
+fn two(x: [u8], y: [u8]) -> u64 { x.len() + y.len() }
+fn three(x: [u8], y: [u8], e: E) -> u64 { x.len() + y.len() }
+fn own(x: [u8], y: Vec<u8>) -> u64 { x.len() + y.len() }
+fn rec(x: [u8], y: C) -> u64 { x.len() + y.k }
+fn mk(n: u64) -> C { C { k: n } }
+fn sv(n: u64, s: str) -> u64 { n + s.len() }
+fn mw(x: [u8]) -> W { W { k: x.len(), s: x } }
+fn set(mut v: V, n: u64) { v.a.push(1u8); v.n = n }
+fn setc(mut v: V, c: C) { v.a.push(1u8); v.n = c.k }
+pub fn main() -> u8 { let v = V { a: [1u8, 2u8], b: [3u8], e: E.A, c: C { k: 1u64 }, n: 0u64 }; let h: [u8] = if v.n == 0u64 { pick(v.a, 0u64) } else { pick(v.b, 0u64) }; let g = pick(v.b, 0u64); setc(mut v, C { k: two(h, g) }); (v.n + 39u64).to_u8() }

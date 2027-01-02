@@ -3,6 +3,11 @@
 // A stable handle points to {data, len, cap}. Each element is one canonical
 // stack word, including handles to wider values. Slices borrow the same
 // storage and use the same indexed ops. Bytes are packed at string boundaries.
+// Moves the items to a new block: rdx = header, rcx = live items, r9 = new capacity. In a program that wipes memory a
+// call of a routine takes the place of this code, see wipe.cuh.
+template<class W> D void growBlock(W&w){
+ w.ins(0x488b324c89ff);w.ins(0x48893a4c894a10);
+ w.ins(0x4f8d3ccf);w.bump();w.ins(0xf348a5);}
 // Pass Writer by value so the caller can keep its counter in a register.
 template<class W> D __noinline__ int emitBuf(W w,int kind,U){
  switch(kind){
@@ -62,8 +67,7 @@ template<class W> D __noinline__ int emitBuf(W w,int kind,U){
    // Allocate max(requested, 2*cap). Check before scaling to avoid wrap.
    w.ins(0x4c8b4a104d01c9);w.ins(0x4d39c14d0f42c8);
    w.ins(0x4c89ce48c1ee3c);w.require(0x74,HeapTrap);
-   w.ins(0x488b324c89ff);w.ins(0x48893a4c894a10);
-   w.ins(0x4f8d3ccf);w.bump();w.ins(0xf348a5);
+   growBlock(w);
    w.patch(enough,w.n-enough-4);
    if(kind==BufPush)w.ins(0x488b324a8944c6f8);
    if(kind==BufPush||kind==BufGrowU8)w.ins(0x4c894208);

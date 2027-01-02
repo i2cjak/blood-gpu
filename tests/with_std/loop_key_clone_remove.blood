@@ -1,0 +1,8 @@
+// The same with a copy of the key.
+pub fn main() -> u8 { let m: Map<str, Vec<u8>> = Map.new()
+ let _ = m.insert("a", [42u8])
+ let ks: Vec<str> = ["a"]
+ let out: Map<str, Vec<u8>> = Map.new()
+ for k in ks { let r: Option<Vec<u8>> = m.shift_remove(k.clone())
+ if r is Option.Some(b) { let _ = out.insert("b", move b) } }
+ match out.shift_remove("b") { .Some(b) => b[0], .None => 1u8 } }

@@ -1,0 +1,7 @@
+struct R { a: Vec<u64>, n: u64 }
+struct W { x: view R, n: u64 }
+fn see(r: R) -> view R { r }
+fn mk() -> R { R { a: [1u64], n: 42u64 } }
+struct O { k0: u64 = 0, k1: u64 = 0, k2: u64 = 0, k3: u64 = 0, k4: u64 = 0, k5: u64 = 0, k6: u64 = 0, k7: u64 = 0, k8: u64 = 0, k9: u64 = 0, k10: u64 = 0, k11: u64 = 0, k12: u64 = 0, k13: u64 = 0, k14: u64 = 0, k15: u64 = 0, k16: u64 = 0, k17: u64 = 0, k18: u64 = 0, k19: u64 = 0, k20: u64 = 0, k21: u64 = 0, k22: u64 = 0, k23: u64 = 0, k24: u64 = 0, k25: u64 = 0, k26: u64 = 0, k27: u64 = 0, k28: u64 = 0, k29: u64 = 0, k30: u64 = 0, k31: u64 = 0, k32: u64 = 0, k33: u64 = 0, k34: u64 = 0, k35: u64 = 0, k36: u64 = 0, k37: u64 = 0, k38: u64 = 0, k39: u64 = 0, k40: u64 = 0, k41: u64 = 0, k42: u64 = 0, k43: u64 = 0, k44: u64 = 0, k45: u64 = 0, k46: u64 = 0, k47: u64 = 0, k48: u64 = 0, k49: u64 = 0, k50: u64 = 0, k51: u64 = 0, k52: u64 = 0, k53: u64 = 0, k54: u64 = 0, k55: u64 = 0, k56: u64 = 0, k57: u64 = 0, k58: u64 = 0, k59: u64 = 0, r: R, x: view R }
+fn f(mut h: O, mut g: O) { h.x = g.x }
+pub fn main() -> u8 { let a = mk(); let b = mk(); let h = O { r: mk(), x: see(a) }; let g = O { r: mk(), x: see(b) }; f(mut h, mut g); h.x.n.to_u8() }

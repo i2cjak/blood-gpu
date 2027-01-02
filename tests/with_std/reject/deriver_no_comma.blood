@@ -1,0 +1,4 @@
+// Two arguments of @deriver without a comma.
+@deriver(std.meta.derive_eq uses: [])
+trait Kept { fn keep(a: Self, b: Self) -> bool; }
+pub fn main() -> u8 { 42 }

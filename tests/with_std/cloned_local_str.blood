@@ -1,0 +1,7 @@
+// As cloned_local_list, with a str on the heap and by way of a name.
+fn find(i: u64) -> Option<str> {
+    let v: Vec<str> = ["a value of more than twenty-three bytes"]
+    let r = v.get_view(i).cloned()
+    r
+}
+fn main() -> u8 { match find(0) { .Some(s) => if s.len() == 39 { 42 } else { 1 }, .None => 2 } }

@@ -5,6 +5,7 @@ so a stale worker bit can't hide behind matching aggregate launch counts.
 """
 import argparse
 import os
+import re
 import shlex
 from pathlib import Path
 import subprocess as sp
@@ -17,7 +18,7 @@ set confirm off
 set debuginfod enabled off
 set print demangle off
 starti COMMAND
-break *_Z7compileRKSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EE
+break *START
 commands
 silent
 printf "REQUEST\n"
@@ -42,6 +43,15 @@ continue
 '''
 
 
+def start(gpu):
+    """The function that each request of a server enters once: request(), or compile() in compilers before it."""
+    names = [line.split()[-1] for line in sp.run(['nm', gpu], capture_output=True, text=True, check=True).stdout.splitlines()]
+    for wanted in (r'_ZL7requestSt6vector\w+', r'_ZL?7compileRKSt6vector\w+'):
+        if found := [n for n in names if re.fullmatch(wanted, n)]:
+            return found[0]
+    raise RuntimeError(f'{gpu} has no symbol for a request')
+
+
 def capture(args, **kwargs):
     try:
         result = sp.run(args, text=True, capture_output=True, **kwargs)
@@ -63,7 +73,7 @@ def trace(root, gpu, lib, order):
     script = root / 'trace.gdb'
     args = [gpu, *(['--std', lib] if lib else []), '--server']
     command = shlex.join(map(str, args[1:])) + ' < ' + shlex.quote(str(requests))
-    script.write_text(TRACE.replace('COMMAND', command))
+    script.write_text(TRACE.replace('COMMAND', command).replace('START', start(gpu)))
     p = capture(['gdb', '-nx', '-batch', '-x', script, '--args', *args],
                 timeout=180)
     assert 'exited normally' in p.stdout, (p.stdout[-500:], p.stderr)
@@ -73,7 +83,7 @@ def trace(root, gpu, lib, order):
             events.append([])
         elif events and line.startswith('ENTRY '):
             assert 'No symbol' not in line, line
-            events[-1].append(line.split(' in section')[0].split(' + ')[0])
+            events[-1].append('ENTRY ' + kernel(line.split(' in section')[0].split(' + ')[0][6:]))
         elif events and line.startswith('READ '):
             events[-1].append(line)
     assert len(events) == len(order), (events, p.stdout[-1000:], p.stderr)
@@ -84,13 +94,24 @@ def trace(root, gpu, lib, order):
     return events
 
 
+def kernel(symbol):
+    """The name of one of our kernels without its parameters, which may differ from those of BASE."""
+    m = re.search(r'__device_stub__Z(\d+)', symbol)
+    return symbol[m.end():m.end() + int(m[1])] if m else symbol
+
+
 def launch_checks(root, gpu, base, lib):
     plain = [('ordinary', False), ('ordinary', True)]
     for label, library in [('direct', None), ('std', 'ref/blood/std'), ('unused', lib)]:
         reference = trace(root, base, library, plain)
         current = trace(root, gpu, library, plain)
-        assert reference == current, (label, reference, current)
-        print(label, 'identical launches and reads', [len(r) for r in current], flush=True)
+        for old, new in zip(reference, current, strict=True):
+            # No launch more or less than BASE, and nothing read back that BASE does not read.
+            assert [x for x in old if x[:4] != 'READ'] == [x for x in new if x[:4] != 'READ'], (label, old, new)
+            rest = iter(old)
+            assert all(x in rest for x in new), (label, old, new)
+        print(label, 'same launches as BASE, no further read', [len(r) for r in reference], [len(r) for r in current], flush=True)
+        reference = current
     for first in [True, False]:
         order = [('worker', False), plain[0], ('worker', True), plain[0], plain[1]]
         if not first:

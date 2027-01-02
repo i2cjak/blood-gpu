@@ -1,0 +1,17 @@
+// The call lies behind the guard in the body, whatever the else block does.
+extern service Win {
+    @target(os: "windows")
+    priv fn tick(h: u64) -> u32 = "GetTickThing"
+}
+struct Bad { n: u8 }
+fn run(h: u64) -> u8 needs { Win } {
+    let n: u8 = 1
+    for i in 0u64..h {
+        if std.os.target() != .Windows { break }
+        n = Win.tick(h).to_u8()
+    } else {
+        n = 2
+    }
+    n + 41
+}
+pub fn main() -> u8 { provide { Win } { run(1) } }

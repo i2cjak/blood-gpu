@@ -1,0 +1,5 @@
+struct R { n: u64, s: str }
+fn R.with<T: std.Json>(move r: R, value: T) -> R { R { n: r.n, s: std.json.encode<T>(value) } }
+fn mid<T: std.Json>(move r: R, value: T) -> R { r.with<T>(value) }
+pub fn main() -> u8 { let r = mid(R { n: 1, s: "" }, 42u64)
+ if r.s == "42" { 42 } else { 1 } }

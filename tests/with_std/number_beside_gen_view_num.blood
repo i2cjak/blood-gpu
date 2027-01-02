@@ -1,0 +1,14 @@
+struct W { v: [u64], n: u64, t: (u64, bool) }
+struct O { w: W, k: u64 }
+struct R { a: Vec<u64>, n: u64 }
+fn f(b: [u64]) -> W { W { v: b, n: 42u64, t: (42u64, true) } }
+fn g(b: [u64]) -> O { O { w: f(b), k: 42u64 } }
+fn see(r: R) -> view R { r }
+fn add(x: u64, y: u64) -> u64 { x + y }
+struct P { n: u64 }
+fn opt(b: [u64]) -> Option<W> { .Some(f(b)) }
+struct G<T> { x: T, n: u64 }
+fn idt<T>(move r: T) -> T { move r }
+fn wrapg<T>(b: [T]) -> GS<T> { GS { s: b, n: 42u64 } }
+struct GS<T> { s: [T], n: u64 }
+fn main() -> u8 { let a = R { a: [1u64], n: 42u64 }; let r = G<view R> { x: see(a), n: 42u64 }; a.n = 1u64; r.n.to_u8() }

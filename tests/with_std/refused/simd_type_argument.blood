@@ -1,0 +1,2 @@
+// A vector type written out as the type argument of a call is a syntax error here, at the comma.
+pub fn main() -> u8 { std.mem.size_of<simd<u16, 8>>().to_u8() + 26 }

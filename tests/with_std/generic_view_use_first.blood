@@ -1,0 +1,13 @@
+struct Num { x: u64, y: u64 }
+struct Own { a: str, n: u64 }
+fn first<T>(a: [T]) -> view T from { a } { a[0] }
+fn fnum(a: [Num]) -> view Num from { a } { a[0] }
+fn fown(a: [Own]) -> view Own from { a } { a[0] }
+struct H { v: view Num, n: u64 }
+fn nums() -> Vec<Num> { [Num { x: 40, y: 2 }] }
+fn owns() -> Vec<Own> { [Own { a: "x", n: 40 }] }
+pub fn main() -> u8 { let xs = nums()
+ let p = (first(xs), 2u64)
+ let k = p.0.x + p.1
+ xs.push(Num { x: 1, y: 1 })
+ k.to_u8() }

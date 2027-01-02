@@ -1,0 +1,16 @@
+linear struct Fd { n: u8 }
+fn close(move f: Fd) { let Fd { n: _ } = move f }
+struct D { n: u8, v: Vec<u8> }
+struct J { job: D, dir: Option<Fd> }
+fn fin(move j: J) -> u8 { let J { job, dir } = move j
+ match move dir { .Some(f) => close(move f), .None => {} }
+ job.n }
+fn nx(move c: Option<J>, n: u8) -> Option<J> { match move c { .Some(j) => .Some(move j), .None => if n > 3 { .None } else { .Some(J { job: D { n, v: [] }, dir: .Some(Fd { n }) }) } } }
+pub fn main() -> u8 { let t = 36u8
+ let n = 0u8
+ let e: Option<J> = loop (c: Option<J> = .None) { let o: Option<J> = nx(move c, n)
+ let a: J = match o { .Some(a) => a, .None => break .None }
+ t += fin(move a)
+ n += 1
+ continue(.None) }
+ match move e { .Some(j) => fin(move j), .None => t } }

@@ -1,0 +1,6 @@
+struct P { n: str }
+fn w(p: P, c: bool) -> str { if c { let o: str = "q".clone()
+ o } else { p.n } }
+pub fn main() -> u8 { let p = P { n: "ab".clone() }
+ let t = w(p, false)
+ if t == "ab" && p.n == "ab" { 42 } else { 1 } }

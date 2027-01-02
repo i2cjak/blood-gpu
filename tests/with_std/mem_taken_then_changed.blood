@@ -1,0 +1,24 @@
+struct Unit { name: str, n: u64 }
+enum Slot { Units(Vec<Unit>), None }
+fn release(mut m: Map<u8, Vec<Unit>>) -> Vec<Slot> {
+    let bulk: Vec<Slot> = Vec.with_capacity<Slot>(4)
+    if m.len() != 0 {
+        let units = std.mem.replace<Map<u8, Vec<Unit>>>(mut m, Map.new<u8, Vec<Unit>>())
+        let buckets: [Vec<Unit>] = units.values_view_mut()
+        for bucket in mut buckets {
+            if bucket.len() != 0u64 {
+                let rows = std.mem.take<Vec<Unit>>(mut bucket)
+                let all: [Unit] = rows.view_of_mut()
+                for item in mut all { item.name = "" }
+                bulk.push(Slot.Units(move rows))
+            }
+        }
+    }
+    bulk
+}
+pub fn main() -> u8 {
+    let m: Map<u8, Vec<Unit>> = Map.new()
+    m.insert(1, [Unit { name: "a", n: 42 }])
+    let b = release(mut m)
+    if b.len() == 1 && m.len() == 0 { match b[0] { .Units(u) => u[0].n.to_u8(), .None => 2 } } else { 1 }
+}

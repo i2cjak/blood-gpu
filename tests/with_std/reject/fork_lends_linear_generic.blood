@@ -1,0 +1,20 @@
+// a worker may not read a linear value of the program, nor a generic struct that stores one.
+linear struct Key { n: u64 }
+fn Key.make(n: u64) -> Key { Key { n: n } }
+fn Key.close(move f: Key) { let Key { n: _ } = move f }
+fn Key.get(f: Key) -> u64 { f.n }
+struct Box<T> { on: bool, f: T }
+fn step(p: Box<Key>) -> u64 needs { std.tasks.Tasks } {
+    let r = 0u64
+    scope {
+        let t: std.tasks.Task<u64, std.tasks.NoError> = fork { p.f.get() }
+        r = std.tasks.Task.join_ok<u64>(move t)
+    }
+    r
+}
+fn main() -> u8 {
+    let p: Box<Key> = Box<Key> { on: true, f: Key.make(42u64) }
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(p) }
+    let Box { f, .. } = move p; f.close()
+    n.to_u8()
+}

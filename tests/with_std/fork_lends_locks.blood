@@ -1,0 +1,32 @@
+// A worker reads locks, channels and shared values that stay with the caller, also inside structs and tuples.
+struct Box<T> { on: bool, f: T }
+struct Inner { a: std.sync.Mutex<u64>, b: std.sync.Mutex<u64> }
+struct Prog { files: std.sync.Atomic<u64>, inner: Inner, more: Box<std.sync.Mutex<u64>> }
+fn look(m: std.sync.Mutex<u64>) -> u64 { std.sync.Mutex.with<u64, u64>(m, |mut v: u64| -> u64 { v += 1u64; v }) }
+fn step(m: std.sync.Mutex<u64>, p: Prog, t: (std.sync.Channel<u64>, u64), s: std.sync.Shared<u64>) -> u64 needs { std.tasks.Tasks } {
+    let r = 0u64
+    scope {
+        let job: std.tasks.Task<u64, std.tasks.NoError> = fork {
+            look(m) + look(p.inner.b) + look(p.more.f) + t.0.len() + t.1 + std.sync.Shared.with<u64, u64>(s, |v: u64| -> u64 { v })
+        }
+        r = std.tasks.Task.join_ok<u64>(move job)
+    }
+    r + look(m)
+}
+fn free(move m: std.sync.Mutex<u64>) -> u64 { std.sync.Mutex.into_inner<u64>(move m) }
+fn main() -> u8 {
+    let m = std.sync.Mutex.new<u64>(1u64)
+    let p = Prog { files: std.sync.Atomic.new<u64>(0u64), inner: Inner { a: std.sync.Mutex.new<u64>(0u64), b: std.sync.Mutex.new<u64>(3u64) }, more: Box<std.sync.Mutex<u64>> { on: true, f: std.sync.Mutex.new<u64>(5u64) } }
+    let t: (std.sync.Channel<u64>, u64) = (std.sync.Channel.new<u64>(4u64), 7u64)
+    let s = std.sync.Shared.new<u64>(20u64)
+    let n = provide { std.tasks.Tasks = std.tasks.Tasks.Deterministic } { step(m, p, t, s) }
+    let Prog { files: _, inner, more } = move p
+    let Inner { a, b } = move inner
+    let Box { f, .. } = move more
+    let (c, _) = move t
+    std.sync.Channel.close<u64>(c)
+    std.sync.Channel.release<u64>(move c)
+    std.sync.Shared.release<u64>(move s)
+    let sum = free(move m) + free(move a) + free(move b) + free(move f)
+    if n == 42u64 && sum == 13u64 { 42u8 } else { n.to_u8() }
+}

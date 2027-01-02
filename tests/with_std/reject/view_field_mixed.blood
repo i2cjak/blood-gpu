@@ -1,0 +1,10 @@
+linear struct Fd { n: u64 }
+fn shut(move f: Fd) -> u64 { let Fd { n } = move f
+ n }
+struct R { p: (view Fd, Fd) }
+fn go(r: R) -> u64 { r.p.0.n }
+fn main() -> u8 { let d = Fd { n: 41 }
+ let e = Fd { n: 1 }
+ let t = go(R { p: (d, move e) })
+ let z = shut(move d)
+ (t + z - 40).to_u8() }

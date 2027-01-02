@@ -1,0 +1,17 @@
+struct Ctx { path: str, n: u64 }
+enum Item { Text { s: str }, Store { ctx: Ctx, hint: str } }
+fn remap(mut m: Map<u64, Item>, mut keep: Vec<Item>) {
+    let vals: [Item] = m.values_view_mut()
+    for i in 0u64..vals.len() {
+        let matched = vals[i] is .Store { ctx, .. } && ctx.path == "old"
+        if !matched { continue }
+        let taken = std.mem.replace<Item>(mut vals[i], .Text { s: "" })
+        keep.push(move taken)
+    }
+}
+pub fn main() -> u8 {
+    let m: Map<u64, Item> = Map.new()
+    m.insert(1, .Store { ctx: Ctx { path: "old", n: 42 }, hint: "h" })
+    let keep: Vec<Item> = []; remap(mut m, mut keep)
+    if keep.len() == 1 { 42 } else { 1 }
+}

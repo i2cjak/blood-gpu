@@ -1,0 +1,5 @@
+struct Bad { }
+const a.lim: u64 = 1
+fn f(n: u64) -> u64 fails { Bad } { if n > 3 { fail Bad { } }
+ n }
+pub fn main() -> u8 { (try { f(2)? } catch { a.lim => 1 }).to_u8() }

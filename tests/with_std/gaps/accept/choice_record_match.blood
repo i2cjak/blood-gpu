@@ -1,0 +1,5 @@
+// GAP: refused as unsupported: a choice between two records that hold a slice
+struct A { s: [u8] }
+fn opt(d: [u8]) -> Option<A> { .Some(A { s: d }) }
+fn none(d: [u8]) -> A { A { s: d } }
+pub fn main() -> u8 { let d: Vec<u8> = [42u8]; let a = match opt(d) { .Some(x) => x, .None => none(d) }; a.s[0] }

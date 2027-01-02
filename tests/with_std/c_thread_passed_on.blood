@@ -1,0 +1,47 @@
+// space 8
+extern service T {
+    @c_symbol("tp_pass")
+    fn body() -> std.ffi.CFn<fn(u64) -> u64>;
+    fn create(mut tid: u64, attr: Option<std.ffi.Ptr<u8>>, start: std.ffi.CFn<fn(u64) -> u64>, arg: u64) -> i32 = "pthread_create";
+    fn join(tid: u64, mut ret: u64) -> i32 = "pthread_join";
+    fn take(mut at: u64, align: u64, size: u64) -> i32 = "posix_memalign";
+    fn event(start: u32, flags: i32) -> i32 = "eventfd";
+    fn read(fd: i32, mut to: [u8]) -> i64 = "read";
+    fn close(fd: i32) -> i32 = "close";
+    fn raw(number: i64, a: i64, b: u64, c: u64) -> i64 = "syscall";
+}
+// The kernel writes the number of an event into the block the thread took.
+@c_fn("tp_pass")
+pub fn tp_pass(arg: u64) -> u64 {
+    provide { T } {
+        let at: u64 = 0u64
+        if T.take(mut at, 4096u64, 5000u64) != 0i32 { return 0u64 }
+        let fd = T.event((arg + 7).to_u32(), 0i32)
+        let n = T.raw(0i64, fd.to_i64(), at + 4900u64, 8u64)
+        let _ = T.close(fd)
+        if n != 8i64 { return 0u64 }
+        at
+    }
+}
+pub fn main() -> u8 {
+    provide { T } {
+        let kept: Vec<u64> = []
+        for i in 0u64..50u64 {
+            let tid: u64 = 0u64
+            let got: u64 = 0u64
+            if T.create(mut tid, .None, T.body(), i) != 0i32 { return 1 }
+            if T.join(tid, mut got) != 0i32 { return 2 }
+            if got == 0 { return 3 }
+            kept.push(got)
+        }
+        for i in 0u64..50u64 {
+            let fd = T.event(0u32, 0i32)
+            if T.raw(1i64, fd.to_i64(), kept[i] + 4900u64, 8u64) != 8i64 { return 4 }
+            let b: [u8; 8] = [0u8; 8]
+            if T.read(fd, mut b[0..8]) != 8i64 { return 5 }
+            if b[0].to_u64() != i + 7 { return 6 }
+            let _ = T.close(fd)
+        }
+        42
+    }
+}

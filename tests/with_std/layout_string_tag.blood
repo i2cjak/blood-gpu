@@ -1,0 +1,31 @@
+// The capacity of a string can hold the tag of an enum. Blood does that if one variant is a string alone, and each
+// other one is empty or one part of at most 16 bytes. Anything else puts a tag in front.
+struct Name { s: str }
+struct Named { n: u8, s: str }
+enum OnlyText { A { x: str }, B }
+enum Byte1 { A { x: str }, B { y: u8 }, C }
+enum Wrapped { A { x: Name }, B { y: u64 } }
+enum Room { A { x: str }, B { y: [u8; 16] } }
+enum NoRoom { A { x: str }, B { y: [u8; 17] } }
+enum Parts { A { x: str }, B { y: u64, z: u64 } }
+enum Small { A { x: str }, B { y: u8, z: i32 } }
+enum Texts { A { x: str }, B { y: str }, C }
+enum Beside { A { x: str, n: u8 }, B }
+enum InRecord { A { x: Named }, B }
+enum InArray { A { x: [str; 1] }, B }
+
+pub fn main() -> u8 {
+    if std.mem.size_of<OnlyText>() != 24 { return 1 }
+    if std.mem.size_of<Byte1>() != 24 { return 2 }
+    if std.mem.size_of<Wrapped>() != 24 { return 3 }
+    if std.mem.size_of<Room>() != 24 { return 4 }
+    if std.mem.size_of<NoRoom>() != 32 { return 5 }
+    if std.mem.size_of<Parts>() != 32 { return 6 }
+    if std.mem.size_of<Small>() != 32 { return 7 }
+    if std.mem.size_of<Texts>() != 32 { return 8 }
+    if std.mem.size_of<Beside>() != 40 { return 9 }
+    if std.mem.size_of<InRecord>() != 40 { return 10 }
+    if std.mem.size_of<InArray>() != 32 { return 11 }
+    if std.mem.align_of<Byte1>() != 8 { return 12 }
+    42
+}
